@@ -180,6 +180,23 @@ internal static class CalendarSystemMath
         return (Pick(dtf.AMDesignator, inv.AMDesignator, "ق.ظ"), Pick(dtf.PMDesignator, inv.PMDesignator, "ب.ظ"));
     }
 
+    // Sunday-first, as .NET orders DayNames. Under ICU, fa's abbreviated names are the full names too.
+    private static readonly string[] PersianDayNames =
+        ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+
+    /// <summary>Full weekday names (Sunday-first). A Persian culture with no ICU data (names fall back to
+    /// the invariant English ones) gets the Persian names; everything else uses the culture's own.</summary>
+    internal static string[] DayNames(CultureInfo culture) =>
+        PersianOrOwn(culture, culture.DateTimeFormat.DayNames, CultureInfo.InvariantCulture.DateTimeFormat.DayNames);
+
+    /// <summary>Abbreviated weekday names (Sunday-first); same Persian fallback as <see cref="DayNames"/>.
+    /// fa's abbreviated names are the full names, matching ICU.</summary>
+    internal static string[] AbbreviatedDayNames(CultureInfo culture) =>
+        PersianOrOwn(culture, culture.DateTimeFormat.AbbreviatedDayNames, CultureInfo.InvariantCulture.DateTimeFormat.AbbreviatedDayNames);
+
+    private static string[] PersianOrOwn(CultureInfo culture, string[] own, string[] invariant) =>
+        IsPersianCulture(culture) && own.AsSpan().SequenceEqual(invariant) ? PersianDayNames : own;
+
     public static string MonthName(CalendarSystem system, int month, CultureInfo culture, bool abbreviated = false)
     {
         if (system != CalendarSystem.Jalali)
@@ -289,8 +306,8 @@ internal static class CalendarSystemMath
                     {
                         1 => FormatNumber(system, day, culture),
                         2 => FormatNumber(system, day, culture, 2),
-                        3 => culture.DateTimeFormat.AbbreviatedDayNames[dow],
-                        _ => culture.DateTimeFormat.DayNames[dow],
+                        3 => AbbreviatedDayNames(culture)[dow],
+                        _ => DayNames(culture)[dow],
                     });
                     break;
             }
