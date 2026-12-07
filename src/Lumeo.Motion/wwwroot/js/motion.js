@@ -1215,6 +1215,13 @@ export const motion = {
         root.querySelectorAll('[data-morph-surface],[data-morph-label]').forEach(el => el.getAnimations().filter(a => a.id === 'lumeo-morph').forEach(a => a.cancel()));
     },
 
+    /* ===== PhotoStraighten (#604) — begin ===== */
+    straightenInit(elementId, dotNetRef, options) { psInit(elementId, dotNetRef, options); },
+    straightenSet(elementId, angle, animate) { psSet(elementId, angle, animate); },
+    straightenConfigure(elementId, options) { psConfigure(elementId, options); },
+    disposeStraighten(elementId) { psDispose(elementId); },
+    /* ===== PhotoStraighten (#604) — end ===== */
+
 };
 
 /* ===== LiquidGauge (#608) =====================================================
@@ -2178,13 +2185,6 @@ motion.disposePageFlip = function (elementId) {
     if (!rec) return;
     pageFlips.delete(elementId);
     rec.dispose();
-    /* ===== PhotoStraighten (#604) — begin ===== */
-    straightenInit(elementId, dotNetRef, options) { psInit(elementId, dotNetRef, options); },
-    straightenSet(elementId, angle, animate) { psSet(elementId, angle, animate); },
-    straightenConfigure(elementId, options) { psConfigure(elementId, options); },
-    disposeStraighten(elementId) { psDispose(elementId); },
-    /* ===== PhotoStraighten (#604) — end ===== */
-
 };
 
 /* ===== PhotoStraighten (#604) — begin =====
