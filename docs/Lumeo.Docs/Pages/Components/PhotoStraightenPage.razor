@@ -1,0 +1,154 @@
+@page "/components/photo-straighten"
+
+<PageTitle>PhotoStraighten — Lumeo</PageTitle>
+
+<PageHeader Title="PhotoStraighten" Description="Level a crooked photo on a ruler you drag or flick. The photo grows just enough to hide the corners, and a rule-of-thirds grid shows while you adjust." />
+
+<InstallUsage Component="PhotoStraighten" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Photo upload or profile-picture flows where users level a slightly tilted shot before saving.</li>
+        <li>Editing screens that need a phone-style straighten dial with momentum, soft snap to 0° and an Auto button.</li>
+        <li>Pair it with a server-side crop: <code class="text-xs bg-muted px-1 py-0.5 rounded">PhotoStraighten.CoverScale</code> gives the exact zoom that was shown on screen.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Straighten a crooked photo" Code="@_basicCode">
+        <Stack Gap="3" Align="center">
+            <PhotoStraighten Src="images/lake-tilted.svg" Alt="A lake below mountains, shot slightly crooked" Tilt="4.2" @bind-Angle="_angle" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Angle <span class="font-mono text-foreground">@_angle.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)°</span>,
+                zoom <span class="font-mono text-foreground">@PhotoStraighten.CoverScale(_angle, 4.0 / 3.0).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)×</span>
+            </Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Aspect ratio and limits" Code="@_aspectCode">
+        <Stack Gap="3" Align="center">
+            <Segmented @bind-Value="_aspectKey" Options="_aspectOptions" />
+            <PhotoStraighten Src="images/lake-tilted.svg" Alt="A lake below mountains, shot slightly crooked" Tilt="4.2"
+                             AspectRatio="@_aspect" Min="-15" Max="15" />
+            <Lumeo.Text Size="sm" Color="muted">The crop frame and the minimal zoom follow <code class="text-xs bg-muted px-1 py-0.5 rounded">AspectRatio</code>; this one is limited to ±15°.</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Commit and server-side transform" Code="@_commitCode">
+        <Stack Gap="3" Align="center">
+            <PhotoStraighten Src="images/lake-tilted.svg" Alt="A lake below mountains, shot slightly crooked" Tilt="-6"
+                             OnAngleCommit="OnCommit" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Commits: <span class="font-mono text-foreground">@_commits</span>.
+                Last transform: <span class="font-mono text-foreground">@_lastTransform</span>
+            </Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Drag or flick the ruler.</strong> Pointer events, so mouse, pen and touch all work; the ruler uses <code class="text-xs bg-muted px-1 py-0.5 rounded">touch-action: pan-y</code> so vertical page scroll still works. A flick coasts with friction and glides to 0° when it stops within 0.6° of it; while dragging, the dial sticks to 0° inside a 0.35° dead zone.</li>
+        <li><strong>Auto</strong> rotates to <code class="text-xs bg-muted px-1 py-0.5 rounded">-Tilt</code> and is hidden when <code class="text-xs bg-muted px-1 py-0.5 rounded">Tilt</code> is 0. <strong>Reset</strong> returns to 0°.</li>
+        <li><strong>Grid.</strong> A rule-of-thirds grid appears while you drag or the dial is moving and fades out after release.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> there is no momentum, no glide and no grid fade; values are set directly.</li>
+        <li><strong>Events.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">AngleChanged</code> fires at most once per animation frame while dragging (latest value wins, never while the previous call is still in flight), so a Blazor Server circuit is not flooded. <code class="text-xs bg-muted px-1 py-0.5 rounded">OnAngleCommit</code> fires once with the final angle after release and any momentum, and immediately for keyboard, Auto and Reset changes.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The ruler is a <code class="text-xs bg-muted px-1 py-0.5 rounded">role="slider"</code> with <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-valuenow</code> in degrees and an <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-valuetext</code> such as "2.5 degrees".</p>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><kbd>←</kbd> / <kbd>→</kbd> (also <kbd>↓</kbd> / <kbd>↑</kbd>): ∓ / ± 0.1°; with <kbd>Shift</kbd>: 1°.</li>
+        <li><kbd>PageDown</kbd> / <kbd>PageUp</kbd>: ∓ / ± 5°.</li>
+        <li><kbd>Home</kbd> / <kbd>End</kbd>: the minimum / maximum angle.</li>
+        <li><kbd>0</kbd>: reset to 0°. <kbd>Escape</kbd> is deliberately left alone so the control can sit inside a dialog that closes on Escape.</li>
+    </ul>
+
+    <Heading Id="cover-scale" Level="3" Class="scroll-mt-20">Cover scale</Heading>
+    <p class="text-sm text-muted-foreground">
+        Rotating the photo exposes empty corners unless it is enlarged. For a crop of aspect ratio <em>a</em> = width / height and an angle θ, the smallest
+        scale that still covers the whole crop is <code class="text-xs bg-muted px-1 py-0.5 rounded">s = cos|θ| + max(a, 1/a) · sin|θ|</code>.
+        It is 1 at 0° and about 1.65 at 45° for 4/3. Positive angles rotate clockwise (CSS <code class="text-xs bg-muted px-1 py-0.5 rounded">rotate()</code>).
+        The component applies <code class="text-xs bg-muted px-1 py-0.5 rounded">rotate(θdeg) scale(s)</code> about the centre of the frame.
+    </p>
+    <ComponentDemo Title="Reuse the transform" Code="@_staticCode">
+        <Lumeo.Text Size="sm" Color="muted">
+            <span class="font-mono text-foreground">PhotoStraighten.CoverScale(45, 4.0 / 3.0)</span> = @PhotoStraighten.CoverScale(45, 4.0 / 3.0).ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)<br />
+            <span class="font-mono text-foreground">PhotoStraighten.TransformCss(-4.2, 4.0 / 3.0)</span> = <span class="font-mono">@PhotoStraighten.TransformCss(-4.2, 4.0 / 3.0)</span>
+        </Lumeo.Text>
+    </ComponentDemo>
+</Stack>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">PhotoStraighten</Heading>
+            <PropsTable Slug="photo-straighten" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Static helpers</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">static double CoverScale(double angleDegrees, double aspectRatio)</code> — the minimal zoom described above.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">static string TransformCss(double angleDegrees, double aspectRatio)</code> — the <code class="text-xs bg-muted px-1 py-0.5 rounded">rotate() scale()</code> string the component applies.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/image-compare" class="text-primary hover:underline">ImageCompare</a> — Drag a divider to compare a before and after image.</li>
+        <li><a href="/components/slider" class="text-primary hover:underline">Slider</a> — A plain range input when you do not need a ruler.</li>
+    </ul>
+</div>
+
+@code {
+    private double _angle;
+
+    private string _aspectKey = "4:3";
+    private double _aspect => _aspectKey switch { "1:1" => 1.0, "16:9" => 16.0 / 9.0, "3:4" => 3.0 / 4.0, _ => 4.0 / 3.0 };
+    private readonly List<Segmented.SegmentedOption> _aspectOptions = new()
+    {
+        new() { Label = "4:3", Value = "4:3" }, new() { Label = "16:9", Value = "16:9" },
+        new() { Label = "1:1", Value = "1:1" }, new() { Label = "3:4", Value = "3:4" },
+    };
+
+    private int _commits;
+    private string _lastTransform = "none";
+    private Task OnCommit(double angle)
+    {
+        _commits++;
+        _lastTransform = PhotoStraighten.TransformCss(angle, 4.0 / 3.0);
+        return Task.CompletedTask;
+    }
+
+    private const string _basicCode = @"<PhotoStraighten Src=""images/lake.jpg"" Alt=""A lake below mountains""
+                 Tilt=""4.2"" @bind-Angle=""_angle"" />
+
+@code {
+    private double _angle;
+}";
+
+    private const string _aspectCode = @"<PhotoStraighten Src=""images/lake.jpg"" Alt=""A lake below mountains""
+                 Tilt=""4.2"" AspectRatio=""16.0 / 9.0"" Min=""-15"" Max=""15"" />";
+
+    private const string _commitCode = @"<PhotoStraighten Src=""images/lake.jpg"" Tilt=""-6"" OnAngleCommit=""OnCommit"" />
+
+@code {
+    // Fires once the dial has come to rest, so this is the value to save.
+    private Task OnCommit(double angle)
+    {
+        var css = PhotoStraighten.TransformCss(angle, 4.0 / 3.0);   // rotate(-6deg) scale(1.134)
+        return Save(angle);
+    }
+}";
+
+    private const string _staticCode = @"var s = PhotoStraighten.CoverScale(45, 4.0 / 3.0);        // 1.6499
+var css = PhotoStraighten.TransformCss(-4.2, 4.0 / 3.0);     // rotate(-4.2deg) scale(1.095)";
+}

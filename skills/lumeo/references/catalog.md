@@ -147,6 +147,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **MorphPopover** **[Motion]** — Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
 - **PageFlip** **[Motion]** — A book of pages turned by dragging the corner; spreads, keyboard turning, single page on narrow screens.
+- **PhotoStraighten** **[Motion]** — Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.
 - **SpoilerText** **[Motion]** — Inline text hidden under drifting particles until clicked; the particles scatter from the click point.

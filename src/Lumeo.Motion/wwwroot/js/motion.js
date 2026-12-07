@@ -2178,4 +2178,247 @@ motion.disposePageFlip = function (elementId) {
     if (!rec) return;
     pageFlips.delete(elementId);
     rec.dispose();
+    /* ===== PhotoStraighten (#604) — begin ===== */
+    straightenInit(elementId, dotNetRef, options) { psInit(elementId, dotNetRef, options); },
+    straightenSet(elementId, angle, animate) { psSet(elementId, angle, animate); },
+    straightenConfigure(elementId, options) { psConfigure(elementId, options); },
+    disposeStraighten(elementId) { psDispose(elementId); },
+    /* ===== PhotoStraighten (#604) — end ===== */
+
 };
+
+/* ===== PhotoStraighten (#604) — begin =====
+ * Drag / flick ruler. JS owns the live angle: it writes the photo transform, the ruler
+ * translation, the readout and aria-value* straight to the DOM, so Blazor never re-renders per
+ * frame. Updates are reported to .NET at most once per animation frame, and never while a
+ * previous report is still in flight (latest value wins), so a Server circuit is not flooded.
+ * Cover scale: s = cos|t| + max(a, 1/a) * sin|t| (see PhotoStraighten.CoverScale in C#). */
+const psStates = new Map();
+const PS_SNAP_DRAG = 0.35;     // degrees: dead zone around 0 while dragging
+const PS_SNAP_REST = 0.6;      // degrees: coasting that ends this close to 0 glides to 0
+const PS_FRICTION = 4.5;       // 1/s exponential velocity decay
+const PS_STOP_V = 0.004;       // deg/ms below which momentum ends
+
+function psCover(angle, aspect) {
+    const a = aspect > 0 && isFinite(aspect) ? aspect : 1;
+    const t = Math.min(Math.abs(angle), 90) * Math.PI / 180;
+    return Math.cos(t) + Math.max(a, 1 / a) * Math.sin(t);
+}
+
+function psFmt(v) {
+    let r = Math.round(v * 10) / 10;
+    if (r === 0) r = 0;
+    return r;
+}
+
+function psApply(st) {
+    const v = st.angle;
+    st.img.style.transform = `rotate(${Math.round(v * 1e4) / 1e4}deg) scale(${Math.round(psCover(v, st.aspect) * 1e5) / 1e5})`;
+    st.track.style.transform = `translateX(${(-v * st.ppd).toFixed(3)}px)`;
+    const r = psFmt(v);
+    if (st.readout) st.readout.textContent = (r > 0 ? '+' : '') + r.toFixed(1) + '°';
+    st.ruler.setAttribute('aria-valuenow', String(Math.round(v * 100) / 100));
+    st.ruler.setAttribute('aria-valuetext', `${r} ${Math.abs(r) === 1 ? 'degree' : 'degrees'}`);
+}
+
+function psClamp(st, v) { return Math.max(st.min, Math.min(st.max, v)); }
+
+/* Report to .NET: coalesced to one call per frame and one in flight. */
+function psReport(st, commit) {
+    if (commit) st.commitPending = true;
+    if (st.frame || st.disposed) return;
+    st.frame = requestAnimationFrame(() => {
+        st.frame = 0;
+        psFlush(st);
+    });
+}
+function psFlush(st) {
+    if (st.disposed || st.inflight) return;
+    const commit = st.commitPending;
+    if (!commit && st.reported === st.angle) return;
+    st.commitPending = false;
+    st.reported = st.angle;
+    st.inflight = true;
+    Promise.resolve(st.ref.invokeMethodAsync('OnStraightenAngle', st.angle, commit))
+        .catch(() => { })
+        .then(() => {
+            st.inflight = false;
+            if (!st.disposed && (st.commitPending || st.reported !== st.angle)) psReport(st, false);
+        });
+}
+
+function psStopMotion(st) {
+    if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+    st.vel = 0;
+}
+
+/* Eased glide to a target (rest snap). Reports to .NET. Reduced motion: direct set. */
+function psGlide(st, target) {
+    psStopMotion(st);
+    target = psClamp(st, target);
+    if (prefersReducedMotion() || Math.abs(target - st.angle) < 0.005) {
+        st.angle = target;
+        psApply(st);
+        psReport(st, true);
+        psSettle(st);
+        return;
+    }
+    const from = st.angle, t0 = performance.now(), dur = Math.min(320, 120 + Math.abs(target - from) * 14);
+    const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        st.angle = from + (target - from) * (1 - Math.pow(1 - p, 3));
+        psApply(st);
+        if (p < 1) { psReport(st, false); st.raf = requestAnimationFrame(step); }
+        else { st.raf = 0; st.angle = target; psApply(st); psReport(st, true); psSettle(st); }
+    };
+    st.raf = requestAnimationFrame(step);
+}
+
+function psSettle(st) { st.root.classList.remove('lumeo-ps-active'); }
+
+function psCoast(st) {
+    if (prefersReducedMotion() || Math.abs(st.vel) < PS_STOP_V) { psRest(st); return; }
+    let last = performance.now();
+    const step = (now) => {
+        const dt = Math.min(48, now - last); last = now;
+        st.angle += st.vel * dt;
+        st.vel *= Math.exp(-PS_FRICTION * dt / 1000);
+        if (st.angle <= st.min || st.angle >= st.max) { st.angle = psClamp(st, st.angle); st.vel = 0; }
+        psApply(st);
+        psReport(st, false);
+        if (Math.abs(st.vel) >= PS_STOP_V) { st.raf = requestAnimationFrame(step); }
+        else { st.raf = 0; psRest(st); }
+    };
+    st.raf = requestAnimationFrame(step);
+}
+
+function psRest(st) {
+    if (st.min <= 0 && st.max >= 0 && Math.abs(st.angle) < PS_SNAP_REST && st.angle !== 0) { psGlide(st, 0); return; }
+    psApply(st);
+    psReport(st, true);
+    psSettle(st);
+}
+
+function psConfigure0(st, o) {
+    if (!o) return;
+    if (typeof o.min === 'number') st.min = o.min;
+    if (typeof o.max === 'number') st.max = o.max;
+    if (typeof o.aspect === 'number' && o.aspect > 0) st.aspect = o.aspect;
+    if (typeof o.pxPerDeg === 'number' && o.pxPerDeg > 0) st.ppd = o.pxPerDeg;
+}
+
+function psInit(elementId, dotNetRef, options) {
+    psDispose(elementId);
+    const root = document.getElementById(elementId);
+    if (!root) return;
+    const img = root.querySelector('[data-ps-img]');
+    const ruler = root.querySelector('[data-ps-ruler]');
+    const track = root.querySelector('[data-ps-track]');
+    if (!img || !ruler || !track) return;
+    const st = {
+        root, img, ruler, track, readout: root.querySelector('[data-ps-readout]'), ref: dotNetRef,
+        angle: 0, min: -45, max: 45, aspect: 4 / 3, ppd: 12,
+        raf: 0, frame: 0, vel: 0, inflight: false, commitPending: false, reported: NaN, disposed: false,
+        pointerId: null, startX: 0, startAngle: 0, raw: 0, samples: [],
+    };
+    psConfigure0(st, options);
+    st.angle = psClamp(st, +(options && options.angle) || 0);
+    st.reported = st.angle;
+    psApply(st);
+
+    const onDown = (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        psStopMotion(st);
+        st.pointerId = e.pointerId;
+        st.startX = e.clientX;
+        st.startAngle = st.angle;
+        st.raw = st.angle;
+        st.samples = [{ t: performance.now(), a: st.angle }];
+        try { ruler.setPointerCapture(e.pointerId); } catch (_) { }
+        root.classList.add('lumeo-ps-active');
+        ruler.classList.add('lumeo-ps-dragging');
+        ruler.focus({ preventScroll: true });
+        e.preventDefault();
+    };
+    const onMove = (e) => {
+        if (e.pointerId !== st.pointerId) return;
+        // The ruler follows the finger: dragging it right reads a smaller value.
+        st.raw = psClamp(st, st.startAngle - (e.clientX - st.startX) / st.ppd);
+        st.angle = st.min <= 0 && st.max >= 0 && Math.abs(st.raw) < PS_SNAP_DRAG ? 0 : st.raw;
+        const now = performance.now();
+        st.samples.push({ t: now, a: st.raw });
+        while (st.samples.length > 2 && now - st.samples[0].t > 100) st.samples.shift();
+        psApply(st);
+        psReport(st, false);
+    };
+    const onUp = (e) => {
+        if (e.pointerId !== st.pointerId) return;
+        st.pointerId = null;
+        ruler.classList.remove('lumeo-ps-dragging');
+        try { ruler.releasePointerCapture(e.pointerId); } catch (_) { }
+        const s = st.samples, n = s.length;
+        let v = 0;
+        if (e.type === 'pointerup' && n >= 2) {
+            const dt = s[n - 1].t - s[0].t;
+            // A pause before release means no flick.
+            if (dt >= 30 && performance.now() - s[n - 1].t < 80) v = (s[n - 1].a - s[0].a) / dt;
+        }
+        st.vel = Math.max(-0.12, Math.min(0.12, v));
+        psCoast(st);
+    };
+    ruler.addEventListener('pointerdown', onDown);
+    ruler.addEventListener('pointermove', onMove);
+    ruler.addEventListener('pointerup', onUp);
+    ruler.addEventListener('pointercancel', onUp);
+    st.cleanup = () => {
+        ruler.removeEventListener('pointerdown', onDown);
+        ruler.removeEventListener('pointermove', onMove);
+        ruler.removeEventListener('pointerup', onUp);
+        ruler.removeEventListener('pointercancel', onUp);
+    };
+    psStates.set(elementId, st);
+}
+
+function psConfigure(elementId, options) {
+    const st = psStates.get(elementId);
+    if (!st) return;
+    psConfigure0(st, options);
+    if (options && typeof options.angle === 'number') st.angle = options.angle;
+    st.angle = psClamp(st, st.angle);
+    psApply(st);
+}
+
+/* Silent: .NET already knows this value, so nothing is reported back. */
+function psSet(elementId, angle, animate) {
+    const st = psStates.get(elementId);
+    if (!st) return;
+    const target = psClamp(st, angle);
+    st.reported = target;
+    psStopMotion(st);
+    if (!animate || prefersReducedMotion() || Math.abs(target - st.angle) < 0.005) {
+        st.angle = target;
+        psApply(st);
+        return;
+    }
+    const from = st.angle, t0 = performance.now(), dur = Math.min(320, 120 + Math.abs(target - from) * 14);
+    st.root.classList.add('lumeo-ps-active');
+    const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        st.angle = from + (target - from) * (1 - Math.pow(1 - p, 3));
+        psApply(st);
+        if (p < 1) st.raf = requestAnimationFrame(step);
+        else { st.raf = 0; st.angle = target; psApply(st); psSettle(st); }
+    };
+    st.raf = requestAnimationFrame(step);
+}
+
+function psDispose(elementId) {
+    const st = psStates.get(elementId);
+    if (!st) return;
+    st.disposed = true;
+    psStopMotion(st);
+    if (st.frame) cancelAnimationFrame(st.frame);
+    if (st.cleanup) st.cleanup();
+    psStates.delete(elementId);
+}
+/* ===== PhotoStraighten (#604) — end ===== */

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Weekday names under a Persian (`fa`) culture without ICU data (InvariantGlobalization, Blazor WASM) were English ("Friday, ۱۳ آذر ۱۴۰۵"); Calendar headers, Jalali long dates, Scheduler and Gantt now fall back to Persian names (#610).
 - `PageFlip` (Lumeo.Motion): a book of pages turned by dragging a corner over the spine or by tapping. Two-page spreads with the cover alone on the right (and, for an even page count, the last page alone on the left), a 3D fold with shading that follows the pointer, release past the spine to finish or before it to spring back, keyboard turning (Left/Right mirrored under RTL, Home/End) with a live-region "Page X–Y of N" announcement, a single-page layout below `SinglePageBelow` (default 520 px), reduced motion as an instant change with a short fade, and only the visible spread plus its neighbours attached to the DOM. API: `Pages` (`IReadOnlyList<RenderFragment>`), `@bind-Spread`, `PageAspectRatio`, `SinglePageBelow`, `AriaLabel`, `StatusFormatter` (#609).
+- `PhotoStraighten` (Lumeo.Motion): a photo-levelling control with a draggable, flickable ruler dial (±45°, momentum, soft snap to 0°), automatic minimal zoom so no corners show, a rule-of-thirds grid while adjusting, Auto (`-Tilt`) and Reset buttons, a keyboard-operable slider (`Angle`/`AngleChanged`, `OnAngleCommit`, `Min`/`Max`, `AspectRatio`) and static `CoverScale` / `TransformCss` helpers for server-side cropping (#604).
 
 ## [5.17.0] - 2026-11-22
 
