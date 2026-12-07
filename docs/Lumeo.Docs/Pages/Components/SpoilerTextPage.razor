@@ -1,0 +1,111 @@
+@page "/components/spoiler-text"
+
+<PageTitle>SpoilerText — Lumeo</PageTitle>
+
+<PageHeader Title="SpoilerText" Description="Inline text hidden under drifting particles, like a chat-app spoiler. A click blows the particles away from the point you touched." />
+
+<InstallUsage Component="SpoilerText" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Hide a plot twist, an answer, or a quiz solution inside a sentence until the reader opts in.</li>
+        <li>It renders as an inline element: it sits in the middle of a paragraph and wraps over several lines, each line covered.</li>
+        <li>The particles take the surrounding text colour, so the cover works in light and dark mode without configuration.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the cover is a static speckle pattern and the reveal is instant.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Inline in a sentence" Code="@_inlineCode">
+        <p class="max-w-prose leading-7 text-foreground">
+            The detective turned to the room and said that the culprit was
+            <SpoilerText>the quiet gardener</SpoilerText>, which nobody had expected. Click it, or tab to it and press Enter.
+        </p>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Wraps across lines" Code="@_wrapCode">
+        <p class="max-w-xs leading-7 text-foreground">
+            Every line of a wrapped spoiler is covered separately, so a long answer such as
+            <SpoilerText>the lighthouse keeper had been writing the letters to himself for thirty years and never posted a single one</SpoilerText>
+            stays hidden whichever way the paragraph breaks.
+        </p>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Two-way binding" Code="@_bindCode">
+        <Stack Gap="3">
+            <p class="text-foreground">
+                The answer is <SpoilerText @bind-Revealed="_revealed" OnReveal="@(() => _revealCount++)">forty-two</SpoilerText>.
+            </p>
+            <Flex Gap="3" Align="center" Wrap="true">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _revealed = !_revealed)">
+                    @(_revealed ? "Hide again" : "Reveal from code")
+                </Button>
+                <Lumeo.Text Size="xs" Color="muted">Revealed = @_revealed, OnReveal fired @_revealCount time(s) by the user</Lumeo.Text>
+            </Flex>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Styled and labelled" Code="@_styleCode">
+        <p class="text-foreground">
+            Passcode:
+            <SpoilerText Class="rounded-md px-1 font-mono font-semibold text-primary" Label="Passcode, activate to reveal">7 4 1 9 0 2</SpoilerText>
+        </p>
+    </ComponentDemo>
+
+    <div class="space-y-3">
+        <Heading Id="accessibility" Level="2" Class="scroll-mt-20">Accessibility</Heading>
+        <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+            <li>While hidden the element is a <code class="text-xs bg-muted px-1 py-0.5 rounded">role="button"</code> with <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-expanded="false"</code> and an <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-label</code> (default "Spoiler, activate to reveal"). Screen readers announce that label and <strong>not the hidden text</strong>, so nothing is spoiled by browsing.</li>
+            <li>The real text is in the DOM the whole time, which keeps the layout stable and the line wrapping identical before and after. Visually it is invisible and not selectable (<code class="text-xs bg-muted px-1 py-0.5 rounded">user-select: none</code>).</li>
+            <li>After the reveal the label is removed and <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-expanded="true"</code> is set: the accessible name becomes the text itself, announced as an expanded button. Focus stays where it was.</li>
+            <li>Enter and Space activate it. Custom <code class="text-xs bg-muted px-1 py-0.5 rounded">Label</code> text should be localised by the app.</li>
+            <li>The text exists in the page source and in the DOM; this hides it from view, it is not a way to protect confidential data.</li>
+        </ul>
+    </div>
+</Stack>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">SpoilerText</Heading>
+            <PropsTable Slug="spoiler-text" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/text-reveal" class="text-primary hover:underline">TextReveal</a> — Word-by-word text reveal on scroll.</li>
+        <li><a href="/components/sparkles" class="text-primary hover:underline">Sparkles</a> — Decorative sparkle particle animation.</li>
+    </ul>
+</div>
+
+@code {
+    private bool _revealed;
+    private int _revealCount;
+
+    private const string _inlineCode = @"<p>
+    The detective said the culprit was <SpoilerText>the quiet gardener</SpoilerText>.
+</p>";
+
+    private const string _wrapCode = @"<p class=""max-w-xs"">
+    The answer: <SpoilerText>a long answer that wraps across several lines</SpoilerText> stays hidden.
+</p>";
+
+    private const string _bindCode = @"<p>The answer is <SpoilerText @bind-Revealed=""_revealed"" OnReveal=""@(() => _revealCount++)"">forty-two</SpoilerText>.</p>
+
+<Button OnClick=""@(() => _revealed = !_revealed)"">@(_revealed ? ""Hide again"" : ""Reveal from code"")</Button>
+
+@code {
+    private bool _revealed;
+    private int _revealCount;
+}";
+
+    private const string _styleCode = @"<SpoilerText Class=""rounded-md px-1 font-mono font-semibold text-primary""
+              Label=""Passcode, activate to reveal"">7 4 1 9 0 2</SpoilerText>";
+}

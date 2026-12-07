@@ -670,6 +670,14 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionConfettiFire(string elementId, object options);
     ValueTask MotionDisposeConfetti(string elementId);
 
+    // Motion: SpoilerText. Additive DIMs — no-op default so existing
+    // IComponentInteropService implementers / test doubles keep compiling.
+    /// <summary>Syncs the SpoilerText particle cover to <paramref name="revealed"/>. <paramref name="x"/>/<paramref name="y"/>
+    /// are the viewport coordinates the particles scatter away from (null = middle of the text).</summary>
+    ValueTask MotionSpoiler(string elementId, bool revealed, double? x = null, double? y = null) => ValueTask.CompletedTask;
+    /// <summary>Stops the SpoilerText particle loop and releases its observers.</summary>
+    ValueTask MotionDisposeSpoiler(string elementId) => ValueTask.CompletedTask;
+
     // AI primitives
     ValueTask AiAutosize(string elementId, int maxPx);
     ValueTask AiObserveAutoScroll(string elementId);
