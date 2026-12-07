@@ -1210,3 +1210,248 @@ export const motion = {
     },
 
 };
+
+/* ===== LiquidGauge (#608) =====================================================
+ * A usage meter filled with liquid. One rAF loop per gauge drives a damped-spring
+ * simulation: the fill level springs toward the target, a separate "slosh" spring
+ * (an antisymmetric first-mode standing wave) is kicked whenever the target moves
+ * and rings out, plus continuous ripples and a few rising bubbles. Everything is
+ * drawn on a canvas; the foreground text layer is clipped to the liquid with a
+ * polygon so the label stays readable on both sides of the moving surface.
+ * The loop only runs while the gauge is on screen, the tab is visible and the
+ * user has not asked for reduced motion (then one flat frame is painted).
+ * Appended as its own block, do not interleave with other components. */
+const liquidGauges = new Map(); // elementId -> state
+
+function liquidReadColors(g) {
+    const cs = getComputedStyle(g.el);
+    g.liquid = cs.color;
+    g.bubble = g.fg ? getComputedStyle(g.fg).color : cs.color;
+}
+
+function liquidFrame(g, dt, now) {
+    const w = g.w, h = g.h;
+    if (w < 2 || h < 2) return;
+    const reduced = g.reduced;
+
+    if (reduced) {
+        g.fill = g.target; g.vel = 0; g.tilt = 0; g.tiltVel = 0; g.bubbles.length = 0;
+    } else {
+        // Level spring (slightly underdamped: a small overshoot reads as liquid).
+        const a = 70 * (g.target - g.fill) - 10 * g.vel;
+        g.vel += a * dt; g.fill += g.vel * dt;
+        // Slosh spring, lightly damped so it rings several times.
+        const ta = -38 * g.tilt - 2.1 * g.tiltVel;
+        g.tiltVel += ta * dt; g.tilt += g.tiltVel * dt;
+        g.phase += dt;
+    }
+    const fill = Math.min(1, Math.max(0, g.fill));
+    const edge = Math.min(1, fill * 7, (1 - fill) * 7); // calm the ripples near empty/full
+    const energy = reduced ? 0 : Math.min(1, Math.abs(g.tiltVel) * 0.5 + Math.abs(g.vel) * 0.8);
+    const rippleAmp = reduced ? 0 : h * (0.012 + 0.03 * energy) * edge;
+    const slosh = Math.max(-0.2, Math.min(0.2, g.tilt)) * h * edge;
+    const base = h * (1 - fill);
+
+    const surface = (x, shift) => {
+        const u = x / w;
+        let y = base + slosh * (u * 2 - 1);
+        if (!reduced) {
+            y += rippleAmp * Math.sin(u * Math.PI * 2 * 1.3 + g.phase * 2.1 + shift)
+               + rippleAmp * 0.45 * Math.sin(u * Math.PI * 2 * 2.7 - g.phase * 3.2 + shift * 1.7);
+        }
+        return Math.min(h, Math.max(0, y));
+    };
+
+    const ctx = g.ctx;
+    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (fill > 0.001) {
+        const steps = Math.max(12, Math.min(48, Math.round(w / 8)));
+        const trace = (shift) => {
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let i = 0; i <= steps; i++) { const x = (i / steps) * w; ctx.lineTo(x, surface(x, shift)); }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+        };
+        ctx.fillStyle = g.liquid;
+        if (!reduced) { ctx.globalAlpha = 0.4; trace(1.9); ctx.fill(); }
+        ctx.globalAlpha = reduced ? 0.9 : 0.85; trace(0); ctx.fill();
+
+        // Bubbles rise inside the liquid and pop at the surface.
+        if (!reduced) {
+            if (g.bubbles.length < 7 && fill > 0.1 && now - g.lastBubble > 650 + Math.random() * 900) {
+                g.lastBubble = now;
+                g.bubbles.push({ x: w * (0.12 + Math.random() * 0.76), y: h - 2, r: 1.5 + Math.random() * 2.5 * g.scale,
+                                 v: 14 + Math.random() * 26, ph: Math.random() * 6.28 });
+            }
+            ctx.fillStyle = g.bubble;
+            ctx.globalAlpha = 0.4;
+            for (let i = g.bubbles.length - 1; i >= 0; i--) {
+                const b = g.bubbles[i];
+                b.y -= b.v * dt; b.x += Math.sin(g.phase * 2 + b.ph) * 6 * dt;
+                if (b.y < surface(b.x, 0) + b.r) { g.bubbles.splice(i, 1); continue; }
+                ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832); ctx.fill();
+            }
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    if (g.fg) {
+        // Clip the light text layer to the front wave so it shows only over the liquid.
+        let poly = 'polygon(0px ' + h.toFixed(1) + 'px';
+        const steps = 24;
+        for (let i = 0; i <= steps; i++) { const x = (i / steps) * w; poly += ',' + x.toFixed(1) + 'px ' + surface(x, 0).toFixed(1) + 'px'; }
+        poly += ',' + w.toFixed(1) + 'px ' + h.toFixed(1) + 'px)';
+        if (fill <= 0.001) poly = 'polygon(0 0,0 0,0 0)';
+        if (poly !== g.lastClip) { g.fg.style.clipPath = poly; g.lastClip = poly; }
+    }
+}
+
+function liquidStart(g) {
+    if (g.raf || g.reduced || !g.onScreen || document.hidden) return;
+    g.last = 0;
+    const loop = (now) => {
+        g.raf = 0;
+        if (!liquidGauges.has(g.id) || g.reduced || !g.onScreen || document.hidden) return;
+        const dt = g.last ? Math.min(0.05, (now - g.last) / 1000) : 0.016;
+        g.last = now;
+        if (now - g.colorAt > 1500) { liquidReadColors(g); g.colorAt = now; }
+        liquidFrame(g, dt, now);
+        g.raf = requestAnimationFrame(loop);
+    };
+    g.raf = requestAnimationFrame(loop);
+}
+
+function liquidStop(g) { if (g.raf) { cancelAnimationFrame(g.raf); g.raf = 0; } }
+
+function liquidPaintOnce(g) {
+    liquidReadColors(g);
+    liquidFrame(g, 0.016, performance.now());
+}
+
+function liquidResize(g) {
+    const w = g.el.clientWidth, h = g.el.clientHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    g.w = w; g.h = h; g.dpr = dpr;
+    g.scale = Math.max(0.6, Math.min(2, Math.min(w, h) / 160));
+    g.canvas.width = Math.max(1, Math.round(w * dpr));
+    g.canvas.height = Math.max(1, Math.round(h * dpr));
+    g.lastClip = null;
+    liquidPaintOnce(g);
+}
+
+function liquidApply(g, o) {
+    const next = Math.min(1, Math.max(0, (Number(o.value) || 0) / 100));
+    g.readOnly = !!o.readOnly;
+    if (g.dragging) return; // the pointer owns the level while dragging; a late echo must not bounce it back
+    if (g.initialised && Math.abs(next - g.target) > 1e-6 && !g.reduced) {
+        // Kick the slosh: rising liquid swings one way, draining the other.
+        g.tiltVel += Math.max(-0.5, Math.min(0.5, next - g.target)) * 1.5;
+    }
+    g.target = next;
+    if (!g.initialised) { g.fill = next; g.initialised = true; }
+    liquidReadColors(g);
+    if (g.reduced || !g.raf) liquidPaintOnce(g);
+    liquidStart(g);
+}
+
+Object.assign(motion, {
+    liquidGauge(elementId, dotNetRef, options) {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        motion.disposeLiquidGauge(elementId);
+        const canvas = el.querySelector('[data-slot="liquid-gauge-canvas"]');
+        if (!canvas) return;
+        const g = {
+            id: elementId, el, canvas, ctx: canvas.getContext('2d'),
+            fg: el.querySelector('[data-slot="liquid-gauge-fg"]'), ref: dotNetRef,
+            w: 0, h: 0, dpr: 1, scale: 1, fill: 0, vel: 0, target: 0, tilt: 0, tiltVel: 0, phase: 0,
+            bubbles: [], lastBubble: 0, raf: 0, last: 0, colorAt: 0, onScreen: true, reduced: prefersReducedMotion(),
+            dragging: false, initialised: false, readOnly: false, lastClip: null,
+            liquid: '#000', bubble: '#fff', sent: -1, inflight: false, pending: null, cleanups: [],
+        };
+        liquidGauges.set(elementId, g);
+        const on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); g.cleanups.push(() => t.removeEventListener(ev, fn, opt)); };
+
+        const ro = new ResizeObserver(() => liquidResize(g));
+        ro.observe(el); g.cleanups.push(() => ro.disconnect());
+        const io = new IntersectionObserver((es) => {
+            g.onScreen = es[es.length - 1].isIntersecting;
+            if (g.onScreen) liquidStart(g); else liquidStop(g);
+        });
+        io.observe(el); g.cleanups.push(() => io.disconnect());
+        on(document, 'visibilitychange', () => { if (document.hidden) liquidStop(g); else liquidStart(g); });
+        if (typeof window.matchMedia === 'function') {
+            const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+            on(mq, 'change', () => { g.reduced = mq.matches; liquidStop(g); liquidPaintOnce(g); liquidStart(g); });
+        }
+        // Theme switches (class / style / data-theme on html or body) re-read the computed colours.
+        const mo = new MutationObserver(() => { liquidReadColors(g); if (!g.raf) liquidPaintOnce(g); });
+        mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+        if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+        g.cleanups.push(() => mo.disconnect());
+
+        // Drag: vertical position maps straight to the fill. The pointer drives the simulation locally;
+        // the .NET side is told with latest-wins coalescing so a slow circuit never queues a backlog.
+        const send = (value) => {
+            if (!g.ref) return;
+            if (g.inflight) { g.pending = value; return; }
+            if (value === g.sent) return;
+            g.sent = value; g.inflight = true;
+            g.ref.invokeMethodAsync('OnGaugePointer', value)
+                .catch(() => {})
+                .finally(() => { g.inflight = false; if (g.pending !== null) { const p = g.pending; g.pending = null; send(p); } });
+        };
+        const fromPointer = (e) => {
+            const r = g.el.getBoundingClientRect();
+            const f = 1 - (e.clientY - r.top) / Math.max(1, r.height);
+            return Math.round(Math.min(1, Math.max(0, f)) * 100);
+        };
+        const move = (e) => {
+            if (!g.dragging) return;
+            const v = fromPointer(e);
+            if (Math.abs(v / 100 - g.target) > 1e-6) {
+                if (!g.reduced) g.tiltVel += Math.max(-0.5, Math.min(0.5, v / 100 - g.target)) * 1.5;
+                g.target = v / 100;
+                if (g.reduced || !g.raf) liquidPaintOnce(g);
+                send(v);
+            }
+        };
+        const up = (e) => {
+            if (!g.dragging) return;
+            const v = fromPointer(e);
+            g.dragging = false;
+            try { g.el.releasePointerCapture(e.pointerId); } catch (_) {}
+            if (e.type === 'pointerup') { g.target = v / 100; send(v); }
+        };
+        on(el, 'pointerdown', (e) => {
+            if (g.readOnly || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            g.dragging = true; g.sent = -1;
+            try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            el.focus({ preventScroll: true });
+            move(e);
+        });
+        on(el, 'pointermove', move);
+        on(el, 'pointerup', up);
+        on(el, 'pointercancel', up);
+
+        liquidResize(g);
+        liquidApply(g, options || {});
+    },
+
+    liquidGaugeUpdate(elementId, options) {
+        const g = liquidGauges.get(elementId);
+        if (g) liquidApply(g, options || {});
+    },
+
+    disposeLiquidGauge(elementId) {
+        const g = liquidGauges.get(elementId);
+        if (!g) return;
+        liquidStop(g);
+        for (const c of g.cleanups) { try { c(); } catch (_) {} }
+        g.ref = null;
+        liquidGauges.delete(elementId);
+    },
+});
+/* ===== end LiquidGauge (#608) ===== */

@@ -1,0 +1,140 @@
+@page "/components/liquid-gauge"
+
+<PageTitle>LiquidGauge — Lumeo</PageTitle>
+
+<PageHeader Title="LiquidGauge" Description="A usage meter filled with liquid. The surface ripples continuously, sloshes when the value changes and a few bubbles rise through it." />
+
+<InstallUsage Component="LiquidGauge" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Show a capacity-style metric (storage, quota, credits, tank level) as one glanceable figure.</li>
+        <li>As an input: drag the liquid up or down, or use the arrow, <kbd class="text-xs bg-muted px-1 py-0.5 rounded">PageUp</kbd>/<kbd class="text-xs bg-muted px-1 py-0.5 rounded">PageDown</kbd>, <kbd class="text-xs bg-muted px-1 py-0.5 rounded">Home</kbd> and <kbd class="text-xs bg-muted px-1 py-0.5 rounded">End</kbd> keys. With <code class="text-xs bg-muted px-1 py-0.5 rounded">ReadOnly</code> it becomes a plain <code class="text-xs bg-muted px-1 py-0.5 rounded">role="meter"</code> display.</li>
+        <li>From <code class="text-xs bg-muted px-1 py-0.5 rounded">WarnAt</code> on, the liquid switches to the destructive colour. Both colours come from the theme and follow theme switches.</li>
+        <li>The animation pauses while the gauge is off-screen or the tab is hidden, and <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> shows a flat, still surface without bubbles.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Read-only" Description="A fixed reading. Updating the value from code makes the liquid slosh to its new level." Code="@_readOnlyCode">
+        <Flex Gap="8" Align="center" Justify="center" Wrap="true" Class="py-4">
+            <LiquidGauge ReadOnly="true" Value="@_used" Label="Storage" Total="128" Unit="GB" />
+            <LiquidGauge ReadOnly="true" Value="@_used" Label="Backups" Total="512" Unit="GB"
+                         Shape="LiquidGauge.LiquidGaugeShape.Rounded" />
+        </Flex>
+        <Flex Gap="2" Justify="center" Wrap="true">
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => Nudge(-15))">Free 15%</Button>
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => Nudge(15))">Fill 15%</Button>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Interactive" Description="Drag the liquid or focus it and use the keyboard. The value is two-way bound." Code="@_interactiveCode">
+        <Flex Gap="8" Align="center" Justify="center" Wrap="true" Class="py-4">
+            <LiquidGauge @bind-Value="_level" Label="Quota" Total="1000" Unit="MB" Size="Lumeo.Size.Lg" />
+            <Stack Gap="1">
+                <Lumeo.Text Size="sm" Color="muted">Value: <span class="tabular-nums text-foreground">@_level.ToString("0")</span></Lumeo.Text>
+                <Lumeo.Text Size="xs" Color="muted">Arrows ±1, PageUp/PageDown ±10, Home/End 0/100.</Lumeo.Text>
+            </Stack>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Warn state" Description="At or above WarnAt the liquid turns destructive. Push the level over 80 to see it switch." Code="@_warnCode">
+        <Flex Gap="8" Align="center" Justify="center" Wrap="true" Class="py-4">
+            <LiquidGauge @bind-Value="_warnLevel" WarnAt="80" Label="Disk" Total="256" Unit="GB" />
+            <LiquidGauge Value="95" ReadOnly="true" Label="Memory" Total="64" Unit="GB" />
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Sizes" Description="All seven Lumeo sizes. The smallest two drop the caption and subline." Code="@_sizesCode">
+        <Flex Gap="6" Align="end" Justify="center" Wrap="true" Class="py-4">
+            @foreach (var size in _sizes)
+            {
+                <Stack Gap="2" Align="center">
+                    <LiquidGauge ReadOnly="true" Value="64" Size="size" />
+                    <Lumeo.Text Size="xs" Color="muted">@size</Lumeo.Text>
+                </Stack>
+            }
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Localized" Description="Numbers follow the culture. SublineFormat localizes the wording." Code="@_cultureCode">
+        <Flex Gap="8" Align="center" Justify="center" Wrap="true" Class="py-4">
+            <LiquidGauge ReadOnly="true" Value="58.5" Total="1250.5" Unit="GB" Label="Speicher"
+                         SublineFormat="{0} von {1} {2}" Culture="@_de" />
+            <LiquidGauge ReadOnly="true" Value="58.5" Total="1250.5" Unit="GB" Label="Storage" Culture="@_en" />
+        </Flex>
+    </ComponentDemo>
+</Stack>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">LiquidGauge</Heading>
+            <PropsTable Slug="liquid-gauge" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/gauge" class="text-primary hover:underline">Gauge</a> — Static arc gauge for dashboards.</li>
+        <li><a href="/components/number-ticker" class="text-primary hover:underline">NumberTicker</a> — Animated count-up number.</li>
+    </ul>
+</div>
+
+@code {
+    private double _used = 72;
+    private double _level = 40;
+    private double _warnLevel = 70;
+    // Built from the invariant culture so the demo also shows the effect on the WebAssembly
+    // docs site, which ships without ICU culture data. In an app, pass new CultureInfo("de-DE").
+    private static readonly System.Globalization.CultureInfo _de = MakeDe();
+    private static System.Globalization.CultureInfo MakeDe()
+    {
+        var c = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+        c.NumberFormat.NumberDecimalSeparator = ",";
+        c.NumberFormat.NumberGroupSeparator = ".";
+        return c;
+    }
+    private readonly System.Globalization.CultureInfo _en = new("en-US");
+    private readonly Lumeo.Size[] _sizes =
+    {
+        Lumeo.Size.Xxs, Lumeo.Size.Xs, Lumeo.Size.Sm, Lumeo.Size.Md, Lumeo.Size.Lg, Lumeo.Size.Xl, Lumeo.Size.Xxl
+    };
+
+    private void Nudge(double delta) => _used = Math.Clamp(_used + delta, 0, 100);
+
+    private string _readOnlyCode = @"<LiquidGauge ReadOnly=""true"" Value=""@_used"" Label=""Storage"" Total=""128"" Unit=""GB"" />
+
+<LiquidGauge ReadOnly=""true"" Value=""@_used"" Label=""Backups"" Total=""512"" Unit=""GB""
+             Shape=""LiquidGauge.LiquidGaugeShape.Rounded"" />
+
+@code {
+    private double _used = 72;
+}";
+
+    private string _interactiveCode = @"<LiquidGauge @bind-Value=""_level"" Label=""Quota"" Total=""1000"" Unit=""MB"" Size=""Lumeo.Size.Lg"" />
+
+<p>Value: @_level</p>
+
+@code {
+    private double _level = 40;
+}";
+
+    private string _warnCode = @"<LiquidGauge @bind-Value=""_warnLevel"" WarnAt=""80"" Label=""Disk"" Total=""256"" Unit=""GB"" />
+
+<LiquidGauge Value=""95"" ReadOnly=""true"" Label=""Memory"" Total=""64"" Unit=""GB"" />";
+
+    private string _sizesCode = @"@foreach (var size in Enum.GetValues<Lumeo.Size>())
+{
+    <LiquidGauge ReadOnly=""true"" Value=""64"" Size=""size"" />
+}";
+
+    private string _cultureCode = @"<LiquidGauge ReadOnly=""true"" Value=""58.5"" Total=""1250.5"" Unit=""GB"" Label=""Speicher""
+             SublineFormat=""{0} von {1} {2}"" Culture=""@(new CultureInfo(""de-DE""))"" />";
+}

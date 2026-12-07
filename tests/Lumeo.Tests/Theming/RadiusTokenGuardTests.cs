@@ -60,6 +60,9 @@ public class RadiusTokenGuardTests
 
         // Mirrors the circular map-marker glyph — must match the marker, not the theme.
         "src/Lumeo.Maps/UI/Map/MapLegendItem.razor",
+
+        // LiquidGauge Shape=Circle: the gauge vessel IS a circle (Shape=Rounded uses the token scale).
+        "src/Lumeo.Motion/UI/LiquidGauge/LiquidGauge.razor",
     };
 
     private static string RepoRoot()

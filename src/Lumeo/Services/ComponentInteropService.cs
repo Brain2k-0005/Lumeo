@@ -1563,6 +1563,8 @@ public sealed class ComponentInteropService : IComponentInteropService
     public async ValueTask MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, DotNetObjectReference<T> dotNetRef, object options) where T : class
     public async ValueTask MotionSlideToConfirm<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class
     public async ValueTask MotionMorphPopover(string rootId, string phase)
+    // --- Motion: LiquidGauge (#608) ---
+    public async ValueTask MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
     {
         try
         {
@@ -1571,6 +1573,7 @@ public sealed class ComponentInteropService : IComponentInteropService
             await module.InvokeVoidAsync("motion.holdButton", element, dotNetRef, options);
             await module.InvokeVoidAsync("motion.slideToConfirm", elementId, dotNetRef);
             await module.InvokeVoidAsync("motion.morphPopover", rootId, phase);
+            await module.InvokeVoidAsync("motion.liquidGauge", elementId, dotNetRef, options);
         }
         catch (JSDisconnectedException) { }
     }
@@ -1579,17 +1582,20 @@ public sealed class ComponentInteropService : IComponentInteropService
     public async ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
     public async ValueTask MotionDisposeSlideToConfirm(string elementId)
     public async ValueTask MotionDisposeMorphPopover(string rootId)
+    public async ValueTask MotionLiquidGaugeUpdate(string elementId, object options)
     {
         try
         {
             var module = await GetMotionModuleAsync();
             await module.InvokeVoidAsync("motion.disposeSpoiler", elementId);
             await module.InvokeVoidAsync("motion.resetHoldButton", element);
+            await module.InvokeVoidAsync("motion.liquidGaugeUpdate", elementId, options);
         }
         catch (JSDisconnectedException) { }
     }
 
     public async ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
+    public async ValueTask MotionDisposeLiquidGauge(string elementId)
     {
         try
         {
@@ -1600,6 +1606,11 @@ public sealed class ComponentInteropService : IComponentInteropService
         }
         catch (JSDisconnectedException) { }
     }
+            await module.InvokeVoidAsync("motion.disposeLiquidGauge", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+    // --- end Motion: LiquidGauge ---
 
     // --- Tabs sliding indicator measurement ---
 
