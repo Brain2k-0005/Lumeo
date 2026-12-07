@@ -555,3 +555,350 @@ export const motion = {
     },
 
 };
+
+/* ======================================================================== *
+ * MarkingMenu (#607) — radial (pie) menu: press-and-hold, expert flick,    *
+ * right-click and keyboard (Shift+F10 / ContextMenu).                      *
+ * Gesture + sector geometry live here; Blazor only hears open/select.      *
+ * Sector i is centred at i * 360/n degrees, clockwise from 12 o'clock.     *
+ * ======================================================================== */
+const markingMenus = new Map(); // elementId -> { dispose }
+
+motion.markingMenu = function (elementId, dotNetRef, options) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const prev = markingMenus.get(elementId);
+    if (prev) prev.dispose();
+
+    const ring = el.querySelector('[data-slot="marking-menu-ring"]');
+    const trail = el.querySelector('[data-slot="marking-menu-trail"]');
+    if (!ring) return;
+
+    const holdDelay = (options && options.holdDelay) || 250;
+    const outer = (options && options.outerRadius) || 136;
+    const dead = (options && options.deadRadius) || 34;
+    const flickDistance = (options && options.flickDistance) || 48;
+    const tolerance = (options && options.moveTolerance) || 6;
+    const ARM = 4;      // px of travel before the highlight follows the pointer
+    const MARGIN = 8;   // keep the ring this far inside the viewport
+
+    // state: 'idle' | 'pending' | 'flick' | 'open'; mode (when open): 'hold' | 'sticky' | 'key'
+    let state = 'idle';
+    let mode = null;
+    let pointerId = null;
+    let origin = { x: 0, y: 0 };
+    let centre = { x: 0, y: 0 };
+    let armed = false;
+    let active = -1;
+    let timer = 0;
+    let ghostTimer = 0;
+    let savedUserSelect = '';
+
+    const items = () => Array.from(ring.querySelectorAll('[role="menuitem"]'));
+    const count = () => items().length;
+    const isDisabled = (i) => { const it = items()[i]; return !it || it.dataset.disabled === 'true'; };
+    const notify = (method, arg) => {
+        try { dotNetRef.invokeMethodAsync(method, arg).catch(() => { /* circuit gone */ }); } catch { /* disposed ref */ }
+    };
+
+    function sectorAt(dx, dy) {
+        const n = count();
+        if (n === 0) return -1;
+        let ang = Math.atan2(dx, -dy) * 180 / Math.PI;   // 0 = up, clockwise
+        if (ang < 0) ang += 360;
+        const step = 360 / n;
+        return Math.floor((ang + step / 2) / step) % n;
+    }
+
+    function setActive(idx) {
+        if (idx === active) return;
+        active = idx;
+        ring.querySelectorAll('[data-mm-index]').forEach((node) => {
+            if (Number(node.dataset.mmIndex) === idx) node.setAttribute('data-active', 'true');
+            else node.removeAttribute('data-active');
+        });
+        if (idx >= 0) {
+            const it = items()[idx];
+            if (it) el.setAttribute('aria-activedescendant', it.id);
+        } else {
+            el.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    function clampCentre(x, y) {
+        const vw = document.documentElement.clientWidth || window.innerWidth;
+        const vh = document.documentElement.clientHeight || window.innerHeight;
+        const r = outer + MARGIN;
+        const cx = vw <= 2 * r ? vw / 2 : Math.min(Math.max(x, r), vw - r);
+        const cy = vh <= 2 * r ? vh / 2 : Math.min(Math.max(y, r), vh - r);
+        return { x: cx, y: cy };
+    }
+
+    function placeRing(x, y, stateName) {
+        centre = clampCentre(x, y);
+        ring.style.left = (centre.x - outer) + 'px';
+        ring.style.top = (centre.y - outer) + 'px';
+        ring.dataset.state = stateName;
+    }
+
+    function hideTrail() {
+        if (trail) { trail.removeAttribute('data-visible'); trail.removeAttribute('data-ready'); }
+    }
+
+    function showTrail(x0, y0, x1, y1, ready) {
+        if (!trail) return;
+        const dx = x1 - x0, dy = y1 - y0;
+        trail.style.left = x0 + 'px';
+        trail.style.top = y0 + 'px';
+        trail.style.width = Math.hypot(dx, dy) + 'px';
+        trail.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+        trail.setAttribute('data-visible', 'true');
+        if (ready) trail.setAttribute('data-ready', 'true'); else trail.removeAttribute('data-ready');
+    }
+
+    // Swallow the click that follows the pointerup of a hold/flick gesture so the surface's own
+    // children don't also fire.
+    function suppressNextClick() {
+        const h = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        el.addEventListener('click', h, true);
+        setTimeout(() => el.removeEventListener('click', h, true), 60);
+    }
+
+    function endSessionListeners() {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointermove', onStickyMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('keydown', onWindowKey, true);
+        window.removeEventListener('pointerdown', onWindowDown, true);
+        window.removeEventListener('blur', onBlur);
+    }
+
+    function closeMenu(silent) {
+        const wasOpen = state === 'open';
+        clearTimeout(timer);
+        timer = 0;
+        clearTimeout(ghostTimer);
+        hideTrail();
+        endSessionListeners();
+        if (state !== 'idle') {
+            el.style.userSelect = savedUserSelect;
+            el.style.webkitUserSelect = savedUserSelect;
+        }
+        pointerId = null;
+        setActive(-1);
+        delete ring.dataset.state;
+        el.setAttribute('aria-expanded', 'false');
+        state = 'idle';
+        mode = null;
+        armed = false;
+        if (wasOpen && !silent) notify('OnMenuOpenChanged', false);
+    }
+
+    function select(idx) {
+        const ok = idx >= 0 && !isDisabled(idx);
+        closeMenu(false);
+        if (ok) notify('OnItemSelected', idx);
+    }
+
+    function ghost(idx, x, y) {
+        // Brief confirmation of a blind flick: show the ring with the chosen sector lit, then fade away.
+        placeRing(x, y, 'ghost');
+        setActive(idx);
+        clearTimeout(ghostTimer);
+        ghostTimer = setTimeout(() => {
+            delete ring.dataset.state;
+            setActive(-1);
+        }, prefersReducedMotion() ? 120 : 260);
+    }
+
+    function openMenu(x, y, openMode) {
+        if (count() === 0) return;
+        clearTimeout(ghostTimer);
+        if (state === 'idle') {
+            savedUserSelect = el.style.userSelect;
+            el.style.userSelect = 'none';
+            el.style.webkitUserSelect = 'none';
+        }
+        state = 'open';
+        mode = openMode;
+        origin = { x, y };
+        armed = openMode === 'key';
+        placeRing(x, y, 'open');
+        setActive(-1);
+        el.setAttribute('aria-expanded', 'true');
+        notify('OnMenuOpenChanged', true);
+        window.addEventListener('keydown', onWindowKey, true);
+        window.addEventListener('blur', onBlur);
+        if (openMode !== 'hold') window.addEventListener('pointerdown', onWindowDown, true);
+        if (openMode === 'sticky') window.addEventListener('pointermove', onStickyMove);
+    }
+
+    function track(x, y) {
+        const dx = x - centre.x, dy = y - centre.y;
+        if (!armed) {
+            if (Math.hypot(x - origin.x, y - origin.y) < ARM) return;
+            armed = true;
+        }
+        if (Math.hypot(dx, dy) < dead) { setActive(-1); return; }
+        const idx = sectorAt(dx, dy);
+        setActive(isDisabled(idx) ? -1 : idx);
+    }
+
+    // ---- pointer ----------------------------------------------------------
+    function onDown(e) {
+        if (state !== 'idle' || !e.isPrimary || e.button !== 0 || count() === 0) return;
+        state = 'pending';
+        pointerId = e.pointerId;
+        origin = { x: e.clientX, y: e.clientY };
+        savedUserSelect = el.style.userSelect;
+        el.style.userSelect = 'none';
+        el.style.webkitUserSelect = 'none';
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
+        timer = setTimeout(() => {
+            if (state !== 'pending') return;
+            openMenu(origin.x, origin.y, 'hold');
+        }, holdDelay);
+    }
+
+    function onMove(e) {
+        if (e.pointerId !== pointerId) return;
+        if (state === 'pending') {
+            if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) <= tolerance) return;
+            clearTimeout(timer);
+            state = 'flick';
+        }
+        if (state === 'flick') {
+            const d = Math.hypot(e.clientX - origin.x, e.clientY - origin.y);
+            showTrail(origin.x, origin.y, e.clientX, e.clientY, d >= flickDistance);
+        } else if (state === 'open' && mode === 'hold') {
+            track(e.clientX, e.clientY);
+        }
+    }
+
+    function onStickyMove(e) {
+        if (state === 'open' && mode === 'sticky') track(e.clientX, e.clientY);
+    }
+
+    function onUp(e) {
+        if (e.pointerId !== pointerId) return;
+        if (state === 'pending') { closeMenu(true); return; }       // plain click: let it through
+        if (state === 'flick') {
+            const dx = e.clientX - origin.x, dy = e.clientY - origin.y;
+            const idx = Math.hypot(dx, dy) >= flickDistance ? sectorAt(dx, dy) : -1;
+            const ok = idx >= 0 && !isDisabled(idx);
+            const ox = origin.x, oy = origin.y;
+            suppressNextClick();
+            closeMenu(true);
+            if (ok) {
+                ghost(idx, ox, oy);
+                notify('OnItemSelected', idx);
+            }
+            return;
+        }
+        if (state === 'open' && mode === 'hold') {
+            suppressNextClick();
+            select(armed ? active : -1);
+        }
+    }
+
+    function onCancel(e) {
+        if (e.pointerId !== pointerId) return;
+        closeMenu(false);
+    }
+
+    function onBlur() { if (state === 'open') closeMenu(false); }
+
+    // A press while the ring is open in sticky/key mode: choose the sector under it, or dismiss.
+    function onWindowDown(e) {
+        if (state !== 'open' || mode === 'hold') return;
+        e.preventDefault();
+        e.stopPropagation();
+        const dx = e.clientX - centre.x, dy = e.clientY - centre.y;
+        const d = Math.hypot(dx, dy);
+        if (e.button === 0 && d >= dead && d <= outer) {
+            const idx = sectorAt(dx, dy);
+            if (!isDisabled(idx)) { select(idx); return; }
+        }
+        closeMenu(false);
+    }
+
+    function onContextMenu(e) {
+        if (count() === 0) return;
+        e.preventDefault();
+        if (state === 'open') return;
+        // Keyboard-triggered contextmenu events carry no coordinates (0,0): centre on the surface instead.
+        if (e.clientX === 0 && e.clientY === 0 && e.button === 0) { openAtSurface(); return; }
+        closeMenu(true);
+        openMenu(e.clientX, e.clientY, 'sticky');
+    }
+
+    // ---- keyboard ---------------------------------------------------------
+    function openAtSurface() {
+        closeMenu(true);
+        const r = el.getBoundingClientRect();
+        openMenu(r.left + r.width / 2, r.top + r.height / 2, 'key');
+    }
+
+    function step(dir) {
+        const n = count();
+        let i = active;
+        for (let k = 0; k < n; k++) {
+            i = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
+            if (!isDisabled(i)) { setActive(i); return; }
+        }
+    }
+
+    function edge(last) {
+        const n = count();
+        for (let k = 0; k < n; k++) {
+            const i = last ? n - 1 - k : k;
+            if (!isDisabled(i)) { setActive(i); return; }
+        }
+    }
+
+    function onKey(e) {
+        if (state !== 'idle') return;
+        if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+            if (count() === 0) return;
+            e.preventDefault();
+            openAtSurface();
+        }
+    }
+
+    function onWindowKey(e) {
+        if (state !== 'open') return;
+        const nav = mode !== 'hold';
+        switch (e.key) {
+            case 'Escape': e.preventDefault(); e.stopPropagation(); closeMenu(false); break;
+            case 'Tab': closeMenu(false); break;
+            case 'ArrowRight': case 'ArrowDown': if (nav) { e.preventDefault(); armed = true; step(1); } break;
+            case 'ArrowLeft': case 'ArrowUp': if (nav) { e.preventDefault(); armed = true; step(-1); } break;
+            case 'Home': if (nav) { e.preventDefault(); armed = true; edge(false); } break;
+            case 'End': if (nav) { e.preventDefault(); armed = true; edge(true); } break;
+            case 'Enter': case ' ':
+                if (nav) { e.preventDefault(); e.stopPropagation(); select(active); }
+                break;
+        }
+    }
+
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('contextmenu', onContextMenu);
+    el.addEventListener('keydown', onKey);
+
+    markingMenus.set(elementId, {
+        dispose() {
+            el.removeEventListener('pointerdown', onDown);
+            el.removeEventListener('contextmenu', onContextMenu);
+            el.removeEventListener('keydown', onKey);
+            closeMenu(true);
+        }
+    });
+};
+
+motion.disposeMarkingMenu = function (elementId) {
+    const ref = markingMenus.get(elementId);
+    if (ref) { ref.dispose(); markingMenus.delete(elementId); }
+};

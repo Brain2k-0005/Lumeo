@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `MarkingMenu` (Lumeo.Motion): a radial (pie) menu over any surface. Press and hold (or right-click, or Shift+F10 on the focused surface) to open up to 8 items clockwise from the top; release on a sector to select, release in the centre to cancel. Dragging immediately past a distance threshold is an expert "flick" that selects the item in that direction without the ring appearing. Keyboard: arrows/Home/End move around the ring, Enter selects, Esc closes. The ring stays inside the viewport, and reduced motion skips the bloom animation (#607).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added

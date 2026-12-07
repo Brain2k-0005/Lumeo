@@ -105,6 +105,7 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["AnimatedBeam"] = "Lumeo.Motion",
     ["Confetti"] = "Lumeo.Motion",
     ["Dock"] = "Lumeo.Motion",
+    ["MarkingMenu"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -262,6 +263,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["AnimatedBeam"] = "Motion",
     ["Confetti"] = "Motion",
     ["Dock"] = "Motion",
+    ["MarkingMenu"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -387,6 +389,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["MapPolyline"] = "Polyline layer on Map connecting an ordered list of coordinate points.",
     ["Confetti"] = "Burst of colored particles on demand via imperative Fire() method.",
     ["Dock"] = "macOS-style icon dock with cursor-proximity magnification.",
+    ["MarkingMenu"] = "Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",
     ["Mention"] = "Textarea with @-trigger dropdown for mentioning users.",

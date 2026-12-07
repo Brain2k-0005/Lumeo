@@ -1216,4 +1216,15 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask SignaturePadSetDisabled(string elementId, bool disabled);
     ValueTask SignaturePadLoadDataUrl(string elementId, string? dataUrl);
     ValueTask SignaturePadDestroy(string elementId);
+
+    // ---- MarkingMenu (#607) ----
+    /// <summary>
+    /// Wires the radial marking-menu gesture (press-and-hold, flick, right-click, Shift+F10) on the surface
+    /// element and reports <c>OnItemSelected(int)</c> / <c>OnMenuOpenChanged(bool)</c> back to
+    /// <paramref name="dotNetRef"/>. Default no-op so existing test doubles keep compiling.
+    /// </summary>
+    ValueTask MotionMarkingMenu<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Tears down the gesture wiring registered by <see cref="MotionMarkingMenu{T}"/>. Default no-op.</summary>
+    ValueTask MotionDisposeMarkingMenu(string elementId) => ValueTask.CompletedTask;
 }

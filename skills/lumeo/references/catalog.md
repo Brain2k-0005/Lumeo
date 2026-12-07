@@ -140,6 +140,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **BorderBeam** **[Motion]** — Animated gradient border beam effect for hero elements.
 - **Confetti** **[Motion]** — Burst of colored particles on demand via imperative Fire() method.
 - **Dock** **[Motion]** — macOS-style icon dock with cursor-proximity magnification.
+- **MarkingMenu** **[Motion]** — Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.
 - **Marquee** **[Motion]** — Infinitely scrolling horizontal band of children.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
