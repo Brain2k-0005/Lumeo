@@ -1,10 +1,10 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.17.0",
-  "generated": "2026-11-22T18:49:33.3982205Z",
+  "generated": "2026-12-07T20:16:32.5201475Z",
   "stats": {
-    "componentCount": 169,
-    "totalParameters": 5051,
+    "componentCount": 170,
+    "totalParameters": 5062,
     "totalEnums": 117,
     "totalRecords": 67,
     "serviceCount": 33,
@@ -1693,6 +1693,24 @@
           "summary": null
         },
         {
+          "name": "MotionHoldButton",
+          "returnType": "ValueTask",
+          "signature": "MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, DotNetObjectReference<T> dotNetRef, object options)",
+          "summary": null
+        },
+        {
+          "name": "MotionResetHoldButton",
+          "returnType": "ValueTask",
+          "signature": "MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element)",
+          "summary": null
+        },
+        {
+          "name": "MotionDisposeHoldButton",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element)",
+          "summary": null
+        },
+        {
           "name": "TabsMeasure",
           "returnType": "ValueTask<TabMeasurement?>",
           "signature": "TabsMeasure(string elementId)",
@@ -3319,6 +3337,24 @@
           "returnType": "ValueTask",
           "signature": "MotionDisposeConfetti(string elementId)",
           "summary": null
+        },
+        {
+          "name": "MotionHoldButton",
+          "returnType": "ValueTask",
+          "signature": "MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options)",
+          "summary": "Attaches the press-and-hold gesture to a HoldButton: pointer/keyboard hold, the early-release drain and the completion timer all run in the Lumeo.Motion JS module (no Blazor round-trip per frame); only the completed hold is reported back through dotNetRef's NotifyHoldComplete(). Calling it again for the same element updates the options in place. Default no-op so existing implementers and test doubles keep compiling."
+        },
+        {
+          "name": "MotionResetHoldButton",
+          "returnType": "ValueTask",
+          "signature": "MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element)",
+          "summary": "Returns a HoldButton that stayed complete (ResetAfter of 0) to its idle state. Default no-op."
+        },
+        {
+          "name": "MotionDisposeHoldButton",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element)",
+          "summary": "Detaches the gesture registered by MotionHoldButton{T}. Default no-op."
         },
         {
           "name": "AiAutosize",
@@ -42090,6 +42126,159 @@
       "a11y": {
         "roles": [],
         "ariaAttributes": [],
+        "keys": [],
+        "keyboardInteractive": false,
+        "focusManaged": false
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "HoldButton": {
+      "name": "HoldButton",
+      "category": "Motion",
+      "subcategory": null,
+      "description": "Press-and-hold-to-confirm button with a sweeping fill, smooth early-release drain and a drawn check.",
+      "nugetPackage": "Lumeo.Motion",
+      "files": [
+        "UI/HoldButton/HoldButton.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment?",
+          "default": null,
+          "description": "The idle label.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "HoldingContent",
+          "type": "RenderFragment?",
+          "default": null,
+          "description": "Label shown while the button is being held. Defaults to \"Keep holding\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "CompleteContent",
+          "type": "RenderFragment?",
+          "default": null,
+          "description": "Content shown once the hold completes, announced to screen readers as written. Defaults to the idle label followed by a check mark that draws in (announced as \"Done\").",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "HoldDuration",
+          "type": "int",
+          "default": "1200",
+          "description": "How long, in milliseconds, the button has to be held. Defaults to 1200.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ResetAfter",
+          "type": "int",
+          "default": "1800",
+          "description": "How long, in milliseconds, the complete state is shown before the button resets. 0 keeps it complete until ResetAsync is called. Defaults to 1800.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OnHoldComplete",
+          "type": "EventCallback",
+          "default": null,
+          "description": "Raised exactly once per completed hold. A short click or an early release never raises it. An async handler that throws surfaces like any other event-callback exception.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Variant",
+          "type": "Button.ButtonVariant",
+          "default": "Button.ButtonVariant.Default",
+          "description": "Visual style, matching ButtonVariant. Defaults to Default.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Size",
+          "type": "Button.ButtonSize",
+          "default": "Button.ButtonSize.Default",
+          "description": "Button height/padding, matching ButtonSize. Defaults to Default.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables interaction and dims the button. Disabling mid-hold cancels the hold.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes merged onto the root button element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Unmatched attributes are splatted onto the root button element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "OnHoldComplete",
+          "type": "EventCallback",
+          "description": "Raised exactly once per completed hold. A short click or an early release never raises it. An async handler that throws surfaces like any other event-callback exception."
+        }
+      ],
+      "enums": [],
+      "records": [],
+      "gotchas": [],
+      "cssVars": [
+        "--color-accent",
+        "--color-accent-foreground",
+        "--color-background",
+        "--color-destructive",
+        "--color-destructive-foreground",
+        "--color-input",
+        "--color-primary",
+        "--color-primary-foreground",
+        "--color-ring",
+        "--color-secondary",
+        "--color-secondary-foreground",
+        "--radius"
+      ],
+      "examples": [],
+      "subComponents": {},
+      "a11y": {
+        "roles": [],
+        "ariaAttributes": [
+          "aria-hidden"
+        ],
         "keys": [],
         "keyboardInteractive": false,
         "focusManaged": false
