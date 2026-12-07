@@ -2554,3 +2554,107 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   opacity: 1;
   clip-path: none;
 }
+
+/* ========================================================================
+   PageFlip (#609) -- Lumeo.Motion. A book turned by the corner. Leaves are
+   absolutely stacked halves (or full pages in single-page mode); JS drives
+   `transform`/`--pf-a` per frame while turning, the data-* rules below hold
+   the settled state. All colours come from theme variables.
+   ======================================================================== */
+.lumeo-pageflip {
+  container-type: inline-size;
+  touch-action: pan-y;
+  cursor: grab;
+  --pf-s: 1;
+}
+.lumeo-pageflip[data-dir="rtl"] { --pf-s: -1; }
+.lumeo-pageflip[data-single="true"] { overflow: hidden; }
+.lumeo-pageflip[data-active="true"] { cursor: grabbing; }
+
+.lumeo-pageflip-shift {
+  position: absolute;
+  inset: 0;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lumeo-pageflip[data-active="true"] .lumeo-pageflip-shift { transition: none; }
+.lumeo-pageflip-shift[data-edge="start"] { transform: translateX(-25%); }
+.lumeo-pageflip-shift[data-edge="end"] { transform: translateX(25%); }
+.lumeo-pageflip[data-dir="rtl"] .lumeo-pageflip-shift[data-edge="start"] { transform: translateX(25%); }
+.lumeo-pageflip[data-dir="rtl"] .lumeo-pageflip-shift[data-edge="end"] { transform: translateX(-25%); }
+.lumeo-pageflip[data-single="true"] .lumeo-pageflip-shift { transform: none; }
+
+.lumeo-pageflip-book {
+  position: absolute;
+  inset: 0;
+  perspective: 200cqw;
+}
+
+.lumeo-pageflip-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+}
+.lumeo-pageflip[data-dir="rtl"] .lumeo-pageflip-leaf { left: 0; transform-origin: right center; }
+.lumeo-pageflip[data-single="true"] .lumeo-pageflip-leaf { left: 0; width: 100%; }
+.lumeo-pageflip-leaf[data-turned="false"] { z-index: calc(1000 - var(--pf-i, 0)); }
+.lumeo-pageflip-leaf[data-turned="true"] {
+  z-index: calc(var(--pf-i, 0) + 1);
+  transform: rotateY(calc(-180deg * var(--pf-s)));
+}
+.lumeo-pageflip-leaf[data-turning="true"] { z-index: 5000; }
+
+.lumeo-pageflip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--color-card);
+  color: var(--color-card-foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  /* Each page is its own size container so page content can scale with `cqw` / `cqh`. */
+  container-type: size;
+  --pf-spine-dir: to right;
+}
+.lumeo-pageflip-front { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.lumeo-pageflip-back { transform: rotateY(180deg); border-radius: var(--radius-md) 0 0 var(--radius-md); --pf-spine-dir: to left; }
+.lumeo-pageflip[data-dir="rtl"] .lumeo-pageflip-front { border-radius: var(--radius-md) 0 0 var(--radius-md); --pf-spine-dir: to left; }
+.lumeo-pageflip[data-dir="rtl"] .lumeo-pageflip-back { border-radius: 0 var(--radius-md) var(--radius-md) 0; --pf-spine-dir: to right; }
+.lumeo-pageflip[data-single="true"] .lumeo-pageflip-front { border-radius: var(--radius-md); }
+
+/* Resting gutter shade at the spine, plus a fold shade that grows with the turn angle (--pf-a). */
+.lumeo-pageflip-face::before,
+.lumeo-pageflip-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lumeo-pageflip-face::before {
+  background: linear-gradient(var(--pf-spine-dir), rgb(0 0 0 / 0.12), transparent 16%);
+}
+.lumeo-pageflip-face::after {
+  opacity: var(--pf-a, 0);
+  background: linear-gradient(var(--pf-spine-dir), rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.06) 70%, transparent);
+}
+
+.lumeo-pageflip-cast {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4999;
+  border-radius: var(--radius-md);
+  background: linear-gradient(var(--pf-cast-dir, to right), transparent, rgb(0 0 0 / 0.38));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-pageflip-shift { transition: none; }
+}

@@ -142,6 +142,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Dock** **[Motion]** — macOS-style icon dock with cursor-proximity magnification.
 - **Marquee** **[Motion]** — Infinitely scrolling horizontal band of children.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
+- **PageFlip** **[Motion]** — A book of pages turned by dragging the corner; spreads, keyboard turning, single page on narrow screens.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.
 - **TextReveal** **[Motion]** — Word-by-word reveal animation on scroll.

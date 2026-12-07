@@ -2481,4 +2481,25 @@ public sealed class ComponentInteropService : IComponentInteropService
         await DisposeJsRegistrationsAsync();
         _selfRef?.Dispose();
     }
+
+    // ---- PageFlip (Lumeo.Motion) ------------------------------------------------------------
+    public async ValueTask MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.pageFlip", elementId, dotNetRef);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposePageFlip(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposePageFlip", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
 }

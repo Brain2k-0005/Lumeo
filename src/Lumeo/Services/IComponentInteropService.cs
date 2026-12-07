@@ -1216,4 +1216,13 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask SignaturePadSetDisabled(string elementId, bool disabled);
     ValueTask SignaturePadLoadDataUrl(string elementId, string? dataUrl);
     ValueTask SignaturePadDestroy(string elementId);
+
+    // ---- PageFlip (Lumeo.Motion) ------------------------------------------------------------
+    /// <summary>Attaches the PageFlip drag / tap / keyboard / animation engine to the book element. The
+    /// component's <c>[JSInvokable] OnSettled(turned)</c> and <c>OnLayoutChange(single)</c> receive the
+    /// settled state. Additive DIM, default no-op.</summary>
+    ValueTask MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class => ValueTask.CompletedTask;
+
+    /// <summary>Detaches the engine attached by <see cref="MotionPageFlip{T}"/>. Additive DIM, default no-op.</summary>
+    ValueTask MotionDisposePageFlip(string elementId) => ValueTask.CompletedTask;
 }

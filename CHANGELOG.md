@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `PageFlip` (Lumeo.Motion): a book of pages turned by dragging a corner over the spine or by tapping. Two-page spreads with the cover alone on the right (and, for an even page count, the last page alone on the left), a 3D fold with shading that follows the pointer, release past the spine to finish or before it to spring back, keyboard turning (Left/Right mirrored under RTL, Home/End) with a live-region "Page X–Y of N" announcement, a single-page layout below `SinglePageBelow` (default 520 px), reduced motion as an instant change with a short fade, and only the visible spread plus its neighbours attached to the DOM. API: `Pages` (`IReadOnlyList<RenderFragment>`), `@bind-Spread`, `PageAspectRatio`, `SinglePageBelow`, `AriaLabel`, `StatusFormatter` (#609).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added

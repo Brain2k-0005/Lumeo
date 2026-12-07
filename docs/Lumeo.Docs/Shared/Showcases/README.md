@@ -168,6 +168,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | Dock | 4 icons, cursor-proximity magnify on hover |
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | NumberTicker | Two KPI-style counters, count up on mount |
+| PageFlip | A small three-spread book, drag or tap to turn |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | Sparkles | Looping sparkle field around two short labels |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
