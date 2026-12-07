@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Weekday names under a Persian (`fa`) culture without ICU data (InvariantGlobalization, Blazor WASM) were English ("Friday, ۱۳ آذر ۱۴۰۵"); Calendar headers, Jalali long dates, Scheduler and Gantt now fall back to Persian names (#610).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added
