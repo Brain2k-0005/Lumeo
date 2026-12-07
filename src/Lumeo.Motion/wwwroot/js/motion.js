@@ -226,6 +226,8 @@ function spoilerTeardown(st) {
     st.particles = [];
     if (st.ctx) { st.ctx.setTransform(1, 0, 0, 1, 0, 0); st.ctx.clearRect(0, 0, st.canvas.width, st.canvas.height); }
     if (st.revealed) st.canvas.hidden = true;
+}
+
 /* ---------- HoldButton ----------
  * Press-and-hold-to-confirm. The whole gesture lives here: Blazor renders the
  * three label slots once and never re-renders while the user holds. The fill
@@ -1090,6 +1092,8 @@ export const motion = {
         st.el.removeEventListener('keydown', st.onKey);
         document.removeEventListener('visibilitychange', st.onVis);
         motionSpoilers.delete(elementId);
+    },
+
     /* ---------- HoldButton ---------- */
     holdButton(element, dotNetRef, options) {
         if (!element) return;
@@ -1112,6 +1116,8 @@ export const motion = {
             holdAnnouncer.remove();
             holdAnnouncer = null;
         }
+    },
+
     /* ---------- MorphPopover ----------
      * FLIP for one continuous surface: Blazor has already rendered the target phase
      * (closed | open | sent), so the surface sits at its final size; we measure the
@@ -1455,6 +1461,7 @@ Object.assign(motion, {
     },
 });
 /* ===== end LiquidGauge (#608) ===== */
+
 /* ======================================================================== *
  * MarkingMenu (#607) — radial (pie) menu: press-and-hold, expert flick,    *
  * right-click and keyboard (Shift+F10 / ContextMenu).                      *

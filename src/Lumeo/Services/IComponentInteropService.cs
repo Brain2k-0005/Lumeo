@@ -677,6 +677,7 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionSpoiler(string elementId, bool revealed, double? x = null, double? y = null) => ValueTask.CompletedTask;
     /// <summary>Stops the SpoilerText particle loop and releases its observers.</summary>
     ValueTask MotionDisposeSpoiler(string elementId) => ValueTask.CompletedTask;
+
     // Motion: HoldButton
     /// <summary>
     /// Attaches the press-and-hold gesture to a HoldButton: pointer/keyboard hold, the
@@ -692,6 +693,7 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
     /// <summary>Detaches the gesture registered by <see cref="MotionHoldButton{T}"/>. Default no-op.</summary>
     ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
+
     // Motion: SlideToConfirm
     /// <summary>
     /// Wires the pointer-driven drag of a <c>SlideToConfirm</c> track entirely in JS (drag,
@@ -703,12 +705,14 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
         => ValueTask.CompletedTask;
     /// <summary>Removes the listeners registered by <see cref="MotionSlideToConfirm{T}"/>. Default no-op.</summary>
     ValueTask MotionDisposeSlideToConfirm(string elementId) => ValueTask.CompletedTask;
+
     // Motion: MorphPopover
     /// <summary>FLIP-tweens a MorphPopover's surface (size, radius) and label to the given phase
     /// (<c>closed</c> | <c>open</c> | <c>sent</c>). Default no-op so existing implementers keep compiling.</summary>
     ValueTask MotionMorphPopover(string rootId, string phase) => ValueTask.CompletedTask;
     /// <summary>Cancels in-flight morph animations and forgets the cached geometry. Default no-op.</summary>
     ValueTask MotionDisposeMorphPopover(string rootId) => ValueTask.CompletedTask;
+
     // --- Motion: LiquidGauge (#608) ---
     /// <summary>Starts (or restarts) the LiquidGauge wave simulation on <paramref name="elementId"/>.
     /// <paramref name="dotNetRef"/> receives <c>OnGaugePointer(double)</c> while the user drags.
