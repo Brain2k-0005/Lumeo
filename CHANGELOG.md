@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `PhotoStraighten` (Lumeo.Motion): a photo-levelling control with a draggable, flickable ruler dial (±45°, momentum, soft snap to 0°), automatic minimal zoom so no corners show, a rule-of-thirds grid while adjusting, Auto (`-Tilt`) and Reset buttons, a keyboard-operable slider (`Angle`/`AngleChanged`, `OnAngleCommit`, `Min`/`Max`, `AspectRatio`) and static `CoverScale` / `TransformCss` helpers for server-side cropping (#604).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added

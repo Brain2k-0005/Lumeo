@@ -1,0 +1,309 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject Lumeo.Services.IComponentInteropService Interop
+
+@* Render-ownership note: everything that changes per animation frame (image transform, ruler
+   translation, the numeric readout) is rendered ONCE from the first-render values and from then on
+   written by motion.js. Blazor never re-emits those strings, so a throttled AngleChanged round-trip
+   can not patch a stale frame over the live one. aria-valuenow / aria-valuetext are rendered live
+   (and also written by motion.js while dragging) and settle to the right value at rest. *@
+<div id="@_elementId" class="@CssClass" data-slot="photo-straighten" @attributes="AdditionalAttributes">
+    <div class="lumeo-ps-frame" data-ps-frame style="@FrameStyle">
+        <img class="lumeo-ps-img" data-ps-img src="@Src" alt="@Alt" draggable="false" style="@_initialImageStyle" />
+        <div class="lumeo-ps-grid" aria-hidden="true">
+            <span class="lumeo-ps-line lumeo-ps-v" style="left:33.3333%"></span>
+            <span class="lumeo-ps-line lumeo-ps-v" style="left:66.6667%"></span>
+            <span class="lumeo-ps-line lumeo-ps-h" style="top:33.3333%"></span>
+            <span class="lumeo-ps-line lumeo-ps-h" style="top:66.6667%"></span>
+        </div>
+    </div>
+
+    <div class="lumeo-ps-dial">
+        <div class="lumeo-ps-readout" data-ps-readout aria-hidden="true">@_initialReadout</div>
+        <div id="@_rulerId"
+             class="lumeo-ps-ruler"
+             data-ps-ruler
+             role="slider"
+             tabindex="0"
+             aria-orientation="horizontal"
+             aria-label="@AriaLabel"
+             aria-valuemin="@Fmt(EffectiveMin)"
+             aria-valuemax="@Fmt(EffectiveMax)"
+             aria-valuenow="@Fmt(_angle)"
+             aria-valuetext="@ValueText(_angle)"
+             @onkeydown="HandleKeyDown">
+            <div class="lumeo-ps-track" data-ps-track style="@_initialTrackStyle">
+                @for (var d = (int)Math.Ceiling(EffectiveMin); d <= (int)Math.Floor(EffectiveMax); d++)
+                {
+                    var kind = d % 15 == 0 ? "major" : d % 5 == 0 ? "mid" : "minor";
+                    <span class="lumeo-ps-tick" data-kind="@kind" style="@($"left:{(d * PixelsPerDegree).ToString(System.Globalization.CultureInfo.InvariantCulture)}px")">
+                        @if (kind == "major")
+                        {
+                            <span class="lumeo-ps-tick-label">@(d)°</span>
+                        }
+                    </span>
+                }
+            </div>
+            <span class="lumeo-ps-needle" aria-hidden="true"></span>
+        </div>
+    </div>
+
+    <div class="lumeo-ps-actions">
+        @if (Tilt != 0)
+        {
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="OnAutoClick" data-ps-auto="">@AutoLabel</Button>
+        }
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="OnResetClick" data-ps-reset="">@ResetLabel</Button>
+    </div>
+</div>
+
+@code {
+    /// <summary>Pixels the ruler moves per degree. Fixed so tick spacing is identical in C# and JS.</summary>
+    internal const double PixelsPerDegree = 12;
+    /// <summary>Hard limit of the straighten range in degrees (the angle is clamped to ±45).</summary>
+    public const double MaxAngle = 45;
+
+    /// <summary>URL of the photo to straighten. Required; the component ships no built-in image.</summary>
+    [Parameter, EditorRequired] public string Src { get; set; } = "";
+    /// <summary>Alternative text for the photo.</summary>
+    [Parameter] public string? Alt { get; set; }
+    /// <summary>Width divided by height of the crop frame. Default 4/3. Values that are not positive finite numbers fall back to 4/3.</summary>
+    [Parameter] public double AspectRatio { get; set; } = 4.0 / 3.0;
+    /// <summary>How crooked the photo is, in degrees (the rotation of the horizon as shot). The Auto button
+    /// rotates to <c>-Tilt</c>. Default 0; with 0 the Auto button is hidden.</summary>
+    [Parameter] public double Tilt { get; set; }
+    /// <summary>Current rotation in degrees (positive = clockwise, like CSS <c>rotate()</c>), clamped to ±45 and to <see cref="Min"/>/<see cref="Max"/>. Supports <c>@@bind-Angle</c>.</summary>
+    [Parameter] public double Angle { get; set; }
+    /// <summary>Raised when the angle changes. During a drag or flick it fires at most once per animation frame (latest value wins) so a Blazor Server circuit is not flooded.</summary>
+    [Parameter] public EventCallback<double> AngleChanged { get; set; }
+    /// <summary>Lower bound in degrees; optional. Never goes below -45.</summary>
+    [Parameter] public double? Min { get; set; }
+    /// <summary>Upper bound in degrees; optional. Never goes above 45.</summary>
+    [Parameter] public double? Max { get; set; }
+    /// <summary>Fires with the final angle once the user lets go and the dial has come to rest (after any momentum), and immediately for keyboard, Auto and Reset changes.</summary>
+    [Parameter] public EventCallback<double> OnAngleCommit { get; set; }
+    /// <summary>Accessible name of the ruler slider.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Straighten";
+    /// <summary>Text of the Auto button.</summary>
+    [Parameter] public string AutoLabel { get; set; } = "Auto";
+    /// <summary>Text of the Reset button.</summary>
+    [Parameter] public string ResetLabel { get; set; } = "Reset";
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+    /// <summary>Additional HTML attributes forwarded to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>
+    /// Minimal uniform scale that keeps a crop frame of the given width/height ratio fully covered
+    /// by the photo after it is rotated by <paramref name="angleDegrees"/> about the frame centre.
+    /// <para>
+    /// The photo box has the same size as the crop (W x H, a = W / H). Rotating the crop by -θ into the
+    /// photo's frame gives an axis-aligned bounding box of (W·cosθ + H·sinθ) x (W·sinθ + H·cosθ). The photo,
+    /// scaled by s, must contain it: s·W ≥ W·cosθ + H·sinθ and s·H ≥ W·sinθ + H·cosθ, i.e.
+    /// s ≥ cosθ + sinθ / a and s ≥ cosθ + a·sinθ. The binding one is the larger, so
+    /// <c>s = cos|θ| + max(a, 1/a) · sin|θ|</c> (1 at 0°, and 1.65 at 45° for 4/3).
+    /// </para>
+    /// Use it with <see cref="TransformCss"/> or apply <c>rotate(angle) scale(CoverScale)</c> yourself to
+    /// reproduce the on-screen result (for example when cropping server-side with the final angle).
+    /// </summary>
+    /// <param name="angleDegrees">Rotation in degrees; only the magnitude matters, values are clamped to ±90.</param>
+    /// <param name="aspectRatio">Crop width / height. Non-positive or non-finite values count as 1.</param>
+    public static double CoverScale(double angleDegrees, double aspectRatio)
+    {
+        if (double.IsNaN(angleDegrees) || double.IsInfinity(angleDegrees)) return 1;
+        var a = double.IsNaN(aspectRatio) || double.IsInfinity(aspectRatio) || aspectRatio <= 0 ? 1 : aspectRatio;
+        var t = Math.Min(Math.Abs(angleDegrees), 90) * Math.PI / 180;
+        return Math.Cos(t) + Math.Max(a, 1 / a) * Math.Sin(t);
+    }
+
+    /// <summary>The CSS <c>transform</c> the component applies to the photo: <c>rotate(θdeg) scale(s)</c> with <see cref="CoverScale"/>.</summary>
+    public static string TransformCss(double angleDegrees, double aspectRatio)
+    {
+        var s = CoverScale(angleDegrees, aspectRatio);
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"rotate({Math.Round(angleDegrees, 4)}deg) scale({Math.Round(s, 5)})");
+    }
+
+    private readonly string _elementId = $"lumeo-ps-{Guid.NewGuid():N}";
+    private string _rulerId => _elementId + "-ruler";
+    private DotNetObjectReference<PhotoStraighten>? _ref;
+    private bool _initialized;
+    private bool _disposed;
+    private double _angle;       // state as known to C# (kept in sync with the JS-owned value)
+    private double _jsAngle;     // last angle the JS side is known to hold
+    private string _initialImageStyle = "";
+    private string _initialTrackStyle = "";
+    private string _initialReadout = "";
+    private double _lastCfgMin, _lastCfgMax, _lastCfgAspect;
+
+    private double EffectiveAspect => double.IsNaN(AspectRatio) || double.IsInfinity(AspectRatio) || AspectRatio <= 0 ? 4.0 / 3.0 : AspectRatio;
+    private double EffectiveMin => Math.Max(-MaxAngle, Math.Min(Min ?? -MaxAngle, MaxAngle));
+    private double EffectiveMax => Math.Min(MaxAngle, Math.Max(Max ?? MaxAngle, EffectiveMin));
+    private double Clamp(double v) => double.IsNaN(v) ? 0 : Math.Max(EffectiveMin, Math.Min(EffectiveMax, v));
+    private string CssClass => Cx.Merge("lumeo-photo-straighten", Class);
+    private string FrameStyle => "aspect-ratio:" + EffectiveAspect.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Fmt(double v) => Math.Round(v, 2).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private static string ValueText(double v)
+    {
+        var r = Math.Round(v, 1);
+        if (r == 0) r = 0; // no "-0"
+        var n = r.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        return Math.Abs(r) == 1 ? n + " degree" : n + " degrees";
+    }
+    private static string Readout(double v)
+    {
+        var r = Math.Round(v, 1);
+        if (r == 0) r = 0;
+        return (r > 0 ? "+" : "") + r.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "°";
+    }
+
+    protected override void OnInitialized()
+    {
+        _angle = Clamp(Angle);
+        _jsAngle = _angle;
+        _initialImageStyle = "transform:" + TransformCss(_angle, EffectiveAspect);
+        _initialTrackStyle = "transform:translateX(" + (-_angle * PixelsPerDegree).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "px)";
+        _initialReadout = Readout(_angle);
+    }
+
+    private double _lastSeenAngleParam = double.NaN;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var target = Clamp(Angle);
+        if (Math.Abs(target - _angle) > 1e-9) _angle = target; // parent moved the angle: follow it
+        if (!Angle.Equals(_lastSeenAngleParam))
+        {
+            _lastSeenAngleParam = Angle;
+            // An out-of-range value the parent bound is reported back clamped, so the bound state does
+            // not silently disagree with what is displayed.
+            if (Math.Abs(target - Angle) > 1e-9 || double.IsNaN(Angle)) await AngleChanged.InvokeAsync(target);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (firstRender)
+            {
+                _ref = DotNetObjectReference.Create(this);
+                _lastCfgMin = EffectiveMin; _lastCfgMax = EffectiveMax; _lastCfgAspect = EffectiveAspect;
+                await Interop.MotionStraightenInit(_elementId, _ref, Options());
+                _initialized = true;
+                _jsAngle = _angle;
+                // The ruler is a slider: keep the arrow / paging keys from also scrolling the page.
+                await Interop.RegisterPreventDefaultKeys(
+                    _rulerId,
+                    new[] { "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End" }
+                        .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k)).ToArray());
+                _preventDefaultRegistered = true;
+                return;
+            }
+            if (!_initialized) return;
+            if (_lastCfgMin != EffectiveMin || _lastCfgMax != EffectiveMax || _lastCfgAspect != EffectiveAspect)
+            {
+                _lastCfgMin = EffectiveMin; _lastCfgMax = EffectiveMax; _lastCfgAspect = EffectiveAspect;
+                _jsAngle = _angle;
+                await Interop.MotionStraightenConfigure(_elementId, Options());
+            }
+            else if (Math.Abs(_angle - _jsAngle) > 1e-9)
+            {
+                _jsAngle = _angle;
+                await Interop.MotionStraightenSet(_elementId, _angle, true);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    private bool _preventDefaultRegistered;
+
+    private Dictionary<string, object?> Options() => new()
+    {
+        // Trim safety: Dictionary, not an anonymous type (see Dock).
+        ["angle"] = _angle,
+        ["min"] = EffectiveMin,
+        ["max"] = EffectiveMax,
+        ["aspect"] = EffectiveAspect,
+        ["pxPerDeg"] = PixelsPerDegree,
+    };
+
+    /// <summary>Called by motion.js while the user drags or the dial coasts. Not meant to be called by consumers.</summary>
+    [JSInvokable]
+    public async Task OnStraightenAngle(double angle, bool commit)
+    {
+        if (_disposed) return;
+        var v = Clamp(angle);
+        var changed = Math.Abs(v - _angle) > 1e-9;
+        _angle = v;
+        _jsAngle = v;
+        if (changed) await AngleChanged.InvokeAsync(v);
+        if (commit)
+        {
+            await OnAngleCommit.InvokeAsync(v);
+            StateHasChanged();
+        }
+    }
+
+    private async Task SetFromUi(double target, bool animate)
+    {
+        target = Clamp(target);
+        var changed = Math.Abs(target - _angle) > 1e-9;
+        _angle = target;
+        _jsAngle = target;
+        if (_initialized)
+        {
+            try { await Interop.MotionStraightenSet(_elementId, target, animate); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+        if (!changed) return;
+        await AngleChanged.InvokeAsync(target);
+        await OnAngleCommit.InvokeAsync(target);
+    }
+
+    private Task OnAutoClick() => SetFromUi(-Tilt, true);
+    private Task OnResetClick() => SetFromUi(0, true);
+
+    private Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        double step = e.ShiftKey ? 1 : 0.1;
+        switch (e.Key)
+        {
+            case "ArrowRight":
+            case "ArrowUp":
+                return SetFromUi(Math.Round(_angle + step, 3), false);
+            case "ArrowLeft":
+            case "ArrowDown":
+                return SetFromUi(Math.Round(_angle - step, 3), false);
+            case "PageUp":
+                return SetFromUi(_angle + 5, false);
+            case "PageDown":
+                return SetFromUi(_angle - 5, false);
+            case "Home":
+                return SetFromUi(EffectiveMin, false);
+            case "End":
+                return SetFromUi(EffectiveMax, false);
+            case "0":
+                return SetFromUi(0, false);
+            default:
+                return Task.CompletedTask;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try
+        {
+            if (_preventDefaultRegistered) await Interop.UnregisterPreventDefaultKeys(_rulerId);
+            if (_initialized) await Interop.MotionDisposeStraighten(_elementId);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        _ref?.Dispose();
+    }
+}

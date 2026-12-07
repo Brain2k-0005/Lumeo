@@ -32,7 +32,7 @@
 - **169 components** — accessible UI primitives, Blazor WASM & Server
 - **Flow** — `FlowCanvas`, a first-party node/edge canvas (pan/zoom, drag, connect, minimap, auto-layout, undo/redo, virtualization) in `Lumeo.Flow`
 - **AI primitives** — `PromptInput`, `StreamingText`, `AgentMessageList`, `ToolCallCard`, `ReasoningDisplay`
-- **Motion primitives** — `Marquee`, `NumberTicker`, `TextReveal`, `BlurFade`, `BorderBeam`, `ShimmerButton`, `Sparkles`, `Sparkline`
+- **Motion primitives** — `Marquee`, `NumberTicker`, `TextReveal`, `BlurFade`, `BorderBeam`, `PhotoStraighten`, `ShimmerButton`, `Sparkles`, `Sparkline`
 - **Dashboard tiles** — `KpiCard`, `SparkCard`, `Delta`, `Bento`, `BentoTile`, `PickList<T>`
 - **Scheduler + Gantt** — first-party Blazor calendar and Gantt chart, no third-party JS. **RichTextEditor** — TipTap wrapper, lazy-loaded
 - **14 locales + RTL** — EN/DE/ES/FR/IT/PT/NL/PL/JA/ZH-CN/KO/AR/RU/TR via `ILumeoLocalizer`; `IThemeService.SetDirectionAsync()` for RTL

@@ -1216,4 +1216,14 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask SignaturePadSetDisabled(string elementId, bool disabled);
     ValueTask SignaturePadLoadDataUrl(string elementId, string? dataUrl);
     ValueTask SignaturePadDestroy(string elementId);
+    // ---- Motion: PhotoStraighten (#604) ----
+    /// <summary>Wires the PhotoStraighten ruler (pointer drag, momentum, rAF rendering). <paramref name="dotNetRef"/> receives <c>OnStraightenAngle(double, bool)</c>. Default no-op for test doubles.</summary>
+    ValueTask MotionStraightenInit<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Moves the PhotoStraighten dial to <paramref name="angle"/> (eased unless reduced motion / <paramref name="animate"/> is false) without calling back.</summary>
+    ValueTask MotionStraightenSet(string elementId, double angle, bool animate) => ValueTask.CompletedTask;
+    /// <summary>Pushes changed min / max / aspect to a live PhotoStraighten.</summary>
+    ValueTask MotionStraightenConfigure(string elementId, object options) => ValueTask.CompletedTask;
+    /// <summary>Removes the PhotoStraighten listeners and cancels any momentum.</summary>
+    ValueTask MotionDisposeStraighten(string elementId) => ValueTask.CompletedTask;
 }

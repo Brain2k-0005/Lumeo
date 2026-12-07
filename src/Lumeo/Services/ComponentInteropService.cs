@@ -2476,6 +2476,47 @@ public sealed class ComponentInteropService : IComponentInteropService
         }
     }
 
+    // ---- Motion: PhotoStraighten (#604) ----
+    public async ValueTask MotionStraightenInit<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.straightenInit", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionStraightenSet(string elementId, double angle, bool animate)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.straightenSet", elementId, angle, animate);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionStraightenConfigure(string elementId, object options)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.straightenConfigure", elementId, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeStraighten(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeStraighten", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await DisposeJsRegistrationsAsync();
