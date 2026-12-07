@@ -169,6 +169,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | NumberTicker | Two KPI-style counters, count up on mount |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
+| SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |

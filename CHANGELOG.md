@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `SlideToConfirm` (Lumeo.Motion): a track with a draggable thumb for irreversible actions. Slide it to the end or flick it to confirm, release early and it springs back; the drag runs entirely in JS (pointer events, mouse and touch) and Blazor only receives the confirm. `Label`, `ConfirmingLabel`, `DoneLabel`, `OnConfirm` (spinner while its task runs; a throw returns the thumb to the start and is reported via `OnError`), `ResetAfter` (default 2600 ms, `null` stays done until `Reset()`), `Disabled`, `Size`. Keyboard: Enter, Space or the arrow key toward the end confirms; RTL mirrors the slide direction (#606).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added
