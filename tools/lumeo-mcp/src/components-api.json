@@ -1,10 +1,10 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.17.0",
-  "generated": "2026-11-22T18:49:33.3982205Z",
+  "generated": "2026-12-07T21:03:01.9621049Z",
   "stats": {
-    "componentCount": 169,
-    "totalParameters": 5051,
+    "componentCount": 170,
+    "totalParameters": 5060,
     "totalEnums": 117,
     "totalRecords": 67,
     "serviceCount": 33,
@@ -2123,6 +2123,18 @@
           "returnType": "ValueTask",
           "signature": "DisposeAsync()",
           "summary": null
+        },
+        {
+          "name": "MotionPageFlip",
+          "returnType": "ValueTask",
+          "signature": "MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef)",
+          "summary": null
+        },
+        {
+          "name": "MotionDisposePageFlip",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposePageFlip(string elementId)",
+          "summary": null
         }
       ],
       "events": [],
@@ -3721,6 +3733,18 @@
           "returnType": "ValueTask",
           "signature": "SignaturePadDestroy(string elementId)",
           "summary": null
+        },
+        {
+          "name": "MotionPageFlip",
+          "returnType": "ValueTask",
+          "signature": "MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef)",
+          "summary": "Attaches the PageFlip drag / tap / keyboard / animation engine to the book element. The component's [JSInvokable] OnSettled(turned) and OnLayoutChange(single) receive the settled state. Additive DIM, default no-op."
+        },
+        {
+          "name": "MotionDisposePageFlip",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposePageFlip(string elementId)",
+          "summary": "Detaches the engine attached by MotionPageFlip{T}. Additive DIM, default no-op."
         }
       ],
       "events": [],
@@ -49889,6 +49913,137 @@
         "keys": [],
         "keyboardInteractive": false,
         "focusManaged": false
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "PageFlip": {
+      "name": "PageFlip",
+      "category": "Motion",
+      "subcategory": null,
+      "description": "A book of pages turned by dragging the corner, with two-page spreads, keyboard turning and a single-page layout on narrow screens.",
+      "nugetPackage": "Lumeo.Motion",
+      "files": [
+        "UI/PageFlip/PageFlip.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "Pages",
+          "type": "IReadOnlyList<RenderFragment>?",
+          "default": null,
+          "description": "The pages in reading order, one RenderFragment per page. The first page is the cover, shown alone on the right; with an even page count the last page is shown alone on the left. Only the visible spread and its two neighbouring spreads are rendered, so long books stay cheap. Pages are plain fragments, so build the list once (a field or a property), not inline in markup, to avoid re-allocating it on every render.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Spread",
+          "type": "int",
+          "default": "0",
+          "description": "Index of the visible spread. 0 is the cover alone; spread k shows the zero-based pages 2k-1 (left) and 2k (right). Two-way bindable via @@bind-Spread. On narrow containers (see SinglePageBelow) the book shows one page at a time and this value is the spread that contains the shown page.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SpreadChanged",
+          "type": "EventCallback<int>",
+          "default": null,
+          "description": "Raised with the spread index once a turn has settled (after the drag or animation ends, never per frame). Together with Spread this is the @@bind-Spread pair.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "PageAspectRatio",
+          "type": "double",
+          "default": "0.7",
+          "description": "Width divided by height of a single page. A spread is therefore twice as wide as it is tall times this ratio. Defaults to 0.7. The book fills the width of its container and derives its height from this ratio.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SinglePageBelow",
+          "type": "int",
+          "default": "520",
+          "description": "When the container is narrower than this many pixels the book shows a single page at a time instead of a two-page spread. Defaults to 520. Use 0 to always show spreads.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AriaLabel",
+          "type": "string?",
+          "default": null,
+          "description": "Accessible name of the book. Defaults to \"Book\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "StatusFormatter",
+          "type": "Func<int, int, int, string>?",
+          "default": null,
+          "description": "Builds the text announced through the live region after a turn. Receives the first and last visible page number (1-based; equal when one page is shown) and the total page count. The default produces \"Page 4–5 of 12\" / \"Page 1 of 12\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes merged onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Captures unmatched attributes and applies them to the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "SpreadChanged",
+          "type": "EventCallback<int>",
+          "description": "Raised with the spread index once a turn has settled (after the drag or animation ends, never per frame). Together with Spread this is the @@bind-Spread pair."
+        }
+      ],
+      "enums": [],
+      "records": [],
+      "gotchas": [],
+      "cssVars": [
+        "--color-ring",
+        "--radius"
+      ],
+      "examples": [],
+      "subComponents": {},
+      "a11y": {
+        "roles": [
+          "group"
+        ],
+        "ariaAttributes": [
+          "aria-atomic",
+          "aria-hidden",
+          "aria-label",
+          "aria-live",
+          "aria-roledescription"
+        ],
+        "keys": [],
+        "keyboardInteractive": false,
+        "focusManaged": true
       },
       "parseFailed": false,
       "parseError": null
