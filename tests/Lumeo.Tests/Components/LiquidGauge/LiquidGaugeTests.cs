@@ -38,7 +38,7 @@ public class LiquidGaugeTests : IAsyncLifetime
         Assert.Equal("slider", root.GetAttribute("role"));
         Assert.Equal("0", root.GetAttribute("aria-valuemin"));
         Assert.Equal("100", root.GetAttribute("aria-valuemax"));
-        Assert.Equal("72", root.GetAttribute("aria-valuenow"));
+        Assert.Equal("0", root.GetAttribute("aria-valuenow"));
         Assert.Equal("Storage", root.GetAttribute("aria-label"));
         Assert.Equal("0", root.GetAttribute("tabindex"));
         Assert.Equal("vertical", root.GetAttribute("aria-orientation"));
@@ -189,7 +189,7 @@ public class LiquidGaugeTests : IAsyncLifetime
     public async Task Keys_Change_The_Value_And_Raise_ValueChanged(string key, double expected)
     {
         double? raised = null;
-        var cut = Render(p => p.Add(g => g.ValueChanged, (double v) => { raised = v; }));
+        var cut = Render(p => p.Add(g => g.Value, 72).Add(g => g.ValueChanged, (double v) => { raised = v; }));
         await Root(cut).KeyDownAsync(new KeyboardEventArgs { Key = key });
         Assert.Equal(expected, raised);
         Assert.Equal(expected.ToString(CultureInfo.InvariantCulture), Root(cut).GetAttribute("aria-valuenow"));
@@ -226,7 +226,7 @@ public class LiquidGaugeTests : IAsyncLifetime
             .Add(g => g.ValueChanged, (double _) => { calls++; }));
         await Root(cut).KeyDownAsync(new KeyboardEventArgs { Key = "ArrowUp" });
         Assert.Equal(0, calls);
-        Assert.Equal("72", Root(cut).GetAttribute("aria-valuenow"));
+        Assert.Equal("0", Root(cut).GetAttribute("aria-valuenow"));
     }
 
     // ---- JS pointer callback ----
