@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `LiquidGauge` (Lumeo.Motion): a usage meter filled with liquid. A canvas wave surface ripples continuously, sloshes on value changes (damped-spring simulation) and carries a few bubbles. `Value`/`ValueChanged` (0-100, drag or arrow/PageUp/PageDown/Home/End when not `ReadOnly`; `ReadOnly` renders `role="meter"`), `Label`, `Total`, `Unit`, `WarnAt` (destructive colour from that fill on), `Size`, `Shape`, `Culture`. Pauses off-screen and in hidden tabs; `prefers-reduced-motion` gives a flat still surface (#608).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added

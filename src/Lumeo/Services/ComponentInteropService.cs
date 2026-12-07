@@ -1559,6 +1559,38 @@ public sealed class ComponentInteropService : IComponentInteropService
         catch (JSDisconnectedException) { }
     }
 
+    // --- Motion: LiquidGauge (#608) ---
+    public async ValueTask MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.liquidGauge", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionLiquidGaugeUpdate(string elementId, object options)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.liquidGaugeUpdate", elementId, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeLiquidGauge(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeLiquidGauge", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+    // --- end Motion: LiquidGauge ---
+
     // --- Tabs sliding indicator measurement ---
 
     public record TabMeasurement(double X, double Width)

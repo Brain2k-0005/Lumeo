@@ -670,6 +670,18 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionConfettiFire(string elementId, object options);
     ValueTask MotionDisposeConfetti(string elementId);
 
+    // --- Motion: LiquidGauge (#608) ---
+    /// <summary>Starts (or restarts) the LiquidGauge wave simulation on <paramref name="elementId"/>.
+    /// <paramref name="dotNetRef"/> receives <c>OnGaugePointer(double)</c> while the user drags.
+    /// Default no-op so existing implementers keep compiling.</summary>
+    ValueTask MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Pushes a new value / read-only flag to a running LiquidGauge. Default no-op.</summary>
+    ValueTask MotionLiquidGaugeUpdate(string elementId, object options) => ValueTask.CompletedTask;
+    /// <summary>Stops the LiquidGauge loop and removes its listeners. Default no-op.</summary>
+    ValueTask MotionDisposeLiquidGauge(string elementId) => ValueTask.CompletedTask;
+    // --- end Motion: LiquidGauge ---
+
     // AI primitives
     ValueTask AiAutosize(string elementId, int maxPx);
     ValueTask AiObserveAutoScroll(string elementId);
