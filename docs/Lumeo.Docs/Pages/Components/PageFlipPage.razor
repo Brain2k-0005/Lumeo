@@ -1,0 +1,138 @@
+@page "/components/page-flip"
+
+<PageTitle>PageFlip — Lumeo</PageTitle>
+
+<PageHeader Title="PageFlip" Description="A book you turn by the corner. Drag a page over the spine, or tap it, to turn. Two-page spreads on wide containers, one page at a time on narrow ones." />
+
+<InstallUsage Component="PageFlip" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Brochures, lookbooks, menus, annual reports and storybooks where the page metaphor is the point.</li>
+        <li>A short, finite set of pages. For long documents or scrolling content a normal page list is the better fit.</li>
+        <li>Any place where a tactile "turn the page" gesture is more inviting than previous / next buttons.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Basic book" Description="Drag a page by its corner or edge across the spine; release past the middle to finish the turn, before it to let the page fall back. Tap the right page to go forward and the left page to go back. Focus the book and use the arrow keys." Code="@_basicCode">
+        <div class="mx-auto w-full max-w-2xl px-4 py-4">
+            <PageFlipSampleBook />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Bound spread, even page count" Description="Spread is two-way bindable. With an even page count the closing page sits alone on the left, so this six-page book has four spreads (0 to 3)." Code="@_boundCode">
+        <Stack Gap="4" Class="w-full">
+            <Flex Gap="2" Wrap="true" Justify="center" Align="center">
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _spread = 0)">Cover</Button>
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _spread = Math.Max(_spread - 1, 0))">Previous</Button>
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _spread = Math.Min(_spread + 1, 3))">Next</Button>
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _spread = 3)">Back cover</Button>
+                <Lumeo.Text Size="sm" Color="muted">Spread @_spread of 3</Lumeo.Text>
+            </Flex>
+            <div class="mx-auto w-full max-w-2xl px-4">
+                <PageFlipSampleBook EvenPageCount="true" @bind-Spread="_spread" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Single page on narrow containers" Description="Below SinglePageBelow (default 520 px of container width) the book shows one page at a time, turned from the same edge. This container is 300 px wide, so it uses the single-page layout." Code="@_singleCode">
+        <div class="mx-auto w-full max-w-[300px] py-4">
+            <PageFlipSampleBook />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Pages.</strong> Pass one <code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment</code> per page, in reading order. Build the list once (a field), not inline in markup.</li>
+        <li><strong>Cover and ending.</strong> The first page is the cover, shown alone on the right. With an even page count the last page is shown alone on the left.</li>
+        <li><strong>Size.</strong> The book fills its container's width and takes its height from <code class="text-xs bg-muted px-1 py-0.5 rounded">PageAspectRatio</code> (one page's width / height). Each page is a CSS size container, so page content can scale with <code class="text-xs bg-muted px-1 py-0.5 rounded">cqw</code> units.</li>
+        <li><strong>Performance.</strong> Only the visible spread and the spread on each side are attached to the DOM. The drag and the animation run in JavaScript; Blazor is told once, when a turn has settled.</li>
+        <li><strong>Interactive page content.</strong> Links, buttons and form controls inside a page keep working: a press on them does not start a turn. Add <code class="text-xs bg-muted px-1 py-0.5 rounded">data-pageflip-ignore</code> to any other element that should be left alone by the gesture.</li>
+        <li><strong>Narrow containers.</strong> Below <code class="text-xs bg-muted px-1 py-0.5 rounded">SinglePageBelow</code> pixels the book switches to one page at a time. The switch is applied after the first render, so a book that is initially narrow starts as a spread for a frame.</li>
+        <li><strong>Right-to-left.</strong> In a right-to-left container the layout is mirrored: the cover is on the left and ArrowLeft turns forward.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard and accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The book is focusable (<code class="text-xs bg-muted px-1 py-0.5 rounded">role="group"</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-roledescription="book"</code>) with a visible focus ring.</li>
+        <li><kbd class="rounded border border-border/60 px-1 text-xs">Right</kbd> / <kbd class="rounded border border-border/60 px-1 text-xs">Left</kbd> turn forward and back (mirrored in right-to-left), <kbd class="rounded border border-border/60 px-1 text-xs">Home</kbd> returns to the cover and <kbd class="rounded border border-border/60 px-1 text-xs">End</kbd> jumps to the last spread.</li>
+        <li>After every turn a polite live region announces the visible pages, e.g. "Page 4&ndash;5 of 7". Pass <code class="text-xs bg-muted px-1 py-0.5 rounded">StatusFormatter</code> to localise it.</li>
+        <li>Pages that are not on screen are marked <code class="text-xs bg-muted px-1 py-0.5 rounded">inert</code> and hidden from assistive technology.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> there is no drag animation: a tap, a swipe or a key press changes the page instantly with a short fade.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[600px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Property</th>
+                    <th class="text-left p-3 font-medium text-foreground">Type</th>
+                    <th class="text-left p-3 font-medium text-foreground">Default</th>
+                    <th class="text-left p-3 font-medium text-foreground">Description</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3 font-mono text-xs text-primary">Pages</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;RenderFragment&gt;?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">Pages in reading order. The first is the cover, alone on the right.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Spread</td><td class="p-3 font-mono text-xs text-muted-foreground">int</td><td class="p-3 font-mono text-xs text-muted-foreground">0</td><td class="p-3 text-muted-foreground">Index of the visible spread (0 = cover). Two-way: <code>@@bind-Spread</code>. In single-page layout it is the spread containing the shown page.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">SpreadChanged</td><td class="p-3 font-mono text-xs text-muted-foreground">EventCallback&lt;int&gt;</td><td class="p-3 font-mono text-xs text-muted-foreground"></td><td class="p-3 text-muted-foreground">Raised with the new spread index once a turn has settled, never per frame.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">PageAspectRatio</td><td class="p-3 font-mono text-xs text-muted-foreground">double</td><td class="p-3 font-mono text-xs text-muted-foreground">0.7</td><td class="p-3 text-muted-foreground">Width divided by height of one page. The book fills its container's width and derives its height from this.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">SinglePageBelow</td><td class="p-3 font-mono text-xs text-muted-foreground">int</td><td class="p-3 font-mono text-xs text-muted-foreground">520</td><td class="p-3 text-muted-foreground">Container width in pixels below which one page is shown at a time. <code>0</code> always shows spreads.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">AriaLabel</td><td class="p-3 font-mono text-xs text-muted-foreground">string?</td><td class="p-3 font-mono text-xs text-muted-foreground">"Book"</td><td class="p-3 text-muted-foreground">Accessible name of the book.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">StatusFormatter</td><td class="p-3 font-mono text-xs text-muted-foreground">Func&lt;int, int, int, string&gt;?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">Builds the live-region text from (first page, last page, page count), 1-based. Default: "Page 4&ndash;5 of 7" / "Page 1 of 7".</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/carousel" class="text-primary hover:underline">Carousel</a> &mdash; Sliding panels for a linear set of slides.</li>
+        <li><a href="/components/blur-fade" class="text-primary hover:underline">BlurFade</a> &mdash; Fade content in as it enters the viewport.</li>
+    </ul>
+</div>
+
+@code {
+    private int _spread;
+
+    private const string _basicCode = @"@* Build the pages once; each one is a RenderFragment. *@
+<PageFlip Pages=""_pages"" PageAspectRatio=""0.72"" AriaLabel=""Field notes"" />
+
+@code {
+    private readonly List<RenderFragment> _pages = new()
+    {
+        @<div class=""flex h-full flex-col items-center justify-center bg-primary text-primary-foreground"">
+            <p style=""font-size:9cqw"" class=""font-semibold"">Field Notes</p>
+        </div>,
+        @<div class=""h-full p-6""><h3 class=""font-semibold"">Chapter I</h3><p>…</p></div>,
+        @<div class=""h-full p-6""><p>…</p></div>,
+    };
+}";
+
+    private const string _boundCode = @"<Button OnClick=""@(() => _spread = 0)"">Cover</Button>
+<Button OnClick=""@(() => _spread = Math.Min(_spread + 1, 3))"">Next</Button>
+
+<PageFlip Pages=""_pages"" @bind-Spread=""_spread"" />
+
+@code {
+    private int _spread;
+    // six pages -> the last page is alone on the left -> spreads 0..3
+}";
+
+    private const string _singleCode = @"@* Under 520 px of container width the book shows one page at a time. *@
+<div class=""w-[300px]"">
+    <PageFlip Pages=""_pages"" />
+</div>
+
+@* Change the breakpoint, or pass 0 to always show spreads: *@
+<PageFlip Pages=""_pages"" SinglePageBelow=""640"" />";
+}

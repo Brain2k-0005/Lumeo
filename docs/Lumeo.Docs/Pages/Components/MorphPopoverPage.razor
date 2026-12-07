@@ -1,0 +1,179 @@
+@page "/components/morph-popover"
+@using Lumeo.Icons
+
+<PageTitle>MorphPopover — Lumeo</PageTitle>
+
+<PageHeader Title="MorphPopover" Description="A button that morphs into the panel it opens: one continuous shape changes size, radius and position, and the label slides up to become the panel title." />
+
+<InstallUsage Component="MorphPopover" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A lightweight feedback, report or "tell us more" entry point that should not take over the page.</li>
+        <li>Any small form that belongs to a single button: the panel grows out of it and shrinks back into it.</li>
+        <li>The size, radius and label tween runs in the browser (Web Animations), so typing never waits on a render. With reduced motion the morph is a short fade.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Feedback form (default)" Description="Press Send to see the sending state, the Thanks pill and the morph back to the button. Escape, Cancel and a click outside close it. Ctrl or Cmd plus Enter sends." Code="@_defaultCode">
+        <div class="min-h-[18rem]">
+            <MorphPopover OnSubmit="SubmitAsync" />
+        </div>
+        <Lumeo.Text Size="sm" Color="muted">Last submitted: @(_lastSubmitted ?? "nothing yet")</Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Align end" Description="Align=End grows the panel from the trailing edge, for a button placed at the right of a toolbar." Code="@_alignCode">
+        <div class="flex min-h-[18rem] w-full justify-end">
+            <MorphPopover Align="MorphPopover.MorphAlign.End" Label="Report an issue" Placeholder="What went wrong?" SentLabel="Report sent" Width="320" OnSubmit="SubmitAsync" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom icon, width and labels" Code="@_customCode">
+        <div class="min-h-[18rem]">
+            <MorphPopover Label="Suggest a feature" Placeholder="Describe the idea" SendLabel="Submit idea" SentLabel="Idea received" Width="400" Icon="_sendIcon" OnSubmit="SubmitAsync" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Failing submit" Description="OnSubmit throws on the first attempt: the form comes back with the text kept and an error message. The second attempt succeeds." Code="@_failCode">
+        <div class="min-h-[18rem]">
+            <MorphPopover Label="Flaky network" OnSubmit="FlakySubmitAsync" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Controlled open state" Description="Open and OpenChanged bind two-way, so the panel can be opened from outside." Code="@_controlledCode">
+        <Stack Gap="3">
+            <Flex Gap="3" Align="center">
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _open = !_open)">@(_open ? "Close from outside" : "Open from outside")</Button>
+                <Lumeo.Text Size="sm" Color="muted">Open = @_open</Lumeo.Text>
+            </Flex>
+            <div class="min-h-[18rem]">
+                <MorphPopover @bind-Open="_open" OnSubmit="SubmitAsync" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom content" Description="ChildContent replaces the form. Its context exposes Close and Submit, which runs the same sending, sent pill and OnSubmit flow." Code="@_contentCode">
+        <div class="min-h-[18rem]">
+            <MorphPopover Label="Rate this page" SentLabel="Rating saved" Width="300" OnSubmit="SubmitAsync">
+                <ChildContent Context="morph">
+                    <Stack Gap="3">
+                        <Lumeo.Text Size="sm" Color="muted">How was it?</Lumeo.Text>
+                        <Flex Gap="2">
+                            @foreach (var label in new[] { "Great", "Okay", "Poor" })
+                            {
+                                var value = label;
+                                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => morph.Submit(value))">@value</Button>
+                            }
+                        </Flex>
+                        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="@(() => morph.Close())">Not now</Button>
+                    </Stack>
+                </ChildContent>
+            </MorphPopover>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<!-- Behaviour notes -->
+<div class="mt-12 space-y-3">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Escape closes the panel and returns focus to the trigger; a click outside closes it; on open focus moves into the panel and Tab stays inside it until it closes.</li>
+        <li>While <code class="text-xs bg-muted px-1 py-0.5 rounded">OnSubmit</code> runs, the panel shows a sending state and cannot be dismissed. If it throws, the form returns with the text kept.</li>
+        <li>The draft text survives Cancel and reopening, and is cleared after a successful send.</li>
+        <li>The panel opens over the content below the button and is not repositioned to stay in the viewport, so leave room under the trigger (or use <code class="text-xs bg-muted px-1 py-0.5 rounded">Align</code> to pick the side it grows toward).</li>
+        <li>With custom <code class="text-xs bg-muted px-1 py-0.5 rounded">ChildContent</code> the Ctrl or Cmd plus Enter shortcut is not available; call <code class="text-xs bg-muted px-1 py-0.5 rounded">Submit</code> from your own controls.</li>
+    </ul>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">MorphPopover</Heading>
+            <PropsTable Slug="morph-popover" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/popover" class="text-primary hover:underline">Popover</a> — A positioned panel anchored to a separate trigger.</li>
+        <li><a href="/components/shimmer-button" class="text-primary hover:underline">ShimmerButton</a> — A button with an animated shimmer sweep.</li>
+    </ul>
+</div>
+
+@code {
+    private bool _open;
+    private string? _lastSubmitted;
+    private int _flakyAttempts;
+    private RenderFragment _sendIcon => @<SvgGlyph Svg="@(LumeoIcons.Send)" class="h-4 w-4" />;
+
+    private async Task SubmitAsync(string text)
+    {
+        await Task.Delay(900);
+        _lastSubmitted = text;
+    }
+
+    private async Task FlakySubmitAsync(string text)
+    {
+        await Task.Delay(700);
+        if (_flakyAttempts++ == 0) throw new InvalidOperationException("Simulated network failure");
+    }
+
+    private string _defaultCode = @"<MorphPopover OnSubmit=""SubmitAsync"" />
+
+@code {
+    private async Task SubmitAsync(string text)
+    {
+        await Api.SendFeedbackAsync(text); // the panel shows a sending state until this returns
+    }
+}";
+
+    private string _alignCode = @"<div class=""flex justify-end"">
+    <MorphPopover Align=""MorphPopover.MorphAlign.End""
+                  Label=""Report an issue""
+                  Placeholder=""What went wrong?""
+                  SentLabel=""Report sent""
+                  Width=""320""
+                  OnSubmit=""SubmitAsync"" />
+</div>";
+
+    private string _customCode = @"@using Lumeo.Icons
+
+<MorphPopover Label=""Suggest a feature"" Placeholder=""Describe the idea""
+              SendLabel=""Submit idea"" SentLabel=""Idea received"" Width=""400""
+              Icon=""_sendIcon"" OnSubmit=""SubmitAsync"" />
+
+@code {
+    private RenderFragment _sendIcon => @<SvgGlyph Svg=""@(LumeoIcons.Send)"" class=""h-4 w-4"" />;
+}";
+
+    private string _failCode = @"<MorphPopover Label=""Flaky network"" OnSubmit=""FlakySubmitAsync"" />
+
+@code {
+    // Throwing returns the user to the form with the text kept.
+    private async Task FlakySubmitAsync(string text) => throw new InvalidOperationException();
+}";
+
+    private string _controlledCode = @"<Button OnClick=""@(() => _open = !_open)"">Toggle</Button>
+<MorphPopover @bind-Open=""_open"" OnSubmit=""SubmitAsync"" />
+
+@code {
+    private bool _open;
+}";
+
+    private string _contentCode = @"<MorphPopover Label=""Rate this page"" SentLabel=""Rating saved"" Width=""300"" OnSubmit=""SubmitAsync"">
+    <ChildContent Context=""morph"">
+        <Flex Gap=""2"">
+            <Button OnClick=""@(() => morph.Submit(""Great""))"">Great</Button>
+            <Button OnClick=""@(() => morph.Submit(""Poor""))"">Poor</Button>
+            <Button Variant=""Button.ButtonVariant.Ghost"" OnClick=""@(() => morph.Close())"">Not now</Button>
+        </Flex>
+    </ChildContent>
+</MorphPopover>";
+}

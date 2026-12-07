@@ -670,6 +670,61 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionConfettiFire(string elementId, object options);
     ValueTask MotionDisposeConfetti(string elementId);
 
+    // Motion: SpoilerText. Additive DIMs — no-op default so existing
+    // IComponentInteropService implementers / test doubles keep compiling.
+    /// <summary>Syncs the SpoilerText particle cover to <paramref name="revealed"/>. <paramref name="x"/>/<paramref name="y"/>
+    /// are the viewport coordinates the particles scatter away from (null = middle of the text).</summary>
+    ValueTask MotionSpoiler(string elementId, bool revealed, double? x = null, double? y = null) => ValueTask.CompletedTask;
+    /// <summary>Stops the SpoilerText particle loop and releases its observers.</summary>
+    ValueTask MotionDisposeSpoiler(string elementId) => ValueTask.CompletedTask;
+
+    // Motion: HoldButton
+    /// <summary>
+    /// Attaches the press-and-hold gesture to a HoldButton: pointer/keyboard hold, the
+    /// early-release drain and the completion timer all run in the Lumeo.Motion JS module
+    /// (no Blazor round-trip per frame); only the completed hold is reported back through
+    /// <paramref name="dotNetRef"/>'s <c>NotifyHoldComplete()</c>. Calling it again for the same
+    /// element updates the options in place. Default no-op so existing implementers and test
+    /// doubles keep compiling.
+    /// </summary>
+    ValueTask MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Returns a HoldButton that stayed complete (<c>ResetAfter</c> of 0) to its idle state. Default no-op.</summary>
+    ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
+    /// <summary>Detaches the gesture registered by <see cref="MotionHoldButton{T}"/>. Default no-op.</summary>
+    ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
+
+    // Motion: SlideToConfirm
+    /// <summary>
+    /// Wires the pointer-driven drag of a <c>SlideToConfirm</c> track entirely in JS (drag,
+    /// flick detection, spring-back, label fade). JS calls back <c>OnSlideConfirmed</c> on
+    /// <paramref name="dotNetRef"/> exactly once per confirmed slide. Default no-op so existing
+    /// implementers and test doubles keep compiling.
+    /// </summary>
+    ValueTask MotionSlideToConfirm<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Removes the listeners registered by <see cref="MotionSlideToConfirm{T}"/>. Default no-op.</summary>
+    ValueTask MotionDisposeSlideToConfirm(string elementId) => ValueTask.CompletedTask;
+
+    // Motion: MorphPopover
+    /// <summary>FLIP-tweens a MorphPopover's surface (size, radius) and label to the given phase
+    /// (<c>closed</c> | <c>open</c> | <c>sent</c>). Default no-op so existing implementers keep compiling.</summary>
+    ValueTask MotionMorphPopover(string rootId, string phase) => ValueTask.CompletedTask;
+    /// <summary>Cancels in-flight morph animations and forgets the cached geometry. Default no-op.</summary>
+    ValueTask MotionDisposeMorphPopover(string rootId) => ValueTask.CompletedTask;
+
+    // --- Motion: LiquidGauge (#608) ---
+    /// <summary>Starts (or restarts) the LiquidGauge wave simulation on <paramref name="elementId"/>.
+    /// <paramref name="dotNetRef"/> receives <c>OnGaugePointer(double)</c> while the user drags.
+    /// Default no-op so existing implementers keep compiling.</summary>
+    ValueTask MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Pushes a new value / read-only flag to a running LiquidGauge. Default no-op.</summary>
+    ValueTask MotionLiquidGaugeUpdate(string elementId, object options) => ValueTask.CompletedTask;
+    /// <summary>Stops the LiquidGauge loop and removes its listeners. Default no-op.</summary>
+    ValueTask MotionDisposeLiquidGauge(string elementId) => ValueTask.CompletedTask;
+    // --- end Motion: LiquidGauge ---
+
     // AI primitives
     ValueTask AiAutosize(string elementId, int maxPx);
     ValueTask AiObserveAutoScroll(string elementId);
@@ -1216,4 +1271,34 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask SignaturePadSetDisabled(string elementId, bool disabled);
     ValueTask SignaturePadLoadDataUrl(string elementId, string? dataUrl);
     ValueTask SignaturePadDestroy(string elementId);
+
+    // ---- MarkingMenu (#607) ----
+    /// <summary>
+    /// Wires the radial marking-menu gesture (press-and-hold, flick, right-click, Shift+F10) on the surface
+    /// element and reports <c>OnItemSelected(int)</c> / <c>OnMenuOpenChanged(bool)</c> back to
+    /// <paramref name="dotNetRef"/>. Default no-op so existing test doubles keep compiling.
+    /// </summary>
+    ValueTask MotionMarkingMenu<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Tears down the gesture wiring registered by <see cref="MotionMarkingMenu{T}"/>. Default no-op.</summary>
+    ValueTask MotionDisposeMarkingMenu(string elementId) => ValueTask.CompletedTask;
+
+    // ---- PageFlip (Lumeo.Motion) ------------------------------------------------------------
+    /// <summary>Attaches the PageFlip drag / tap / keyboard / animation engine to the book element. The
+    /// component's <c>[JSInvokable] OnSettled(turned)</c> and <c>OnLayoutChange(single)</c> receive the
+    /// settled state. Additive DIM, default no-op.</summary>
+    ValueTask MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class => ValueTask.CompletedTask;
+
+    /// <summary>Detaches the engine attached by <see cref="MotionPageFlip{T}"/>. Additive DIM, default no-op.</summary>
+    ValueTask MotionDisposePageFlip(string elementId) => ValueTask.CompletedTask;
+    // ---- Motion: PhotoStraighten (#604) ----
+    /// <summary>Wires the PhotoStraighten ruler (pointer drag, momentum, rAF rendering). <paramref name="dotNetRef"/> receives <c>OnStraightenAngle(double, bool)</c>. Default no-op for test doubles.</summary>
+    ValueTask MotionStraightenInit<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Moves the PhotoStraighten dial to <paramref name="angle"/> (eased unless reduced motion / <paramref name="animate"/> is false) without calling back.</summary>
+    ValueTask MotionStraightenSet(string elementId, double angle, bool animate) => ValueTask.CompletedTask;
+    /// <summary>Pushes changed min / max / aspect to a live PhotoStraighten.</summary>
+    ValueTask MotionStraightenConfigure(string elementId, object options) => ValueTask.CompletedTask;
+    /// <summary>Removes the PhotoStraighten listeners and cancels any momentum.</summary>
+    ValueTask MotionDisposeStraighten(string elementId) => ValueTask.CompletedTask;
 }

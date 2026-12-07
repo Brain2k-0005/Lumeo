@@ -1559,6 +1559,128 @@ public sealed class ComponentInteropService : IComponentInteropService
         catch (JSDisconnectedException) { }
     }
 
+    public async ValueTask MotionSpoiler(string elementId, bool revealed, double? x = null, double? y = null)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.spoiler", elementId, revealed, x, y);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeSpoiler(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeSpoiler", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.holdButton", element, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.resetHoldButton", element);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeHoldButton", element);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionSlideToConfirm<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.slideToConfirm", elementId, dotNetRef);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeSlideToConfirm(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeSlideToConfirm", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionMorphPopover(string rootId, string phase)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.morphPopover", rootId, phase);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeMorphPopover(string rootId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeMorphPopover", rootId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    // --- Motion: LiquidGauge (#608) ---
+    public async ValueTask MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.liquidGauge", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionLiquidGaugeUpdate(string elementId, object options)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.liquidGaugeUpdate", elementId, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeLiquidGauge(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeLiquidGauge", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+    // --- end Motion: LiquidGauge ---
+
     // --- Tabs sliding indicator measurement ---
 
     public record TabMeasurement(double X, double Width)
@@ -2476,9 +2598,92 @@ public sealed class ComponentInteropService : IComponentInteropService
         }
     }
 
+    // ---- Motion: PhotoStraighten (#604) ----
+    public async ValueTask MotionStraightenInit<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.straightenInit", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionStraightenSet(string elementId, double angle, bool animate)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.straightenSet", elementId, angle, animate);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionStraightenConfigure(string elementId, object options)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.straightenConfigure", elementId, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeStraighten(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeStraighten", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await DisposeJsRegistrationsAsync();
         _selfRef?.Dispose();
+    }
+
+    // ---- MarkingMenu (#607) ----
+    public async ValueTask MotionMarkingMenu<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.markingMenu", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeMarkingMenu(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeMarkingMenu", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    // ---- PageFlip (Lumeo.Motion) ------------------------------------------------------------
+    public async ValueTask MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.pageFlip", elementId, dotNetRef);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposePageFlip(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposePageFlip", elementId);
+        }
+        catch (JSDisconnectedException) { }
     }
 }

@@ -1,0 +1,173 @@
+@page "/components/slide-to-confirm"
+
+<PageTitle>SlideToConfirm — Lumeo</PageTitle>
+
+<PageHeader Title="SlideToConfirm" Description="A track with a draggable thumb for actions you can't take back. Slide it to the end, or flick it, to confirm; let go early and it springs back." />
+
+<InstallUsage Component="SlideToConfirm" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Payments, deletions, publishes and other irreversible actions where a stray tap should not be enough.</li>
+        <li>Touch-first screens, where a deliberate gesture reads better than another confirm dialog.</li>
+        <li>For reversible actions a plain <code class="text-xs bg-muted px-1 py-0.5 rounded">Button</code> or an undo toast is a better fit.</li>
+    </ul>
+</div>
+
+<div class="mt-8 space-y-3">
+    <Heading Id="behavior" Level="2" Class="scroll-mt-20">Behavior and Accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Pointer:</strong> drag the thumb (mouse, touch or pen). Releasing past 90% of the track, or flicking toward the end at more than 0.6 px/ms after at least 20% of travel, confirms. Anything shorter springs back. The whole drag runs in JavaScript; Blazor only receives the confirm.</li>
+        <li><strong>Keyboard:</strong> the thumb is a focusable <code class="text-xs bg-muted px-1 py-0.5 rounded">button</code>. <kbd>Enter</kbd> / <kbd>Space</kbd> or the arrow key toward the end (<kbd>→</kbd>, or <kbd>←</kbd> in an RTL layout; both are accepted) confirm in a single step. There is no incremental keyboard drag: the action is already deliberate once the thumb has focus.</li>
+        <li><strong>Screen readers:</strong> the thumb is named by the current label, and the label is a polite live region, so "Confirming" and "Done" are announced. A pointer click on its own never confirms; only a keyboard or assistive-technology activation does.</li>
+        <li><strong>RTL:</strong> under <code class="text-xs bg-muted px-1 py-0.5 rounded">dir="rtl"</code> the thumb starts on the right and slides left.</li>
+        <li><strong>Reduced motion:</strong> with <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion: reduce</code> the thumb still follows the pointer but the settle and spring-back transitions are removed.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Payment" Code="@_paymentCode">
+        <Stack Gap="3" Class="mx-auto w-full max-w-sm py-4">
+            <SlideToConfirm Label="Slide to pay $48.00"
+                            ConfirmingLabel="Paying"
+                            DoneLabel="Paid"
+                            OnConfirm="PayAsync" />
+            <Lumeo.Text Size="xs" Color="muted" Class="text-center">Payments confirmed: @_payments</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Failing action" Code="@_errorCode">
+        <Stack Gap="3" Class="mx-auto w-full max-w-sm py-4">
+            <SlideToConfirm Label="Slide to delete project"
+                            ConfirmingLabel="Deleting"
+                            DoneLabel="Deleted"
+                            OnConfirm="DeleteAsync"
+                            OnError="OnDeleteError" />
+            <Lumeo.Text Size="xs" Color="muted" Class="text-center">@_errorMessage</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Stay done (ResetAfter = null)" Code="@_stayDoneCode">
+        <Stack Gap="3" Class="mx-auto w-full max-w-sm py-4">
+            <SlideToConfirm @ref="_stayDone"
+                            Label="Slide to publish"
+                            ConfirmingLabel="Publishing"
+                            DoneLabel="Published"
+                            ResetAfter="null"
+                            OnConfirm="PublishAsync" />
+            <Flex Justify="center">
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _stayDone?.Reset())">Reset</Button>
+            </Flex>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Sizes" Code="@_sizesCode">
+        <Stack Gap="4" Class="mx-auto w-full max-w-sm py-4">
+            @foreach (var size in _sizes)
+            {
+                <SlideToConfirm Size="@size" Label="@($"Size {size}")" OnConfirm="PublishAsync" />
+            }
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Disabled" Code="@_disabledCode">
+        <div class="mx-auto w-full max-w-sm py-4">
+            <SlideToConfirm Disabled="true" Label="Slide to confirm" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Right-to-left" Code="@_rtlCode">
+        <div dir="rtl" class="mx-auto w-full max-w-sm py-4">
+            <SlideToConfirm Label="اسحب للتأكيد" ConfirmingLabel="جارٍ التأكيد" DoneLabel="تم" OnConfirm="PublishAsync" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">SlideToConfirm</Heading>
+            <PropsTable Slug="slide-to-confirm" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/confirm-button" class="text-primary hover:underline">ConfirmButton</a> — Two-click confirm for destructive actions.</li>
+        <li><a href="/components/alert-dialog" class="text-primary hover:underline">AlertDialog</a> — Modal confirmation with explicit choices.</li>
+    </ul>
+</div>
+
+@code {
+    private static readonly Lumeo.Size[] _sizes =
+    {
+        Lumeo.Size.Xxs, Lumeo.Size.Xs, Lumeo.Size.Sm, Lumeo.Size.Md, Lumeo.Size.Lg, Lumeo.Size.Xl, Lumeo.Size.Xxl,
+    };
+
+    private int _payments;
+    private string _errorMessage = "The first slide fails, the second succeeds.";
+    private int _deleteAttempts;
+    private SlideToConfirm? _stayDone;
+
+    private async Task PayAsync()
+    {
+        await Task.Delay(1200);
+        _payments++;
+    }
+
+    private async Task PublishAsync() => await Task.Delay(900);
+
+    private async Task DeleteAsync()
+    {
+        await Task.Delay(800);
+        if (_deleteAttempts++ % 2 == 0)
+            throw new InvalidOperationException("The server refused to delete the project.");
+        _errorMessage = "Deleted. Slide again to see it fail.";
+    }
+
+    private void OnDeleteError(Exception ex) => _errorMessage = $"Failed: {ex.Message}";
+
+    private string _paymentCode = @"<SlideToConfirm Label=""Slide to pay $48.00""
+                ConfirmingLabel=""Paying""
+                DoneLabel=""Paid""
+                OnConfirm=""PayAsync"" />
+
+@code {
+    private async Task PayAsync() => await Payments.ChargeAsync();
+}";
+
+    private string _errorCode = @"<SlideToConfirm Label=""Slide to delete project""
+                OnConfirm=""DeleteAsync""
+                OnError=""OnDeleteError"" />
+
+@code {
+    // If DeleteAsync throws, the thumb returns to the start and OnError receives the exception.
+    private async Task DeleteAsync() => await Projects.DeleteAsync(id);
+    private void OnDeleteError(Exception ex) => message = ex.Message;
+}";
+
+    private string _stayDoneCode = @"<SlideToConfirm @ref=""_slider"" ResetAfter=""null"" OnConfirm=""PublishAsync"" />
+<Button OnClick=""@(() => _slider?.Reset())"">Reset</Button>
+
+@code {
+    private SlideToConfirm? _slider;
+}";
+
+    private string _sizesCode = @"<SlideToConfirm Size=""Lumeo.Size.Xxs"" />
+<SlideToConfirm Size=""Lumeo.Size.Sm"" />
+<SlideToConfirm Size=""Lumeo.Size.Md"" />
+<SlideToConfirm Size=""Lumeo.Size.Xl"" />
+<SlideToConfirm Size=""Lumeo.Size.Xxl"" />";
+
+    private string _disabledCode = @"<SlideToConfirm Disabled=""true"" />";
+
+    private string _rtlCode = @"<div dir=""rtl"">
+    <SlideToConfirm Label=""اسحب للتأكيد"" ConfirmingLabel=""جارٍ التأكيد"" DoneLabel=""تم"" OnConfirm=""PublishAsync"" />
+</div>";
+}

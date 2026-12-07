@@ -38,6 +38,9 @@ public class RadiusTokenGuardTests
         "src/Lumeo/UI/ColorPicker/ColorPicker.razor",
         "src/Lumeo/UI/Drawer/DrawerContent.razor",
         "src/Lumeo.Gantt/UI/GanttChart/GanttBar.razor",
+        // The slide-to-confirm track is a pill with a circular thumb, like a switch or slider:
+        // the thumb must stay a circle inside the track at every theme radius.
+        "src/Lumeo.Motion/UI/SlideToConfirm/SlideToConfirm.razor",
 
         // Circular-avatar contract (Shape=Circle stays literal; Themed opts into the
         // token) and its embedded-avatar followers.
@@ -57,6 +60,9 @@ public class RadiusTokenGuardTests
 
         // Mirrors the circular map-marker glyph — must match the marker, not the theme.
         "src/Lumeo.Maps/UI/Map/MapLegendItem.razor",
+
+        // LiquidGauge Shape=Circle: the gauge vessel IS a circle (Shape=Rounded uses the token scale).
+        "src/Lumeo.Motion/UI/LiquidGauge/LiquidGauge.razor",
     };
 
     private static string RepoRoot()

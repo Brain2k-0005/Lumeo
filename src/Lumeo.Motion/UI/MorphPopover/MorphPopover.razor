@@ -1,0 +1,431 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject Lumeo.Services.IComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    MorphPopover - a button that morphs into the panel it opens.
+
+    One continuous shape (data-morph-surface) is the button's background, the open panel
+    and the "sent" pill. Blazor only swaps the phase (closed / open / sent) and the surface
+    size style; the size, radius and label-position tween runs in the Lumeo.Motion JS
+    module as a Web Animations (FLIP-style) animation, so there are no per-frame renders.
+    The real <button> trigger always stays in the DOM (it defines the closed size and gets
+    focus back); the panel is a role="dialog" rendered inside the surface while open.
+*@
+
+<div id="@EffectiveRootId" data-slot="morph-popover" data-state="@PhaseName" class="@RootClass" @attributes="AdditionalAttributes">
+    <div data-morph-surface class="@SurfaceClass" style="@SurfaceStyle">
+        @if (Phase == MorphPhase.Open)
+        {
+            <div id="@_panelId" data-slot="morph-popover-panel" role="dialog" aria-modal="false" aria-labelledby="@_titleId" tabindex="-1"
+                 class="@PanelClass" style="@PanelStyle"
+                 @onkeydown="HandleKeyDown" @onkeydown:stopPropagation>
+                <div class="flex items-center gap-2 px-3 pt-3 text-sm font-medium">
+                    <span data-morph-label="title" class="inline-flex items-center gap-2">
+                        @IconContent
+                        <span id="@_titleId">@Label</span>
+                    </span>
+                </div>
+                <div class="animate-fade-in px-3 pb-3 pt-2" style="animation-delay:120ms">
+                    @if (ChildContent is not null)
+                    {
+                        @ChildContent(_context)
+                    }
+                    else
+                    {
+                        <Textarea Value="@_text"
+                                  ValueChanged="OnTextChanged"
+                                  Disabled="_submitting"
+                                  Resize="Textarea.TextareaResize.None"
+                                  aria-labelledby="@_titleId"
+                                  placeholder="@Placeholder"
+                                  rows="4" />
+                        @if (_failed)
+                        {
+                            <p role="alert" class="mt-2 text-xs text-destructive">@ErrorLabel</p>
+                        }
+                        <div class="mt-3 flex justify-end gap-2">
+                            <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm"
+                                    Disabled="_submitting" OnClick="CancelAsync">@L["Common.Cancel"]</Button>
+                            <Button Variant="Button.ButtonVariant.Default" Size="Button.ButtonSize.Sm"
+                                    Disabled="@(string.IsNullOrWhiteSpace(_text))"
+                                    IsLoading="_submitting" LoadingText="@SendingLabel"
+                                    OnClick="SendAsync">@SendLabel</Button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else if (Phase == MorphPhase.Sent)
+        {
+            <div data-slot="morph-popover-sent" aria-hidden="true"
+                 class="animate-fade-in flex h-[var(--lumeo-control-h,calc(var(--spacing,0.25rem)*8))] items-center gap-2 whitespace-nowrap px-3 text-sm font-medium"
+                 style="animation-delay:120ms">
+                <SvgGlyph Svg="@(LumeoIcons.Check)" class="h-4 w-4" />
+                <span>@SentLabel</span>
+            </div>
+        }
+    </div>
+    <button id="@_triggerId" type="button" data-slot="morph-popover-trigger"
+            class="@TriggerClass" style="z-index:51"
+            aria-haspopup="dialog" aria-expanded="@(Phase == MorphPhase.Open ? "true" : "false")" aria-controls="@_panelId"
+            disabled="@Disabled" tabindex="@(Phase == MorphPhase.Closed ? null : "-1")"
+            @onclick="HandleTriggerClick">
+        <span data-morph-label="trigger" class="inline-flex items-center gap-2">
+            @IconContent
+            <span>@Label</span>
+        </span>
+    </button>
+    @* Persistent live region: a freshly inserted role=status is often not announced. *@
+    <span class="sr-only" role="status" aria-live="polite">@(Phase == MorphPhase.Sent ? SentLabel : null)</span>
+</div>
+
+@code {
+    /// <summary>The panel's context handed to <see cref="ChildContent"/>.</summary>
+    /// <param name="Close">Closes the panel and returns focus to the trigger.</param>
+    /// <param name="Submit">Runs the full submit flow (<see cref="MorphPopover.OnSubmit"/>, sending state, sent pill) with the given text.</param>
+    public record MorphContext(Func<Task> Close, Func<string, Task> Submit);
+
+    /// <summary>Which edge of the trigger the panel grows from.</summary>
+    public enum MorphAlign { Start, End }
+
+    private enum MorphPhase { Closed, Open, Sent }
+
+    /// <summary>Trigger label; becomes the panel title while open. Defaults to "Feedback".</summary>
+    [Parameter] public string Label { get; set; } = "Feedback";
+
+    /// <summary>Icon shown before the label (trigger and title). Defaults to a message icon.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>Placeholder of the default feedback textarea.</summary>
+    [Parameter] public string Placeholder { get; set; } = "What would make this better?";
+
+    /// <summary>Text of the pill shown after a successful submit.</summary>
+    [Parameter] public string SentLabel { get; set; } = "Thanks!";
+
+    /// <summary>Label of the default send button.</summary>
+    [Parameter] public string SendLabel { get; set; } = "Send";
+
+    /// <summary>Send button text while <see cref="OnSubmit"/> is running.</summary>
+    [Parameter] public string SendingLabel { get; set; } = "Sending…";
+
+    /// <summary>Message shown under the textarea when <see cref="OnSubmit"/> throws.</summary>
+    [Parameter] public string ErrorLabel { get; set; } = "Couldn't send. Please try again.";
+
+    /// <summary>
+    /// Called with the feedback text. While the returned task runs the panel shows a
+    /// sending state; if it throws the form returns with the text kept; on success the panel shrinks
+    /// into the <see cref="SentLabel"/> pill and back to the button.
+    /// </summary>
+    [Parameter] public EventCallback<string> OnSubmit { get; set; }
+
+    /// <summary>Which edge the panel grows from. <see cref="MorphAlign.End"/> anchors the right edge (left in RTL).</summary>
+    [Parameter] public MorphAlign Align { get; set; } = MorphAlign.Start;
+
+    /// <summary>Panel width in pixels (capped to the viewport). Default 340.</summary>
+    [Parameter] public int Width { get; set; } = 340;
+
+    /// <summary>Whether the panel is open. Two-way with <see cref="OpenChanged"/>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Raised when the open state changes (trigger, Escape, click outside, cancel, submit).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>How long the "sent" pill stays before it morphs back into the button, in milliseconds. Default 1600.</summary>
+    [Parameter] public int SentDuration { get; set; } = 1600;
+
+    /// <summary>Disables the trigger.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>
+    /// Replaces the default feedback form. The context exposes <c>Close</c> and <c>Submit</c>. Clicking
+    /// outside or pressing Escape still closes the panel; the Ctrl/Cmd+Enter submit shortcut only
+    /// exists in the default form.
+    /// </summary>
+    [Parameter] public RenderFragment<MorphContext>? ChildContent { get; set; }
+
+    /// <summary>Additional CSS classes for the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _uid = Guid.NewGuid().ToString("N");
+    private string _rootId => $"lumeo-morph-{_uid}";
+    private string _triggerId => $"lumeo-morph-trigger-{_uid}";
+    private string _panelId => $"lumeo-morph-panel-{_uid}";
+    private string _titleId => $"lumeo-morph-title-{_uid}";
+
+    // A consumer-splatted id wins on the rendered root, so every interop call must target it.
+    private string EffectiveRootId =>
+        AdditionalAttributes is not null
+        && AdditionalAttributes.TryGetValue("id", out var v)
+        && v is string s && !string.IsNullOrEmpty(s)
+            ? s
+            : _rootId;
+
+    private MorphContext _context = default!;
+    private bool _open;
+    private bool _lastOpenParam;
+    private bool _sent;
+    private bool _submitting;
+    private bool _failed;
+    private bool _returnFocus;
+    private bool _disposed;
+    private bool _registered;
+    private string? _text;
+    private string? _syncedRootId;
+    private MorphPhase? _renderedPhase;
+    private CancellationTokenSource? _sentCts;
+
+    private MorphPhase Phase => _sent ? MorphPhase.Sent : _open ? MorphPhase.Open : MorphPhase.Closed;
+    private string PhaseName => Phase.ToString().ToLowerInvariant();
+
+    private RenderFragment IconContent => Icon ?? (b =>
+    {
+        b.OpenComponent<SvgGlyph>(0);
+        b.AddComponentParameter(1, nameof(SvgGlyph.Svg), LumeoIcons.MessageSquare);
+        b.AddAttribute(2, "class", "h-4 w-4");
+        b.CloseComponent();
+    });
+
+    protected override void OnInitialized()
+    {
+        _context = new MorphContext(
+            async () => { await CloseAsync(returnFocus: true); await InvokeAsync(StateHasChanged); },
+            async text => { await SubmitAsync(text); await InvokeAsync(StateHasChanged); });
+        _open = Open;
+        _lastOpenParam = Open;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Two-way open: adopt the parent's value only when it actually changed, so our own
+        // pending (not yet echoed) state is not clobbered by an unrelated re-render.
+        if (Open != _lastOpenParam)
+        {
+            _lastOpenParam = Open;
+            if (Open != _open)
+            {
+                _open = Open;
+                if (_open) { _sent = false; CancelSentTimer(); }
+            }
+        }
+    }
+
+    // ----- styling ---------------------------------------------------------------------------
+
+    private string RootClass => Cx.Merge("group relative inline-flex align-middle", Class);
+
+    private string TriggerClass => Cx.Merge(
+        "relative inline-flex h-[var(--lumeo-control-h,calc(var(--spacing,0.25rem)*8))] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap",
+        "rounded-[var(--lumeo-button-radius,var(--radius-md))] px-2.5 text-sm font-medium",
+        "text-primary-foreground transition-opacity duration-150",
+        "focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-2",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        Cx.When(Phase != MorphPhase.Closed, "pointer-events-none opacity-0"));
+
+    private string SurfaceClass => Cx.Merge(
+        "lumeo-morph-surface absolute top-0 z-50 overflow-clip border",
+        Align == MorphAlign.End ? "end-0" : "start-0",
+        Phase switch
+        {
+            MorphPhase.Closed => "pointer-events-none rounded-[var(--lumeo-button-radius,var(--radius-md))] border-transparent bg-primary text-primary-foreground shadow group-hover:bg-primary/90",
+            MorphPhase.Open => "rounded-lg border-border/60 bg-popover text-popover-foreground shadow-md",
+            _ => "rounded-[calc(var(--radius)*4)] border-border/60 bg-popover text-popover-foreground shadow-md"
+        });
+
+    private string SurfaceStyle => Phase switch
+    {
+        MorphPhase.Closed => "width:100%;height:100%",
+        MorphPhase.Open => $"width:{PanelWidthCss};height:auto",
+        _ => "width:max-content;height:auto"
+    };
+
+    private string PanelWidthCss => $"min({Math.Max(1, Width)}px,calc(100vw - 2rem))";
+
+    // The inner panel keeps the final width while the surface (overflow-clip) is still tweening,
+    // so the content never re-wraps mid-animation; End alignment pins it to the growing edge.
+    private string PanelStyle => $"width:{PanelWidthCss}";
+    private string PanelClass => Cx.Merge("outline-none", Align == MorphAlign.End ? "ms-auto" : null);
+
+    // ----- interaction -----------------------------------------------------------------------
+
+    private async Task HandleTriggerClick()
+    {
+        if (Disabled || Phase != MorphPhase.Closed) return;
+        await SetOpenAsync(true);
+    }
+
+    private async Task SetOpenAsync(bool value)
+    {
+        if (_open == value) return;
+        _open = value;
+        _lastOpenParam = value;
+        if (value) { _sent = false; _failed = false; CancelSentTimer(); }
+        await OpenChanged.InvokeAsync(value);
+    }
+
+    private async Task CloseAsync(bool returnFocus)
+    {
+        // An in-flight submit cannot be cancelled; keep the panel until it settles.
+        if (_submitting || !_open) return;
+        _returnFocus = returnFocus;
+        await SetOpenAsync(false);
+    }
+
+    private Task CancelAsync() => CloseAsync(returnFocus: true);
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseAsync(returnFocus: true);
+        }
+        else if (e.Key == "Enter" && (e.CtrlKey || e.MetaKey) && ChildContent is null)
+        {
+            await SendAsync();
+        }
+    }
+
+    private void OnTextChanged(string? value) => _text = value;
+
+    private Task SendAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_text)) return Task.CompletedTask;
+        return SubmitAsync(_text);
+    }
+
+    private async Task SubmitAsync(string text)
+    {
+        // Guard BEFORE the first await: on a Blazor Server circuit a flag set after an await
+        // guards nothing against a double click that arrives while the callback is running.
+        if (_submitting || !_open) return;
+        _submitting = true;
+        _failed = false;
+        StateHasChanged();
+        try
+        {
+            await OnSubmit.InvokeAsync(text);
+        }
+        catch (Exception)
+        {
+            // Back to the form with the text kept; the consumer decides what to log.
+            _submitting = false;
+            _failed = true;
+            if (!_disposed) StateHasChanged();
+            return;
+        }
+        _submitting = false;
+        if (_disposed) return;
+        _text = null;
+        _returnFocus = true;
+        _open = false;
+        _lastOpenParam = false;
+        _sent = true;
+        await OpenChanged.InvokeAsync(false);
+        StartSentTimer();
+    }
+
+    private void StartSentTimer()
+    {
+        CancelSentTimer();
+        var cts = _sentCts = new CancellationTokenSource();
+        _ = SentTimerAsync(cts.Token);
+    }
+
+    private async Task SentTimerAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(Math.Max(0, SentDuration), token);
+            await InvokeAsync(() =>
+            {
+                if (_disposed || token.IsCancellationRequested) return;
+                _sent = false;
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    private void CancelSentTimer()
+    {
+        var cts = _sentCts;
+        _sentCts = null;
+        try { cts?.Cancel(); } catch (ObjectDisposedException) { }
+        cts?.Dispose();
+    }
+
+    // ----- JS wiring -------------------------------------------------------------------------
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        var phase = Phase;
+        var rootId = EffectiveRootId;
+
+        if (_renderedPhase != phase || _syncedRootId != rootId)
+        {
+            _renderedPhase = phase;
+            _syncedRootId = rootId;
+            try { await Interop.MotionMorphPopover(rootId, PhaseName); }
+            catch (JSDisconnectedException) { }
+        }
+
+        if (phase == MorphPhase.Open && !_registered)
+        {
+            _registered = true;
+            try
+            {
+                await Interop.RegisterClickOutside(_panelId, rootId, async () =>
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await CloseAsync(returnFocus: false);
+                        StateHasChanged();
+                    });
+                });
+                // First focusable control in the panel; the panel itself when there is none.
+                await Interop.SetupFocusTrap(_panelId, "textarea, input, select, button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])");
+            }
+            catch (JSDisconnectedException) { }
+        }
+        else if (phase != MorphPhase.Open && _registered)
+        {
+            await CleanupPanelAsync();
+        }
+    }
+
+    private async Task CleanupPanelAsync()
+    {
+        _registered = false;
+        var returnFocus = _returnFocus;
+        _returnFocus = false;
+        try { await Interop.UnregisterClickOutside(_panelId); } catch (JSDisconnectedException) { }
+        // Releases the Tab trap and hands focus back to whatever held it on open (the trigger).
+        try { await Interop.RemoveFocusTrap(_panelId); } catch (JSDisconnectedException) { }
+        if (returnFocus)
+        {
+            // Covers browsers that do not focus a button on click (Safari): the trap had nothing to restore.
+            try { await Interop.FocusElement(_triggerId); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        CancelSentTimer();
+        if (_registered)
+        {
+            _registered = false;
+            try { await Interop.UnregisterClickOutside(_panelId); } catch (JSDisconnectedException) { }
+            try { await Interop.RemoveFocusTrap(_panelId); } catch (JSDisconnectedException) { }
+        }
+        try { await Interop.MotionDisposeMorphPopover(_syncedRootId ?? EffectiveRootId); }
+        catch (JSDisconnectedException) { }
+    }
+}

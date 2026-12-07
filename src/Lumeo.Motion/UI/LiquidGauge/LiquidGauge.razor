@@ -1,0 +1,255 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject IComponentInteropService Interop
+
+<div id="@EffectiveId"
+     data-slot="liquid-gauge"
+     data-shape="@(Shape == LiquidGaugeShape.Circle ? "circle" : "rounded")"
+     data-state="@(IsWarn ? "warn" : "normal")"
+     data-readonly="@(ReadOnly ? "true" : null)"
+     role="@(ReadOnly ? "meter" : "slider")"
+     tabindex="@(ReadOnly ? null : "0")"
+     aria-label="@Label"
+     aria-valuemin="0"
+     aria-valuemax="100"
+     aria-valuenow="@Num(Clamped)"
+     aria-valuetext="@AriaValueText"
+     aria-orientation="@(ReadOnly ? null : "vertical")"
+     class="@CssClass"
+     style="@RootStyle"
+     @onkeydown="HandleKeyDown"
+     @attributes="AdditionalAttributes">
+    <canvas data-slot="liquid-gauge-canvas" class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
+    @TextLayer("text-foreground", false)
+    @TextLayer(IsWarn ? "text-destructive-foreground" : "text-primary-foreground", true)
+</div>
+
+@code {
+    /// <summary>Gauge shape. <see cref="Circle"/> is the primary shape; <see cref="Rounded"/> is a tall rounded container.</summary>
+    public enum LiquidGaugeShape
+    {
+        /// <summary>A circle (the default).</summary>
+        Circle,
+        /// <summary>A tall rounded rectangle, like a tank.</summary>
+        Rounded
+    }
+
+    /// <summary>Fill level from 0 to 100. Two-way bindable via <see cref="ValueChanged"/>. When the parent does not bind it the gauge keeps its own value after the user changes it. Default 0. Values outside 0-100 are clamped for display.</summary>
+    [Parameter] public double Value { get; set; }
+
+    /// <summary>Raised when the user changes the level (drag or keyboard).</summary>
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+
+    /// <summary>Turns the gauge into a read-only display (<c>role="meter"</c>, no drag, no keyboard). Default false.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Caption shown above the percentage and used as the accessible name. Default "Storage".</summary>
+    [Parameter] public string Label { get; set; } = "Storage";
+
+    /// <summary>Capacity shown in the subline (<c>Total</c> in <see cref="Unit"/>). Default 128.</summary>
+    [Parameter] public double Total { get; set; } = 128;
+
+    /// <summary>Unit shown in the subline. Default "GB".</summary>
+    [Parameter] public string Unit { get; set; } = "GB";
+
+    /// <summary>From this fill (inclusive) the liquid uses the destructive colour. Default 90.</summary>
+    [Parameter] public double WarnAt { get; set; } = 90;
+
+    /// <summary>Composite format for the subline: <c>{0}</c> used amount, <c>{1}</c> total, <c>{2}</c> unit. Default <c>"{0} of {1} {2}"</c>; override it to localize the wording.</summary>
+    [Parameter] public string SublineFormat { get; set; } = "{0} of {1} {2}";
+
+    /// <summary>Gauge size. Supports all 7 <see cref="Lumeo.Size"/> values. Default <see cref="Lumeo.Size.Md"/>.</summary>
+    [Parameter] public Lumeo.Size Size { get; set; } = Lumeo.Size.Md;
+
+    /// <summary>Gauge shape. Default <see cref="LiquidGaugeShape.Circle"/>.</summary>
+    [Parameter] public LiquidGaugeShape Shape { get; set; } = LiquidGaugeShape.Circle;
+
+    /// <summary>Culture for the percentage and subline numbers. Defaults to <see cref="System.Globalization.CultureInfo.CurrentCulture"/>.</summary>
+    [Parameter] public System.Globalization.CultureInfo? Culture { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures unmatched attributes and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = $"lumeo-liquid-gauge-{Guid.NewGuid():N}";
+    private DotNetObjectReference<LiquidGauge>? _selfRef;
+    private bool _initialized;
+    private bool _pdRegistered;
+    private double _pushedValue = double.NaN;
+    private bool _pushedReadOnly;
+
+    private string EffectiveId =>
+        AdditionalAttributes is not null
+        && AdditionalAttributes.TryGetValue("id", out var v)
+        && v is string s && !string.IsNullOrEmpty(s)
+            ? s
+            : _id;
+    private string? _boundId;
+
+    private System.Globalization.CultureInfo EffectiveCulture => Culture ?? System.Globalization.CultureInfo.CurrentCulture;
+    private double Clamped => double.IsNaN(Value) ? 0 : Math.Clamp(Value, 0, 100);
+    private bool IsWarn => Clamped >= WarnAt;
+
+    private static string Num(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string PercentText => (Math.Round(Clamped, 0, MidpointRounding.AwayFromZero) / 100).ToString("P0", EffectiveCulture);
+    private string SublineText => string.Format(EffectiveCulture, SublineFormat,
+        (Clamped / 100 * Total).ToString("#,0.#", EffectiveCulture),
+        Total.ToString("#,0.##", EffectiveCulture),
+        Unit);
+    private string AriaValueText => PercentText + ", " + SublineText;
+
+    private int Px => Size switch
+    {
+        Lumeo.Size.Xxs => 72,
+        Lumeo.Size.Xs => 96,
+        Lumeo.Size.Sm => 128,
+        Lumeo.Size.Lg => 224,
+        Lumeo.Size.Xl => 288,
+        Lumeo.Size.Xxl => 352,
+        _ => 176
+    };
+
+    private string RootStyle =>
+        $"width:{Px}px;max-width:100%;aspect-ratio:{(Shape == LiquidGaugeShape.Circle ? "1 / 1" : "4 / 5")}";
+
+    // Percentage / label / subline type scale per size. The label and subline drop out on the
+    // smallest rungs where they would not fit.
+    private (string Percent, string Caption, bool ShowCaptions) TextScale => Size switch
+    {
+        Lumeo.Size.Xxs => ("text-sm font-semibold", "text-[10px]", false),
+        Lumeo.Size.Xs => ("text-lg font-semibold", "text-[10px]", false),
+        Lumeo.Size.Sm => ("text-2xl font-semibold", "text-xs", true),
+        Lumeo.Size.Lg => ("text-5xl font-semibold", "text-sm", true),
+        Lumeo.Size.Xl => ("text-6xl font-semibold", "text-base", true),
+        Lumeo.Size.Xxl => ("text-7xl font-semibold", "text-lg", true),
+        _ => ("text-4xl font-semibold", "text-sm", true)
+    };
+
+    private string CssClass => Cx.Merge(
+        "relative isolate overflow-hidden border border-border bg-muted/40 select-none",
+        Shape == LiquidGaugeShape.Circle ? "rounded-full" : "rounded-3xl",
+        IsWarn ? "text-destructive" : "text-primary",
+        ReadOnly ? "cursor-default" : "cursor-ns-resize touch-none",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        Class);
+
+    // The same text is rendered twice: a foreground-coloured base layer, and a light layer that
+    // the JS clips to the liquid surface so the figures stay legible on both sides of the wave.
+    private RenderFragment TextLayer(string colorClass, bool overlay) => __builder =>
+    {
+        var scale = TextScale;
+        <div data-slot="@(overlay ? "liquid-gauge-fg" : "liquid-gauge-text")"
+             aria-hidden="true"
+             class="@Cx.Merge("pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-0.5 px-2 text-center tabular-nums", colorClass)">
+            @if (scale.ShowCaptions)
+            {
+                <span class="@Cx.Merge(scale.Caption, "font-medium", overlay ? null : "text-muted-foreground")">@Label</span>
+            }
+            <span class="@scale.Percent leading-none">@PercentText</span>
+            @if (scale.ShowCaptions)
+            {
+                <span class="@Cx.Merge(scale.Caption, overlay ? null : "text-muted-foreground")">@SublineText</span>
+            }
+        </div>
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var id = EffectiveId;
+        try
+        {
+            if (!_initialized || _boundId != id)
+            {
+                if (_boundId is not null) await Interop.MotionDisposeLiquidGauge(_boundId);
+                _selfRef ??= DotNetObjectReference.Create(this);
+                _boundId = id;
+                _initialized = true;
+                _pushedValue = Clamped;
+                _pushedReadOnly = ReadOnly;
+                await Interop.MotionLiquidGauge(id, _selfRef, Options());
+            }
+            else if (_pushedValue != Clamped || _pushedReadOnly != ReadOnly)
+            {
+                _pushedValue = Clamped;
+                _pushedReadOnly = ReadOnly;
+                await Interop.MotionLiquidGaugeUpdate(id, Options());
+            }
+
+            if (!ReadOnly && !_pdRegistered)
+            {
+                _pdRegistered = true;
+                await Interop.RegisterPreventDefaultKeys(id,
+                    new[] { "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End" }
+                        .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k)).ToArray());
+            }
+            else if (ReadOnly && _pdRegistered)
+            {
+                _pdRegistered = false;
+                await Interop.UnregisterPreventDefaultKeys(id);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { } // JS interop unavailable during prerender
+    }
+
+    // Trim safety: a Dictionary, never an anonymous type, for the JS option bag.
+    private Dictionary<string, object?> Options() => new()
+    {
+        ["value"] = Clamped,
+        ["readOnly"] = ReadOnly
+    };
+
+    /// <summary>Called from JS while the user drags the surface. Not intended for application code.</summary>
+    [JSInvokable]
+    public async Task OnGaugePointer(double value)
+    {
+        if (ReadOnly) return;
+        var next = Math.Clamp(Math.Round(value), 0, 100);
+        if (next == Clamped) return;
+        Value = next;
+        _pushedValue = next; // JS already shows this level
+        await ValueChanged.InvokeAsync(next);
+        StateHasChanged();
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (ReadOnly) return;
+        var cur = Clamped;
+        double? next = e.Key switch
+        {
+            "ArrowUp" or "ArrowRight" => cur + 1,
+            "ArrowDown" or "ArrowLeft" => cur - 1,
+            "PageUp" => cur + 10,
+            "PageDown" => cur - 10,
+            "Home" => 0,
+            "End" => 100,
+            _ => null
+        };
+        if (next is null) return;
+        var clamped = Math.Clamp(next.Value, 0, 100);
+        if (clamped == cur) return;
+        Value = clamped;
+        await ValueChanged.InvokeAsync(clamped);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        var id = _boundId;
+        _selfRef?.Dispose();
+        _selfRef = null;
+        if (id is null) return;
+        try
+        {
+            await Interop.MotionDisposeLiquidGauge(id);
+            if (_pdRegistered) await Interop.UnregisterPreventDefaultKeys(id);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+}

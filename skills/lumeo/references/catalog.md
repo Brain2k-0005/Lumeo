@@ -56,6 +56,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Table** — Minimal styled HTML table with header, row, cell components. _(sub-components: TableBody, TableCaption, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow, TableSkeleton)_
 - **Timeline** — Vertical event timeline with icons and connectors. _(sub-components: TimelineItem)_
 - **TreeView** — Hierarchical tree with expand/collapse and selection. _(sub-components: TreeViewNode)_
+- **UptimeCard** — Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.
 - **Watermark** — Repeating diagonal watermark overlay.
 
 ## Drag & Drop
@@ -140,10 +141,16 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **BorderBeam** **[Motion]** — Animated gradient border beam effect for hero elements.
 - **Confetti** **[Motion]** — Burst of colored particles on demand via imperative Fire() method.
 - **Dock** **[Motion]** — macOS-style icon dock with cursor-proximity magnification.
+- **HoldButton** **[Motion]** — Press-and-hold-to-confirm button with a sweeping fill, smooth early-release drain and a drawn check.
+- **MarkingMenu** **[Motion]** — Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.
 - **Marquee** **[Motion]** — Infinitely scrolling horizontal band of children.
+- **MorphPopover** **[Motion]** — Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
+- **PageFlip** **[Motion]** — A book of pages turned by dragging the corner; spreads, keyboard turning, single page on narrow screens.
+- **PhotoStraighten** **[Motion]** — Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.
+- **SpoilerText** **[Motion]** — Inline text hidden under drifting particles until clicked; the particles scatter from the click point.
 - **TextReveal** **[Motion]** — Word-by-word reveal animation on scroll.
 
 ## Navigation
