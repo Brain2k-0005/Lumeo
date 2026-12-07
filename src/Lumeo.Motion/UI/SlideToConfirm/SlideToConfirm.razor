@@ -1,0 +1,251 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<div id="@_generatedId"
+     data-slot="slide-to-confirm"
+     data-state="@StateName"
+     data-disabled="@(Disabled ? "true" : null)"
+     aria-disabled="@(Disabled ? "true" : null)"
+     class="@RootClass"
+     @attributes="AdditionalAttributes">
+    <span data-part="fill" class="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-primary/15" aria-hidden="true"></span>
+    <span data-part="label" role="status" class="@LabelClass">@CurrentLabel</span>
+    <button type="button"
+            data-part="thumb"
+            class="@ThumbClass"
+            disabled="@Disabled"
+            aria-label="@CurrentLabel"
+            aria-busy="@(_state == SlideState.Confirming ? "true" : null)"
+            @onclick="HandleClick"
+            @onkeydown="HandleKeyDown">
+        @if (_state == SlideState.Confirming)
+        {
+            <svg class="size-1/2 animate-spin motion-reduce:animate-pulse" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+        }
+        else if (_state == SlideState.Done)
+        {
+            <SvgGlyph Svg="@(LumeoIcons.Check)" Class="size-1/2" />
+        }
+        else
+        {
+            <SvgGlyph Svg="@(LumeoIcons.ChevronsRight)" Class="size-1/2 rtl:-scale-x-100" />
+        }
+    </button>
+</div>
+
+@code {
+    private enum SlideState { Idle, Confirming, Done }
+
+    /// <summary>Prompt shown on the track while idle. It fades out as the thumb advances.
+    /// Also the accessible name of the thumb while idle. Defaults to "Slide to confirm".</summary>
+    [Parameter] public string Label { get; set; } = "Slide to confirm";
+
+    /// <summary>Text shown (and announced) while <see cref="OnConfirm"/> is running. Defaults to "Confirming".</summary>
+    [Parameter] public string ConfirmingLabel { get; set; } = "Confirming";
+
+    /// <summary>Text shown (and announced) once <see cref="OnConfirm"/> has completed. Defaults to "Done".</summary>
+    [Parameter] public string DoneLabel { get; set; } = "Done";
+
+    /// <summary>
+    /// The real work, invoked once per confirmed slide (drag past the threshold, flick, or the
+    /// keyboard path). A spinner shows in the thumb until the returned task settles. If the
+    /// handler throws, the thumb slides back to the start, the component returns to idle and
+    /// <see cref="OnError"/> receives the exception (when provided; otherwise it is dropped).
+    /// </summary>
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    /// <summary>Receives the exception thrown by <see cref="OnConfirm"/> after the component has reset to idle.</summary>
+    [Parameter] public EventCallback<Exception> OnError { get; set; }
+
+    /// <summary>Milliseconds after completion before the track returns to idle. <c>null</c> stays done until
+    /// <see cref="Reset"/> is called. Defaults to 2600.</summary>
+    [Parameter] public int? ResetAfter { get; set; } = 2600;
+
+    /// <summary>Disables sliding and keyboard activation and dims the control.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Track height and thumb size. Supports all 7 <see cref="Lumeo.Size"/> values. Default <see cref="Lumeo.Size.Md"/>.</summary>
+    [Parameter] public Lumeo.Size Size { get; set; } = Lumeo.Size.Md;
+
+    /// <summary>Additional CSS classes merged onto the root element (last wins over component classes).</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures unmatched attributes and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private SlideState _state = SlideState.Idle;
+    private readonly string _generatedId = $"lumeo-slide-to-confirm-{Guid.NewGuid():N}";
+    private readonly CancellationTokenSource _cts = new();
+    private Microsoft.JSInterop.DotNetObjectReference<SlideToConfirm>? _selfRef;
+    private string? _registeredId;
+    private bool _disposed;
+
+    // A consumer-splatted id wins (it renders after the explicit id), so JS must target it.
+    private string EffectiveId =>
+        AdditionalAttributes is not null
+        && AdditionalAttributes.TryGetValue("id", out var v)
+        && v is string s && !string.IsNullOrEmpty(s)
+            ? s
+            : _generatedId;
+
+    private string StateName => _state switch
+    {
+        SlideState.Confirming => "confirming",
+        SlideState.Done => "done",
+        _ => "idle",
+    };
+
+    private string CurrentLabel => _state switch
+    {
+        SlideState.Confirming => ConfirmingLabel,
+        SlideState.Done => DoneLabel,
+        _ => Label,
+    };
+
+    private string RootClass => Cx.Merge(
+        "lumeo-slide-to-confirm group relative flex w-full max-w-sm select-none items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-inset ring-border",
+        SizeClass,
+        Cx.When(Disabled, "opacity-50"),
+        Class);
+
+    private string LabelClass => Cx.Join(
+        "relative z-0 min-w-0 truncate text-center font-medium text-muted-foreground transition-colors group-data-[state=done]:text-foreground",
+        LabelPadding);
+
+    private string ThumbClass => Cx.Join(
+        "absolute start-1 top-1 z-10 flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm",
+        "touch-pan-y cursor-grab active:cursor-grabbing disabled:cursor-not-allowed",
+        "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+        ThumbSize);
+
+    private string SizeClass => Size switch
+    {
+        Lumeo.Size.Xxs => "h-8 text-xs",
+        Lumeo.Size.Xs => "h-9 text-xs",
+        Lumeo.Size.Sm => "h-10 text-sm",
+        Lumeo.Size.Lg => "h-14 text-base",
+        Lumeo.Size.Xl => "h-16 text-base",
+        Lumeo.Size.Xxl => "h-20 text-lg",
+        _ => "h-12 text-sm",
+    };
+
+    private string ThumbSize => Size switch
+    {
+        Lumeo.Size.Xxs => "size-6",
+        Lumeo.Size.Xs => "size-7",
+        Lumeo.Size.Sm => "size-8",
+        Lumeo.Size.Lg => "size-12",
+        Lumeo.Size.Xl => "size-14",
+        Lumeo.Size.Xxl => "size-18",
+        _ => "size-10",
+    };
+
+    // Symmetric inline padding so the (centred) label never runs under the thumb at either end.
+    private string LabelPadding => Size switch
+    {
+        Lumeo.Size.Xxs => "px-8",
+        Lumeo.Size.Xs => "px-9",
+        Lumeo.Size.Sm => "px-10",
+        Lumeo.Size.Lg => "px-14",
+        Lumeo.Size.Xl => "px-16",
+        Lumeo.Size.Xxl => "px-20",
+        _ => "px-12",
+    };
+
+    /// <summary>Returns the control to idle (the thumb slides back to the start). The way out of the done state
+    /// when <see cref="ResetAfter"/> is <c>null</c>; no effect while <see cref="OnConfirm"/> is running.</summary>
+    public void Reset()
+    {
+        if (_state != SlideState.Done) return;
+        _state = SlideState.Idle;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var id = EffectiveId;
+        if (_registeredId == id || _disposed) return;
+        try
+        {
+            if (_registeredId is not null)
+                await Interop.MotionDisposeSlideToConfirm(_registeredId);
+            _selfRef ??= Microsoft.JSInterop.DotNetObjectReference.Create(this);
+            await Interop.MotionSlideToConfirm(id, _selfRef);
+            _registeredId = id;
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Invoked by the JS drag engine once per confirmed slide (past the threshold, or flicked).
+    /// Not part of the consumer API.</summary>
+    [JSInvokable]
+    public Task OnSlideConfirmed() => ConfirmAsync();
+
+    // Clicks with Detail == 0 are keyboard (Enter/Space) or assistive-technology activations;
+    // real pointer clicks (Detail >= 1) are the tail of a drag or a stray tap and must not confirm.
+    private async Task HandleClick(Microsoft.AspNetCore.Components.Web.MouseEventArgs e)
+    {
+        if (e.Detail == 0) await ConfirmAsync();
+    }
+
+    // ArrowRight slides toward the end in LTR and ArrowLeft does under dir="rtl"; the document
+    // direction is not known server-side, so both are accepted.
+    private async Task HandleKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key is "ArrowRight" or "ArrowLeft") await ConfirmAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        // Guard before the first await: a second activation while running must be a no-op.
+        if (Disabled || _disposed || _state != SlideState.Idle) return;
+        _state = SlideState.Confirming;
+        StateHasChanged();
+
+        try
+        {
+            await OnConfirm.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            if (_disposed) return;
+            _state = SlideState.Idle;
+            StateHasChanged();
+            if (OnError.HasDelegate) await OnError.InvokeAsync(ex);
+            return;
+        }
+
+        if (_disposed) return;
+        _state = SlideState.Done;
+        StateHasChanged();
+
+        if (ResetAfter is int ms)
+        {
+            try { await Task.Delay(Math.Max(0, ms), _cts.Token); }
+            catch (OperationCanceledException) { return; }
+            if (_disposed || _state != SlideState.Done) return;
+            _state = SlideState.Idle;
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try { _cts.Cancel(); } catch (ObjectDisposedException) { }
+        if (_registeredId is not null)
+        {
+            try { await Interop.MotionDisposeSlideToConfirm(_registeredId); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            _registeredId = null;
+        }
+        _selfRef?.Dispose();
+        _cts.Dispose();
+    }
+}

@@ -773,6 +773,132 @@ export const motion = {
         if (ref) { ref.disconnect(); motionObservers.delete(elementId + '-dock'); }
     },
 
+    /* ---------- SlideToConfirm ----------
+     * The whole drag runs here (pointer events, so mouse + touch + pen behave the same);
+     * Blazor only hears about the one confirm event. The thumb position lives in JS as
+     * a pixel offset along the inline axis (negated under dir="rtl").
+     *
+     * Release rules: confirm when the thumb is past CONFIRM_AT of its travel, or when it
+     * was released moving toward the end faster than FLICK_VELOCITY px/ms (measured over
+     * the last ~100 ms) after at least FLICK_MIN of travel. Otherwise it springs back.
+     *
+     * Blazor owns the lifecycle through root[data-state] = idle | confirming | done. A
+     * MutationObserver follows it: leaving "idle" parks the thumb at the end (covers the
+     * keyboard path, where no drag happened), returning to "idle" slides it home and
+     * re-arms the drag. */
+    slideToConfirm(elementId, dotNetRef) {
+        const root = document.getElementById(elementId);
+        if (!root) return;
+        const thumb = root.querySelector('[data-part="thumb"]');
+        const fill = root.querySelector('[data-part="fill"]');
+        const label = root.querySelector('[data-part="label"]');
+        if (!thumb) return;
+
+        motion.disposeSlideToConfirm(elementId);
+
+        const CONFIRM_AT = 0.9, FLICK_VELOCITY = 0.6, FLICK_MIN = 0.2;
+        let x = 0, max = 0, locked = false, drag = null;
+
+        const sign = () => getComputedStyle(root).direction === 'rtl' ? -1 : 1;
+        const measure = () => {
+            const pad = (root.clientHeight - thumb.offsetHeight) / 2;
+            max = Math.max(0, root.clientWidth - thumb.offsetWidth - 2 * pad);
+            return pad;
+        };
+        const state = () => root.getAttribute('data-state') || 'idle';
+        const render = () => {
+            const pad = measure();
+            const p = max > 0 ? x / max : 0;
+            thumb.style.transform = 'translateX(' + (sign() * x) + 'px)';
+            if (fill) fill.style.width = (x + thumb.offsetWidth + pad) + 'px';
+            // The prompt only fades while the user is still sliding; the confirming/done
+            // texts must stay readable with the thumb parked at the end.
+            if (label) label.style.opacity = state() === 'idle' ? String(Math.max(0, 1 - p * 1.5)) : '';
+            thumb.setAttribute('data-progress', p.toFixed(3));
+        };
+        const moveTo = (px) => { measure(); x = Math.min(Math.max(px, 0), max); render(); };
+
+        const onDown = (e) => {
+            if (locked || state() !== 'idle' || thumb.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            measure();
+            drag = { id: e.pointerId, startX: e.clientX, startPos: x, samples: [{ t: e.timeStamp, x }] };
+            root.setAttribute('data-dragging', 'true');
+            try { thumb.setPointerCapture(e.pointerId); } catch { }
+            e.preventDefault();
+        };
+        const onMove = (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            x = Math.min(Math.max(drag.startPos + sign() * (e.clientX - drag.startX), 0), max);
+            drag.samples.push({ t: e.timeStamp, x });
+            if (drag.samples.length > 12) drag.samples.shift();
+            render();
+        };
+        const end = (e, cancelled) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const samples = drag.samples;
+            drag = null;
+            root.removeAttribute('data-dragging');
+            try { thumb.releasePointerCapture(e.pointerId); } catch { }
+            const progress = max > 0 ? x / max : 0;
+            // Velocity over the last ~100 ms before release, in px/ms toward the end. A pointer
+            // that rested before letting go has no recent samples and so no velocity.
+            let v = 0;
+            const recent = samples.filter((smp) => e.timeStamp - smp.t <= 100);
+            if (recent.length >= 2) {
+                const first = recent[0], last = recent[recent.length - 1];
+                const dt = last.t - first.t;
+                if (dt > 0 && e.timeStamp - last.t <= 80) v = (last.x - first.x) / dt;
+            }
+            const flick = v >= FLICK_VELOCITY && progress >= FLICK_MIN;
+            if (!cancelled && (progress >= CONFIRM_AT || flick)) {
+                locked = true;
+                moveTo(max);
+                try { dotNetRef.invokeMethodAsync('OnSlideConfirmed').catch(() => { }); } catch { /* circuit gone */ }
+            } else {
+                moveTo(0);
+            }
+        };
+        const onUp = (e) => end(e, false);
+        const onCancel = (e) => end(e, true);
+
+        const sync = () => {
+            if (drag) return;
+            if (state() === 'idle') { locked = false; moveTo(0); }
+            else { locked = true; moveTo(max || Number.MAX_SAFE_INTEGER); }
+        };
+        const mo = new MutationObserver(sync);
+        mo.observe(root, { attributes: true, attributeFilter: ['data-state'] });
+        const ro = (typeof ResizeObserver !== 'undefined')
+            ? new ResizeObserver(() => { if (!drag) { measure(); moveTo(locked ? max : Math.min(x, max)); } })
+            : null;
+        if (ro) ro.observe(root);
+
+        thumb.addEventListener('pointerdown', onDown);
+        thumb.addEventListener('pointermove', onMove);
+        thumb.addEventListener('pointerup', onUp);
+        thumb.addEventListener('pointercancel', onCancel);
+        thumb.addEventListener('lostpointercapture', onCancel);
+
+        sync();
+        motionObservers.set(elementId + '-stc', {
+            disconnect() {
+                mo.disconnect();
+                if (ro) ro.disconnect();
+                thumb.removeEventListener('pointerdown', onDown);
+                thumb.removeEventListener('pointermove', onMove);
+                thumb.removeEventListener('pointerup', onUp);
+                thumb.removeEventListener('pointercancel', onCancel);
+                thumb.removeEventListener('lostpointercapture', onCancel);
+                root.removeAttribute('data-dragging');
+            }
+        });
+    },
+
+    disposeSlideToConfirm(elementId) {
+        const ref = motionObservers.get(elementId + '-stc');
+        if (ref) { ref.disconnect(); motionObservers.delete(elementId + '-stc'); }
+    },
+
     /* ---------- Confetti ----------
      * Custom canvas-based confetti burst. No third-party deps. */
     confettiInit(elementId) {

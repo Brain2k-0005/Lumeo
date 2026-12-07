@@ -38,6 +38,9 @@ public class RadiusTokenGuardTests
         "src/Lumeo/UI/ColorPicker/ColorPicker.razor",
         "src/Lumeo/UI/Drawer/DrawerContent.razor",
         "src/Lumeo.Gantt/UI/GanttChart/GanttBar.razor",
+        // The slide-to-confirm track is a pill with a circular thumb, like a switch or slider:
+        // the thumb must stay a circle inside the track at every theme radius.
+        "src/Lumeo.Motion/UI/SlideToConfirm/SlideToConfirm.razor",
 
         // Circular-avatar contract (Shape=Circle stays literal; Themed opts into the
         // token) and its embedded-avatar followers.

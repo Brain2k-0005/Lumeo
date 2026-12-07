@@ -692,6 +692,17 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
     /// <summary>Detaches the gesture registered by <see cref="MotionHoldButton{T}"/>. Default no-op.</summary>
     ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
+    // Motion: SlideToConfirm
+    /// <summary>
+    /// Wires the pointer-driven drag of a <c>SlideToConfirm</c> track entirely in JS (drag,
+    /// flick detection, spring-back, label fade). JS calls back <c>OnSlideConfirmed</c> on
+    /// <paramref name="dotNetRef"/> exactly once per confirmed slide. Default no-op so existing
+    /// implementers and test doubles keep compiling.
+    /// </summary>
+    ValueTask MotionSlideToConfirm<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Removes the listeners registered by <see cref="MotionSlideToConfirm{T}"/>. Default no-op.</summary>
+    ValueTask MotionDisposeSlideToConfirm(string elementId) => ValueTask.CompletedTask;
 
     // AI primitives
     ValueTask AiAutosize(string elementId, int maxPx);

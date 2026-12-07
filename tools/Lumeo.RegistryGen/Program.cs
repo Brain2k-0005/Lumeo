@@ -107,6 +107,7 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["Confetti"] = "Lumeo.Motion",
     ["Dock"] = "Lumeo.Motion",
     ["HoldButton"] = "Lumeo.Motion",
+    ["SlideToConfirm"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -266,6 +267,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Confetti"] = "Motion",
     ["Dock"] = "Motion",
     ["HoldButton"] = "Motion",
+    ["SlideToConfirm"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -431,6 +433,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["Spacer"] = "Flex-grow spacer that pushes siblings apart.",
     ["SparkCard"] = "Small dashboard card with an inline sparkline chart.",
     ["Sparkline"] = "Inline SVG trend chart primitive — line, area, or bars for tables and KPI strips.",
+    ["SlideToConfirm"] = "Slide-to-confirm track with a draggable thumb for irreversible actions.",
     ["Sparkles"] = "Decorative sparkle particle animation.",
     ["SpoilerText"] = "Inline text hidden under drifting particles until clicked; the particles scatter from the click point.",
     ["SpeedDial"] = "Floating action button that fans out sub-actions.",

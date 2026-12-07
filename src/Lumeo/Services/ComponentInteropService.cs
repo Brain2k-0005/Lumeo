@@ -1561,18 +1561,21 @@ public sealed class ComponentInteropService : IComponentInteropService
 
     public async ValueTask MotionSpoiler(string elementId, bool revealed, double? x = null, double? y = null)
     public async ValueTask MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    public async ValueTask MotionSlideToConfirm<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class
     {
         try
         {
             var module = await GetMotionModuleAsync();
             await module.InvokeVoidAsync("motion.spoiler", elementId, revealed, x, y);
             await module.InvokeVoidAsync("motion.holdButton", element, dotNetRef, options);
+            await module.InvokeVoidAsync("motion.slideToConfirm", elementId, dotNetRef);
         }
         catch (JSDisconnectedException) { }
     }
 
     public async ValueTask MotionDisposeSpoiler(string elementId)
     public async ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
+    public async ValueTask MotionDisposeSlideToConfirm(string elementId)
     {
         try
         {
@@ -1589,6 +1592,7 @@ public sealed class ComponentInteropService : IComponentInteropService
         {
             var module = await GetMotionModuleAsync();
             await module.InvokeVoidAsync("motion.disposeHoldButton", element);
+            await module.InvokeVoidAsync("motion.disposeSlideToConfirm", elementId);
         }
         catch (JSDisconnectedException) { }
     }
