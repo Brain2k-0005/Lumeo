@@ -1,10 +1,10 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.17.0",
-  "generated": "2026-11-22T18:49:33.3982205Z",
+  "generated": "2026-12-07T21:05:21.2684441Z",
   "stats": {
-    "componentCount": 169,
-    "totalParameters": 5051,
+    "componentCount": 170,
+    "totalParameters": 5065,
     "totalEnums": 117,
     "totalRecords": 67,
     "serviceCount": 33,
@@ -2119,6 +2119,30 @@
           "summary": null
         },
         {
+          "name": "MotionStraightenInit",
+          "returnType": "ValueTask",
+          "signature": "MotionStraightenInit<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options)",
+          "summary": null
+        },
+        {
+          "name": "MotionStraightenSet",
+          "returnType": "ValueTask",
+          "signature": "MotionStraightenSet(string elementId, double angle, bool animate)",
+          "summary": null
+        },
+        {
+          "name": "MotionStraightenConfigure",
+          "returnType": "ValueTask",
+          "signature": "MotionStraightenConfigure(string elementId, object options)",
+          "summary": null
+        },
+        {
+          "name": "MotionDisposeStraighten",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeStraighten(string elementId)",
+          "summary": null
+        },
+        {
           "name": "DisposeAsync",
           "returnType": "ValueTask",
           "signature": "DisposeAsync()",
@@ -3721,6 +3745,30 @@
           "returnType": "ValueTask",
           "signature": "SignaturePadDestroy(string elementId)",
           "summary": null
+        },
+        {
+          "name": "MotionStraightenInit",
+          "returnType": "ValueTask",
+          "signature": "MotionStraightenInit<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options)",
+          "summary": "Wires the PhotoStraighten ruler (pointer drag, momentum, rAF rendering). dotNetRef receives OnStraightenAngle(double, bool). Default no-op for test doubles."
+        },
+        {
+          "name": "MotionStraightenSet",
+          "returnType": "ValueTask",
+          "signature": "MotionStraightenSet(string elementId, double angle, bool animate)",
+          "summary": "Moves the PhotoStraighten dial to angle (eased unless reduced motion / animate is false) without calling back."
+        },
+        {
+          "name": "MotionStraightenConfigure",
+          "returnType": "ValueTask",
+          "signature": "MotionStraightenConfigure(string elementId, object options)",
+          "summary": "Pushes changed min / max / aspect to a live PhotoStraighten."
+        },
+        {
+          "name": "MotionDisposeStraighten",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeStraighten(string elementId)",
+          "summary": "Removes the PhotoStraighten listeners and cancels any momentum."
         }
       ],
       "events": [],
@@ -50828,6 +50876,197 @@
         "keys": [
           "ArrowLeft",
           "ArrowRight",
+          "PageDown",
+          "PageUp"
+        ],
+        "keyboardInteractive": true,
+        "focusManaged": true
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "PhotoStraighten": {
+      "name": "PhotoStraighten",
+      "category": "Motion",
+      "subcategory": null,
+      "description": "Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.",
+      "nugetPackage": "Lumeo.Motion",
+      "files": [
+        "UI/PhotoStraighten/PhotoStraighten.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "Src",
+          "type": "string",
+          "default": "\"\"",
+          "description": "URL of the photo to straighten. Required; the component ships no built-in image.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": true
+        },
+        {
+          "name": "Alt",
+          "type": "string?",
+          "default": null,
+          "description": "Alternative text for the photo.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AspectRatio",
+          "type": "double",
+          "default": "4.0 / 3.0",
+          "description": "Width divided by height of the crop frame. Default 4/3. Values that are not positive finite numbers fall back to 4/3.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Tilt",
+          "type": "double",
+          "default": "0",
+          "description": "How crooked the photo is, in degrees (the rotation of the horizon as shot). The Auto button rotates to -Tilt. Default 0; with 0 the Auto button is hidden.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Angle",
+          "type": "double",
+          "default": "0",
+          "description": "Current rotation in degrees (positive = clockwise, like CSS rotate()), clamped to ±45 and to Min/Max. Supports @@bind-Angle.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AngleChanged",
+          "type": "EventCallback<double>",
+          "default": null,
+          "description": "Raised when the angle changes. During a drag or flick it fires at most once per animation frame (latest value wins) so a Blazor Server circuit is not flooded.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Min",
+          "type": "double?",
+          "default": null,
+          "description": "Lower bound in degrees; optional. Never goes below -45.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Max",
+          "type": "double?",
+          "default": null,
+          "description": "Upper bound in degrees; optional. Never goes above 45.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OnAngleCommit",
+          "type": "EventCallback<double>",
+          "default": null,
+          "description": "Fires with the final angle once the user lets go and the dial has come to rest (after any momentum), and immediately for keyboard, Auto and Reset changes.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AriaLabel",
+          "type": "string",
+          "default": "\"Straighten\"",
+          "description": "Accessible name of the ruler slider.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AutoLabel",
+          "type": "string",
+          "default": "\"Auto\"",
+          "description": "Text of the Auto button.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ResetLabel",
+          "type": "string",
+          "default": "\"Reset\"",
+          "description": "Text of the Reset button.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes merged onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Additional HTML attributes forwarded to the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "AngleChanged",
+          "type": "EventCallback<double>",
+          "description": "Raised when the angle changes. During a drag or flick it fires at most once per animation frame (latest value wins) so a Blazor Server circuit is not flooded."
+        },
+        {
+          "name": "OnAngleCommit",
+          "type": "EventCallback<double>",
+          "description": "Fires with the final angle once the user lets go and the dial has come to rest (after any momentum), and immediately for keyboard, Auto and Reset changes."
+        }
+      ],
+      "enums": [],
+      "records": [],
+      "gotchas": [],
+      "cssVars": [
+        "--color-foreground"
+      ],
+      "examples": [],
+      "subComponents": {},
+      "a11y": {
+        "roles": [
+          "slider"
+        ],
+        "ariaAttributes": [
+          "aria-hidden",
+          "aria-label",
+          "aria-orientation",
+          "aria-valuemax",
+          "aria-valuemin",
+          "aria-valuenow",
+          "aria-valuetext"
+        ],
+        "keys": [
+          "ArrowDown",
+          "ArrowLeft",
+          "ArrowRight",
+          "ArrowUp",
+          "End",
+          "Home",
           "PageDown",
           "PageUp"
         ],
