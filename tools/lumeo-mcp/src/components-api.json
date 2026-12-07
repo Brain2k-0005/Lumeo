@@ -1,11 +1,11 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.17.0",
-  "generated": "2026-11-22T18:49:33.3982205Z",
+  "generated": "2026-12-07T20:38:36.4170502Z",
   "stats": {
-    "componentCount": 169,
-    "totalParameters": 5051,
-    "totalEnums": 117,
+    "componentCount": 170,
+    "totalParameters": 5064,
+    "totalEnums": 118,
     "totalRecords": 67,
     "serviceCount": 33,
     "thinFallbacks": []
@@ -1693,6 +1693,24 @@
           "summary": null
         },
         {
+          "name": "MotionLiquidGauge",
+          "returnType": "ValueTask",
+          "signature": "MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options)",
+          "summary": null
+        },
+        {
+          "name": "MotionLiquidGaugeUpdate",
+          "returnType": "ValueTask",
+          "signature": "MotionLiquidGaugeUpdate(string elementId, object options)",
+          "summary": null
+        },
+        {
+          "name": "MotionDisposeLiquidGauge",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeLiquidGauge(string elementId)",
+          "summary": null
+        },
+        {
           "name": "TabsMeasure",
           "returnType": "ValueTask<TabMeasurement?>",
           "signature": "TabsMeasure(string elementId)",
@@ -3319,6 +3337,24 @@
           "returnType": "ValueTask",
           "signature": "MotionDisposeConfetti(string elementId)",
           "summary": null
+        },
+        {
+          "name": "MotionLiquidGauge",
+          "returnType": "ValueTask",
+          "signature": "MotionLiquidGauge<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options)",
+          "summary": "Starts (or restarts) the LiquidGauge wave simulation on elementId. dotNetRef receives OnGaugePointer(double) while the user drags. Default no-op so existing implementers keep compiling."
+        },
+        {
+          "name": "MotionLiquidGaugeUpdate",
+          "returnType": "ValueTask",
+          "signature": "MotionLiquidGaugeUpdate(string elementId, object options)",
+          "summary": "Pushes a new value / read-only flag to a running LiquidGauge. Default no-op."
+        },
+        {
+          "name": "MotionDisposeLiquidGauge",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeLiquidGauge(string elementId)",
+          "summary": "Stops the LiquidGauge loop and removes its listeners. Default no-op."
         },
         {
           "name": "AiAutosize",
@@ -44927,6 +44963,219 @@
         ],
         "keys": [],
         "keyboardInteractive": false,
+        "focusManaged": true
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "LiquidGauge": {
+      "name": "LiquidGauge",
+      "category": "Motion",
+      "subcategory": null,
+      "description": "Usage meter filled with liquid that ripples, sloshes on change and bubbles; draggable or read-only.",
+      "nugetPackage": "Lumeo.Motion",
+      "files": [
+        "UI/LiquidGauge/LiquidGauge.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "double",
+          "default": "72",
+          "description": "Fill level from 0 to 100. Two-way bindable via ValueChanged. When the parent does not bind it the gauge keeps its own value after the user changes it. Default 72. Values outside 0-100 are clamped for display.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ValueChanged",
+          "type": "EventCallback<double>",
+          "default": null,
+          "description": "Raised when the user changes the level (drag or keyboard).",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ReadOnly",
+          "type": "bool",
+          "default": "false",
+          "description": "Turns the gauge into a read-only display (role=\"meter\", no drag, no keyboard). Default false.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\"Storage\"",
+          "description": "Caption shown above the percentage and used as the accessible name. Default \"Storage\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Total",
+          "type": "double",
+          "default": "128",
+          "description": "Capacity shown in the subline (Total in Unit). Default 128.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Unit",
+          "type": "string",
+          "default": "\"GB\"",
+          "description": "Unit shown in the subline. Default \"GB\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "WarnAt",
+          "type": "double",
+          "default": "90",
+          "description": "From this fill (inclusive) the liquid uses the destructive colour. Default 90.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SublineFormat",
+          "type": "string",
+          "default": "\"{0} of {1} {2}\"",
+          "description": "Composite format for the subline: {0} used amount, {1} total, {2} unit. Default \"{0} of {1} {2}\"; override it to localize the wording.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Size",
+          "type": "Lumeo.Size",
+          "default": "Lumeo.Size.Md",
+          "description": "Gauge size. Supports all 7 Size values. Default Md.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Shape",
+          "type": "LiquidGaugeShape",
+          "default": "LiquidGaugeShape.Circle",
+          "description": "Gauge shape. Default Circle.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Culture",
+          "type": "System.Globalization.CultureInfo?",
+          "default": null,
+          "description": "Culture for the percentage and subline numbers. Defaults to CurrentCulture.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes merged onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Captures unmatched attributes and applies them to the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "ValueChanged",
+          "type": "EventCallback<double>",
+          "description": "Raised when the user changes the level (drag or keyboard)."
+        }
+      ],
+      "enums": [
+        {
+          "name": "LiquidGaugeShape",
+          "values": [
+            "Circle",
+            "Rounded"
+          ],
+          "description": "Gauge shape. Circle is the primary shape; Rounded is a tall rounded container."
+        }
+      ],
+      "records": [],
+      "gotchas": [],
+      "cssVars": [
+        "--color-border",
+        "--color-destructive",
+        "--color-destructive-foreground",
+        "--color-foreground",
+        "--color-muted",
+        "--color-muted-foreground",
+        "--color-primary",
+        "--color-primary-foreground",
+        "--color-ring",
+        "--radius"
+      ],
+      "examples": [
+        {
+          "title": "Read-only",
+          "code": "<LiquidGauge ReadOnly=\"true\" Value=\"@_used\" Label=\"Storage\" Total=\"128\" Unit=\"GB\" />\n\n<LiquidGauge ReadOnly=\"true\" Value=\"@_used\" Label=\"Backups\" Total=\"512\" Unit=\"GB\"\n             Shape=\"LiquidGauge.LiquidGaugeShape.Rounded\" />\n\n@code {\n    private double _used = 72;\n}"
+        },
+        {
+          "title": "Interactive",
+          "code": "<LiquidGauge @bind-Value=\"_level\" Label=\"Quota\" Total=\"1000\" Unit=\"MB\" Size=\"Lumeo.Size.Lg\" />\n\n<p>Value: @_level</p>\n\n@code {\n    private double _level = 40;\n}"
+        },
+        {
+          "title": "Warn state",
+          "code": "<LiquidGauge @bind-Value=\"_warnLevel\" WarnAt=\"80\" Label=\"Disk\" Total=\"256\" Unit=\"GB\" />\n\n<LiquidGauge Value=\"95\" ReadOnly=\"true\" Label=\"Memory\" Total=\"64\" Unit=\"GB\" />"
+        },
+        {
+          "title": "Sizes",
+          "code": "@foreach (var size in Enum.GetValues<Lumeo.Size>())\n{\n    <LiquidGauge ReadOnly=\"true\" Value=\"64\" Size=\"size\" />\n}"
+        }
+      ],
+      "subComponents": {},
+      "a11y": {
+        "roles": [
+          "meter",
+          "slider"
+        ],
+        "ariaAttributes": [
+          "aria-hidden",
+          "aria-label",
+          "aria-orientation",
+          "aria-valuemax",
+          "aria-valuemin",
+          "aria-valuenow",
+          "aria-valuetext"
+        ],
+        "keys": [
+          "ArrowDown",
+          "ArrowLeft",
+          "ArrowRight",
+          "ArrowUp",
+          "End",
+          "Home",
+          "PageDown",
+          "PageUp"
+        ],
+        "keyboardInteractive": true,
         "focusManaged": true
       },
       "parseFailed": false,
