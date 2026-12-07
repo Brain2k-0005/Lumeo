@@ -2809,4 +2809,90 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   [data-slot="uptime-day"], [data-slot="uptime-cell"]::after { transition: none; }
   [data-slot="uptime-cell"]:hover + [data-slot="uptime-cell"] > [data-slot="uptime-day"],
   [data-slot="uptime-cell"]:has(+ [data-slot="uptime-cell"]:hover) > [data-slot="uptime-day"] { transform: none; }
+/* ======================================================================== *
+ * MarkingMenu (#607) — radial menu. Geometry + gesture live in motion.js;   *
+ * these rules only paint. Plain CSS (no utilities) so nothing depends on   *
+ * the Tailwind extractor.                                                  *
+ * ======================================================================== */
+.lumeo-marking-menu {
+  position: relative;
+  /* The surface owns the gesture: a drag must not pan or zoom the page. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.lumeo-marking-menu:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.lumeo-marking-menu-ring {
+  position: fixed;
+  z-index: 70;
+  display: none;
+  pointer-events: none;
+  user-select: none;
+}
+.lumeo-marking-menu-ring[data-state] { display: block; }
+.lumeo-marking-menu-ring svg { display: block; overflow: visible; }
+.lumeo-marking-menu-ring [data-mm-wedge] {
+  fill: var(--color-popover);
+  stroke: var(--color-border);
+  stroke-width: 1;
+  fill-opacity: 0.96;
+}
+.lumeo-marking-menu-ring [data-mm-wedge][data-active="true"] {
+  fill: var(--color-primary);
+  fill-opacity: 1;
+}
+.lumeo-marking-menu-ring [data-mm-wedge][data-disabled="true"] { fill-opacity: 0.6; }
+.lumeo-marking-menu-ring [data-mm-hub] {
+  fill: var(--color-background);
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+.lumeo-marking-menu-ring [data-mm-item] {
+  position: absolute;
+  width: 62px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 500;
+  color: var(--color-popover-foreground);
+}
+.lumeo-marking-menu-ring [data-mm-item] > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lumeo-marking-menu-ring [data-mm-item][data-active="true"] { color: var(--color-primary-foreground); }
+.lumeo-marking-menu-ring [data-mm-item][data-disabled="true"] { opacity: 0.4; }
+.lumeo-marking-menu-trail {
+  position: fixed;
+  z-index: 70;
+  height: 2px;
+  transform-origin: 0 50%;
+  background: var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+}
+.lumeo-marking-menu-trail[data-visible="true"] { opacity: 0.35; }
+.lumeo-marking-menu-trail[data-visible="true"][data-ready="true"] { opacity: 1; }
+
+/* Bloom + ghost fade only for users who have not asked for reduced motion. */
+@keyframes lumeo-marking-menu-bloom {
+  from { opacity: 0; transform: scale(0.82); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes lumeo-marking-menu-ghost {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lumeo-marking-menu-ring[data-state="open"] { animation: lumeo-marking-menu-bloom 140ms ease-out; }
+  .lumeo-marking-menu-ring[data-state="ghost"] { animation: lumeo-marking-menu-ghost 260ms ease-in forwards; }
 }

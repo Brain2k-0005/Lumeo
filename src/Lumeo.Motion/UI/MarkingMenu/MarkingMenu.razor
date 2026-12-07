@@ -1,0 +1,211 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<div id="@_elementId"
+     data-slot="marking-menu"
+     class="@Cx.Merge("lumeo-marking-menu", Class)"
+     tabindex="0"
+     aria-haspopup="menu"
+     aria-expanded="false"
+     aria-controls="@RingId"
+     aria-keyshortcuts="Shift+F10 ContextMenu"
+     @attributes="AdditionalAttributes">
+    @ChildContent
+    <div id="@RingId"
+         data-slot="marking-menu-ring"
+         class="lumeo-marking-menu-ring"
+         role="menu"
+         aria-label="@AriaLabel"
+         style="@RingStyle">
+        <svg viewBox="0 0 @Size @Size" width="@Size" height="@Size" aria-hidden="true" focusable="false">
+            @for (var i = 0; i < _items.Count; i++)
+            {
+                <path data-mm-wedge data-mm-index="@i" data-disabled="@(_items[i].Disabled ? "true" : null)" fill-rule="evenodd" d="@WedgePath(i)" />
+            }
+            <circle data-mm-hub cx="@Half" cy="@Half" r="@Num(DeadRadius)" />
+        </svg>
+        @for (var i = 0; i < _items.Count; i++)
+        {
+            var item = _items[i];
+            var (x, y) = LabelPoint(i);
+            <div id="@ItemId(i)"
+                 role="menuitem"
+                 data-mm-item
+                 data-mm-index="@i"
+                 data-disabled="@(item.Disabled ? "true" : null)"
+                 aria-label="@item.Label"
+                 aria-disabled="@(item.Disabled ? "true" : null)"
+                 style="left:@(Num(x))px;top:@(Num(y))px">
+                @if (item.Icon is not null)
+                {
+                    <SvgGlyph Svg="@item.Icon" Class="h-5 w-5" aria-hidden="true" />
+                }
+                <span>@item.Label</span>
+            </div>
+        }
+    </div>
+    <div data-slot="marking-menu-trail" class="lumeo-marking-menu-trail" aria-hidden="true"></div>
+</div>
+
+@code {
+    /// <summary>The surface the menu opens over. Press and hold, right-click or Shift+F10 on it to open the ring.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The sectors, laid out clockwise from the top in list order. At most <see cref="MaxItems"/> (8)
+    /// entries are supported; a longer list throws <see cref="ArgumentException"/>.
+    /// </summary>
+    [Parameter] public IReadOnlyList<MarkingMenuItem>? Items { get; set; }
+
+    /// <summary>Raised with the chosen item when a sector is selected (hold-release, flick, click or Enter).</summary>
+    [Parameter] public EventCallback<MarkingMenuItem> OnSelect { get; set; }
+
+    /// <summary>Raised with <c>true</c> when the ring opens and <c>false</c> when it closes (selection or cancel).</summary>
+    [Parameter] public EventCallback<bool> OnOpenChanged { get; set; }
+
+    /// <summary>
+    /// How long (ms) the pointer must stay down without moving before the ring opens. Moving past a few
+    /// pixels earlier starts a flick instead. Default 250.
+    /// </summary>
+    [Parameter] public int HoldDelay { get; set; } = 250;
+
+    /// <summary>Accessible name of the ring (<c>role="menu"</c>). Default "Marking menu".</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Marking menu";
+
+    /// <summary>Additional CSS classes for the surface.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>The maximum number of items a ring can hold.</summary>
+    public const int MaxItems = 8;
+
+    // Ring geometry, shared with the JS side (passed as options) so the sector math matches the drawn wedges.
+    internal const double OuterRadius = 136;
+    internal const double DeadRadius = 34;
+    internal const double LabelRadius = 92;
+    private const double GapDegrees = 2;
+    private static int Size => (int)(OuterRadius * 2);
+    private static int Half => (int)OuterRadius;
+
+    private readonly string _elementId = $"lumeo-marking-menu-{Guid.NewGuid():N}";
+    private string RingId => EffectiveElementId + "-ring";
+    private IReadOnlyList<MarkingMenuItem> _items = Array.Empty<MarkingMenuItem>();
+    private DotNetObjectReference<MarkingMenu>? _selfRef;
+    private string? _registeredId;
+    private int _registeredHold;
+    private bool _disposed;
+
+    // A consumer-splatted id wins in the DOM (it renders after the explicit one); every interop call must
+    // target the id that actually renders — same rule as Dock.
+    private string EffectiveElementId =>
+        AdditionalAttributes is not null
+        && AdditionalAttributes.TryGetValue("id", out var v)
+        && v is string s && !string.IsNullOrEmpty(s)
+            ? s
+            : _elementId;
+
+    private string RingStyle => $"width:{Size}px;height:{Size}px";
+    private string ItemId(int i) => $"{EffectiveElementId}-item-{i}";
+
+    protected override void OnParametersSet()
+    {
+        var items = Items ?? Array.Empty<MarkingMenuItem>();
+        if (items.Count > MaxItems)
+            throw new ArgumentException(
+                $"MarkingMenu supports at most {MaxItems} items (got {items.Count}).", nameof(Items));
+        _items = items;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        var id = EffectiveElementId;
+        if (_registeredId == id && _registeredHold == HoldDelay) return;
+        try
+        {
+            if (_registeredId is not null)
+                await Interop.MotionDisposeMarkingMenu(_registeredId);
+            _selfRef ??= DotNetObjectReference.Create(this);
+            // Dictionary, not an anonymous type: trim-safe JS serialisation (see Dock).
+            await Interop.MotionMarkingMenu(id, _selfRef, new Dictionary<string, object?>
+            {
+                ["holdDelay"] = HoldDelay,
+                ["outerRadius"] = OuterRadius,
+                ["deadRadius"] = DeadRadius,
+                ["flickDistance"] = 48,
+                ["moveTolerance"] = 6
+            });
+            _registeredId = id;
+            _registeredHold = HoldDelay;
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Called by the gesture module when a sector was chosen.</summary>
+    [JSInvokable]
+    public async Task OnItemSelected(int index)
+    {
+        if (_disposed || index < 0 || index >= _items.Count) return;
+        var item = _items[index];
+        if (item.Disabled) return;
+        await OnSelect.InvokeAsync(item);
+    }
+
+    /// <summary>Called by the gesture module when the ring opens or closes.</summary>
+    [JSInvokable]
+    public async Task OnMenuOpenChanged(bool open)
+    {
+        if (_disposed) return;
+        await OnOpenChanged.InvokeAsync(open);
+    }
+
+    // --- geometry -------------------------------------------------------------------------------
+
+    private static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static (double x, double y) Polar(double r, double deg)
+    {
+        var rad = deg * Math.PI / 180.0;
+        return (Half + r * Math.Sin(rad), Half - r * Math.Cos(rad));
+    }
+
+    private (double x, double y) LabelPoint(int i) => Polar(LabelRadius, i * 360.0 / _items.Count);
+
+    private string WedgePath(int i)
+    {
+        var n = _items.Count;
+        if (n == 1)
+        {
+            // A single item owns the whole ring: two half-arc annulus, even-odd fill leaves the hub hole.
+            string Ring(double r) =>
+                $"M {Num(Half)} {Num(Half - r)} A {Num(r)} {Num(r)} 0 1 1 {Num(Half)} {Num(Half + r)} A {Num(r)} {Num(r)} 0 1 1 {Num(Half)} {Num(Half - r)} Z";
+            return Ring(OuterRadius) + " " + Ring(DeadRadius);
+        }
+        var step = 360.0 / n;
+        var a0 = i * step - step / 2 + GapDegrees / 2;
+        var a1 = i * step + step / 2 - GapDegrees / 2;
+        var large = (a1 - a0) > 180 ? 1 : 0;
+        var (ox0, oy0) = Polar(OuterRadius, a0);
+        var (ox1, oy1) = Polar(OuterRadius, a1);
+        var (ix1, iy1) = Polar(DeadRadius, a1);
+        var (ix0, iy0) = Polar(DeadRadius, a0);
+        return $"M {Num(ox0)} {Num(oy0)} A {Num(OuterRadius)} {Num(OuterRadius)} 0 {large} 1 {Num(ox1)} {Num(oy1)} "
+             + $"L {Num(ix1)} {Num(iy1)} A {Num(DeadRadius)} {Num(DeadRadius)} 0 {large} 0 {Num(ix0)} {Num(iy0)} Z";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_registeredId is not null)
+        {
+            try { await Interop.MotionDisposeMarkingMenu(_registeredId); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+        _selfRef?.Dispose();
+    }
+}

@@ -1,0 +1,186 @@
+@page "/components/marking-menu"
+
+<PageTitle>MarkingMenu — Lumeo</PageTitle>
+
+<PageHeader Title="MarkingMenu" Description="A radial (pie) menu that opens over any surface. Press and hold to browse, or flick in a direction to pick an item blind." />
+
+<InstallUsage Component="MarkingMenu" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Canvases, editors, maps and boards where a small set of actions should be one gesture away from the pointer.</li>
+        <li>Touch and pen workflows where a context menu at the pointer beats reaching for a toolbar.</li>
+        <li>Power-user shortcuts: the same menu works as a muscle-memory flick once the directions are learned.</li>
+    </ul>
+</div>
+
+<div class="mt-8 space-y-3">
+    <Heading Id="how-it-works" Level="2" Class="scroll-mt-20">Hold vs flick</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong class="text-foreground">Hold</strong> — press and keep the pointer still for <code>HoldDelay</code> (250 ms). The ring opens centred on the pointer; move toward an item to light its sector and release to select. Releasing in the centre dead zone cancels.</li>
+        <li><strong class="text-foreground">Flick</strong> — press and drag straight away, past about 48 px, then release. The item in that direction is selected without the ring ever appearing; a thin trail follows the drag and the ring flashes briefly to confirm the choice.</li>
+        <li><strong class="text-foreground">Right-click / context menu</strong> — opens the ring at the pointer and keeps it open. Move to a sector and click to select; click the centre or outside to dismiss.</li>
+        <li><strong class="text-foreground">Keyboard</strong> — focus the surface and press <kbd>Shift</kbd>+<kbd>F10</kbd> (or the Context Menu key). The ring opens centred on the surface; arrow keys move around the ring (Right/Down clockwise, Left/Up counter-clockwise), <kbd>Home</kbd>/<kbd>End</kbd> jump to the first/last item, <kbd>Enter</kbd> selects, <kbd>Esc</kbd> closes.</li>
+    </ul>
+    <Lumeo.Text Size="sm" Color="muted">Items run clockwise from the top (index 0 = 12 o'clock). The ring shifts to stay inside the viewport when opened near an edge. With reduced motion enabled the bloom and fade animations are skipped.</Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Surface with eight items" Description="Hold, flick, right-click, or focus the surface and press Shift+F10." Code="@_basicCode">
+        <Stack Gap="3">
+            <MarkingMenu Items="_items" OnSelect="HandleSelect" OnOpenChanged="@(o => _open = o)"
+                         Class="flex h-64 select-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/30">
+                <div class="pointer-events-none text-center text-sm text-muted-foreground">
+                    <div class="font-medium text-foreground">Press and hold here</div>
+                    <div>or flick in a direction</div>
+                </div>
+            </MarkingMenu>
+            <div class="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+                <span class="text-muted-foreground">Last selection:</span>
+                <Badge Variant="Badge.BadgeVariant.Secondary">@(_last ?? "none yet")</Badge>
+                <span class="text-muted-foreground">Selections: @_count</span>
+                <span class="text-muted-foreground">Ring: @(_open ? "open" : "closed")</span>
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Fewer items and a disabled sector" Description="Four sectors, one of them disabled. A disabled sector cannot be lit or chosen." Code="@_fewCode">
+        <Stack Gap="3">
+            <MarkingMenu Items="_fewItems" OnSelect="HandleFewSelect" HoldDelay="180"
+                         Class="flex h-40 select-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/30">
+                <div class="pointer-events-none text-sm text-muted-foreground">HoldDelay 180 ms</div>
+            </MarkingMenu>
+            <Lumeo.Text Size="sm" Color="muted">Last selection: @(_fewLast ?? "none yet")</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[600px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Property</th>
+                    <th class="text-left p-3 font-medium text-foreground">Type</th>
+                    <th class="text-left p-3 font-medium text-foreground">Default</th>
+                    <th class="text-left p-3 font-medium text-foreground">Description</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3 font-mono text-xs text-primary">ChildContent</td><td class="p-3 font-mono text-xs text-muted-foreground">RenderFragment?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">The surface the menu opens over.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Items</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;MarkingMenuItem&gt;?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">The sectors, clockwise from the top. At most 8; a longer list throws ArgumentException.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">OnSelect</td><td class="p-3 font-mono text-xs text-muted-foreground">EventCallback&lt;MarkingMenuItem&gt;</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Raised with the chosen item (hold-release, flick, click or Enter).</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">OnOpenChanged</td><td class="p-3 font-mono text-xs text-muted-foreground">EventCallback&lt;bool&gt;</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Raised with true when the ring opens and false when it closes.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">HoldDelay</td><td class="p-3 font-mono text-xs text-muted-foreground">int</td><td class="p-3 font-mono text-xs text-muted-foreground">250</td><td class="p-3 text-muted-foreground">Milliseconds the pointer must rest before the ring opens. Moving earlier starts a flick.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">AriaLabel</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 font-mono text-xs text-muted-foreground">"Marking menu"</td><td class="p-3 text-muted-foreground">Accessible name of the ring (role="menu").</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Class</td><td class="p-3 font-mono text-xs text-muted-foreground">string?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">Additional CSS classes for the surface.</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+
+    <Heading Level="3">MarkingMenuItem</Heading>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[600px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Member</th>
+                    <th class="text-left p-3 font-medium text-foreground">Type</th>
+                    <th class="text-left p-3 font-medium text-foreground">Default</th>
+                    <th class="text-left p-3 font-medium text-foreground">Description</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3 font-mono text-xs text-primary">Id</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Stable identifier handed back in OnSelect.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Label</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Visible label and accessible name.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Icon</td><td class="p-3 font-mono text-xs text-muted-foreground">IconSource?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">Icon shown above the label.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Disabled</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 font-mono text-xs text-muted-foreground">false</td><td class="p-3 text-muted-foreground">Dims the sector; it can neither be highlighted nor selected.</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/context-menu" class="text-primary hover:underline">ContextMenu</a> — Conventional list menu opened by right-click.</li>
+        <li><a href="/components/dock" class="text-primary hover:underline">Dock</a> — Pointer-proximity icon bar from the same package.</li>
+    </ul>
+</div>
+
+@code {
+    private bool _open;
+    private int _count;
+    private string? _last;
+    private string? _fewLast;
+
+    private readonly IReadOnlyList<MarkingMenuItem> _items = new List<MarkingMenuItem>
+    {
+        new("copy", "Copy", Lucide.Copy),
+        new("cut", "Cut", Lucide.Scissors),
+        new("rename", "Rename", Lucide.Pencil),
+        new("share", "Share", Lucide.Share2),
+        new("download", "Download", Lucide.Download),
+        new("star", "Star", Lucide.Star),
+        new("undo", "Undo", Lucide.Undo2),
+        new("delete", "Delete", Lucide.Trash2),
+    };
+
+    private readonly IReadOnlyList<MarkingMenuItem> _fewItems = new List<MarkingMenuItem>
+    {
+        new("star", "Star", Lucide.Star),
+        new("share", "Share", Lucide.Share2),
+        new("delete", "Delete", Lucide.Trash2, Disabled: true),
+        new("rename", "Rename", Lucide.Pencil),
+    };
+
+    private void HandleSelect(MarkingMenuItem item)
+    {
+        _last = item.Label;
+        _count++;
+    }
+
+    private void HandleFewSelect(MarkingMenuItem item) => _fewLast = item.Label;
+
+    private const string _basicCode = @"<MarkingMenu Items=""_items"" OnSelect=""HandleSelect"" OnOpenChanged=""@(o => _open = o)""
+             Class=""flex h-64 items-center justify-center rounded-lg border border-dashed"">
+    <span>Press and hold here, or flick in a direction</span>
+</MarkingMenu>
+
+<p>Last selection: @_last</p>
+
+@code {
+    private string? _last;
+
+    // Up to 8 items, laid out clockwise from the top.
+    private readonly IReadOnlyList<MarkingMenuItem> _items = new List<MarkingMenuItem>
+    {
+        new(""copy"", ""Copy"", Lucide.Copy),
+        new(""cut"", ""Cut"", Lucide.Scissors),
+        new(""rename"", ""Rename"", Lucide.Pencil),
+        new(""share"", ""Share"", Lucide.Share2),
+        new(""download"", ""Download"", Lucide.Download),
+        new(""star"", ""Star"", Lucide.Star),
+        new(""undo"", ""Undo"", Lucide.Undo2),
+        new(""delete"", ""Delete"", Lucide.Trash2),
+    };
+
+    private void HandleSelect(MarkingMenuItem item) => _last = item.Label;
+}";
+
+    private const string _fewCode = @"<MarkingMenu Items=""_items"" OnSelect=""item => _last = item.Label"" HoldDelay=""180"">
+    <span>HoldDelay 180 ms</span>
+</MarkingMenu>
+
+@code {
+    private string? _last;
+    private readonly IReadOnlyList<MarkingMenuItem> _items = new List<MarkingMenuItem>
+    {
+        new(""star"", ""Star"", Lucide.Star),
+        new(""share"", ""Share"", Lucide.Share2),
+        new(""delete"", ""Delete"", Lucide.Trash2, Disabled: true),
+        new(""rename"", ""Rename"", Lucide.Pencil),
+    };
+}";
+}

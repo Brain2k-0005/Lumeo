@@ -2534,4 +2534,25 @@ public sealed class ComponentInteropService : IComponentInteropService
         await DisposeJsRegistrationsAsync();
         _selfRef?.Dispose();
     }
+
+    // ---- MarkingMenu (#607) ----
+    public async ValueTask MotionMarkingMenu<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.markingMenu", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeMarkingMenu(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeMarkingMenu", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
 }

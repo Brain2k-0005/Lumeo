@@ -110,6 +110,7 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["Dock"] = "Lumeo.Motion",
     ["HoldButton"] = "Lumeo.Motion",
     ["SlideToConfirm"] = "Lumeo.Motion",
+    ["MarkingMenu"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -273,6 +274,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Dock"] = "Motion",
     ["HoldButton"] = "Motion",
     ["SlideToConfirm"] = "Motion",
+    ["MarkingMenu"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -400,6 +402,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["Confetti"] = "Burst of colored particles on demand via imperative Fire() method.",
     ["Dock"] = "macOS-style icon dock with cursor-proximity magnification.",
     ["HoldButton"] = "Press-and-hold-to-confirm button with a sweeping fill, smooth early-release drain and a drawn check.",
+    ["MarkingMenu"] = "Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

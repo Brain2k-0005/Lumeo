@@ -168,6 +168,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | Dock | 4 icons, cursor-proximity magnify on hover |
 | HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
 | LiquidGauge | A draggable gauge at 62% next to a read-only one in the warn state |
+| MarkingMenu | Small surface with a 4-sector ring, hold or flick to pick |
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | MorphPopover | The Feedback button, click morphs it into the form panel |
 | NumberTicker | Two KPI-style counters, count up on mount |
