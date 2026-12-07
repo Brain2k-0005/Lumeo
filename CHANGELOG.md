@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `HoldButton` in `Lumeo.Motion`: press-and-hold to confirm. A fill sweeps across the button over `HoldDuration` (default 1200 ms), releasing early drains it back and never raises `OnHoldComplete`, and on completion a check mark draws in before the button resets after `ResetAfter` (default 1800 ms, 0 keeps it complete until `ResetAsync()`). Takes `Variant` and `Size` from `Button` (a destructive hold-to-delete is the main use), `HoldingContent` / `CompleteContent` slots, Space/Enter hold with key-repeat ignored, pointer leave and cancel as early release, and screen reader announcements. The gesture runs in CSS and the Lumeo.Motion JS module; Blazor only receives the completed hold (#602).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added

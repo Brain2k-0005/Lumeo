@@ -166,6 +166,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | BorderBeam | A small pricing card with the beam looping around it |
 | Confetti | "Celebrate!" button — click fires a burst |
 | Dock | 4 icons, cursor-proximity magnify on hover |
+| HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | NumberTicker | Two KPI-style counters, count up on mount |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |

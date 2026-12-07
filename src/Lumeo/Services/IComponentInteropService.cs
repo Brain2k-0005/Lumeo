@@ -670,6 +670,22 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask MotionConfettiFire(string elementId, object options);
     ValueTask MotionDisposeConfetti(string elementId);
 
+    // Motion: HoldButton
+    /// <summary>
+    /// Attaches the press-and-hold gesture to a HoldButton: pointer/keyboard hold, the
+    /// early-release drain and the completion timer all run in the Lumeo.Motion JS module
+    /// (no Blazor round-trip per frame); only the completed hold is reported back through
+    /// <paramref name="dotNetRef"/>'s <c>NotifyHoldComplete()</c>. Calling it again for the same
+    /// element updates the options in place. Default no-op so existing implementers and test
+    /// doubles keep compiling.
+    /// </summary>
+    ValueTask MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, Microsoft.JSInterop.DotNetObjectReference<T> dotNetRef, object options) where T : class
+        => ValueTask.CompletedTask;
+    /// <summary>Returns a HoldButton that stayed complete (<c>ResetAfter</c> of 0) to its idle state. Default no-op.</summary>
+    ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
+    /// <summary>Detaches the gesture registered by <see cref="MotionHoldButton{T}"/>. Default no-op.</summary>
+    ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element) => ValueTask.CompletedTask;
+
     // AI primitives
     ValueTask AiAutosize(string elementId, int maxPx);
     ValueTask AiObserveAutoScroll(string elementId);

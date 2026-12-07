@@ -1,0 +1,139 @@
+@page "/components/hold-button"
+
+<PageTitle>HoldButton — Lumeo</PageTitle>
+
+<PageHeader Title="HoldButton" Description="Press and hold to confirm. A fill sweeps across while held, drains back if you let go early, and a check mark draws in on completion." />
+
+<InstallUsage Component="HoldButton" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Destructive or irreversible actions (delete, revoke, reset) where a confirm dialog would be one click too easy to dismiss.</li>
+        <li>Actions that should feel deliberate, such as publishing or transferring ownership.</li>
+        <li>An early release or a short click never calls <code class="text-xs bg-muted px-1 py-0.5 rounded">OnHoldComplete</code>; it fires exactly once per completed hold.</li>
+        <li>Timing runs in CSS and the Lumeo.Motion JS module, so Blazor only hears about the completed hold, never about individual frames.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Hold to delete" Description="Hold the button for the full duration. Letting go early drains the fill and does nothing." Code="@_deleteCode">
+        <Stack Gap="3" Align="start">
+            <HoldButton Variant="Button.ButtonVariant.Destructive" OnHoldComplete="@(() => _deleted++)">Hold to delete</HoldButton>
+            <Lumeo.Text Size="sm" Color="muted">Confirmed @_deleted time@(_deleted == 1 ? "" : "s").</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Variants and sizes" Code="@_variantsCode">
+        <Flex Gap="3" Wrap="true" Align="center">
+            <HoldButton>Hold to publish</HoldButton>
+            <HoldButton Variant="Button.ButtonVariant.Secondary">Hold to archive</HoldButton>
+            <HoldButton Variant="Button.ButtonVariant.Outline">Hold to reset</HoldButton>
+            <HoldButton Variant="Button.ButtonVariant.Destructive" Size="Button.ButtonSize.Sm">Small</HoldButton>
+            <HoldButton Variant="Button.ButtonVariant.Destructive" Size="Button.ButtonSize.Lg">Large</HoldButton>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom labels" Description="HoldingContent and CompleteContent replace the default &quot;Keep holding&quot; and label-plus-check." Code="@_labelsCode">
+        <HoldButton Variant="Button.ButtonVariant.Destructive">
+            <ChildContent>
+                <SvgGlyph Svg="@(Lucide.Trash2)" class="h-4 w-4" /> Remove account
+            </ChildContent>
+            <HoldingContent>Removing...</HoldingContent>
+            <CompleteContent>Removed</CompleteContent>
+        </HoldButton>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Hold duration" Description="Longer holds for heavier actions." Code="@_durationCode">
+        <Flex Gap="3" Wrap="true" Align="center">
+            <HoldButton HoldDuration="600" Variant="Button.ButtonVariant.Secondary">600 ms</HoldButton>
+            <HoldButton HoldDuration="1200" Variant="Button.ButtonVariant.Secondary">1200 ms</HoldButton>
+            <HoldButton HoldDuration="2500" Variant="Button.ButtonVariant.Secondary">2500 ms</HoldButton>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Stay complete" Description="ResetAfter=0 keeps the complete state until you call ResetAsync()." Code="@_stayCode">
+        <Flex Gap="3" Wrap="true" Align="center">
+            <HoldButton @ref="_stayButton" ResetAfter="0" CompleteContent="@_doneFragment">Hold to confirm</HoldButton>
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@ResetStay">Reset</Button>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Disabled" Code="@_disabledCode">
+        <HoldButton Disabled="true" Variant="Button.ButtonVariant.Destructive">Hold to delete</HoldButton>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="interaction" Level="2" Class="scroll-mt-20">Interaction and accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Mouse, touch and pen all work. Moving the pointer off the button, a cancelled touch, window blur and a hidden tab count as an early release.</li>
+        <li>Keyboard: holding <kbd class="text-xs bg-muted px-1 py-0.5 rounded">Space</kbd> or <kbd class="text-xs bg-muted px-1 py-0.5 rounded">Enter</kbd> behaves like holding the pointer; key auto-repeat neither restarts nor re-fires the hold, and <kbd class="text-xs bg-muted px-1 py-0.5 rounded">Esc</kbd> releases early.</li>
+        <li>Only the active label is exposed to assistive technology. Entering the holding and complete states announces their text through a polite live region, so write <code class="text-xs bg-muted px-1 py-0.5 rounded">CompleteContent</code> as a sentence-like confirmation such as "Deleted".</li>
+        <li>A screen reader's virtual cursor activates controls with a plain click, which cannot hold. Offer a second path (a menu item that opens a confirmation dialog) where screen reader users must be able to complete the action.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the fill still shows progress, but the drain easing, label cross-fade and check drawing are removed.</li>
+    </ul>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">HoldButton</Heading>
+            <PropsTable Slug="hold-button" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/button" class="text-primary hover:underline">Button</a> — The plain button this one shares its variants and sizes with.</li>
+        <li><a href="/components/confirm-button" class="text-primary hover:underline">ConfirmButton</a> — Two-step confirmation without a hold.</li>
+        <li><a href="/components/alert-dialog" class="text-primary hover:underline">AlertDialog</a> — A modal confirmation for actions that need more explanation.</li>
+    </ul>
+</div>
+
+@code {
+    private int _deleted;
+    private HoldButton? _stayButton;
+    private async Task ResetStay()
+    {
+        if (_stayButton is not null) await _stayButton.ResetAsync();
+    }
+
+    private readonly RenderFragment _doneFragment = b => b.AddContent(0, "Confirmed");
+
+    private readonly string _deleteCode = @"<HoldButton Variant=""Button.ButtonVariant.Destructive"" OnHoldComplete=""@(() => _deleted++)"">
+    Hold to delete
+</HoldButton>";
+
+    private readonly string _variantsCode = @"<HoldButton>Hold to publish</HoldButton>
+<HoldButton Variant=""Button.ButtonVariant.Secondary"">Hold to archive</HoldButton>
+<HoldButton Variant=""Button.ButtonVariant.Outline"">Hold to reset</HoldButton>
+<HoldButton Variant=""Button.ButtonVariant.Destructive"" Size=""Button.ButtonSize.Sm"">Small</HoldButton>
+<HoldButton Variant=""Button.ButtonVariant.Destructive"" Size=""Button.ButtonSize.Lg"">Large</HoldButton>";
+
+    private readonly string _labelsCode = @"<HoldButton Variant=""Button.ButtonVariant.Destructive"">
+    <ChildContent>
+        <SvgGlyph Svg=""@(Lucide.Trash2)"" class=""h-4 w-4"" /> Remove account
+    </ChildContent>
+    <HoldingContent>Removing...</HoldingContent>
+    <CompleteContent>Removed</CompleteContent>
+</HoldButton>";
+
+    private readonly string _durationCode = @"<HoldButton HoldDuration=""600"">600 ms</HoldButton>
+<HoldButton HoldDuration=""1200"">1200 ms</HoldButton>
+<HoldButton HoldDuration=""2500"">2500 ms</HoldButton>";
+
+    private readonly string _stayCode = @"<HoldButton @ref=""_button"" ResetAfter=""0"">Hold to confirm</HoldButton>
+<Button OnClick=""@(() => _button?.ResetAsync())"">Reset</Button>
+
+@code {
+    private HoldButton? _button;
+}";
+
+    private readonly string _disabledCode = @"<HoldButton Disabled=""true"" Variant=""Button.ButtonVariant.Destructive"">Hold to delete</HoldButton>";
+}
