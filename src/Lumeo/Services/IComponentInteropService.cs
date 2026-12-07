@@ -703,6 +703,12 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
         => ValueTask.CompletedTask;
     /// <summary>Removes the listeners registered by <see cref="MotionSlideToConfirm{T}"/>. Default no-op.</summary>
     ValueTask MotionDisposeSlideToConfirm(string elementId) => ValueTask.CompletedTask;
+    // Motion: MorphPopover
+    /// <summary>FLIP-tweens a MorphPopover's surface (size, radius) and label to the given phase
+    /// (<c>closed</c> | <c>open</c> | <c>sent</c>). Default no-op so existing implementers keep compiling.</summary>
+    ValueTask MotionMorphPopover(string rootId, string phase) => ValueTask.CompletedTask;
+    /// <summary>Cancels in-flight morph animations and forgets the cached geometry. Default no-op.</summary>
+    ValueTask MotionDisposeMorphPopover(string rootId) => ValueTask.CompletedTask;
 
     // AI primitives
     ValueTask AiAutosize(string elementId, int maxPx);

@@ -11,6 +11,7 @@
 
 const motionTickers = new Map();       // elementId -> rafId
 const motionObservers = new Map();     // elementId -> IntersectionObserver
+const morphPopovers = new Map();      // rootId -> { rect, label, phase } (MorphPopover geometry cache)
 
 /* ---------- Reduced-motion gate ----------
  * Single source of truth for `prefers-reduced-motion: reduce`. Every motion
@@ -1111,6 +1112,101 @@ export const motion = {
             holdAnnouncer.remove();
             holdAnnouncer = null;
         }
+    /* ---------- MorphPopover ----------
+     * FLIP for one continuous surface: Blazor has already rendered the target phase
+     * (closed | open | sent), so the surface sits at its final size; we measure the
+     * "first" geometry (live trigger box when leaving `closed`, the cached box
+     * otherwise, the in-flight box when interrupted), then run one Web Animations
+     * tween over width / height / border-radius plus a translate on the label group.
+     * Reduced motion degrades to a short opacity fade. No per-frame Blazor renders. */
+    morphPopover(rootId, phase) {
+        const root = document.getElementById(rootId);
+        if (!root) return;
+        const surface = root.querySelector('[data-morph-surface]');
+        const trigger = root.querySelector('[data-morph-label="trigger"]')?.parentElement;
+        if (!surface) return;
+
+        const radiusOf = (el, w, h) => {
+            const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+            return Math.min(r, w / 2, h / 2);
+        };
+        const measure = () => {
+            const b = surface.getBoundingClientRect();
+            return { w: b.width, h: b.height, r: radiusOf(surface, b.width, b.height) };
+        };
+        const labelRect = (p) => {
+            const el = root.querySelector('[data-morph-label="' + (p === 'closed' ? 'trigger' : 'title') + '"]');
+            if (!el) return null;
+            const b = el.getBoundingClientRect(), o = root.getBoundingClientRect();
+            return { el, x: b.left - o.left, y: b.top - o.top };
+        };
+
+        const st = morphPopovers.get(rootId);
+        // Already tweened to this phase (the observer below beat the Blazor round trip).
+        if (st && st.phase === phase) return;
+        // Only our own tweens count: the CSS color transition on the surface is also an Animation.
+        const ours = (el) => el.getAnimations().filter(a => a.id === 'lumeo-morph');
+        const running = ours(surface).length > 0;
+        let first = null, firstLabel = null;
+        if (st) {
+            firstLabel = st.label;
+            if (running) first = measure();
+            else if (st.phase === 'closed' && trigger) {
+                const b = trigger.getBoundingClientRect();
+                first = { w: b.width, h: b.height, r: st.rect ? Math.min(st.rect.r, b.height / 2) : 0 };
+            } else first = st.rect;
+        }
+        ours(surface).forEach(a => a.cancel());
+        root.querySelectorAll('[data-morph-label]').forEach(el => ours(el).forEach(a => a.cancel()));
+
+        const last = measure();
+        const lastLabel = labelRect(phase);
+        // The observer starts the tween in the same task as Blazor's DOM patch, before the
+        // next paint, so a slow circuit (Blazor Server) never flashes the final size first.
+        let observer = st ? st.observer : null;
+        if (!observer && typeof MutationObserver === 'function') {
+            observer = new MutationObserver(() => {
+                const next = root.getAttribute('data-state');
+                if (next) motion.morphPopover(rootId, next);
+            });
+            observer.observe(root, { attributes: true, attributeFilter: ['data-state'] });
+        }
+        morphPopovers.set(rootId, {
+            rect: last,
+            label: lastLabel ? { x: lastLabel.x, y: lastLabel.y } : null,
+            phase,
+            observer
+        });
+        if (!st || !first || (st.phase === phase && !running)) return;
+
+        const duration = 320, easing = 'cubic-bezier(0.32, 0.72, 0, 1)';
+        if (prefersReducedMotion()) {
+            surface.animate([{ opacity: 0 }, { opacity: 1 }], { id: 'lumeo-morph', duration: 150, easing: 'ease-out' });
+            return;
+        }
+        surface.animate([
+            { width: first.w + 'px', height: first.h + 'px', borderRadius: first.r + 'px' },
+            { width: last.w + 'px', height: last.h + 'px', borderRadius: last.r + 'px' }
+        ], { id: 'lumeo-morph', duration, easing });
+
+        if (lastLabel && firstLabel) {
+            const dx = firstLabel.x - lastLabel.x, dy = firstLabel.y - lastLabel.y;
+            if (dx || dy) {
+                lastLabel.el.animate([
+                    { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
+                    { transform: 'translate(0,0)' }
+                ], { id: 'lumeo-morph', duration, easing });
+            }
+        }
+    },
+
+    disposeMorphPopover(rootId) {
+        const st = morphPopovers.get(rootId);
+        if (st && st.observer) st.observer.disconnect();
+        morphPopovers.delete(rootId);
+        const root = document.getElementById(rootId);
+        if (!root) return;
+        root.querySelectorAll('[data-morph-surface],[data-morph-label]').forEach(el => el.getAnimations().filter(a => a.id === 'lumeo-morph').forEach(a => a.cancel()));
     },
 
 };

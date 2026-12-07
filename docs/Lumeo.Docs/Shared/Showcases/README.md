@@ -168,6 +168,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | Dock | 4 icons, cursor-proximity magnify on hover |
 | HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
 | Marquee | 4 brand chips scrolling left, pauses on hover |
+| MorphPopover | The Feedback button, click morphs it into the form panel |
 | NumberTicker | Two KPI-style counters, count up on mount |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
