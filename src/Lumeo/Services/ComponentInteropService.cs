@@ -2606,25 +2606,41 @@ public sealed class ComponentInteropService : IComponentInteropService
 
     // ---- MarkingMenu (#607) ----
     public async ValueTask MotionMarkingMenu<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef, object options) where T : class
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.markingMenu", elementId, dotNetRef, options);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeMarkingMenu(string elementId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeMarkingMenu", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
     // ---- PageFlip (Lumeo.Motion) ------------------------------------------------------------
     public async ValueTask MotionPageFlip<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(string elementId, DotNetObjectReference<T> dotNetRef) where T : class
     {
         try
         {
             var module = await GetMotionModuleAsync();
-            await module.InvokeVoidAsync("motion.markingMenu", elementId, dotNetRef, options);
             await module.InvokeVoidAsync("motion.pageFlip", elementId, dotNetRef);
         }
         catch (JSDisconnectedException) { }
     }
 
-    public async ValueTask MotionDisposeMarkingMenu(string elementId)
     public async ValueTask MotionDisposePageFlip(string elementId)
     {
         try
         {
             var module = await GetMotionModuleAsync();
-            await module.InvokeVoidAsync("motion.disposeMarkingMenu", elementId);
             await module.InvokeVoidAsync("motion.disposePageFlip", elementId);
         }
         catch (JSDisconnectedException) { }
