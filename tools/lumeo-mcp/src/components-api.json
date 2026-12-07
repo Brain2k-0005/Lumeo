@@ -1,12 +1,12 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.17.0",
-  "generated": "2026-11-22T18:49:33.3982205Z",
+  "generated": "2026-12-07T20:43:56.9121555Z",
   "stats": {
-    "componentCount": 169,
-    "totalParameters": 5051,
-    "totalEnums": 117,
-    "totalRecords": 67,
+    "componentCount": 170,
+    "totalParameters": 5061,
+    "totalEnums": 119,
+    "totalRecords": 72,
     "serviceCount": 33,
     "thinFallbacks": []
   },
@@ -70172,6 +70172,207 @@
         "keys": [],
         "keyboardInteractive": false,
         "focusManaged": false
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "UptimeCard": {
+      "name": "UptimeCard",
+      "category": "Data Display",
+      "subcategory": null,
+      "description": "Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.",
+      "nugetPackage": "Lumeo",
+      "files": [
+        "UI/UptimeCard/UptimeCard.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "Title",
+          "type": "string?",
+          "default": "\"System status\"",
+          "description": "Card heading. Empty hides it. Default \"System status\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Services",
+          "type": "IReadOnlyList<UptimeService>?",
+          "default": null,
+          "description": "The services, one row each. There is no built-in sample data.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Days",
+          "type": "int",
+          "default": "90",
+          "description": "Number of day bars per service, ending at EndDate (default 90, clamped to 1-366). Narrow containers keep all days and shrink the bars (and gap) instead of dropping days, so the uptime percentage always describes exactly what is drawn.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "EndDate",
+          "type": "DateOnly?",
+          "default": null,
+          "description": "The last day shown. Defaults to today; when it is today the axis says \"Today\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Culture",
+          "type": "CultureInfo?",
+          "default": null,
+          "description": "Culture for dates, digits and text direction. Defaults to CurrentCulture.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "CalendarSystem",
+          "type": "CalendarSystem",
+          "default": "CalendarSystem.Gregorian",
+          "description": "Calendar used for every date label, tooltip and the incident log (Gregorian or Jalali). Incident and end dates stay plain Gregorian DateOnly values.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OnDayClick",
+          "type": "EventCallback<UptimeDayClick>",
+          "default": null,
+          "description": "Raised when a day is activated (click, Enter or Space), after its incident log toggles.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Labels",
+          "type": "UptimeLabels",
+          "default": "new()",
+          "description": "Text overrides, e.g. for localization.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Extra CSS classes for the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Additional attributes splatted onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "OnDayClick",
+          "type": "EventCallback<UptimeDayClick>",
+          "description": "Raised when a day is activated (click, Enter or Space), after its incident log toggles."
+        }
+      ],
+      "enums": [
+        {
+          "name": "UptimeStatus",
+          "values": [
+            "Up",
+            "Degraded",
+            "PartialOutage",
+            "MajorOutage",
+            "Maintenance",
+            "NoData"
+          ],
+          "description": "Availability of one day. Up is the default for a day without incidents."
+        },
+        {
+          "name": "CalendarSystem",
+          "values": [
+            "Gregorian",
+            "Jalali"
+          ],
+          "description": "The calendar system a Calendar / DatePicker lays its months out in. The bound values are always plain DateOnly (Gregorian) dates — only the month grid, headers, navigation and display text follow the selected system."
+        }
+      ],
+      "records": [
+        {
+          "name": "UptimeUpdate",
+          "signature": "UptimeUpdate(TimeOnly Time, string Label, string? Note = null)",
+          "description": "One timestamped entry in an incident's timeline."
+        },
+        {
+          "name": "UptimeIncident",
+          "signature": "UptimeIncident(\n        DateOnly Date,\n        string Title,\n        UptimeStatus Status,\n        int Minutes = 0,\n        IReadOnlyList<UptimeUpdate>? Updates = null)",
+          "description": "An incident on one calendar day. Incidents are keyed by Date (a Gregorian DateOnly, shown in the card's CalendarSystem), not by a day index, so the data does not shift when EndDate or Days changes."
+        },
+        {
+          "name": "UptimeService",
+          "signature": "UptimeService(\n        string Name,\n        IReadOnlyList<UptimeIncident>? Incidents = null,\n        DateOnly? Since = null,\n        IReadOnlyList<DateOnly>? NoDataDates = null)",
+          "description": "One monitored service (one row of the card)."
+        },
+        {
+          "name": "UptimeDayClick",
+          "signature": "UptimeDayClick(UptimeService Service, DateOnly Date, UptimeStatus Status, IReadOnlyList<UptimeIncident> Incidents)",
+          "description": "The argument of OnDayClick."
+        },
+        {
+          "name": "UptimeLabels",
+          "signature": "UptimeLabels",
+          "description": "Visible and screen-reader text. Override any property to localize."
+        }
+      ],
+      "gotchas": [],
+      "cssVars": [
+        "--color-accent",
+        "--color-accent-foreground",
+        "--color-border",
+        "--color-card",
+        "--color-card-foreground",
+        "--color-muted",
+        "--color-muted-foreground",
+        "--color-ring",
+        "--radius"
+      ],
+      "examples": [],
+      "subComponents": {},
+      "a11y": {
+        "roles": [
+          "group",
+          "list",
+          "listitem",
+          "region"
+        ],
+        "ariaAttributes": [
+          "aria-controls",
+          "aria-expanded",
+          "aria-hidden",
+          "aria-label",
+          "aria-labelledby"
+        ],
+        "keys": [
+          "End",
+          "Escape",
+          "Home"
+        ],
+        "keyboardInteractive": true,
+        "focusManaged": true
       },
       "parseFailed": false,
       "parseError": null
