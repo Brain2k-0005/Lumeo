@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `UptimeCard`: a status-page card with one row per service of day bars (default 90) coloured by status (up, degraded, partial outage, major outage, maintenance, no data), the service's uptime percentage, a date axis and a click-through incident log with a timeline of updates. Incidents are keyed by `DateOnly`, bars swell under the cursor with pure CSS, arrow keys / Home / End move between days, `CalendarSystem.Jalali` and `Culture` drive every date label, tooltip and the log (Persian digits under `fa`) (#610).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added
