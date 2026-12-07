@@ -17,6 +17,11 @@ public class DragInteractionTests : PlaywrightTestBase
     {
         await Goto("/components/splitter");
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        // NetworkIdle only means the downloads went quiet. The docs app sets
+        // data-blazor-ready once MainLayout has rendered interactively; a drag before
+        // that hits a page whose handlers are not live yet (failed ~1 in 3 runs).
+        await Page.WaitForSelectorAsync("html[data-blazor-ready=true]",
+            new() { State = WaitForSelectorState.Attached, Timeout = 20000 });
 
         var sep = Page.Locator("[role=separator]").First;
         await sep.ScrollIntoViewIfNeededAsync();
@@ -24,15 +29,23 @@ public class DragInteractionTests : PlaywrightTestBase
         var before = await sep.BoundingBoxAsync();
         Assert.NotNull(before);
 
-        // Drag the divider ~90px to the right.
-        await Page.Mouse.MoveAsync(before!.X + before.Width / 2, before.Y + before.Height / 2);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(before.X + 90, before.Y + before.Height / 2, new() { Steps = 10 });
-        await Page.Mouse.UpAsync();
+        // Drag the divider ~90px to the right. Even after the ready signal the single
+        // WASM thread can still be busy with start-up work for a moment (~1 in 20 runs),
+        // so one retry is allowed; a broken splitter fails both attempts.
+        var after = before;
+        for (var attempt = 0; attempt < 2 && Math.Abs(after!.X - before!.X) <= 20; attempt++)
+        {
+            if (attempt > 0) await Page.WaitForTimeoutAsync(1000);
+            var from = await sep.BoundingBoxAsync();
+            await Page.Mouse.MoveAsync(from!.X + from.Width / 2, from.Y + from.Height / 2);
+            await Page.Mouse.DownAsync();
+            await Page.Mouse.MoveAsync(from.X + 90, from.Y + from.Height / 2, new() { Steps = 10 });
+            await Page.Mouse.UpAsync();
+            after = await sep.BoundingBoxAsync();
+            Assert.NotNull(after);
+        }
 
-        var after = await sep.BoundingBoxAsync();
-        Assert.NotNull(after);
-        Assert.True(Math.Abs(after!.X - before.X) > 20,
+        Assert.True(Math.Abs(after!.X - before!.X) > 20,
             $"Splitter separator did not move on drag (before X={before.X}, after X={after.X}) — drag-resize not working.");
     }
 
