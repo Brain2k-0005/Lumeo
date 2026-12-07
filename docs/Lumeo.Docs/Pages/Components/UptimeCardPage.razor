@@ -1,0 +1,207 @@
+@page "/components/uptime-card"
+@using System.Globalization
+
+<PageTitle>UptimeCard — Lumeo</PageTitle>
+
+<PageHeader Title="UptimeCard" Description="A status-page card: one row of day bars per service, coloured by status, with the uptime percentage, a date axis and a click-through incident log. Gregorian or Jalali." />
+
+<InstallUsage Component="UptimeCard" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A public or internal status page that shows the last N days per service at a glance.</li>
+        <li>Letting a reader open a single day to see what happened, with a timeline of updates.</li>
+        <li>Apps that need Persian (Jalali) dates and digits: pass <code class="font-mono text-[13px]">CalendarSystem="Jalali"</code> and a <code class="font-mono text-[13px]">fa-IR</code> culture.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="data-model" Level="3" Class="scroll-mt-20 text-sm">Data model</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        Incidents are keyed by <strong>date</strong>, not by a day index from the oldest day, so the data stays valid when
+        <code class="font-mono text-[13px]">EndDate</code> or <code class="font-mono text-[13px]">Days</code> change. An
+        <code class="font-mono text-[13px]">UptimeService</code> has a <code class="font-mono text-[13px]">Name</code>, a flat list of
+        <code class="font-mono text-[13px]">UptimeIncident</code> (Date, Title, Status, Minutes, Updates) and optional no-data information:
+        <code class="font-mono text-[13px]">Since</code> (first day with data, earlier days are "no data") and
+        <code class="font-mono text-[13px]">NoDataDates</code> (monitoring gaps). A day takes the status of its worst incident; days without one are up.
+        The uptime percentage is <code class="font-mono text-[13px]">100% - outage minutes / minutes in the days that have data</code>. Only
+        partial and major outage minutes count; degraded performance and maintenance do not. The value is truncated to two decimals, so it never
+        rounds up to a false 100%.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        On narrow containers all days stay on screen: the bars (and the gap between them) shrink instead of days being dropped, so the percentage always
+        describes exactly what is drawn.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Default (90 days)" Code="@_codeDefault">
+        <UptimeCard Services="@_services" OnDayClick="@(e => _lastClick = $"{e.Service.Name} / {e.Date:yyyy-MM-dd} / {e.Status}")" />
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-3">Last OnDayClick: @(_lastClick ?? "none yet")</Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Jalali calendar (fa-IR)" Code="@_codeJalali">
+        <UptimeCard Title="وضعیت سامانه"
+                    Services="@_servicesFa"
+                    CalendarSystem="CalendarSystem.Jalali"
+                    Culture="_fa"
+                    Days="60"
+                    Labels="@_labelsFa" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Shorter window, fixed end date" Code="@_codeShort">
+        <UptimeCard Title="Release 4.2 rollout" Days="30" EndDate="@_fixedEnd" Services="@_servicesFixed" />
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Each service is a list of day buttons with a full accessible name (date, status, impact, incident titles). Only one day per row is in the tab order.</li>
+        <li><kbd>Left</kbd> / <kbd>Right</kbd> move between days (reversed in right-to-left cultures), <kbd>Home</kbd> / <kbd>End</kbd> jump to the first / last day.</li>
+        <li><kbd>Enter</kbd> / <kbd>Space</kbd> opens the incident log of the focused day; <kbd>Esc</kbd> closes it and returns focus to the day.</li>
+        <li>The tooltip shows on hover and on keyboard focus; the swell animation is switched off for <code class="font-mono text-[13px]">prefers-reduced-motion</code>.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">UptimeCard</Heading>
+        <PropsTable Slug="uptime-card" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/timeline" class="text-primary hover:underline">Timeline</a> — Vertical event timeline.</li>
+        <li><a href="/components/calendar" class="text-primary hover:underline">Calendar</a> — Month grid with Gregorian and Jalali systems.</li>
+        <li><a href="/components/gauge" class="text-primary hover:underline">Gauge</a> — A single metric within a range.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _lastClick;
+    private static readonly CultureInfo _fa = new("fa-IR");
+    private static readonly DateOnly _fixedEnd = new(2026, 10, 14);
+
+    private IReadOnlyList<UptimeCard.UptimeService> _services = default!;
+    private IReadOnlyList<UptimeCard.UptimeService> _servicesFa = default!;
+    private IReadOnlyList<UptimeCard.UptimeService> _servicesFixed = default!;
+
+    private static readonly UptimeCard.UptimeLabels _labelsFa = new()
+    {
+        Today = "امروز",
+        Uptime = "در دسترس",
+        IncidentLog = "گزارش رویدادها",
+        Close = "بستن",
+        NoIncidents = "رویدادی ثبت نشده است",
+        NoData = "بدون داده",
+        Operational = "عملیاتی",
+        Degraded = "کاهش کارایی",
+        PartialOutage = "اختلال جزئی",
+        MajorOutage = "قطعی گسترده",
+        Maintenance = "تعمیر و نگهداری",
+        MinutesFormat = "{0} دقیقه اختلال",
+        DaysListFormat = "{0}، {1} روز اخیر",
+    };
+
+    protected override void OnInitialized()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _services = BuildServices(today, english: true);
+        _servicesFa = BuildServices(today, english: false);
+        _servicesFixed = BuildServices(_fixedEnd, english: true);
+    }
+
+    // Demo data lives here on purpose: the component ships without sample content.
+    private static IReadOnlyList<UptimeCard.UptimeService> BuildServices(DateOnly end, bool english)
+    {
+        static UptimeCard.UptimeUpdate U(int h, int m, string label, string? note = null) => new(new TimeOnly(h, m), label, note);
+
+        var api = new List<UptimeCard.UptimeIncident>
+        {
+            new(end.AddDays(-3), english ? "Elevated API latency" : "افزایش تأخیر در رابط برنامه‌نویسی", UptimeCard.UptimeStatus.Degraded, 35, new[]
+            {
+                U(9, 12, english ? "Investigating" : "در حال بررسی", english ? "Response times are above normal for some regions." : "زمان پاسخ در برخی مناطق بالاتر از حد معمول است."),
+                U(9, 40, english ? "Identified" : "شناسایی شد", english ? "A slow database replica was removed from rotation." : "یک نسخه کند پایگاه داده از چرخه خارج شد."),
+                U(9, 47, english ? "Resolved" : "برطرف شد"),
+            }),
+            new(end.AddDays(-17), english ? "Database failover" : "جابه‌جایی پایگاه داده", UptimeCard.UptimeStatus.MajorOutage, 42, new[]
+            {
+                U(2, 5, english ? "Investigating" : "در حال بررسی", english ? "Requests are failing for all customers." : "درخواست‌ها برای همه مشتریان ناموفق است."),
+                U(2, 31, english ? "Monitoring" : "در حال پایش", english ? "The standby took over; we are watching error rates." : "نسخه پشتیبان فعال شد؛ نرخ خطا را زیر نظر داریم."),
+                U(2, 47, english ? "Resolved" : "برطرف شد"),
+            }),
+            new(end.AddDays(-17), english ? "Stale cache after failover" : "کش قدیمی پس از جابه‌جایی", UptimeCard.UptimeStatus.PartialOutage, 18, new[]
+            {
+                U(3, 0, english ? "Investigating" : "در حال بررسی"),
+                U(3, 18, english ? "Resolved" : "برطرف شد", english ? "Caches were flushed." : "کش‌ها پاک شدند."),
+            }),
+            new(end.AddDays(-41), english ? "Scheduled maintenance" : "نگهداری برنامه‌ریزی‌شده", UptimeCard.UptimeStatus.Maintenance, 60, new[]
+            {
+                U(22, 0, english ? "Started" : "آغاز شد"),
+                U(23, 0, english ? "Completed" : "پایان یافت"),
+            }),
+            new(end.AddDays(-58), english ? "Partial outage in EU region" : "اختلال جزئی در منطقه اروپا", UptimeCard.UptimeStatus.PartialOutage, 95, new[]
+            {
+                U(13, 20, english ? "Investigating" : "در حال بررسی"),
+                U(14, 55, english ? "Resolved" : "برطرف شد"),
+            }),
+        };
+
+        var web = new List<UptimeCard.UptimeIncident>
+        {
+            new(end.AddDays(-9), english ? "Login page slow" : "کندی صفحه ورود", UptimeCard.UptimeStatus.Degraded, 20, new[]
+            {
+                U(16, 5, english ? "Investigating" : "در حال بررسی"),
+                U(16, 25, english ? "Resolved" : "برطرف شد"),
+            }),
+        };
+
+        return new[]
+        {
+            new UptimeCard.UptimeService(english ? "API" : "رابط برنامه‌نویسی", api),
+            new UptimeCard.UptimeService(english ? "Web app" : "برنامه وب", web),
+            // Launched 20 days ago: the older days render as "no data" and do not count towards uptime.
+            new UptimeCard.UptimeService(english ? "Webhooks" : "وب‌هوک‌ها", Array.Empty<UptimeCard.UptimeIncident>(), Since: end.AddDays(-19)),
+        };
+    }
+
+    private readonly string _codeDefault = @"<UptimeCard Services=""@_services"" OnDayClick=""@(e => _last = e.Date.ToString())"" />
+
+@code {
+    private readonly IReadOnlyList<UptimeCard.UptimeService> _services = new[]
+    {
+        new UptimeCard.UptimeService(""API"", new[]
+        {
+            new UptimeCard.UptimeIncident(
+                Date: DateOnly.FromDateTime(DateTime.Today).AddDays(-3),
+                Title: ""Elevated API latency"",
+                Status: UptimeCard.UptimeStatus.Degraded,
+                Minutes: 35,
+                Updates: new[]
+                {
+                    new UptimeCard.UptimeUpdate(new TimeOnly(9, 12), ""Investigating"", ""Response times are above normal.""),
+                    new UptimeCard.UptimeUpdate(new TimeOnly(9, 47), ""Resolved""),
+                }),
+        }),
+        // Days before Since are drawn as ""no data"" and excluded from the percentage.
+        new UptimeCard.UptimeService(""Webhooks"", Since: DateOnly.FromDateTime(DateTime.Today).AddDays(-19)),
+    };
+}";
+
+    private readonly string _codeJalali = @"<UptimeCard Title=""وضعیت سامانه""
+            Services=""@_services""
+            CalendarSystem=""CalendarSystem.Jalali""
+            Culture=""new CultureInfo(""fa-IR"")""
+            Days=""60""
+            Labels=""@(new UptimeCard.UptimeLabels { Today = ""امروز"", Uptime = ""در دسترس"" })"" />";
+
+    private readonly string _codeShort = @"<UptimeCard Title=""Release 4.2 rollout""
+            Days=""30""
+            EndDate=""new DateOnly(2026, 10, 14)""
+            Services=""@_services"" />";
+}

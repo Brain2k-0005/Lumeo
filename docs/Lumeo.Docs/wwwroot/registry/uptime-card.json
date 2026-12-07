@@ -1,0 +1,285 @@
+{
+  "name": "UptimeCard",
+  "category": "Data Display",
+  "subcategory": null,
+  "description": "Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.",
+  "thumbnail": "/preview-cards/uptime-card.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo",
+  "files": [
+    "UI/UptimeCard/UptimeCard.razor"
+  ],
+  "dependencies": [
+    "calendar"
+  ],
+  "packageDependencies": [],
+  "cssVars": [
+    "--color-accent",
+    "--color-accent-foreground",
+    "--color-border",
+    "--color-card",
+    "--color-card-foreground",
+    "--color-muted",
+    "--color-muted-foreground",
+    "--color-ring",
+    "--radius"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "UptimeCard",
+    "category": "Data Display",
+    "subcategory": null,
+    "description": "Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.",
+    "nugetPackage": "Lumeo",
+    "files": [
+      "UI/UptimeCard/UptimeCard.razor"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IAsyncDisposable"
+    ],
+    "parameters": [
+      {
+        "name": "Title",
+        "type": "string?",
+        "default": "\"System status\"",
+        "description": "Card heading. Empty hides it. Default \"System status\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Services",
+        "type": "IReadOnlyList<UptimeService>?",
+        "default": null,
+        "description": "The services, one row each. There is no built-in sample data.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Days",
+        "type": "int",
+        "default": "90",
+        "description": "Number of day bars per service, ending at EndDate (default 90, clamped to 1-366). Narrow containers keep all days and shrink the bars (and gap) instead of dropping days, so the uptime percentage always describes exactly what is drawn.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "EndDate",
+        "type": "DateOnly?",
+        "default": null,
+        "description": "The last day shown. Defaults to today; when it is today the axis says \"Today\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Culture",
+        "type": "CultureInfo?",
+        "default": null,
+        "description": "Culture for dates, digits and text direction. Defaults to CurrentCulture.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "CalendarSystem",
+        "type": "CalendarSystem",
+        "default": "CalendarSystem.Gregorian",
+        "description": "Calendar used for every date label, tooltip and the incident log (Gregorian or Jalali). Incident and end dates stay plain Gregorian DateOnly values.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnDayClick",
+        "type": "EventCallback<UptimeDayClick>",
+        "default": null,
+        "description": "Raised when a day is activated (click, Enter or Space), after its incident log toggles.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Labels",
+        "type": "UptimeLabels",
+        "default": "new()",
+        "description": "Text overrides, e.g. for localization.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Class",
+        "type": "string?",
+        "default": null,
+        "description": "Extra CSS classes for the root element.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AdditionalAttributes",
+        "type": "Dictionary<string, object>?",
+        "default": null,
+        "description": "Additional attributes splatted onto the root element.",
+        "isCascading": false,
+        "captureUnmatched": true,
+        "isEditorRequired": false
+      }
+    ],
+    "events": [
+      {
+        "name": "OnDayClick",
+        "type": "EventCallback<UptimeDayClick>",
+        "description": "Raised when a day is activated (click, Enter or Space), after its incident log toggles."
+      }
+    ],
+    "enums": [
+      {
+        "name": "UptimeStatus",
+        "values": [
+          "Up",
+          "Degraded",
+          "PartialOutage",
+          "MajorOutage",
+          "Maintenance",
+          "NoData"
+        ],
+        "description": "Availability of one day. Up is the default for a day without incidents."
+      },
+      {
+        "name": "CalendarSystem",
+        "values": [
+          "Gregorian",
+          "Jalali"
+        ],
+        "description": "The calendar system a Calendar / DatePicker lays its months out in. The bound values are always plain DateOnly (Gregorian) dates — only the month grid, headers, navigation and display text follow the selected system."
+      }
+    ],
+    "records": [
+      {
+        "name": "UptimeUpdate",
+        "signature": "UptimeUpdate(TimeOnly Time, string Label, string? Note = null)",
+        "description": "One timestamped entry in an incident's timeline."
+      },
+      {
+        "name": "UptimeIncident",
+        "signature": "UptimeIncident(\n        DateOnly Date,\n        string Title,\n        UptimeStatus Status,\n        int Minutes = 0,\n        IReadOnlyList<UptimeUpdate>? Updates = null)",
+        "description": "An incident on one calendar day. Incidents are keyed by Date (a Gregorian DateOnly, shown in the card's CalendarSystem), not by a day index, so the data does not shift when EndDate or Days changes."
+      },
+      {
+        "name": "UptimeService",
+        "signature": "UptimeService(\n        string Name,\n        IReadOnlyList<UptimeIncident>? Incidents = null,\n        DateOnly? Since = null,\n        IReadOnlyList<DateOnly>? NoDataDates = null)",
+        "description": "One monitored service (one row of the card)."
+      },
+      {
+        "name": "UptimeDayClick",
+        "signature": "UptimeDayClick(UptimeService Service, DateOnly Date, UptimeStatus Status, IReadOnlyList<UptimeIncident> Incidents)",
+        "description": "The argument of OnDayClick."
+      },
+      {
+        "name": "UptimeLabels",
+        "signature": "UptimeLabels",
+        "description": "Visible and screen-reader text. Override any property to localize."
+      }
+    ],
+    "gotchas": [],
+    "cssVars": [
+      "--color-accent",
+      "--color-accent-foreground",
+      "--color-border",
+      "--color-card",
+      "--color-card-foreground",
+      "--color-muted",
+      "--color-muted-foreground",
+      "--color-ring",
+      "--radius"
+    ],
+    "examples": [],
+    "subComponents": {},
+    "a11y": {
+      "roles": [
+        "group",
+        "list",
+        "listitem",
+        "region"
+      ],
+      "ariaAttributes": [
+        "aria-controls",
+        "aria-expanded",
+        "aria-hidden",
+        "aria-label",
+        "aria-labelledby"
+      ],
+      "keys": [
+        "End",
+        "Escape",
+        "Home"
+      ],
+      "keyboardInteractive": true,
+      "focusManaged": true
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 1,
+    "tests": 40,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": true,
+    "scale": false,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "uptime-card",
+  "docsUrl": "https://lumeo.nativ.sh/components/uptime-card",
+  "sourceUrl": [
+    {
+      "file": "UI/UptimeCard/UptimeCard.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/UptimeCard/UptimeCard.razor"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/UptimeCard/UptimeCard.razor",
+      "content": "@namespace Lumeo\n@using System.Globalization\n@implements IAsyncDisposable\n@inject IComponentInteropService Interop\n\n<div id=\"@_rootId\"\n     data-slot=\"uptime-card\"\n     dir=\"@(IsRtl ? \"rtl\" : null)\"\n     class=\"@CssClass\"\n     role=\"group\"\n     aria-labelledby=\"@(string.IsNullOrWhiteSpace(Title) ? null : _titleId)\"\n     @onkeydown=\"HandleRootKeyDown\"\n     @attributes=\"AdditionalAttributes\">\n    @if (!string.IsNullOrWhiteSpace(Title))\n    {\n        <h3 id=\"@_titleId\" data-slot=\"uptime-title\" class=\"text-base font-semibold leading-none tracking-tight\">@Title</h3>\n    }\n\n    <div role=\"list\" data-slot=\"uptime-services\" class=\"mt-5 space-y-6\">\n        @for (var si = 0; si < _rows.Count; si++)\n        {\n            var row = _rows[si];\n            var serviceIndex = si;\n            var stripId = StripId(si);\n            <div role=\"listitem\" data-slot=\"uptime-service\" class=\"space-y-2\">\n                <div class=\"flex items-baseline justify-between gap-3\">\n                    <span data-slot=\"uptime-service-name\" class=\"truncate text-sm font-medium\">@row.Service.Name</span>\n                    <span data-slot=\"uptime-percent\" class=\"shrink-0 text-sm tabular-nums text-muted-foreground\"\n                          aria-label=\"@UptimeAria(row)\">@UptimeText(row)</span>\n                </div>\n\n                <div id=\"@stripId\"\n                     role=\"list\"\n                     data-slot=\"uptime-strip\"\n                     aria-label=\"@StripLabel(row)\"\n                     @onkeydown=\"e => HandleStripKeyDown(serviceIndex, e)\">\n                    @for (var di = 0; di < row.Days.Count; di++)\n                    {\n                        var day = row.Days[di];\n                        var dayIndex = di;\n                        var isOpen = _openService == si && _openDay == di;\n                        <span role=\"listitem\" data-slot=\"uptime-cell\" data-tip=\"@Tip(day)\">\n                            <button type=\"button\"\n                                    id=\"@DayId(si, di)\"\n                                    data-slot=\"uptime-day\"\n                                    data-status=\"@StatusKey(day.Status)\"\n                                    data-open=\"@(isOpen ? \"true\" : null)\"\n                                    tabindex=\"@(IsRovingStop(si, di, row) ? 0 : -1)\"\n                                    aria-label=\"@DayAria(day)\"\n                                    aria-expanded=\"@(day.Incidents.Count > 0 ? (isOpen ? \"true\" : \"false\") : null)\"\n                                    aria-controls=\"@(isOpen ? LogId(si) : null)\"\n                                    @onfocus=\"() => _rovingDay[serviceIndex] = dayIndex\"\n                                    @onclick=\"() => HandleDayClick(serviceIndex, dayIndex)\"></button>\n                        </span>\n                    }\n                </div>\n\n                <div class=\"flex items-center justify-between text-xs text-muted-foreground\" aria-hidden=\"true\">\n                    <span>@StartLabel(row)</span>\n                    <span>@EndLabel(row)</span>\n                </div>\n\n                @if (_openService == si && _openDay >= 0 && _openDay < row.Days.Count)\n                {\n                    var open = row.Days[_openDay];\n                    <div id=\"@LogId(si)\"\n                         role=\"region\"\n                         data-slot=\"uptime-log\"\n                         aria-label=\"@($\"{Labels.IncidentLog}: {LongDate(open.Date)}\")\"\n                         class=\"rounded-lg border border-border bg-muted/40 p-4\">\n                        <div class=\"flex items-start justify-between gap-3\">\n                            <div class=\"min-w-0\">\n                                <div class=\"text-sm font-semibold\">@LongDate(open.Date)</div>\n                                <div class=\"mt-1 flex items-center gap-2 text-xs text-muted-foreground\">\n                                    <span data-slot=\"uptime-dot\" data-status=\"@StatusKey(open.Status)\" class=\"inline-block size-2\"></span>\n                                    <span>@StatusLabel(open.Status)</span>\n                                </div>\n                            </div>\n                            <button type=\"button\"\n                                    data-slot=\"uptime-log-close\"\n                                    class=\"inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring\"\n                                    aria-label=\"@Labels.Close\"\n                                    @onclick=\"() => CloseLogAsync(true)\">\n                                <SvgGlyph Svg=\"@(LumeoIcons.X)\" class=\"h-4 w-4\" />\n                            </button>\n                        </div>\n\n                        @if (open.Incidents.Count == 0)\n                        {\n                            <p class=\"mt-3 text-sm text-muted-foreground\">@(open.Status == UptimeStatus.NoData ? Labels.NoData : Labels.NoIncidents)</p>\n                        }\n                        else\n                        {\n                            <ul class=\"mt-3 space-y-4\">\n                                @foreach (var incident in open.Incidents)\n                                {\n                                    <li data-slot=\"uptime-incident\">\n                                        <div class=\"flex flex-wrap items-center gap-x-2 gap-y-1\">\n                                            <span data-slot=\"uptime-dot\" data-status=\"@StatusKey(incident.Status)\" class=\"inline-block size-2 shrink-0\"></span>\n                                            <span class=\"text-sm font-medium\">@incident.Title</span>\n                                            <span class=\"text-xs text-muted-foreground\">@StatusLabel(incident.Status)</span>\n                                            @if (incident.Minutes > 0)\n                                            {\n                                                <span class=\"text-xs text-muted-foreground\">· @MinutesText(incident.Minutes)</span>\n                                            }\n                                        </div>\n                                        @if (incident.Updates is { Count: > 0 })\n                                        {\n                                            <ol class=\"mt-2 space-y-2 border-s border-border ps-4\">\n                                                @foreach (var update in incident.Updates)\n                                                {\n                                                    <li data-slot=\"uptime-update\" class=\"text-sm\">\n                                                        <span class=\"tabular-nums text-xs text-muted-foreground\">@TimeText(update.Time)</span>\n                                                        <span class=\"ms-2 font-medium\">@update.Label</span>\n                                                        @if (!string.IsNullOrWhiteSpace(update.Note))\n                                                        {\n                                                            <p class=\"mt-0.5 text-muted-foreground\">@update.Note</p>\n                                                        }\n                                                    </li>\n                                                }\n                                            </ol>\n                                        }\n                                    </li>\n                                }\n                            </ul>\n                        }\n                    </div>\n                }\n            </div>\n        }\n    </div>\n</div>\n\n@code {\n    /// <summary>Availability of one day. <see cref=\"Up\"/> is the default for a day without incidents.</summary>\n    public enum UptimeStatus\n    {\n        /// <summary>Fully operational (no incident).</summary>\n        Up,\n        /// <summary>Degraded performance. Visible, but not counted as downtime.</summary>\n        Degraded,\n        /// <summary>Partial outage. Its minutes count as downtime.</summary>\n        PartialOutage,\n        /// <summary>Major outage. Its minutes count as downtime.</summary>\n        MajorOutage,\n        /// <summary>Planned maintenance. Visible, but not counted as downtime.</summary>\n        Maintenance,\n        /// <summary>No data (the service did not exist yet, or was not monitored).</summary>\n        NoData,\n    }\n\n    /// <summary>One timestamped entry in an incident's timeline.</summary>\n    /// <param name=\"Time\">Time of day, local to the status page.</param>\n    /// <param name=\"Label\">Short headline, e.g. \"Investigating\" or \"Resolved\".</param>\n    /// <param name=\"Note\">Optional detail text.</param>\n    public sealed record UptimeUpdate(TimeOnly Time, string Label, string? Note = null);\n\n    /// <summary>\n    /// An incident on one calendar day. Incidents are keyed by <see cref=\"Date\"/> (a Gregorian\n    /// <see cref=\"DateOnly\"/>, shown in the card's <see cref=\"CalendarSystem\"/>), not by a day index,\n    /// so the data does not shift when <see cref=\"UptimeCard.EndDate\"/> or <see cref=\"UptimeCard.Days\"/> changes.\n    /// </summary>\n    /// <param name=\"Date\">The day the incident is attributed to.</param>\n    /// <param name=\"Title\">Incident headline.</param>\n    /// <param name=\"Status\">Severity. Use anything except <see cref=\"UptimeStatus.Up\"/> and <see cref=\"UptimeStatus.NoData\"/>.</param>\n    /// <param name=\"Minutes\">Minutes of impact on that day.</param>\n    /// <param name=\"Updates\">The timeline of updates, oldest first.</param>\n    public sealed record UptimeIncident(\n        DateOnly Date,\n        string Title,\n        UptimeStatus Status,\n        int Minutes = 0,\n        IReadOnlyList<UptimeUpdate>? Updates = null);\n\n    /// <summary>One monitored service (one row of the card).</summary>\n    /// <param name=\"Name\">Display name.</param>\n    /// <param name=\"Incidents\">Incidents inside or outside the shown window (outside ones are ignored).</param>\n    /// <param name=\"Since\">First day with data; earlier days render as <see cref=\"UptimeStatus.NoData\"/> and are excluded from the uptime percentage.</param>\n    /// <param name=\"NoDataDates\">Additional days with no data (monitoring gaps).</param>\n    public sealed record UptimeService(\n        string Name,\n        IReadOnlyList<UptimeIncident>? Incidents = null,\n        DateOnly? Since = null,\n        IReadOnlyList<DateOnly>? NoDataDates = null);\n\n    /// <summary>The argument of <see cref=\"OnDayClick\"/>.</summary>\n    /// <param name=\"Service\">The service whose day was activated.</param>\n    /// <param name=\"Date\">The activated day.</param>\n    /// <param name=\"Status\">The day's resolved status.</param>\n    /// <param name=\"Incidents\">The incidents on that day (possibly empty).</param>\n    public sealed record UptimeDayClick(UptimeService Service, DateOnly Date, UptimeStatus Status, IReadOnlyList<UptimeIncident> Incidents);\n\n    /// <summary>Visible and screen-reader text. Override any property to localize.</summary>\n    public sealed record UptimeLabels\n    {\n        /// <summary>Axis label of the last day when it is today.</summary>\n        public string Today { get; init; } = \"Today\";\n        /// <summary>Text after the uptime percentage.</summary>\n        public string Uptime { get; init; } = \"uptime\";\n        /// <summary>Heading prefix of the incident log.</summary>\n        public string IncidentLog { get; init; } = \"Incident log\";\n        /// <summary>Close button label of the incident log.</summary>\n        public string Close { get; init; } = \"Close\";\n        /// <summary>Shown in the log of a day without incidents.</summary>\n        public string NoIncidents { get; init; } = \"No incidents reported\";\n        /// <summary>Status text for <see cref=\"UptimeStatus.NoData\"/>.</summary>\n        public string NoData { get; init; } = \"No data\";\n        /// <summary>Status text for <see cref=\"UptimeStatus.Up\"/>.</summary>\n        public string Operational { get; init; } = \"Operational\";\n        /// <summary>Status text for <see cref=\"UptimeStatus.Degraded\"/>.</summary>\n        public string Degraded { get; init; } = \"Degraded performance\";\n        /// <summary>Status text for <see cref=\"UptimeStatus.PartialOutage\"/>.</summary>\n        public string PartialOutage { get; init; } = \"Partial outage\";\n        /// <summary>Status text for <see cref=\"UptimeStatus.MajorOutage\"/>.</summary>\n        public string MajorOutage { get; init; } = \"Major outage\";\n        /// <summary>Status text for <see cref=\"UptimeStatus.Maintenance\"/>.</summary>\n        public string Maintenance { get; init; } = \"Maintenance\";\n        /// <summary>Format of the impact duration; <c>{0}</c> is the number of minutes.</summary>\n        public string MinutesFormat { get; init; } = \"{0} min of impact\";\n        /// <summary>Accessible name of a service's day list; <c>{0}</c> service name, <c>{1}</c> number of days.</summary>\n        public string DaysListFormat { get; init; } = \"{0}, last {1} days\";\n    }\n\n    /// <summary>Card heading. Empty hides it. Default \"System status\".</summary>\n    [Parameter] public string? Title { get; set; } = \"System status\";\n\n    /// <summary>The services, one row each. There is no built-in sample data.</summary>\n    [Parameter] public IReadOnlyList<UptimeService>? Services { get; set; }\n\n    /// <summary>Number of day bars per service, ending at <see cref=\"EndDate\"/> (default 90, clamped to 1-366).\n    /// Narrow containers keep all days and shrink the bars (and gap) instead of dropping days, so the\n    /// uptime percentage always describes exactly what is drawn.</summary>\n    [Parameter] public int Days { get; set; } = 90;\n\n    /// <summary>The last day shown. Defaults to today; when it is today the axis says \"Today\".</summary>\n    [Parameter] public DateOnly? EndDate { get; set; }\n\n    /// <summary>Culture for dates, digits and text direction. Defaults to <see cref=\"CultureInfo.CurrentCulture\"/>.</summary>\n    [Parameter] public CultureInfo? Culture { get; set; }\n\n    /// <summary>Calendar used for every date label, tooltip and the incident log (Gregorian or Jalali).\n    /// Incident and end dates stay plain Gregorian <see cref=\"DateOnly\"/> values.</summary>\n    [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;\n\n    /// <summary>Raised when a day is activated (click, Enter or Space), after its incident log toggles.</summary>\n    [Parameter] public EventCallback<UptimeDayClick> OnDayClick { get; set; }\n\n    /// <summary>Text overrides, e.g. for localization.</summary>\n    [Parameter] public UptimeLabels Labels { get; set; } = new();\n\n    /// <summary>Extra CSS classes for the root element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Additional attributes splatted onto the root element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private sealed record DayCell(DateOnly Date, UptimeStatus Status, int Minutes, int DowntimeMinutes, IReadOnlyList<UptimeIncident> Incidents);\n    private sealed record Row(UptimeService Service, List<DayCell> Days, double? Percent);\n\n    private readonly string _rootId = LumeoIds.New(\"uptime\");\n    private string _titleId => _rootId + \"-title\";\n    private List<Row> _rows = new();\n    private DateOnly _end;\n    private bool _endIsToday;\n    private readonly Dictionary<int, int> _rovingDay = new();\n    private int _openService = -1;\n    private int _openDay = -1;\n    private readonly HashSet<string> _registeredStrips = new();\n    private bool _disposed;\n\n    private CultureInfo EffectiveCulture => Culture ?? CultureInfo.CurrentCulture;\n    private bool IsRtl => EffectiveCulture.TextInfo.IsRightToLeft || CalendarSystemMath.IsPersianCulture(EffectiveCulture);\n    private string CssClass => Cx.Merge(\"w-full rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm\", Class);\n    private string StripId(int si) => $\"{_rootId}-s{si}\";\n    private string DayId(int si, int di) => $\"{_rootId}-s{si}-d{di}\";\n    private string LogId(int si) => $\"{_rootId}-log{si}\";\n\n    protected override void OnParametersSet()\n    {\n        var today = DateOnly.FromDateTime(DateTime.Today);\n        _end = EndDate ?? today;\n        _endIsToday = _end == today;\n        var count = Math.Clamp(Days, 1, 366);\n        var start = _end.AddDays(-(count - 1));\n\n        _rows = new List<Row>();\n        foreach (var service in Services ?? Array.Empty<UptimeService>())\n        {\n            var byDate = (service.Incidents ?? Array.Empty<UptimeIncident>())\n                .Where(i => i.Date >= start && i.Date <= _end)\n                .GroupBy(i => i.Date)\n                .ToDictionary(g => g.Key, g => (IReadOnlyList<UptimeIncident>)g.ToList());\n            var gaps = service.NoDataDates is { Count: > 0 } ? new HashSet<DateOnly>(service.NoDataDates) : null;\n\n            var cells = new List<DayCell>(count);\n            double downtime = 0;\n            var dataDays = 0;\n            for (var i = 0; i < count; i++)\n            {\n                var date = start.AddDays(i);\n                if ((service.Since is { } since && date < since) || (gaps?.Contains(date) ?? false))\n                {\n                    cells.Add(new DayCell(date, UptimeStatus.NoData, 0, 0, Array.Empty<UptimeIncident>()));\n                    continue;\n                }\n\n                dataDays++;\n                byDate.TryGetValue(date, out var incidents);\n                incidents ??= Array.Empty<UptimeIncident>();\n                var status = UptimeStatus.Up;\n                var minutes = 0;\n                var down = 0;\n                foreach (var inc in incidents)\n                {\n                    if (Severity(inc.Status) > Severity(status)) status = inc.Status;\n                    var m = Math.Max(0, inc.Minutes);\n                    minutes += m;\n                    if (inc.Status is UptimeStatus.PartialOutage or UptimeStatus.MajorOutage) down += m;\n                }\n\n                down = Math.Min(down, 1440);\n                downtime += down;\n                cells.Add(new DayCell(date, status, minutes, down, incidents));\n            }\n\n            double? percent = dataDays == 0 ? null : 100d * (1d - downtime / (dataDays * 1440d));\n            _rows.Add(new Row(service, cells, percent));\n        }\n\n        // Drop state that no longer points at a drawn day (e.g. fewer days or services).\n        if (_openService >= _rows.Count || (_openService >= 0 && _openDay >= _rows[_openService].Days.Count))\n        {\n            _openService = -1;\n            _openDay = -1;\n        }\n    }\n\n    // Order of \"worst\". NoData and Up never win over an incident.\n    private static int Severity(UptimeStatus s) => s switch\n    {\n        UptimeStatus.MajorOutage => 4,\n        UptimeStatus.PartialOutage => 3,\n        UptimeStatus.Degraded => 2,\n        UptimeStatus.Maintenance => 1,\n        _ => 0,\n    };\n\n    private static string StatusKey(UptimeStatus s) => s switch\n    {\n        UptimeStatus.Up => \"up\",\n        UptimeStatus.Degraded => \"degraded\",\n        UptimeStatus.PartialOutage => \"partial\",\n        UptimeStatus.MajorOutage => \"major\",\n        UptimeStatus.Maintenance => \"maintenance\",\n        _ => \"none\",\n    };\n\n    private string StatusLabel(UptimeStatus s) => s switch\n    {\n        UptimeStatus.Up => Labels.Operational,\n        UptimeStatus.Degraded => Labels.Degraded,\n        UptimeStatus.PartialOutage => Labels.PartialOutage,\n        UptimeStatus.MajorOutage => Labels.MajorOutage,\n        UptimeStatus.Maintenance => Labels.Maintenance,\n        _ => Labels.NoData,\n    };\n\n    // --- formatting (calendar system + culture aware) ---\n\n    private string ShortDate(DateOnly d) => CalendarSystemMath.Format(CalendarSystem, d, \"d MMM yyyy\", EffectiveCulture);\n    private string LongDate(DateOnly d) => CalendarSystemMath.LongDate(CalendarSystem, d, EffectiveCulture);\n\n    private string TimeText(TimeOnly t) =>\n        CalendarSystemMath.FormatNumber(CalendarSystem, t.Hour, EffectiveCulture, 2) + \":\" +\n        CalendarSystemMath.FormatNumber(CalendarSystem, t.Minute, EffectiveCulture, 2);\n\n    private string MinutesText(int minutes) =>\n        string.Format(EffectiveCulture, Labels.MinutesFormat, CalendarSystemMath.FormatNumber(CalendarSystem, minutes, EffectiveCulture));\n\n    /// <summary>The uptime percentage (truncated, never rounded up to a false 100) in the card's digits.</summary>\n    private string PercentText(double percent)\n    {\n        if (percent >= 100d)\n            return CalendarSystemMath.FormatNumber(CalendarSystem, 100, EffectiveCulture) + \"%\";\n\n        var hundredths = (int)Math.Floor(Math.Max(0d, percent) * 100d);\n        var sep = CalendarSystem == CalendarSystem.Jalali && CalendarSystemMath.IsPersianCulture(EffectiveCulture)\n            ? \"٫\"\n            : EffectiveCulture.NumberFormat.NumberDecimalSeparator;\n        return CalendarSystemMath.FormatNumber(CalendarSystem, hundredths / 100, EffectiveCulture)\n            + sep + CalendarSystemMath.FormatNumber(CalendarSystem, hundredths % 100, EffectiveCulture, 2) + \"%\";\n    }\n\n    private string UptimeText(Row row) => row.Percent is { } p ? $\"{PercentText(p)} {Labels.Uptime}\" : \"—\";\n    private string UptimeAria(Row row) => row.Percent is { } p ? $\"{PercentText(p)} {Labels.Uptime}\" : Labels.NoData;\n\n    private string StripLabel(Row row) =>\n        string.Format(EffectiveCulture, Labels.DaysListFormat, row.Service.Name,\n            CalendarSystemMath.FormatNumber(CalendarSystem, row.Days.Count, EffectiveCulture));\n\n    private string StartLabel(Row row) => row.Days.Count == 0 ? \"\" : ShortDate(row.Days[0].Date);\n    private string EndLabel(Row row) => _endIsToday ? Labels.Today : ShortDate(_end);\n\n    private string Tip(DayCell day)\n    {\n        var lines = new List<string> { ShortDate(day.Date), StatusLabel(day.Status) };\n        foreach (var inc in day.Incidents.Take(3)) lines.Add(\"• \" + inc.Title);\n        if (day.Incidents.Count > 3) lines.Add(\"…\");\n        if (day.Minutes > 0) lines.Add(MinutesText(day.Minutes));\n        return string.Join(\"\\n\", lines);\n    }\n\n    private string DayAria(DayCell day)\n    {\n        var text = $\"{LongDate(day.Date)}: {StatusLabel(day.Status)}\";\n        if (day.Minutes > 0) text += \", \" + MinutesText(day.Minutes);\n        if (day.Incidents.Count > 0) text += \", \" + string.Join(\"; \", day.Incidents.Select(i => i.Title));\n        return text;\n    }\n\n    // --- interaction ---\n\n    private int RovingDay(int si, Row row) =>\n        _rovingDay.TryGetValue(si, out var d) && d >= 0 && d < row.Days.Count ? d : row.Days.Count - 1;\n\n    private bool IsRovingStop(int si, int di, Row row) => RovingDay(si, row) == di;\n\n    private async Task HandleDayClick(int si, int di)\n    {\n        var row = _rows[si];\n        _rovingDay[si] = di;\n        var day = row.Days[di];\n        if (_openService == si && _openDay == di)\n        {\n            _openService = -1;\n            _openDay = -1;\n        }\n        else\n        {\n            _openService = si;\n            _openDay = di;\n        }\n\n        await OnDayClick.InvokeAsync(new UptimeDayClick(row.Service, day.Date, day.Status, day.Incidents));\n    }\n\n    private async Task HandleStripKeyDown(int si, KeyboardEventArgs e)\n    {\n        if (si >= _rows.Count) return;\n        var row = _rows[si];\n        var n = row.Days.Count;\n        if (n == 0) return;\n\n        var current = RovingDay(si, row);\n        // The strip is laid out inline, so in a right-to-left card the left arrow means \"newer\".\n        var forward = IsRtl ? \"ArrowLeft\" : \"ArrowRight\";\n        var backward = IsRtl ? \"ArrowRight\" : \"ArrowLeft\";\n        int target;\n        if (e.Key == forward) target = Math.Min(n - 1, current + 1);\n        else if (e.Key == backward) target = Math.Max(0, current - 1);\n        else if (e.Key == \"Home\") target = 0;\n        else if (e.Key == \"End\") target = n - 1;\n        else return;\n\n        _rovingDay[si] = target;\n        await FocusAsync(DayId(si, target));\n    }\n\n    private async Task HandleRootKeyDown(KeyboardEventArgs e)\n    {\n        if (e.Key == \"Escape\" && _openService >= 0)\n            await CloseLogAsync(true);\n    }\n\n    private async Task CloseLogAsync(bool restoreFocus)\n    {\n        var si = _openService;\n        var di = _openDay;\n        _openService = -1;\n        _openDay = -1;\n        if (restoreFocus && si >= 0) await FocusAsync(DayId(si, di));\n    }\n\n    private async Task FocusAsync(string id)\n    {\n        try { await Interop.FocusElement(id); }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (InvalidOperationException) { }\n    }\n\n    // Arrow / Home / End move between days; without suppressing the browser default they ALSO scroll\n    // the page. Blazor's @onkeydown:preventDefault is applied at render time and lags a keystroke, so\n    // the key-selective native handler is used (same approach as Rating).\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        if (_disposed) return;\n        var ids = Enumerable.Range(0, _rows.Count).Select(StripId).ToList();\n        foreach (var stale in _registeredStrips.Where(s => !ids.Contains(s)).ToList())\n        {\n            await TryUnregister(stale);\n            _registeredStrips.Remove(stale);\n        }\n\n        foreach (var id in ids)\n        {\n            if (_registeredStrips.Contains(id)) continue;\n            try\n            {\n                await Interop.RegisterPreventDefaultKeys(id,\n                    new[] { \"ArrowLeft\", \"ArrowRight\", \"Home\", \"End\" }\n                        .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k)).ToArray());\n                _registeredStrips.Add(id);\n            }\n            catch (JSDisconnectedException) { }\n            catch (ObjectDisposedException) { }\n            catch (InvalidOperationException) { } // JS interop unavailable during prerender\n        }\n    }\n\n    private async Task TryUnregister(string id)\n    {\n        try { await Interop.UnregisterPreventDefaultKeys(id); }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (InvalidOperationException) { }\n    }\n\n    public async ValueTask DisposeAsync()\n    {\n        _disposed = true;\n        foreach (var id in _registeredStrips.ToList()) await TryUnregister(id);\n        _registeredStrips.Clear();\n    }\n}\n"
+    }
+  ],
+  "slots": [],
+  "serviceDependencies": [
+    {
+      "service": "IComponentInteropService",
+      "namespace": ""
+    }
+  ],
+  "cascadingDependencies": [],
+  "relatedComponents": [],
+  "keyboardInteractions": [
+    {
+      "key": "Home",
+      "action": "HandleStripKeyDown handles Home in UptimeCard.razor"
+    },
+    {
+      "key": "End",
+      "action": "HandleStripKeyDown handles End in UptimeCard.razor"
+    },
+    {
+      "key": "Escape",
+      "action": "HandleRootKeyDown handles Escape in UptimeCard.razor"
+    }
+  ],
+  "tests": [
+    "tests/Lumeo.Tests/Components/UptimeCard/UptimeCardTests.cs"
+  ],
+  "mdSummary": "# UptimeCard\n\nStatus-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.\n\n**Package:** `Lumeo` · **Category:** Data Display\n**Docs:** https://lumeo.nativ.sh/components/uptime-card\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n| UptimeCard | Title | `string?` | `\"System status\"` | Card heading. Empty hides it. Default \"System status\". |\n| UptimeCard | Services | `IReadOnlyList<UptimeService>?` | `` | The services, one row each. There is no built-in sample data. |\n| UptimeCard | Days | `int` | `90` | Number of day bars per service, ending at EndDate (default 90, clamped to 1-366). Narrow containers keep all days and shrink the bars (and gap) instead of dropping days, so the uptime percentage always describes exactly what is drawn. |\n| UptimeCard | EndDate | `DateOnly?` | `` | The last day shown. Defaults to today; when it is today the axis says \"Today\". |\n| UptimeCard | Culture | `CultureInfo?` | `` | Culture for dates, digits and text direction. Defaults to CurrentCulture. |\n| UptimeCard | CalendarSystem | `CalendarSystem` | `CalendarSystem.Gregorian` | Calendar used for every date label, tooltip and the incident log (Gregorian or Jalali). Incident and end dates stay plain Gregorian DateOnly values. |\n| UptimeCard | OnDayClick | `EventCallback<UptimeDayClick>` | `` | Raised when a day is activated (click, Enter or Space), after its incident log toggles. |\n| UptimeCard | Labels | `UptimeLabels` | `new()` | Text overrides, e.g. for localization. |\n| UptimeCard | Class | `string?` | `` | Extra CSS classes for the root element. |\n| UptimeCard | AdditionalAttributes | `Dictionary<string, object>?` | `` | Additional attributes splatted onto the root element. |\n\n## Slots\n- (none)\n\n## Events\n- `OnDayClick` (`EventCallback<UptimeDayClick>`) — Raised when a day is activated (click, Enter or Space), after its incident log toggles.\n\n## Sub-components\n- (none)\n\n## Cascading values it expects\n- (none)\n\n## Services it injects\n- `IComponentInteropService` ()\n\n## Keyboard\n- `Home` — HandleStripKeyDown handles Home in UptimeCard.razor\n- `End` — HandleStripKeyDown handles End in UptimeCard.razor\n- `Escape` — HandleRootKeyDown handles Escape in UptimeCard.razor\n\n## Example\n```razor\n<UptimeCard />\n```\n\n## CSS variables\n`--color-accent`, `--color-accent-foreground`, `--color-border`, `--color-card`, `--color-card-foreground`, `--color-muted`, `--color-muted-foreground`, `--color-ring`, `--radius`\n\n## Files\n- `UI/UptimeCard/UptimeCard.razor`\n"
+}

@@ -2757,3 +2757,56 @@ input[type="range"]:focus-visible::-moz-range-thumb {
    clip-path every frame to follow the wave surface; until it runs (prerender, no JS) the layer
    stays hidden so the base text is never overpainted. */
 [data-slot="liquid-gauge-fg"] { clip-path: polygon(0 0, 0 0, 0 0); }
+/* UptimeCard: day bars, hover swell and tooltip are pure CSS (no re-render per pointer move).
+   The card is a size container so the strip tightens on narrow widths instead of dropping days. */
+[data-slot="uptime-card"] { container-type: inline-size; }
+[data-slot="uptime-strip"] { display: flex; align-items: stretch; gap: 2px; height: 2rem; }
+@container (max-width: 30rem) { [data-slot="uptime-strip"] { gap: 1px; } }
+[data-slot="uptime-cell"] { position: relative; display: flex; flex: 1 1 0%; min-width: 0; }
+[data-slot="uptime-day"] {
+  display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 2px;
+  background: var(--color-muted); cursor: pointer; transform-origin: center;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+[data-slot="uptime-day"]:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+[data-slot="uptime-day"][data-open="true"] { box-shadow: 0 0 0 2px var(--color-card), 0 0 0 4px var(--color-foreground); }
+[data-slot="uptime-dot"] { border-radius: 9999px; }
+:is([data-slot="uptime-day"], [data-slot="uptime-dot"])[data-status="up"] { background: var(--color-success); }
+:is([data-slot="uptime-day"], [data-slot="uptime-dot"])[data-status="degraded"] { background: var(--color-warning); }
+:is([data-slot="uptime-day"], [data-slot="uptime-dot"])[data-status="partial"] { background: var(--color-chart-4); }
+:is([data-slot="uptime-day"], [data-slot="uptime-dot"])[data-status="major"] { background: var(--color-destructive); }
+:is([data-slot="uptime-day"], [data-slot="uptime-dot"])[data-status="maintenance"] { background: var(--color-info); }
+:is([data-slot="uptime-day"], [data-slot="uptime-dot"])[data-status="none"] { background: var(--color-muted-foreground); opacity: 0.35; }
+
+/* Swell: the hovered bar grows most, its two neighbours a little. */
+@media (hover: hover) {
+  [data-slot="uptime-cell"]:hover { z-index: 2; }
+  [data-slot="uptime-cell"]:hover > [data-slot="uptime-day"] { transform: scale(2, 1.25); }
+  [data-slot="uptime-cell"]:hover + [data-slot="uptime-cell"] > [data-slot="uptime-day"],
+  [data-slot="uptime-cell"]:has(+ [data-slot="uptime-cell"]:hover) > [data-slot="uptime-day"] { transform: scale(1.4, 1.1); }
+}
+[data-slot="uptime-cell"]:has(> [data-slot="uptime-day"]:focus-visible) { z-index: 2; }
+[data-slot="uptime-cell"] > [data-slot="uptime-day"]:focus-visible { transform: scale(2, 1.25); }
+
+/* Tooltip (hover and keyboard focus), centered above the bar, pinned inward near the ends. */
+[data-slot="uptime-cell"]::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  z-index: 30; width: max-content; max-width: 14rem; padding: 0.375rem 0.625rem;
+  border: 1px solid var(--color-border); border-radius: 0.375rem;
+  background: var(--color-popover); color: var(--color-popover-foreground);
+  box-shadow: var(--shadow-md); font-size: 0.75rem; line-height: 1.25; white-space: pre-line; text-align: start;
+  pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 120ms ease;
+}
+[data-slot="uptime-cell"]:hover::after,
+[data-slot="uptime-cell"]:has(> [data-slot="uptime-day"]:focus-visible)::after { visibility: visible; opacity: 1; }
+[data-slot="uptime-cell"]:nth-child(-n+8)::after { left: 0; transform: none; }
+[data-slot="uptime-cell"]:nth-last-child(-n+8)::after { left: auto; right: 0; transform: none; }
+[dir="rtl"] [data-slot="uptime-cell"]:nth-child(-n+8)::after { left: auto; right: 0; }
+[dir="rtl"] [data-slot="uptime-cell"]:nth-last-child(-n+8)::after { right: auto; left: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="uptime-day"], [data-slot="uptime-cell"]::after { transition: none; }
+  [data-slot="uptime-cell"]:hover + [data-slot="uptime-cell"] > [data-slot="uptime-day"],
+  [data-slot="uptime-cell"]:has(+ [data-slot="uptime-cell"]:hover) > [data-slot="uptime-day"] { transform: none; }
+}

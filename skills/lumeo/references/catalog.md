@@ -56,6 +56,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Table** — Minimal styled HTML table with header, row, cell components. _(sub-components: TableBody, TableCaption, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow, TableSkeleton)_
 - **Timeline** — Vertical event timeline with icons and connectors. _(sub-components: TimelineItem)_
 - **TreeView** — Hierarchical tree with expand/collapse and selection. _(sub-components: TreeViewNode)_
+- **UptimeCard** — Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.
 - **Watermark** — Repeating diagonal watermark overlay.
 
 ## Drag & Drop
