@@ -1,12 +1,12 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.17.0",
-  "generated": "2026-11-22T18:49:33.3982205Z",
+  "generated": "2026-12-07T20:32:26.7019727Z",
   "stats": {
-    "componentCount": 169,
-    "totalParameters": 5051,
-    "totalEnums": 117,
-    "totalRecords": 67,
+    "componentCount": 170,
+    "totalParameters": 5068,
+    "totalEnums": 118,
+    "totalRecords": 68,
     "serviceCount": 33,
     "thinFallbacks": []
   },
@@ -1693,6 +1693,18 @@
           "summary": null
         },
         {
+          "name": "MotionMorphPopover",
+          "returnType": "ValueTask",
+          "signature": "MotionMorphPopover(string rootId, string phase)",
+          "summary": null
+        },
+        {
+          "name": "MotionDisposeMorphPopover",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeMorphPopover(string rootId)",
+          "summary": null
+        },
+        {
           "name": "TabsMeasure",
           "returnType": "ValueTask<TabMeasurement?>",
           "signature": "TabsMeasure(string elementId)",
@@ -3319,6 +3331,18 @@
           "returnType": "ValueTask",
           "signature": "MotionDisposeConfetti(string elementId)",
           "summary": null
+        },
+        {
+          "name": "MotionMorphPopover",
+          "returnType": "ValueTask",
+          "signature": "MotionMorphPopover(string rootId, string phase)",
+          "summary": "FLIP-tweens a MorphPopover's surface (size, radius) and label to the given phase (closed | open | sent). Default no-op so existing implementers keep compiling."
+        },
+        {
+          "name": "MotionDisposeMorphPopover",
+          "returnType": "ValueTask",
+          "signature": "MotionDisposeMorphPopover(string rootId)",
+          "summary": "Cancels in-flight morph animations and forgets the cached geometry. Default no-op."
         },
         {
           "name": "AiAutosize",
@@ -48268,6 +48292,259 @@
           "End",
           "Escape",
           "Home"
+        ],
+        "keyboardInteractive": true,
+        "focusManaged": true
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "MorphPopover": {
+      "name": "MorphPopover",
+      "category": "Motion",
+      "subcategory": null,
+      "description": "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
+      "nugetPackage": "Lumeo.Motion",
+      "files": [
+        "UI/MorphPopover/MorphPopover.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\"Feedback\"",
+          "description": "Trigger label; becomes the panel title while open. Defaults to \"Feedback\".",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Icon",
+          "type": "RenderFragment?",
+          "default": null,
+          "description": "Icon shown before the label (trigger and title). Defaults to a message icon.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string",
+          "default": "\"What would make this better?\"",
+          "description": "Placeholder of the default feedback textarea.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SentLabel",
+          "type": "string",
+          "default": "\"Thanks!\"",
+          "description": "Text of the pill shown after a successful submit.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SendLabel",
+          "type": "string",
+          "default": "\"Send\"",
+          "description": "Label of the default send button.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SendingLabel",
+          "type": "string",
+          "default": "\"Sending…\"",
+          "description": "Send button text while OnSubmit is running.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ErrorLabel",
+          "type": "string",
+          "default": "\"Couldn't send. Please try again.\"",
+          "description": "Message shown under the textarea when OnSubmit throws.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OnSubmit",
+          "type": "EventCallback<string>",
+          "default": null,
+          "description": "Called with the feedback text. While the returned task runs the panel shows a sending state; if it throws the form returns with the text kept; on success the panel shrinks into the SentLabel pill and back to the button.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Align",
+          "type": "MorphAlign",
+          "default": "MorphAlign.Start",
+          "description": "Which edge the panel grows from. End anchors the right edge (left in RTL).",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Width",
+          "type": "int",
+          "default": "340",
+          "description": "Panel width in pixels (capped to the viewport). Default 340.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Open",
+          "type": "bool",
+          "default": "false",
+          "description": "Whether the panel is open. Two-way with OpenChanged.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OpenChanged",
+          "type": "EventCallback<bool>",
+          "default": null,
+          "description": "Raised when the open state changes (trigger, Escape, click outside, cancel, submit).",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SentDuration",
+          "type": "int",
+          "default": "1600",
+          "description": "How long the \"sent\" pill stays before it morphs back into the button, in milliseconds. Default 1600.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the trigger.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment<MorphContext>?",
+          "default": null,
+          "description": "Replaces the default feedback form. The context exposes Close and Submit. Clicking outside or pressing Escape still closes the panel; the Ctrl/Cmd+Enter submit shortcut only exists in the default form.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes for the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Unmatched attributes are splatted onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "OnSubmit",
+          "type": "EventCallback<string>",
+          "description": "Called with the feedback text. While the returned task runs the panel shows a sending state; if it throws the form returns with the text kept; on success the panel shrinks into the SentLabel pill and back to the button."
+        },
+        {
+          "name": "OpenChanged",
+          "type": "EventCallback<bool>",
+          "description": "Raised when the open state changes (trigger, Escape, click outside, cancel, submit)."
+        }
+      ],
+      "enums": [
+        {
+          "name": "MorphAlign",
+          "values": [
+            "Start",
+            "End"
+          ],
+          "description": "Which edge of the trigger the panel grows from."
+        }
+      ],
+      "records": [
+        {
+          "name": "MorphContext",
+          "signature": "MorphContext(Func<Task> Close, Func<string, Task> Submit)",
+          "description": "The panel's context handed to ChildContent."
+        }
+      ],
+      "gotchas": [],
+      "cssVars": [
+        "--color-border",
+        "--color-destructive",
+        "--color-popover",
+        "--color-popover-foreground",
+        "--color-primary",
+        "--color-primary-foreground",
+        "--color-ring",
+        "--radius"
+      ],
+      "examples": [
+        {
+          "title": "Feedback form (default)",
+          "code": "<MorphPopover OnSubmit=\"SubmitAsync\" />\n\n@code {\n    private async Task SubmitAsync(string text)\n    {\n        await Api.SendFeedbackAsync(text); // the panel shows a sending state until this returns\n    }\n}"
+        },
+        {
+          "title": "Align end",
+          "code": "<div class=\"flex justify-end\">\n    <MorphPopover Align=\"MorphPopover.MorphAlign.End\"\n                  Label=\"Report an issue\"\n                  Placeholder=\"What went wrong?\"\n                  SentLabel=\"Report sent\"\n                  Width=\"320\"\n                  OnSubmit=\"SubmitAsync\" />\n</div>"
+        },
+        {
+          "title": "Custom icon, width and labels",
+          "code": "@using Lumeo.Icons\n\n<MorphPopover Label=\"Suggest a feature\" Placeholder=\"Describe the idea\"\n              SendLabel=\"Submit idea\" SentLabel=\"Idea received\" Width=\"400\"\n              Icon=\"_sendIcon\" OnSubmit=\"SubmitAsync\" />\n\n@code {\n    private RenderFragment _sendIcon => @<SvgGlyph Svg=\"@(LumeoIcons.Send)\" class=\"h-4 w-4\" />;\n}"
+        },
+        {
+          "title": "Failing submit",
+          "code": "<MorphPopover Label=\"Flaky network\" OnSubmit=\"FlakySubmitAsync\" />\n\n@code {\n    // Throwing returns the user to the form with the text kept.\n    private async Task FlakySubmitAsync(string text) => throw new InvalidOperationException();\n}"
+        }
+      ],
+      "subComponents": {},
+      "a11y": {
+        "roles": [
+          "alert",
+          "dialog",
+          "status"
+        ],
+        "ariaAttributes": [
+          "aria-controls",
+          "aria-expanded",
+          "aria-haspopup",
+          "aria-hidden",
+          "aria-labelledby",
+          "aria-live",
+          "aria-modal"
+        ],
+        "keys": [
+          "Enter",
+          "Escape"
         ],
         "keyboardInteractive": true,
         "focusManaged": true
