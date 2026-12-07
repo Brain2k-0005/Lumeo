@@ -141,6 +141,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Confetti** **[Motion]** — Burst of colored particles on demand via imperative Fire() method.
 - **Dock** **[Motion]** — macOS-style icon dock with cursor-proximity magnification.
 - **Marquee** **[Motion]** — Infinitely scrolling horizontal band of children.
+- **MorphPopover** **[Motion]** — Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.

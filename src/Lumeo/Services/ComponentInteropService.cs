@@ -1559,6 +1559,26 @@ public sealed class ComponentInteropService : IComponentInteropService
         catch (JSDisconnectedException) { }
     }
 
+    public async ValueTask MotionMorphPopover(string rootId, string phase)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.morphPopover", rootId, phase);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeMorphPopover(string rootId)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeMorphPopover", rootId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
     // --- Tabs sliding indicator measurement ---
 
     public record TabMeasurement(double X, double Width)

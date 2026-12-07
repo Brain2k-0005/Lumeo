@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `MorphPopover` (Lumeo.Motion): a button that morphs into the panel it opens, with the label sliding up to become the panel title. Default content is a feedback form (`Placeholder`, `OnSubmit`, sending state, `SentLabel` pill); `ChildContent` replaces it and exposes `Close`/`Submit`. Supports `Align`, `Width`, two-way `Open`, Escape/click-outside/focus-trap, and a fade under reduced motion (#605).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added
