@@ -1,6 +1,6 @@
 # Lumeo component catalog
 
-All 169 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
+All 178 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
 
 > This is the **offline fallback**. When the `lumeo-mcp` server is connected, prefer `lumeo_search` / `lumeo_get_component` / `lumeo_get_example` — they give the live, complete per-parameter API.
 
@@ -142,13 +142,15 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Confetti** **[Motion]** — Burst of colored particles on demand via imperative Fire() method.
 - **Dock** **[Motion]** — macOS-style icon dock with cursor-proximity magnification.
 - **HoldButton** **[Motion]** — Press-and-hold-to-confirm button with a sweeping fill, smooth early-release drain and a drawn check.
+- **LiquidGauge** **[Motion]** — Usage meter filled with liquid that ripples, sloshes on change and bubbles; draggable or read-only.
 - **MarkingMenu** **[Motion]** — Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.
 - **Marquee** **[Motion]** — Infinitely scrolling horizontal band of children.
 - **MorphPopover** **[Motion]** — Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
-- **PageFlip** **[Motion]** — A book of pages turned by dragging the corner; spreads, keyboard turning, single page on narrow screens.
+- **PageFlip** **[Motion]** — A book of pages turned by dragging the corner, with two-page spreads, keyboard turning and a single-page layout on narrow screens.
 - **PhotoStraighten** **[Motion]** — Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
+- **SlideToConfirm** **[Motion]** — Slide-to-confirm track with a draggable thumb for irreversible actions.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.
 - **SpoilerText** **[Motion]** — Inline text hidden under drifting particles until clicked; the particles scatter from the click point.
 - **TextReveal** **[Motion]** — Word-by-word reveal animation on scroll.
