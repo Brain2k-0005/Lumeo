@@ -1,0 +1,111 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject ComponentInteropService Interop
+
+<span @attributes="AdditionalAttributes"
+      id="@_elementId"
+      class="@CssClass"
+      role="button"
+      tabindex="0"
+      aria-expanded="@(_revealed ? "true" : "false")"
+      aria-label="@(_revealed ? null : Label)"
+      data-revealed="@(_revealed ? "true" : "false")"
+      @onclick="OnClickAsync"
+      @onkeydown="OnKeyDownAsync"><span class="lumeo-spoiler-text">@ChildContent</span><canvas class="lumeo-spoiler-canvas" aria-hidden="true"></canvas></span>
+
+@code {
+    /// <summary>The text to hide. Rendered inline, so it can sit in the middle of a sentence and wrap across lines.
+    /// While hidden it is invisible, not selectable, and not announced (the accessible name is <see cref="Label"/>);
+    /// it stays in the DOM and is read as the button's name once revealed.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Whether the text is revealed. Two-way bindable (<c>@bind-Revealed</c>); leave unbound for
+    /// uncontrolled use. Setting it to <c>true</c> from outside reveals with the particles scattering from
+    /// the middle of the text; setting it back to <c>false</c> covers the text again.</summary>
+    [Parameter] public bool Revealed { get; set; }
+
+    /// <summary>Raised with the new value when the user reveals the text (click, Enter or Space).</summary>
+    [Parameter] public EventCallback<bool> RevealedChanged { get; set; }
+
+    /// <summary>Raised once each time the user reveals the text (after <see cref="RevealedChanged"/>).</summary>
+    [Parameter] public EventCallback OnReveal { get; set; }
+
+    /// <summary>Accessible name announced while the text is hidden. Default <c>"Spoiler, activate to reveal"</c>.</summary>
+    [Parameter] public string Label { get; set; } = "Spoiler, activate to reveal";
+
+    /// <summary>Additional CSS classes merged onto the root <c>&lt;span&gt;</c>.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures any unmatched attributes and applies them to the root <c>&lt;span&gt;</c>.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _elementId = $"lumeo-spoiler-{Guid.NewGuid():N}";
+    private bool _revealed;
+    private bool _prevRevealedParam;
+    private bool _synced;          // JS has been told about _syncedValue
+    private bool _syncedValue;
+    private bool _registered;
+    private double? _originX;
+    private double? _originY;
+
+    private string CssClass => Cx.Merge("lumeo-spoiler", Class);
+
+    protected override void OnInitialized()
+    {
+        _revealed = Revealed;
+        _prevRevealedParam = Revealed;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A change of the PARAMETER wins (controlled use); an unchanged parameter leaves the
+        // locally revealed state alone (uncontrolled use, or a parent that has not caught up yet).
+        if (Revealed != _prevRevealedParam)
+        {
+            _prevRevealedParam = Revealed;
+            if (_revealed != Revealed)
+            {
+                _revealed = Revealed;
+                _originX = _originY = null;
+            }
+        }
+    }
+
+    private Task OnClickAsync(MouseEventArgs e) => RevealAsync(e.ClientX, e.ClientY);
+
+    private Task OnKeyDownAsync(KeyboardEventArgs e)
+        => e.Key is "Enter" or " " or "Spacebar" ? RevealAsync(null, null) : Task.CompletedTask;
+
+    private async Task RevealAsync(double? x, double? y)
+    {
+        if (_revealed) return;
+        // Flip before any await so a double click cannot raise OnReveal twice.
+        _revealed = true;
+        _originX = x;
+        _originY = y;
+        await RevealedChanged.InvokeAsync(true);
+        await OnReveal.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_synced && _syncedValue == _revealed) return;
+        _synced = true;
+        _syncedValue = _revealed;
+        _registered = true;
+        try
+        {
+            await Interop.MotionSpoiler(_elementId, _revealed, _originX, _originY);
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_registered) return;
+        try { await Interop.MotionDisposeSpoiler(_elementId); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

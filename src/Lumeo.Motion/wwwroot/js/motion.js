@@ -37,6 +37,196 @@ function formatNumber(value, decimals, separator, decimalSeparator) {
     return frac !== undefined ? `${withSep}${dec}${frac}` : withSep;
 }
 
+/* ---------- SpoilerText helpers ---------- */
+const motionSpoilers = new Map();      // elementId -> state
+const SPOILER_PAD = 48;                // canvas bleed so scattered particles stay visible
+const SPOILER_DENSITY = 0.14;          // particles per CSS px² of covered area
+const SPOILER_MAX = 1400;
+const SPOILER_SCATTER_MS = 700;
+
+function spoilerMeasure(st) {
+    const el = st.el, cv = st.canvas;
+    const rects = Array.from(el.getClientRects()).filter(r => r.width > 0.5 && r.height > 0.5);
+    if (!rects.length) { st.rects = []; st.union = null; return false; }
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (const q of rects) { l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    // Where does the canvas sit with left/top 0? The containing block of an absolutely
+    // positioned child of a wrapped inline is browser-defined, so measure instead of guess.
+    cv.style.left = '0px'; cv.style.top = '0px';
+    const base = cv.getBoundingClientRect();
+    cv.style.left = (l - SPOILER_PAD - base.left) + 'px';
+    cv.style.top = (t - SPOILER_PAD - base.top) + 'px';
+    const w = r - l + SPOILER_PAD * 2, h = b - t + SPOILER_PAD * 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = Math.ceil(w * dpr); cv.height = Math.ceil(h * dpr);
+    st.dpr = dpr;
+    st.union = { l, t, w: r - l, h: b - t };
+    // Rects relative to the union origin (the canvas origin is shifted by PAD).
+    st.rects = rects.map(q => ({ x: q.left - l, y: q.top - t, w: q.width, h: q.height }));
+    st.color = getComputedStyle(el).color;
+    return true;
+}
+
+function spoilerSeed(st) {
+    const parts = [];
+    let area = 0;
+    for (const q of st.rects) area += q.w * q.h;
+    const total = Math.min(SPOILER_MAX, Math.max(1, Math.round(area * SPOILER_DENSITY)));
+    for (const q of st.rects) {
+        const n = Math.max(1, Math.round(total * (q.w * q.h) / Math.max(1, area)));
+        for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 14; // px/s drift
+            parts.push({
+                x: q.x + Math.random() * q.w, y: q.y + Math.random() * q.h, rect: q,
+                vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                s: 0.7 + Math.random() * 1.1, a: 0.35 + Math.random() * 0.65, vsx: 0, vsy: 0,
+            });
+        }
+    }
+    st.particles = parts;
+}
+
+function spoilerDraw(st, fade) {
+    const { ctx, canvas } = st;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, SPOILER_PAD * st.dpr, SPOILER_PAD * st.dpr);
+    ctx.fillStyle = st.color || 'currentColor';
+    // Three alpha tiers keep this to three fills instead of one per particle.
+    for (let tier = 0; tier < 3; tier++) {
+        ctx.globalAlpha = Math.max(0, (0.45 + tier * 0.27) * fade);
+        ctx.beginPath();
+        for (const p of st.particles) {
+            if (Math.min(2, Math.floor(p.a * 3)) !== tier) continue;
+            ctx.moveTo(p.x + p.s, p.y);
+            ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
+        }
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
+
+function spoilerStepIdle(st, dt) {
+    for (const p of st.particles) {
+        const q = p.rect;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.x < q.x) { p.x = q.x; p.vx = Math.abs(p.vx); } else if (p.x > q.x + q.w) { p.x = q.x + q.w; p.vx = -Math.abs(p.vx); }
+        if (p.y < q.y) { p.y = q.y; p.vy = Math.abs(p.vy); } else if (p.y > q.y + q.h) { p.y = q.y + q.h; p.vy = -Math.abs(p.vy); }
+    }
+}
+
+function spoilerShouldRun(st) {
+    return st.revealed === false && st.onScreen && !document.hidden && !prefersReducedMotion()
+        && st.particles.length > 0 && !st.scatter;
+}
+
+function spoilerUpdate(st) {
+    if (spoilerShouldRun(st)) {
+        if (!st.raf) { st.last = 0; st.raf = requestAnimationFrame((t) => spoilerTick(st, t)); }
+    } else if (st.raf && !st.scatter) {
+        cancelAnimationFrame(st.raf); st.raf = 0;
+    }
+}
+
+function spoilerTick(st, t) {
+    st.raf = 0;
+    if (!spoilerShouldRun(st)) return;
+    const dt = st.last ? Math.min(0.05, (t - st.last) / 1000) : 0.016;
+    st.last = t;
+    if ((++st.frame % 45) === 0) st.color = getComputedStyle(st.el).color; // follow theme switches
+    spoilerStepIdle(st, dt);
+    spoilerDraw(st, 1);
+    st.raf = requestAnimationFrame((n) => spoilerTick(st, n));
+}
+
+function spoilerRemeasure(st) {
+    if (st.revealed !== false || st.pending) return;
+    st.pending = requestAnimationFrame(() => {
+        st.pending = 0;
+        if (st.revealed !== false || st.scatter) return;
+        if (spoilerMeasure(st)) { spoilerSeed(st); spoilerDraw(st, 1); }
+        spoilerUpdate(st);
+    });
+}
+
+function spoilerObservers(st, on) {
+    if (st.io) { st.io.disconnect(); st.io = null; }
+    if (st.ro) { st.ro.disconnect(); st.ro = null; }
+    if (st.mo) { st.mo.disconnect(); st.mo = null; }
+    if (!on) return;
+    st.io = new IntersectionObserver((entries) => {
+        st.onScreen = entries[entries.length - 1].isIntersecting;
+        spoilerUpdate(st);
+    });
+    st.io.observe(st.el);
+    // Line wrapping changes with the container width; an inline element itself
+    // reports no ResizeObserver size, so watch its block parent plus its content.
+    const parent = st.el.parentElement;
+    if (typeof ResizeObserver === 'function' && parent) {
+        st.ro = new ResizeObserver(() => spoilerRemeasure(st));
+        st.ro.observe(parent);
+    }
+    st.mo = new MutationObserver(() => spoilerRemeasure(st));
+    st.mo.observe(st.el, { childList: true, characterData: true, subtree: true });
+}
+
+function spoilerCover(st) {
+    // (Re)start the hidden state. Reduced motion keeps only the static CSS cover.
+    spoilerTeardown(st);
+    st.canvas.hidden = false;
+    if (prefersReducedMotion()) { st.canvas.hidden = true; return; }
+    if (spoilerMeasure(st)) { spoilerSeed(st); spoilerDraw(st, 1); }
+    spoilerObservers(st, true);
+    spoilerUpdate(st);
+}
+
+function spoilerScatter(st, x, y) {
+    if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+    spoilerObservers(st, false);
+    const u = st.union;
+    // Scatter origin in union space: the pointer, else the middle of the box.
+    const ox = (x == null || !u) ? (u ? u.w / 2 : 0) : x - u.l;
+    const oy = (y == null || !u) ? (u ? u.h / 2 : 0) : y - u.t;
+    for (const p of st.particles) {
+        let dx = p.x - ox, dy = p.y - oy;
+        let d = Math.hypot(dx, dy);
+        if (d < 0.001) { const a = Math.random() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); d = 1; }
+        // Nearer the pointer = blown harder; a little angular jitter avoids a perfect ring.
+        const speed = (140 + Math.random() * 260) * (1 + 70 / (d + 24));
+        const jitter = (Math.random() - 0.5) * 0.7;
+        const c = Math.cos(jitter), s = Math.sin(jitter);
+        const ux = dx / d, uy = dy / d;
+        p.vsx = (ux * c - uy * s) * speed; p.vsy = (ux * s + uy * c) * speed;
+    }
+    st.scatter = { start: 0 };
+    const step = (t) => {
+        if (!st.scatter) return;
+        if (!st.scatter.start) { st.scatter.start = t; st.last = t; }
+        const k = Math.min(1, (t - st.scatter.start) / SPOILER_SCATTER_MS);
+        const dt = Math.min(0.05, (t - st.last) / 1000); st.last = t;
+        const drag = Math.pow(0.04, dt); // exponential slow-down per second
+        for (const p of st.particles) {
+            p.x += p.vsx * dt; p.y += p.vsy * dt;
+            p.vsx *= drag; p.vsy *= drag;
+        }
+        spoilerDraw(st, Math.pow(1 - k, 1.6));
+        if (k < 1 && st.el.isConnected) st.raf = requestAnimationFrame(step);
+        else { st.raf = 0; spoilerTeardown(st); }
+    };
+    st.raf = requestAnimationFrame(step);
+}
+
+function spoilerTeardown(st) {
+    if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+    if (st.pending) { cancelAnimationFrame(st.pending); st.pending = 0; }
+    spoilerObservers(st, false);
+    st.scatter = null;
+    st.particles = [];
+    if (st.ctx) { st.ctx.setTransform(1, 0, 0, 1, 0, 0); st.ctx.clearRect(0, 0, st.canvas.width, st.canvas.height); }
+    if (st.revealed) st.canvas.hidden = true;
+}
+
 export const motion = {
     /* ---------- Reduced-motion query ----------
      * Exposed so the C# side (and Wave-3 components) can branch in Blazor
@@ -552,6 +742,58 @@ export const motion = {
 
         const ref = motionObservers.get(tickerKey);
         if (ref) { ref.disconnect(); motionObservers.delete(tickerKey); }
+    },
+
+    /* ---------- SpoilerText ----------
+     * Canvas particle cover for an INLINE element. One canvas per instance, sized
+     * to the union of the element's line boxes (getClientRects) so a spoiler that
+     * wraps over several lines is covered line by line. Particles are drawn in the
+     * element's computed text colour. The rAF loop runs only while the cover is
+     * hidden, on screen (IntersectionObserver), the tab is visible and the user has
+     * no reduced-motion preference. A reveal scatters the particles away from the
+     * pointer and fades them, then everything is torn down.
+     * Idempotent: the first call wires the element up, later calls act only when
+     * `revealed` actually changes. x/y are viewport (client) coordinates or null. */
+    spoiler(elementId, revealed, x, y) {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        let st = motionSpoilers.get(elementId);
+        if (!st) {
+            const canvas = el.querySelector('canvas.lumeo-spoiler-canvas');
+            const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+            if (!ctx) return;
+            st = {
+                el, canvas, ctx, revealed: null, particles: [], rects: [], union: null,
+                color: '', raf: 0, last: 0, frame: 0, onScreen: true, scatter: null,
+                io: null, ro: null, mo: null, pending: 0, dpr: 1,
+            };
+            // Space on a role=button span would scroll the page; Enter is harmless.
+            st.onKey = (e) => { if (e.key === ' ' && st.revealed === false && e.target === el) e.preventDefault(); };
+            st.onVis = () => spoilerUpdate(st);
+            el.addEventListener('keydown', st.onKey);
+            document.addEventListener('visibilitychange', st.onVis);
+            motionSpoilers.set(elementId, st);
+        }
+        if (st.revealed === revealed) return;
+        const first = st.revealed === null;
+        st.revealed = revealed;
+        if (!revealed) { spoilerCover(st); return; }
+        if (first || prefersReducedMotion()) { spoilerTeardown(st); return; }
+        if (!st.particles.length) {
+            // Never got a cover (e.g. revealed before the first measure): just reveal.
+            spoilerTeardown(st);
+            return;
+        }
+        spoilerScatter(st, x, y);
+    },
+
+    disposeSpoiler(elementId) {
+        const st = motionSpoilers.get(elementId);
+        if (!st) return;
+        spoilerTeardown(st);
+        st.el.removeEventListener('keydown', st.onKey);
+        document.removeEventListener('visibilitychange', st.onVis);
+        motionSpoilers.delete(elementId);
     },
 
 };

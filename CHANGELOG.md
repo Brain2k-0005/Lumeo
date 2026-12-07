@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `SpoilerText` (Lumeo.Motion): inline text hidden under drifting canvas particles, like a chat-app spoiler. Click, Enter or Space reveals it: the particles scatter away from the click point and fade while the text fades in. Wraps across lines (one cover per line box), uses the surrounding text colour, pauses off-screen and in hidden tabs, and falls back to a static speckle cover with an instant reveal under `prefers-reduced-motion`. `Revealed` is two-way bindable (`@bind-Revealed`), `OnReveal` fires on user reveal; exposed as `role="button"` with `aria-expanded` and a `Label` (#603).
+
 ## [5.17.0] - 2026-11-22
 
 ### Added

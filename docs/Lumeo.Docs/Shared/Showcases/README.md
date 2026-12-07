@@ -170,6 +170,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | NumberTicker | Two KPI-style counters, count up on mount |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | Sparkles | Looping sparkle field around two short labels |
+| SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |
 | Heading | A compact section header (eyebrow + subheading) |

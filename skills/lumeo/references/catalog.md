@@ -144,6 +144,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.
+- **SpoilerText** **[Motion]** — Inline text hidden under drifting particles until clicked; the particles scatter from the click point.
 - **TextReveal** **[Motion]** — Word-by-word reveal animation on scroll.
 
 ## Navigation

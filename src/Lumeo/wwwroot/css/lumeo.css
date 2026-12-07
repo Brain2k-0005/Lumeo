@@ -1391,6 +1391,68 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   }
 }
 
+/* --- SpoilerText ---
+   Inline element: stays `display: inline` so it flows in a sentence and wraps across
+   lines; `box-decoration-break: clone` paints the cover on every line fragment. The
+   particle canvas is positioned by motion.js from the element's line boxes. While hidden
+   the text keeps its layout (opacity 0, not display:none) so the cover has the right size. */
+:where(.lumeo-spoiler) {
+  position: relative;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.lumeo-spoiler[data-revealed="false"] {
+  user-select: none;
+  -webkit-user-select: none;
+  background-color: color-mix(in oklab, currentColor 14%, transparent);
+}
+.lumeo-spoiler[data-revealed="false"] * {
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+.lumeo-spoiler[data-revealed="false"] > .lumeo-spoiler-text {
+  opacity: 0;
+}
+.lumeo-spoiler[data-revealed="true"] {
+  cursor: text;
+}
+.lumeo-spoiler > .lumeo-spoiler-text {
+  transition: opacity 0.45s ease 0.12s;
+}
+.lumeo-spoiler:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.lumeo-spoiler-canvas {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.lumeo-spoiler-canvas[hidden] {
+  display: none;
+}
+
+/* SpoilerText — reduced motion: no drifting particles and no fade. A static speckle
+   pattern covers the text and the reveal is instant. */
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-spoiler > .lumeo-spoiler-text {
+    transition: none;
+  }
+  .lumeo-spoiler[data-revealed="false"] {
+    background-image:
+      radial-gradient(circle at 25% 30%, currentColor 0.8px, transparent 1.3px),
+      radial-gradient(circle at 70% 65%, currentColor 0.9px, transparent 1.4px);
+    background-size: 5px 5px, 7px 7px;
+  }
+  .lumeo-spoiler-canvas {
+    display: none;
+  }
+}
+
 /* --- TextReveal --- */
 .lumeo-reveal [data-motion-word] {
   display: inline-block;
