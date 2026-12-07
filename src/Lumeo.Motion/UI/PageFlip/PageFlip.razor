@@ -1,0 +1,270 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<div @attributes="RootAttributes">
+    <div class="lumeo-pageflip-shift" data-edge="@Edge">
+        <div class="lumeo-pageflip-book">
+            @foreach (var leaf in VisibleLeaves())
+            {
+                var front = FrontPage(leaf);
+                var back = BackPage(leaf);
+                <div @key="leaf" class="lumeo-pageflip-leaf" data-slot="page-flip-leaf" data-leaf="@leaf"
+                     data-turned="@(leaf < _turned ? "true" : "false")" style="--pf-i:@leaf">
+                    <div class="lumeo-pageflip-face lumeo-pageflip-front" data-page="@front"
+                         aria-hidden="@(IsPageVisible(front) ? null : "true")" inert="@(!IsPageVisible(front))">
+                        @Pages![front]
+                    </div>
+                    @if (back is { } b)
+                    {
+                        <div class="lumeo-pageflip-face lumeo-pageflip-back" data-page="@b"
+                             aria-hidden="@(IsPageVisible(b) ? null : "true")" inert="@(!IsPageVisible(b))">
+                            @Pages![b]
+                        </div>
+                    }
+                </div>
+            }
+            <div class="lumeo-pageflip-cast" aria-hidden="true"></div>
+        </div>
+    </div>
+    <div class="sr-only" aria-live="polite" aria-atomic="true">@StatusText</div>
+</div>
+
+@code {
+    /// <summary>The pages in reading order, one <see cref="RenderFragment"/> per page. The first page is
+    /// the cover, shown alone on the right; with an even page count the last page is shown alone on the
+    /// left. Only the visible spread and its two neighbouring spreads are rendered, so long books stay cheap.
+    /// Pages are plain fragments, so build the list once (a field or a property), not inline in markup,
+    /// to avoid re-allocating it on every render.</summary>
+    [Parameter] public IReadOnlyList<RenderFragment>? Pages { get; set; }
+
+    /// <summary>Index of the visible spread. <c>0</c> is the cover alone; spread <c>k</c> shows the zero-based
+    /// pages <c>2k-1</c> (left) and <c>2k</c> (right). Two-way bindable via <c>@@bind-Spread</c>. On narrow
+    /// containers (see <see cref="SinglePageBelow"/>) the book shows one page at a time and this value is
+    /// the spread that contains the shown page.</summary>
+    [Parameter] public int Spread { get; set; }
+
+    /// <summary>Raised with the spread index once a turn has settled (after the drag or animation ends, never
+    /// per frame). Together with <see cref="Spread"/> this is the <c>@@bind-Spread</c> pair.</summary>
+    [Parameter] public EventCallback<int> SpreadChanged { get; set; }
+
+    /// <summary>Width divided by height of a single page. A spread is therefore twice as wide as it is
+    /// tall times this ratio. Defaults to <c>0.7</c>. The book fills the width of its container and derives
+    /// its height from this ratio.</summary>
+    [Parameter] public double PageAspectRatio { get; set; } = 0.7;
+
+    /// <summary>When the container is narrower than this many pixels the book shows a single page at a
+    /// time instead of a two-page spread. Defaults to <c>520</c>. Use <c>0</c> to always show spreads.</summary>
+    [Parameter] public int SinglePageBelow { get; set; } = 520;
+
+    /// <summary>Accessible name of the book. Defaults to "Book".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Builds the text announced through the live region after a turn. Receives the first and last
+    /// visible page number (1-based; equal when one page is shown) and the total page count. The default
+    /// produces "Page 4–5 of 12" / "Page 1 of 12".</summary>
+    [Parameter] public Func<int, int, int, string>? StatusFormatter { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures unmatched attributes and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _elementId = $"lumeo-pageflip-{Guid.NewGuid():N}";
+    private DotNetObjectReference<PageFlip>? _selfRef;
+    private string? _registeredId;
+    private int _turned;
+    private bool _single;
+    private int _lastSpreadParam = int.MinValue;
+    private string _status = string.Empty;
+
+    private int PageCount => Pages?.Count ?? 0;
+
+    // "Turned" counts leaves already flipped over the spine. In spread mode a leaf carries two pages
+    // (front 2i, back 2i+1) and turned == the spread index; in single-page mode a leaf is one page and
+    // turned == the zero-based page index.
+    private int LeafCount => _single ? PageCount : (PageCount + 1) / 2;
+    private int MaxTurned => _single ? Math.Max(PageCount - 1, 0) : PageCount / 2;
+
+    private string EffectiveId =>
+        AdditionalAttributes is not null
+        && AdditionalAttributes.TryGetValue("id", out var v)
+        && v is string s && !string.IsNullOrEmpty(s)
+            ? s
+            : _elementId;
+
+    // Where the closed book sits: the cover is alone on the right and (even page count) the last page
+    // alone on the left, so the book is shifted to stay centred. JS animates the same offset mid-turn.
+    private string Edge =>
+        _single ? "mid"
+        : _turned == 0 ? "start"
+        : (PageCount % 2 == 0 && _turned >= MaxTurned ? "end" : "mid");
+
+    private IReadOnlyDictionary<string, object> RootAttributes
+    {
+        get
+        {
+            var ratio = PageAspectRatio > 0 ? PageAspectRatio : 0.7;
+            var aspect = (_single ? ratio : ratio * 2).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+            var style = $"aspect-ratio:{aspect}";
+            var attrs = new Dictionary<string, object>();
+            if (AdditionalAttributes is not null)
+            {
+                foreach (var kv in AdditionalAttributes)
+                {
+                    if (kv.Key == "style" && kv.Value is string userStyle && !string.IsNullOrWhiteSpace(userStyle))
+                        style = $"{style};{userStyle}";
+                    else if (kv.Key != "id")
+                        attrs[kv.Key] = kv.Value;
+                }
+            }
+            attrs["id"] = EffectiveId;
+            attrs["style"] = style;
+            attrs["class"] = Cx.Merge(
+                "lumeo-pageflip relative block w-full select-none rounded-md outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                Class);
+            attrs["role"] = "group";
+            attrs["aria-roledescription"] = "book";
+            attrs["aria-label"] = AriaLabel ?? "Book";
+            attrs["tabindex"] = "0";
+            attrs["data-slot"] = "page-flip";
+            attrs["data-turned"] = _turned.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            attrs["data-max"] = MaxTurned.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            attrs["data-leaves"] = LeafCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            attrs["data-even"] = PageCount % 2 == 0 ? "true" : "false";
+            attrs["data-single"] = _single ? "true" : "false";
+            attrs["data-single-below"] = Math.Max(SinglePageBelow, 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return attrs;
+        }
+    }
+
+    private IEnumerable<int> VisibleLeaves()
+    {
+        if (PageCount == 0) yield break;
+        // Spread mode: the leaf turning forward (turned), the one turning back (turned-1) and the leaf
+        // revealed beneath each of them; that is the visible spread plus the neighbouring spread on each
+        // side. Single mode only needs one leaf of look-ahead/behind.
+        var from = Math.Max(0, _turned - (_single ? 1 : 2));
+        var to = Math.Min(LeafCount - 1, _turned + 1);
+        for (var i = from; i <= to; i++) yield return i;
+    }
+
+    private int FrontPage(int leaf) => _single ? leaf : leaf * 2;
+
+    private int? BackPage(int leaf)
+    {
+        if (_single) return null;
+        var b = leaf * 2 + 1;
+        return b < PageCount ? b : null;
+    }
+
+    private bool IsPageVisible(int page) => _single ? page == _turned : (page == _turned * 2 - 1 || page == _turned * 2);
+
+    private string StatusText => _status;
+
+    private string BuildStatus()
+    {
+        if (PageCount == 0) return string.Empty;
+        int first, last;
+        if (_single) { first = last = _turned + 1; }
+        else
+        {
+            var left = _turned * 2 - 1;      // zero-based; -1 on the cover spread
+            var right = _turned * 2;         // may be past the end on a final left-only spread
+            first = (left < 0 ? right : left) + 1;
+            last = (right >= PageCount ? left : right) + 1;
+        }
+        if (StatusFormatter is not null) return StatusFormatter(first, last, PageCount);
+        return first == last
+            ? $"Page {first} of {PageCount}"
+            : $"Page {first}–{last} of {PageCount}";
+    }
+
+    private int ToTurned(int spread)
+    {
+        var s = Math.Max(spread, 0);
+        var t = _single ? (s == 0 ? 0 : 2 * s - 1) : s;
+        return Math.Clamp(t, 0, MaxTurned);
+    }
+
+    private int ToSpread(int turned) => _single ? (turned + 1) / 2 : turned;
+
+    protected override void OnParametersSet()
+    {
+        // Adopt the incoming Spread only when the parent actually changed it AND it names a different
+        // spread than the one already shown. A parent re-render that passes the same stale value (the
+        // uncontrolled case) must not snap the book back, and in single-page mode a bound round-trip of
+        // the spread we just reported must not move us to that spread's first page.
+        if (Spread != _lastSpreadParam)
+        {
+            _lastSpreadParam = Spread;
+            if (ToSpread(Math.Clamp(_turned, 0, MaxTurned)) != Math.Clamp(Spread, 0, ToSpread(MaxTurned)))
+                _turned = ToTurned(Spread);
+        }
+        _turned = Math.Clamp(_turned, 0, MaxTurned);
+        _status = BuildStatus();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var id = EffectiveId;
+        if (_registeredId == id) return;
+        try
+        {
+            if (_registeredId is not null)
+                await Interop.MotionDisposePageFlip(_registeredId);
+            _selfRef ??= DotNetObjectReference.Create(this);
+            await Interop.MotionPageFlip(id, _selfRef);
+            _registeredId = id;
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Called from JS once a turn has settled (drag released, animation ended, key pressed).</summary>
+    [JSInvokable]
+    public async Task OnSettled(int turned)
+    {
+        var before = ToSpread(_turned);
+        var clamped = Math.Clamp(turned, 0, MaxTurned);
+        var changed = clamped != _turned;
+        _turned = clamped;
+        _status = BuildStatus();
+        var spread = ToSpread(_turned);
+        if (changed) StateHasChanged();
+        if (spread != before)
+        {
+            Spread = spread;
+            await SpreadChanged.InvokeAsync(spread);
+        }
+    }
+
+    /// <summary>Called from JS when the container crosses the <see cref="SinglePageBelow"/> width.</summary>
+    [JSInvokable]
+    public void OnLayoutChange(bool single)
+    {
+        if (single == _single) return;
+        // Keep the leftmost visible page when switching between one page and a spread.
+        var page = _single ? _turned : (_turned == 0 ? 0 : _turned * 2 - 1);
+        _single = single;
+        _turned = _single ? page : (page + 1) / 2;
+        _turned = Math.Clamp(_turned, 0, MaxTurned);
+        _status = BuildStatus();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_registeredId is not null)
+                await Interop.MotionDisposePageFlip(_registeredId);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

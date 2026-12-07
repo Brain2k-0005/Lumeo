@@ -1808,3 +1808,374 @@ motion.disposeMarkingMenu = function (elementId) {
     const ref = markingMenus.get(elementId);
     if (ref) { ref.dispose(); markingMenus.delete(elementId); }
 };
+
+/* ===================================================== *
+ * PageFlip (#609) -- drag / tap / keyboard page turning *
+ * ----------------------------------------------------- *
+ * The Blazor side renders the leaves; this block owns   *
+ * every gesture, the per-frame transforms and the fold  *
+ * shading. Blazor only hears about the SETTLED state    *
+ * (OnSettled) and about the single/spread layout flip   *
+ * (OnLayoutChange). No Blazor render happens per frame. *
+ * ===================================================== */
+const pageFlips = new Map(); // elementId -> { dispose() }
+
+const pfClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const pfEaseOut = (t) => 1 - Math.pow(1 - t, 3);
+const pfEaseInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/* Turn angle (degrees, 0..180) for completion u in 0..1. A pure corner-follow (acos) has an infinite
+ * slope at u=0, so it is blended 50/50 with a linear sweep for a calmer pick-up. */
+function pfAngle(u) {
+    const follow = Math.acos(1 - 2 * u) * 180 / Math.PI;
+    return 0.5 * follow + 0.5 * 180 * u;
+}
+
+const pfInteractive = 'a[href],button,input,select,textarea,summary,label,[contenteditable="true"],[role="button"],[data-pageflip-ignore]';
+
+motion.pageFlip = function (elementId, dotNetRef) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    motion.disposePageFlip(elementId);
+
+    const shift = el.querySelector('.lumeo-pageflip-shift');
+    const book = el.querySelector('.lumeo-pageflip-book');
+    const cast = el.querySelector('.lumeo-pageflip-cast');
+    if (!shift || !book || !cast) return;
+
+    let anim = null;           // running turn animation: { finish() }
+    let drag = null;           // pointer gesture in progress
+    let suppressClick = false;
+    let disposed = false;
+    let fadeAnim = null;
+
+    const num = (v) => parseInt(v || '0', 10) || 0;
+    const rtl = () => getComputedStyle(el).direction === 'rtl';
+    const single = () => el.dataset.single === 'true';
+    const turned = () => num(el.dataset.turned);
+    const maxTurned = () => num(el.dataset.max);
+    const leafCount = () => num(el.dataset.leaves);
+    const leafAt = (i) => book.querySelector(':scope > .lumeo-pageflip-leaf[data-leaf="' + i + '"]');
+
+    const notify = (name, arg) => {
+        if (disposed) return Promise.resolve();
+        return dotNetRef.invokeMethodAsync(name, arg).catch(() => { });
+    };
+
+    /* ---- shift: keeps a lone cover / lone last page centred in the box ---- */
+    function shiftPct(f, isRtl) {
+        if (single()) return 0;
+        let p = -25 * pfClamp(1 - f, 0, 1);
+        if (el.dataset.even === 'true') p += 25 * pfClamp(f - (maxTurned() - 1), 0, 1);
+        return isRtl ? -p : p;
+    }
+
+    function edgeFor(t) {
+        if (single()) return 'mid';
+        if (t === 0) return 'start';
+        if (el.dataset.even === 'true' && t >= maxTurned()) return 'end';
+        return 'mid';
+    }
+
+    /* ---- one frame: the turning leaf is `u` of the way through its turn ---- */
+    function renderTurn(t, u) {
+        const isRtl = rtl();
+        const theta = t.fwd ? pfAngle(u) : 180 - pfAngle(u);
+        const rad = theta * Math.PI / 180;
+        const sin = Math.sin(rad);
+        t.leaf.style.transform = 'rotateY(' + ((isRtl ? 1 : -1) * theta) + 'deg)';
+        t.leaf.style.setProperty('--pf-a', sin.toFixed(3));
+
+        const f = t.fwd ? t.from + u : t.from - u;
+        shift.style.transform = 'translateX(' + shiftPct(f, isRtl).toFixed(2) + '%)';
+
+        // Shadow cast by the lifted flap onto the page beneath it.
+        const bw = book.getBoundingClientRect().width;
+        const isSingle = single();
+        const pageW = isSingle ? bw : bw / 2;
+        const cos = Math.cos(rad);
+        const reach = pageW * Math.abs(cos) + pageW * 0.14 * sin;
+        let left, dir;
+        if (isSingle) {
+            // the flap pivots on the page's own inline-start edge and only shades while it is over the page
+            if (cos <= 0) { cast.style.opacity = '0'; return; }
+            left = 0; dir = 'to right';
+        } else if (cos >= 0) {
+            left = bw / 2; dir = 'to right';
+        } else {
+            left = bw / 2 - reach; dir = 'to left';
+        }
+        const width = Math.min(reach, pageW);
+        if (isRtl) { left = bw - left - width; dir = dir === 'to right' ? 'to left' : 'to right'; }
+        cast.style.left = left.toFixed(1) + 'px';
+        cast.style.width = width.toFixed(1) + 'px';
+        cast.style.setProperty('--pf-cast-dir', dir);
+        cast.style.opacity = (sin * 0.9).toFixed(3);
+    }
+
+    function clearTurnStyles(t) {
+        if (t && t.leaf) {
+            t.leaf.style.removeProperty('transform');
+            t.leaf.style.removeProperty('--pf-a');
+            delete t.leaf.dataset.turning;
+        }
+        shift.style.removeProperty('transform');
+        cast.style.opacity = '0';
+        delete el.dataset.active;
+    }
+
+    /* Writes the settled state straight onto the DOM so the frame after the animation is already right;
+     * the Blazor render that follows OnSettled paints identical values. */
+    function applyState(t) {
+        el.dataset.turned = String(t);
+        el.dataset.dir = rtl() ? 'rtl' : 'ltr';
+        for (const leaf of book.querySelectorAll(':scope > .lumeo-pageflip-leaf')) {
+            leaf.dataset.turned = num(leaf.dataset.leaf) < t ? 'true' : 'false';
+        }
+        shift.dataset.edge = edgeFor(t);
+    }
+
+    function startTurn(fwd) {
+        const t0 = turned();
+        if (fwd ? t0 >= maxTurned() : t0 <= 0) return null;
+        const idx = fwd ? t0 : t0 - 1;
+        const leaf = leafAt(idx);
+        if (!leaf) return null;
+        // The page revealed beneath must already be attached (Blazor attaches neighbours after a settle).
+        const under = fwd ? idx + 1 : idx - 1;
+        if (under >= 0 && under < leafCount() && !leafAt(under)) return null;
+        el.dataset.dir = rtl() ? 'rtl' : 'ltr';
+        el.dataset.active = 'true';
+        leaf.dataset.turning = 'true';
+        return { fwd, from: t0, to: fwd ? t0 + 1 : t0 - 1, leaf };
+    }
+
+    function settle(t, complete) {
+        const target = complete ? t.to : t.from;
+        clearTurnStyles(t);
+        applyState(target);
+        if (complete) notify('OnSettled', target);
+    }
+
+    function animateTurn(t, u0, u1, duration, ease) {
+        const start = performance.now();
+        let raf = 0;
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            cancelAnimationFrame(raf);
+            anim = null;
+            settle(t, u1 >= 0.5);
+        };
+        anim = { finish };
+        const frame = (now) => {
+            if (done) return;
+            const k = duration <= 0 ? 1 : pfClamp((now - start) / duration, 0, 1);
+            renderTurn(t, u0 + (u1 - u0) * ease(k));
+            if (k >= 1) finish();
+            else raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
+    }
+
+    /* A new gesture arrives while an animation is still running: land it immediately, then proceed. */
+    function landRunning() {
+        if (anim) anim.finish();
+    }
+
+    /* ---- instant change with a short fade (reduced motion, Home/End) ---- */
+    async function jump(target) {
+        landRunning();
+        const t = pfClamp(target, 0, maxTurned());
+        if (t === turned()) return;
+        book.style.opacity = '0.25';
+        await notify('OnSettled', t);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (disposed) return;
+        applyState(t);
+        if (fadeAnim) fadeAnim.cancel();
+        book.style.opacity = '';
+        if (typeof book.animate === 'function') {
+            fadeAnim = book.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+        }
+    }
+
+    function turnStep(fwd) {
+        landRunning();
+        if (prefersReducedMotion()) {
+            jump(turned() + (fwd ? 1 : -1));
+            return;
+        }
+        const t = startTurn(fwd);
+        if (!t) return;
+        renderTurn(t, 0);
+        animateTurn(t, 0, 1, 640, pfEaseInOut);
+    }
+
+    /* ---- keyboard ---- */
+    function onKeyDown(e) {
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.target !== el) return; // keys inside focusable page content belong to that content
+        const isRtl = rtl();
+        let handled = true;
+        switch (e.key) {
+            case 'ArrowRight': turnStep(!isRtl); break;
+            case 'ArrowLeft': turnStep(isRtl); break;
+            case 'Home': jump(0); break;
+            case 'End': jump(maxTurned()); break;
+            default: handled = false;
+        }
+        if (handled) e.preventDefault();
+    }
+
+    /* ---- pointer: tap and drag ---- */
+    function onPointerDown(e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (e.isPrimary === false) return;
+        if (e.target.closest && e.target.closest(pfInteractive)) return;
+        landRunning();
+        const rect = el.getBoundingClientRect();
+        const isRtl = rtl();
+        // Work in LTR coordinates: mirror x for RTL so every formula below reads left-to-right.
+        const lx = (x) => (isRtl ? rect.left + rect.right - x : x);
+        drag = {
+            id: e.pointerId,
+            rect, lx,
+            x0: lx(e.clientX), y0: e.clientY,
+            samples: [{ t: performance.now(), x: lx(e.clientX) }],
+            started: false, turn: null, T: 1, u: 0,
+            mode: single() ? 'single' : 'spread',
+        };
+    }
+
+    function beginDrag(dx) {
+        const d = drag;
+        const mid = (d.rect.left + d.rect.right) / 2;
+        let fwd;
+        if (d.mode === 'spread') {
+            // The page under the pointer decides: right page turns forward, left page back.
+            fwd = d.x0 > mid;
+            if (fwd !== (dx < 0)) return false; // must travel toward the spine
+        } else {
+            fwd = dx < 0;
+        }
+        const t = startTurn(fwd);
+        if (!t) return false;
+        d.turn = t;
+        const W = d.mode === 'spread' ? d.rect.width / 2 : d.rect.width;
+        // Distance the pointer has to travel for a full turn: from where it grabbed to the far edge.
+        d.T = Math.max(fwd ? d.x0 - d.rect.left : d.rect.right - d.x0, W * 0.6);
+        d.started = true;
+        try { el.setPointerCapture(d.id); } catch (_) { /* pointer already gone */ }
+        return true;
+    }
+
+    function onPointerMove(e) {
+        const d = drag;
+        if (!d || e.pointerId !== d.id) return;
+        const x = d.lx(e.clientX);
+        const dx = x - d.x0;
+        if (!d.started) {
+            const dy = e.clientY - d.y0;
+            if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+            if (prefersReducedMotion()) return; // swipes are resolved on release instead
+            if (!beginDrag(dx)) return;
+        }
+        const travelled = d.turn.fwd ? d.x0 - x : x - d.x0;
+        d.u = pfClamp(travelled / d.T, 0, 1);
+        const now = performance.now();
+        d.samples.push({ t: now, x });
+        while (d.samples.length > 2 && now - d.samples[0].t > 120) d.samples.shift();
+        renderTurn(d.turn, d.u);
+        e.preventDefault();
+    }
+
+    function endDrag(e, cancelled) {
+        const d = drag;
+        if (!d || e.pointerId !== d.id) return;
+        drag = null;
+        try { el.releasePointerCapture(d.id); } catch (_) { /* already released */ }
+        const x = d.lx(e.clientX);
+
+        if (d.started) {
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+            const first = d.samples[0];
+            const last = d.samples[d.samples.length - 1];
+            let v = (last.x - first.x) / Math.max(last.t - first.t, 1); // px/ms in LTR coordinates
+            if (d.turn.fwd) v = -v;                                    // positive = toward completion
+            let complete = d.u > 0.5;
+            if (v > 0.5) complete = true;
+            else if (v < -0.5) complete = false;
+            if (cancelled) complete = false;
+            const target = complete ? 1 : 0;
+            animateTurn(d.turn, d.u, target, 120 + 380 * Math.abs(target - d.u), pfEaseOut);
+            return;
+        }
+
+        if (cancelled) return;
+        const dx = x - d.x0;
+        const dy = e.clientY - d.y0;
+        if (prefersReducedMotion() && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+            // reduced motion: a swipe turns the page instantly
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+            jump(turned() + (dx < 0 ? 1 : -1));
+            return;
+        }
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) return; // a drag that went nowhere is not a tap
+        // tap: inline-end half turns forward, inline-start half back
+        turnStep(d.x0 > (d.rect.left + d.rect.right) / 2);
+    }
+
+    const onPointerUp = (e) => endDrag(e, false);
+    const onPointerCancel = (e) => endDrag(e, true);
+    const onClickCapture = (e) => {
+        if (suppressClick) { e.stopPropagation(); e.preventDefault(); }
+    };
+
+    /* ---- single page / spread layout switch ---- */
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+        if (disposed) return;
+        const below = num(el.dataset.singleBelow);
+        const w = el.getBoundingClientRect().width;
+        const wantSingle = below > 0 && w > 0 && w < below;
+        el.dataset.dir = rtl() ? 'rtl' : 'ltr';
+        if (wantSingle !== single()) {
+            landRunning();
+            notify('OnLayoutChange', wantSingle);
+        }
+    }) : null;
+    if (ro) ro.observe(el);
+    el.dataset.dir = rtl() ? 'rtl' : 'ltr';
+
+    el.addEventListener('keydown', onKeyDown);
+    el.addEventListener('pointerdown', onPointerDown);
+    el.addEventListener('pointermove', onPointerMove);
+    el.addEventListener('pointerup', onPointerUp);
+    el.addEventListener('pointercancel', onPointerCancel);
+    el.addEventListener('click', onClickCapture, true);
+
+    pageFlips.set(elementId, {
+        dispose() {
+            disposed = true;
+            if (anim) anim.finish();
+            if (ro) ro.disconnect();
+            el.removeEventListener('keydown', onKeyDown);
+            el.removeEventListener('pointerdown', onPointerDown);
+            el.removeEventListener('pointermove', onPointerMove);
+            el.removeEventListener('pointerup', onPointerUp);
+            el.removeEventListener('pointercancel', onPointerCancel);
+            el.removeEventListener('click', onClickCapture, true);
+            if (fadeAnim) fadeAnim.cancel();
+        },
+    });
+};
+
+motion.disposePageFlip = function (elementId) {
+    const rec = pageFlips.get(elementId);
+    if (!rec) return;
+    pageFlips.delete(elementId);
+    rec.dispose();
+};

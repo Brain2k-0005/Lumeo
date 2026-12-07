@@ -172,6 +172,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | MorphPopover | The Feedback button, click morphs it into the form panel |
 | NumberTicker | Two KPI-style counters, count up on mount |
+| PageFlip | A small three-spread book, drag or tap to turn |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
