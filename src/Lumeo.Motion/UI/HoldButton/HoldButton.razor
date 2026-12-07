@@ -1,0 +1,179 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<button @ref="_el"
+        type="button"
+        class="@CssClass"
+        style="@StyleString"
+        disabled="@Disabled"
+        @attributes="AdditionalAttributes">
+    <span class="lumeo-hold-fill" aria-hidden="true"></span>
+    <span class="lumeo-hold-label" data-hold-slot="idle">@ChildContent</span>
+    <span class="lumeo-hold-label" data-hold-slot="holding">
+        @if (HoldingContent is not null)
+        {
+            @HoldingContent
+        }
+        else
+        {
+            @DefaultHoldingLabel
+        }
+    </span>
+    <span class="lumeo-hold-label" data-hold-slot="complete" data-hold-announce="@(CompleteContent is null ? DefaultCompleteAnnouncement : null)">
+        @if (CompleteContent is not null)
+        {
+            @CompleteContent
+        }
+        else
+        {
+            @ChildContent
+            <svg class="lumeo-hold-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7" pathLength="1" />
+            </svg>
+        }
+    </span>
+</button>
+
+@code {
+    /// <summary>The idle label.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Label shown while the button is being held. Defaults to "Keep holding".</summary>
+    [Parameter] public RenderFragment? HoldingContent { get; set; }
+
+    /// <summary>
+    /// Content shown once the hold completes, announced to screen readers as written.
+    /// Defaults to the idle label followed by a check mark that draws in (announced as "Done").
+    /// </summary>
+    [Parameter] public RenderFragment? CompleteContent { get; set; }
+
+    /// <summary>How long, in milliseconds, the button has to be held. Defaults to 1200.</summary>
+    [Parameter] public int HoldDuration { get; set; } = 1200;
+
+    /// <summary>
+    /// How long, in milliseconds, the complete state is shown before the button resets.
+    /// 0 keeps it complete until <see cref="ResetAsync"/> is called. Defaults to 1800.
+    /// </summary>
+    [Parameter] public int ResetAfter { get; set; } = 1800;
+
+    /// <summary>
+    /// Raised exactly once per completed hold. A short click or an early release never raises it.
+    /// An async handler that throws surfaces like any other event-callback exception.
+    /// </summary>
+    [Parameter] public EventCallback OnHoldComplete { get; set; }
+
+    /// <summary>Visual style, matching <see cref="Button.ButtonVariant"/>. Defaults to <see cref="Button.ButtonVariant.Default"/>.</summary>
+    [Parameter] public Button.ButtonVariant Variant { get; set; } = Button.ButtonVariant.Default;
+
+    /// <summary>Button height/padding, matching <see cref="Button.ButtonSize"/>. Defaults to <see cref="Button.ButtonSize.Default"/>.</summary>
+    [Parameter] public Button.ButtonSize Size { get; set; } = Button.ButtonSize.Default;
+
+    /// <summary>Disables interaction and dims the button. Disabling mid-hold cancels the hold.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root button element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root button element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const string DefaultHoldingLabel = "Keep holding";
+    // Spoken when the default complete content (idle label + check) is in use: that label would
+    // otherwise be re-announced verbatim, which says nothing about the outcome.
+    private const string DefaultCompleteAnnouncement = "Done";
+
+    private Microsoft.AspNetCore.Components.ElementReference _el;
+    private Microsoft.JSInterop.DotNetObjectReference<HoldButton>? _selfRef;
+    private bool _registered;
+    private int _sentHoldMs = -1;
+    private int _sentResetMs = -1;
+    private bool _disposed;
+
+    private const string BaseClasses = "whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
+
+    private string VariantClasses => Variant switch
+    {
+        Button.ButtonVariant.Default => "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+        Button.ButtonVariant.Destructive => "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+        Button.ButtonVariant.Outline => "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        Button.ButtonVariant.Secondary => "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+        Button.ButtonVariant.Ghost => "hover:bg-accent hover:text-accent-foreground",
+        Button.ButtonVariant.Link => "text-primary underline-offset-4 hover:underline",
+        _ => ""
+    };
+
+    // Exhaustive on purpose (see ShimmerButton.SizeClasses): a new Button.ButtonSize member
+    // trips CS8509 under -warnaserror instead of rendering with no height/padding. CS8524
+    // (out-of-range enum value) is the only diagnostic suppressed.
+#pragma warning disable CS8524
+    private string SizeClasses => Size switch
+    {
+        Button.ButtonSize.Default => "h-8 px-2.5",
+        Button.ButtonSize.Sm => "h-7 rounded-md px-2.5 text-[0.8rem]",
+        Button.ButtonSize.Lg => "h-9 rounded-md px-2.5",
+        Button.ButtonSize.Icon => "h-8 w-8",
+        Button.ButtonSize.Xs => "h-6 px-2 text-xs",
+    };
+#pragma warning restore CS8524
+
+    private string CssClass => Cx.Merge(
+        "lumeo-hold-button", BaseClasses, VariantClasses, SizeClasses,
+        "cursor-pointer disabled:cursor-not-allowed", Class);
+
+    // The fill sweep length is CSS-driven; the JS completion timer gets the same value
+    // through the options bag below.
+    private string StyleString => $"--lumeo-hold-duration: {Math.Max(50, HoldDuration)}ms;";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var holdMs = Math.Max(50, HoldDuration);
+        var resetMs = Math.Max(0, ResetAfter);
+        if (_registered && holdMs == _sentHoldMs && resetMs == _sentResetMs) return;
+        if (_disposed) return;
+
+        try
+        {
+            _selfRef ??= Microsoft.JSInterop.DotNetObjectReference.Create(this);
+            _registered = true;
+            _sentHoldMs = holdMs;
+            _sentResetMs = resetMs;
+            await Interop.MotionHoldButton(_el, _selfRef,
+                new Dictionary<string, object?> { ["holdMs"] = holdMs, ["resetAfterMs"] = resetMs });
+        }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Invoked from the Lumeo.Motion JS module once the button has been held for the full <see cref="HoldDuration"/>.</summary>
+    [Microsoft.JSInterop.JSInvokable]
+    public async Task NotifyHoldComplete()
+    {
+        if (_disposed) return;
+        await OnHoldComplete.InvokeAsync();
+    }
+
+    /// <summary>Returns the button to its idle state. Use after a completed hold when <see cref="ResetAfter"/> is 0.</summary>
+    public async Task ResetAsync()
+    {
+        if (!_registered || _disposed) return;
+        try { await Interop.MotionResetHoldButton(_el); }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_registered)
+        {
+            try { await Interop.MotionDisposeHoldButton(_el); }
+            catch (Microsoft.JSInterop.JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

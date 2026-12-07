@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `SpoilerText` (Lumeo.Motion): inline text hidden under drifting canvas particles, like a chat-app spoiler. Click, Enter or Space reveals it: the particles scatter away from the click point and fade while the text fades in. Wraps across lines (one cover per line box), uses the surrounding text colour, pauses off-screen and in hidden tabs, and falls back to a static speckle cover with an instant reveal under `prefers-reduced-motion`. `Revealed` is two-way bindable (`@bind-Revealed`), `OnReveal` fires on user reveal; exposed as `role="button"` with `aria-expanded` and a `Label` (#603).
+- `HoldButton` in `Lumeo.Motion`: press-and-hold to confirm. A fill sweeps across the button over `HoldDuration` (default 1200 ms), releasing early drains it back and never raises `OnHoldComplete`, and on completion a check mark draws in before the button resets after `ResetAfter` (default 1800 ms, 0 keeps it complete until `ResetAsync()`). Takes `Variant` and `Size` from `Button` (a destructive hold-to-delete is the main use), `HoldingContent` / `CompleteContent` slots, Space/Enter hold with key-repeat ignored, pointer leave and cancel as early release, and screen reader announcements. The gesture runs in CSS and the Lumeo.Motion JS module; Blazor only receives the completed hold (#602).
 
 ## [5.17.0] - 2026-11-22
 

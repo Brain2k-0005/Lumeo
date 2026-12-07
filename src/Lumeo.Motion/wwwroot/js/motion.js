@@ -225,6 +225,175 @@ function spoilerTeardown(st) {
     st.particles = [];
     if (st.ctx) { st.ctx.setTransform(1, 0, 0, 1, 0, 0); st.ctx.clearRect(0, 0, st.canvas.width, st.canvas.height); }
     if (st.revealed) st.canvas.hidden = true;
+/* ---------- HoldButton ----------
+ * Press-and-hold-to-confirm. The whole gesture lives here: Blazor renders the
+ * three label slots once and never re-renders while the user holds. The fill
+ * sweep, the early-release drain and the check draw are CSS transitions keyed on
+ * `data-state` ("idle" | "holding" | "complete") on the button, so a release
+ * mid-hold simply retargets the transition from wherever the fill currently is.
+ * The only thing sent to .NET is the completed hold (NotifyHoldComplete). */
+const holdButtons = new Map();          // element -> controller
+let holdAnnouncer = null;               // single shared polite live region
+
+function holdAnnounce(text) {
+    if (!text) return;
+    if (!holdAnnouncer) {
+        holdAnnouncer = document.createElement('div');
+        holdAnnouncer.setAttribute('role', 'status');
+        holdAnnouncer.setAttribute('aria-live', 'polite');
+        holdAnnouncer.setAttribute('aria-atomic', 'true');
+        holdAnnouncer.setAttribute('data-lumeo-hold-announcer', '');
+        holdAnnouncer.style.cssText =
+            'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
+        document.body.appendChild(holdAnnouncer);
+    }
+    // Clear first so repeating the same text (a second hold) is announced again.
+    holdAnnouncer.textContent = '';
+    const node = holdAnnouncer;
+    setTimeout(() => { node.textContent = text; }, 30);
+}
+
+function normalizeHoldOptions(options) {
+    const holdMs = Math.max(50, Number(options && options.holdMs) || 1200);
+    const raw = options && options.resetAfterMs;
+    const resetAfterMs = raw == null ? 1800 : Math.max(0, Number(raw) || 0);
+    return { holdMs, resetAfterMs };
+}
+
+function createHoldButton(el, dotNetRef, options) {
+    let opts = normalizeHoldOptions(options);
+    let ref = dotNetRef;
+    let state = 'idle';
+    let holdTimer = 0;
+    let resetTimer = 0;
+    let pointerId = null;
+    let keyHeld = false;
+
+    const slotText = (name) => {
+        const slot = el.querySelector('[data-hold-slot="' + name + '"]');
+        return slot ? (slot.textContent || '').trim() : '';
+    };
+    const setState = (next) => {
+        state = next;
+        el.setAttribute('data-state', next);
+    };
+
+    const complete = () => {
+        holdTimer = 0;
+        if (state !== 'holding') return;
+        setState('complete');
+        const completeSlot = el.querySelector('[data-hold-slot="complete"]');
+        holdAnnounce((completeSlot && completeSlot.getAttribute('data-hold-announce')) || slotText('complete'));
+        try {
+            const p = ref.invokeMethodAsync('NotifyHoldComplete');
+            if (p && p.catch) p.catch(() => { /* circuit gone / component disposed */ });
+        } catch (e) { /* disposed reference */ }
+        if (opts.resetAfterMs > 0) {
+            resetTimer = setTimeout(() => { resetTimer = 0; if (state === 'complete') setState('idle'); }, opts.resetAfterMs);
+        }
+    };
+
+    const start = () => {
+        if (state !== 'idle' || el.disabled) return false;
+        setState('holding');
+        holdAnnounce(slotText('holding'));
+        holdTimer = setTimeout(complete, opts.holdMs);
+        return true;
+    };
+
+    // Early release: never reaches NotifyHoldComplete. Going back to idle retargets the
+    // fill's transition from its current value, which is the smooth drain.
+    const release = () => {
+        pointerId = null;
+        keyHeld = false;
+        if (state !== 'holding') return;
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+        setState('idle');
+    };
+
+    const reset = () => {
+        clearTimeout(resetTimer);
+        resetTimer = 0;
+        if (state === 'complete' || state === 'holding') {
+            clearTimeout(holdTimer);
+            holdTimer = 0;
+            pointerId = null;
+            keyHeld = false;
+            setState('idle');
+        }
+    };
+
+    const isHoldKey = (e) => e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter';
+
+    const onPointerDown = (e) => {
+        if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (start()) pointerId = e.pointerId;
+    };
+    const onPointerEnd = (e) => { if (pointerId !== null && e.pointerId === pointerId) release(); };
+    // Touch pointers are implicitly captured, so pointerleave never fires while the finger
+    // slides off the button: hit-test on move instead.
+    const onPointerMove = (e) => {
+        if (state !== 'holding' || pointerId === null || e.pointerId !== pointerId) return;
+        const r = el.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) release();
+    };
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape') { release(); return; }
+        if (!isHoldKey(e)) return;
+        // Enter/Space would otherwise click (and submit a surrounding form).
+        e.preventDefault();
+        // Auto-repeat must neither restart nor re-fire the hold.
+        if (e.repeat || keyHeld) return;
+        if (start()) keyHeld = true;
+    };
+    const onKeyUp = (e) => {
+        if (!isHoldKey(e)) return;
+        e.preventDefault();
+        if (keyHeld) release();
+    };
+    const onClick = (e) => { e.preventDefault(); };
+    const onContextMenu = (e) => { if (pointerId !== null) e.preventDefault(); };
+    const onBlur = () => release();
+    const onVisibility = () => { if (document.hidden) release(); };
+
+    el.addEventListener('pointerdown', onPointerDown);
+    el.addEventListener('pointerup', onPointerEnd);
+    el.addEventListener('pointercancel', onPointerEnd);
+    el.addEventListener('pointerleave', onPointerEnd);
+    el.addEventListener('pointermove', onPointerMove);
+    el.addEventListener('keydown', onKeyDown);
+    el.addEventListener('keyup', onKeyUp);
+    el.addEventListener('click', onClick);
+    el.addEventListener('contextmenu', onContextMenu);
+    el.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    // A button that becomes disabled mid-hold (or while complete) is cancelled outright.
+    const mo = new MutationObserver(() => { if (el.disabled) reset(); });
+    mo.observe(el, { attributes: true, attributeFilter: ['disabled'] });
+
+    return {
+        update(newRef, newOptions) { ref = newRef; opts = normalizeHoldOptions(newOptions); },
+        reset,
+        dispose() {
+            clearTimeout(holdTimer);
+            clearTimeout(resetTimer);
+            el.removeEventListener('pointerdown', onPointerDown);
+            el.removeEventListener('pointerup', onPointerEnd);
+            el.removeEventListener('pointercancel', onPointerEnd);
+            el.removeEventListener('pointerleave', onPointerEnd);
+            el.removeEventListener('pointermove', onPointerMove);
+            el.removeEventListener('keydown', onKeyDown);
+            el.removeEventListener('keyup', onKeyUp);
+            el.removeEventListener('click', onClick);
+            el.removeEventListener('contextmenu', onContextMenu);
+            el.removeEventListener('blur', onBlur);
+            document.removeEventListener('visibilitychange', onVisibility);
+            mo.disconnect();
+            el.removeAttribute('data-state');
+        }
+    };
 }
 
 export const motion = {
@@ -794,6 +963,28 @@ export const motion = {
         st.el.removeEventListener('keydown', st.onKey);
         document.removeEventListener('visibilitychange', st.onVis);
         motionSpoilers.delete(elementId);
+    /* ---------- HoldButton ---------- */
+    holdButton(element, dotNetRef, options) {
+        if (!element) return;
+        const existing = holdButtons.get(element);
+        if (existing) { existing.update(dotNetRef, options); return; }
+        holdButtons.set(element, createHoldButton(element, dotNetRef, options));
+    },
+
+    resetHoldButton(element) {
+        const c = element && holdButtons.get(element);
+        if (c) c.reset();
+    },
+
+    disposeHoldButton(element) {
+        const c = element && holdButtons.get(element);
+        if (!c) return;
+        c.dispose();
+        holdButtons.delete(element);
+        if (holdButtons.size === 0 && holdAnnouncer) {
+            holdAnnouncer.remove();
+            holdAnnouncer = null;
+        }
     },
 
 };

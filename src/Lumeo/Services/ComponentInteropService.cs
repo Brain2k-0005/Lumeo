@@ -1560,21 +1560,35 @@ public sealed class ComponentInteropService : IComponentInteropService
     }
 
     public async ValueTask MotionSpoiler(string elementId, bool revealed, double? x = null, double? y = null)
+    public async ValueTask MotionHoldButton<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(Microsoft.AspNetCore.Components.ElementReference element, DotNetObjectReference<T> dotNetRef, object options) where T : class
     {
         try
         {
             var module = await GetMotionModuleAsync();
             await module.InvokeVoidAsync("motion.spoiler", elementId, revealed, x, y);
+            await module.InvokeVoidAsync("motion.holdButton", element, dotNetRef, options);
         }
         catch (JSDisconnectedException) { }
     }
 
     public async ValueTask MotionDisposeSpoiler(string elementId)
+    public async ValueTask MotionResetHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
     {
         try
         {
             var module = await GetMotionModuleAsync();
             await module.InvokeVoidAsync("motion.disposeSpoiler", elementId);
+            await module.InvokeVoidAsync("motion.resetHoldButton", element);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask MotionDisposeHoldButton(Microsoft.AspNetCore.Components.ElementReference element)
+    {
+        try
+        {
+            var module = await GetMotionModuleAsync();
+            await module.InvokeVoidAsync("motion.disposeHoldButton", element);
         }
         catch (JSDisconnectedException) { }
     }
