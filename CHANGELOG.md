@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Progress`: `ColorRanges` colours the fill by how far along it is. Each `Progress.ProgressColorRange(From, Color)` starts at a percentage of `Max`; the range with the largest `From` at or below the current percentage wins (unsorted lists are fine, equal `From` takes the last, below every range the `Variant` colour applies), for the linear bar and the circular ring alike. `Color` is any CSS colour, including theme tokens such as `var(--color-warning)`. The fill is now painted from the `--lumeo-progress-fill` custom property (default: the variant's theme token), so app CSS or a per-instance `style` can recolour it; a matching range overrides `GradientFrom`/`GradientTo`, and indeterminate progress ignores ranges (#626).
+
 ## [5.18.0] - 2026-12-07
 
 ### Added
