@@ -1,6 +1,6 @@
 # Lumeo component catalog
 
-All 178 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
+All 181 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
 
 > This is the **offline fallback**. When the `lumeo-mcp` server is connected, prefer `lumeo_search` / `lumeo_get_component` / `lumeo_get_example` — they give the live, complete per-parameter API.
 
@@ -34,6 +34,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **DataGrid** **[DataGrid]** — Enterprise grid: sort, filter, inline edit, multi-level group (client + server), pin, virtualize, export. _(sub-components: DataGridBody, DataGridCell, DataGridColumnDef, DataGridColumnFilter, DataGridColumnGroup, DataGridColumnVisibility, DataGridDetailRow, DataGridFooter, DataGridGroupRow, DataGridHeader, DataGridHeaderCell, DataGridPagination, DataGridRow, DataGridToolbar, DataGridToolbarColumns, DataGridToolbarCopySelected, DataGridToolbarExport, DataGridToolbarFullscreen, DataGridToolbarLayouts, ToolbarContent)_
 - **DataTable** **[DataGrid]** — Table with sorting, pagination, and row selection built in. _(sub-components: DataTableSortableHeader)_
 - **Descriptions** — Key-value pair list for read-only entity details. _(sub-components: DescriptionsItem)_
+- **DiffViewer** — Line-by-line text diff in a monospace block: computes the diff from old and new text or takes precomputed lines, with added/removed tinting, markers, line numbers and screen reader labels.
 - **FileManager** — Headless file and folder explorer — folder tree, breadcrumb path, list/grid views, lazy loading, inline rename, context-menu operations.
 - **FileViewer** — Universal file preview — auto-detects type from MIME / extension and renders PDF, images, video, audio, Markdown, JSON, CSV, source code (CodeMirror), and plain text inline; unknown types fall back to a download CTA. Pluggable per-kind renderer overrides; auth-aware HttpClient hook.
 - **Filter** **[DataGrid]** — Composable faceted filter builder with chips. _(sub-components: FilterPill)_
@@ -86,7 +87,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **ColorPicker** — Hue + saturation/value picker with hex input.
 - **Combobox** — Searchable select with filtering, custom values, and grouping. _(sub-components: ComboboxContent, ComboboxCreate, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem)_
 - **ConfirmButton** — Confirm Button component.
-- **CreditCard** — Payment-card form: number, expiry, CVV and cardholder name with live formatting, card-type detection and a card picture that follows the fields. UI only; real payments need a PCI-compliant provider.
+- **CreditCard** — Payment card form: number, expiry, CVV and cardholder name with live formatting, card-type detection and a card picture that follows the fields. UI only; real payments need a PCI-compliant provider.
 - **DatePicker** — Calendar popover for picking a single date or range. _(sub-components: DateRangePicker, DateWheelPicker)_
 - **DateTimePicker** — Combined date + time picker with timezone awareness.
 - **FileUpload** — Drag-and-drop file dropzone with progress and validation.
