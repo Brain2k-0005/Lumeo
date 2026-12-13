@@ -1,0 +1,185 @@
+@page "/components/credit-card"
+
+<PageTitle>CreditCard — Lumeo</PageTitle>
+
+<PageHeader Title="CreditCard" Description="A payment-card form: number, expiry, CVV and cardholder name with live formatting, card-type detection and a card picture that follows the fields." />
+
+<InstallUsage Component="CreditCard" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A checkout or "add a card" screen that wants the number grouped as the user types and the card type recognised.</li>
+        <li>Letting the browser fill a saved card: the fields carry the <code class="font-mono text-[13px]">cc-number</code>, <code class="font-mono text-[13px]">cc-exp</code>, <code class="font-mono text-[13px]">cc-csc</code> and <code class="font-mono text-[13px]">cc-name</code> autocomplete tokens.</li>
+        <li>Showing the user their card as they type, in the colours of its network or in a style that fits your brand.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="security" Level="3" Class="scroll-mt-20 text-sm">Security: this is a UI component</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        <strong>Real payments need a PCI-compliant provider.</strong> Collect card data with your provider's hosted fields or
+        elements, so it never reaches your page or your server. <code class="font-mono text-[13px]">CreditCard</code> is for the look and
+        feel of a card form, for prototypes and for apps that hand the values to such a provider themselves. It keeps nothing beyond the
+        bound values: it does not store, log or send anything, uses no browser storage and prints nothing to the console. The fields have no
+        <code class="font-mono text-[13px]">name</code>, so a native form post does not carry them. The card picture shows the CVV only as dots.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Default" Code="@_codeDefault">
+        <div class="flex w-full max-w-sm flex-col gap-3"><CreditCard @bind-CardNumber="_number"
+                    @bind-ExpiryDate="_expiry"
+                    @bind-Cvv="_cvv"
+                    @bind-CardholderName="_name"
+                    OnCardTypeDetected="@(t => _type = t)" />
+        <Lumeo.Text Size="sm" Color="muted">Detected type: @_type. Try 4242 4242 4242 4242, 5555 5555 5555 4444, 3782 822463 10005 or 6011 1111 1111 1117.</Lumeo.Text></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Card styles" Code="@_codeStyles">
+        <div class="grid grid-cols-2 gap-6 sm:grid-cols-3" style="width: min(46rem, 100%); min-width: 16rem;">
+            @foreach (var style in _styles)
+            {
+                <div>
+                    <Lumeo.Text Size="sm" Color="muted" Class="mb-2">@style</Lumeo.Text>
+                    <CreditCard Label="@null"
+                                CardStyle="style"
+                                CardNumber="4242424242424242"
+                                ExpiryDate="1229"
+                                CardholderName="Ada Lovelace"
+                                Cvv="123"
+                                Class="[&>:not([data-slot=credit-card-preview])]:hidden" />
+                </div>
+            }
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom colours" Code="@_codeCustom">
+        <div class="w-full max-w-sm"><CreditCard Label="@null"
+                    CardStyle="CreditCard.CreditCardStyle.Custom"
+                    CustomCardBackground="linear-gradient(120deg, #0f766e, #134e4a)"
+                    CustomCardTextColor="#ecfeff"
+                    CardholderName="Grace Hopper" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="No picture, no label" Code="@_codeBare">
+        <div class="w-full max-w-sm"><CreditCard ShowCardPreview="false" Label="@null" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Disabled" Code="@_codeDisabled">
+        <div class="w-full max-w-sm"><CreditCard Disabled="true" CardNumber="4242424242424242" ExpiryDate="1229" CardholderName="Ada Lovelace" /></div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="card-types" Level="2" Class="scroll-mt-20">Card types</Heading>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Type</th><th class="p-2 font-medium">Number starts with</th><th class="p-2 font-medium">Number format</th><th class="p-2 font-medium">CVV</th><th class="p-2 font-medium">Auto style</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono">visa</td><td class="p-2">4</td><td class="p-2">4-4-4-4, 16 digits</td><td class="p-2">3</td><td class="p-2">Blue</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono">mastercard</td><td class="p-2">51-55, 2221-2720</td><td class="p-2">4-4-4-4, 16 digits</td><td class="p-2">3</td><td class="p-2">Orange</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono">amex</td><td class="p-2">34, 37</td><td class="p-2">4-6-5, 15 digits</td><td class="p-2">4</td><td class="p-2">Green</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono">discover</td><td class="p-2">6011, 644-649, 65</td><td class="p-2">4-4-4-4, 16 digits</td><td class="p-2">3</td><td class="p-2">Amber</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono">unknown</td><td class="p-2">anything else</td><td class="p-2">4-4-4-4, 16 digits</td><td class="p-2">3</td><td class="p-2">Indigo</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">
+        Detection is by prefix only: a number is not checked with the Luhn algorithm, and the expiry is not checked for a valid month or a past date.
+        Validate those where you accept the form. <code class="font-mono text-[13px]">Class</code> covers margins and padding; there are no spacing parameters.
+        Inline styles go through <code class="font-mono text-[13px]">style="..."</code> like on any other component.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour of the card picture is a custom property declared in <code class="font-mono text-[13px]">lumeo.css</code>. Set the instance
+        variables on the component (<code class="font-mono text-[13px]">style="--lumeo-cc-bg: ..."</code>) or on an ancestor to recolour one card, or redefine the
+        per-preset tokens in your theme to restyle a preset everywhere. <code class="font-mono text-[13px]">Dark</code>,
+        <code class="font-mono text-[13px]">Light</code> and <code class="font-mono text-[13px]">Minimal</code> are built from theme tokens and follow light and dark mode;
+        the brand and decorative presets are fixed colours.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Effect</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cc-bg</td><td class="p-2">Background of one card (any CSS background value). Wins over the preset.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cc-fg</td><td class="p-2">Text colour of one card. Wins over the preset.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cc-accent</td><td class="p-2">Colour of the chip. Defaults to the text colour.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cc-&lt;preset&gt;-bg</td><td class="p-2">Background of a preset, everywhere. Presets: visa, mastercard, amex, discover, unknown, dark, light, minimal, neon, gold, platinum, rose, ocean, sunset, custom.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cc-&lt;preset&gt;-fg</td><td class="p-2">Text colour of a preset, everywhere.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Each field has a visible label tied to it with <code class="font-mono text-[13px]">for</code> and a per-instance <code class="font-mono text-[13px]">id</code>; the group is named by <code class="font-mono text-[13px]">Label</code>.</li>
+        <li>The card picture repeats what the fields say, so it is <code class="font-mono text-[13px]">aria-hidden</code>. Tab order is number, expiry, CVV, name.</li>
+        <li>Number, expiry and CVV open the numeric keyboard on touch devices; letters are dropped as they are typed or pasted.</li>
+        <li>Editing in the middle of a field keeps the caret in place. Nothing in the component animates, so <code class="font-mono text-[13px]">prefers-reduced-motion</code> needs no special case.</li>
+        <li>The card number, name and expiry keep at least 4.5:1 contrast on every preset. Use <code class="font-mono text-[13px]">FieldLabels</code> to translate labels and placeholders.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">CreditCard</Heading>
+        <PropsTable Slug="credit-card" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/input-mask" class="text-primary hover:underline">Input Mask</a> — The masked input the number, expiry and CVV fields are built on.</li>
+        <li><a href="/components/input" class="text-primary hover:underline">Input</a> — The plain text input used for the cardholder name.</li>
+        <li><a href="/components/otp-input" class="text-primary hover:underline">OTP Input</a> — Digit-by-digit code entry.</li>
+    </ul>
+</div>
+
+@code {
+    private string _number = "";
+    private string _expiry = "";
+    private string _cvv = "";
+    private string _name = "";
+    private string _type = "unknown";
+
+    private static readonly CreditCard.CreditCardStyle[] _styles = Enum.GetValues<CreditCard.CreditCardStyle>().Where(s => s != CreditCard.CreditCardStyle.Auto && s != CreditCard.CreditCardStyle.Custom).ToArray();
+
+    private readonly string _codeDefault = @"<CreditCard @bind-CardNumber=""_number""
+            @bind-ExpiryDate=""_expiry""
+            @bind-Cvv=""_cvv""
+            @bind-CardholderName=""_name""
+            OnCardTypeDetected=""@(t => _type = t)"" />
+
+@code {
+    private string _number = """", _expiry = """", _cvv = """", _name = """", _type = ""unknown"";
+}";
+
+    private readonly string _codeStyles = @"<CreditCard CardStyle=""CreditCard.CreditCardStyle.Gold"" CardNumber=""4242424242424242"" />
+
+<!-- Auto (the default) follows the detected type; the others are Dark, Light, Neon, Gold,
+     Platinum, Rose, Ocean, Sunset, Minimal and Custom. -->
+
+/* Recolour one card, or a preset everywhere */
+<CreditCard CardStyle=""CreditCard.CreditCardStyle.Neon"" style=""--lumeo-cc-bg: #111827; --lumeo-cc-fg: #a7f3d0"" />
+:root { --lumeo-cc-gold-bg: linear-gradient(135deg, #e9d5ff, #7e22ce); --lumeo-cc-gold-fg: #2e1065; }";
+
+    private readonly string _codeCustom = @"<CreditCard CardStyle=""CreditCard.CreditCardStyle.Custom""
+            CustomCardBackground=""linear-gradient(120deg, #0f766e, #134e4a)""
+            CustomCardTextColor=""#ecfeff"" />";
+
+    private readonly string _codeBare = @"<CreditCard ShowCardPreview=""false"" Label=""@null"" />";
+
+    private readonly string _codeDisabled = @"<CreditCard Disabled=""true"" CardNumber=""4242424242424242"" />";
+}
