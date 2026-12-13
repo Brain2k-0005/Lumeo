@@ -86,6 +86,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **ColorPicker** — Hue + saturation/value picker with hex input.
 - **Combobox** — Searchable select with filtering, custom values, and grouping. _(sub-components: ComboboxContent, ComboboxCreate, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem)_
 - **ConfirmButton** — Confirm Button component.
+- **CreditCard** — Payment-card form: number, expiry, CVV and cardholder name with live formatting, card-type detection and a card picture that follows the fields. UI only; real payments need a PCI-compliant provider.
 - **DatePicker** — Calendar popover for picking a single date or range. _(sub-components: DateRangePicker, DateWheelPicker)_
 - **DateTimePicker** — Combined date + time picker with timezone awareness.
 - **FileUpload** — Drag-and-drop file dropzone with progress and validation.
