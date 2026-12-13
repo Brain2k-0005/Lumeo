@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- Raised the ASP.NET Core 10 package floor from 10.0.6 to 10.0.16 (Lumeo's `Microsoft.AspNetCore.Components.Web` dependency on net10.0, the docs app, samples and both templates). 10.0.0–10.0.15 pull in `Microsoft.Extensions.Validation` with the denial-of-service advisory CVE-2026-136568 (GHSA-rqwp-67g9-2w53), which also failed `-warnaserror` restores with NU1903.
+
 ## [5.18.0] - 2026-12-07
 
 ### Added
