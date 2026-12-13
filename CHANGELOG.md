@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `CreditCard`: a payment-card form with four labelled fields (number, expiry, CVV, cardholder name) and a card picture that follows them. The number is grouped as you type (4-4-4-4, American Express 4-6-5), the type is detected from the first digits (visa, mastercard, amex, discover, otherwise unknown) and reported through `OnCardTypeDetected` when it changes, the CVV is 3 digits (4 for American Express) and the expiry gets its slash with the first year digit. Fields carry the `cc-number`, `cc-exp`, `cc-csc` and `cc-name` autocomplete tokens and numeric keyboards; `CardNumber`, `ExpiryDate`, `Cvv` and `CardholderName` are two-way bindable. `CardStyle` picks `Auto` (by card type) or one of ten presets, every colour is a `--lumeo-cc-*` CSS variable, and `Custom` takes `CustomCardBackground` / `CustomCardTextColor`. The picture is hidden from assistive technology and only ever shows the CVV as dots. A UI component only: it stores, logs and sends nothing, and real payments need a PCI-compliant provider's hosted fields (#625).
+- `CreditCard`: a payment-card form with four labelled fields (number, expiry, CVV, cardholder name) and a card picture that follows them. The number is grouped as you type (4-4-4-4, American Express 4-6-5), the type is detected from the first digits (visa, mastercard, amex, discover, otherwise unknown) and reported through `OnCardTypeDetected` when it changes, the CVV is 3 digits (4 for American Express) and the expiry gets its slash with the first year digit. Fields carry the `cc-number`, `cc-exp`, `cc-csc` and `cc-name` autocomplete tokens and numeric keyboards; `CardNumber`, `ExpiryDate`, `Cvv` and `CardholderName` are two-way bindable. `CardStyle` (`CreditCard.CreditCardStyle`) picks `Auto` (by card type) or one of ten presets, every colour is a `--lumeo-cc-*` CSS variable, and `Custom` takes `CustomCardBackground` / `CustomCardTextColor`. The picture is hidden from assistive technology and only ever shows the CVV as dots. A UI component only: it stores, logs and sends nothing, and real payments need a PCI-compliant provider's hosted fields (#625).
+
+### Fixed
+- `InputMask`: a caller-supplied `id` is now used for caret and value sync.
 
 ## [5.18.0] - 2026-12-07
 

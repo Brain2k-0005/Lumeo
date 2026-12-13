@@ -413,16 +413,16 @@ public class CreditCardTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(L.CardStyle.Dark, "dark")]
-    [InlineData(L.CardStyle.Light, "light")]
-    [InlineData(L.CardStyle.Neon, "neon")]
-    [InlineData(L.CardStyle.Gold, "gold")]
-    [InlineData(L.CardStyle.Platinum, "platinum")]
-    [InlineData(L.CardStyle.Rose, "rose")]
-    [InlineData(L.CardStyle.Ocean, "ocean")]
-    [InlineData(L.CardStyle.Sunset, "sunset")]
-    [InlineData(L.CardStyle.Minimal, "minimal")]
-    public void Explicit_style_overrides_the_detected_type(L.CardStyle style, string cls)
+    [InlineData(L.CreditCard.CreditCardStyle.Dark, "dark")]
+    [InlineData(L.CreditCard.CreditCardStyle.Light, "light")]
+    [InlineData(L.CreditCard.CreditCardStyle.Neon, "neon")]
+    [InlineData(L.CreditCard.CreditCardStyle.Gold, "gold")]
+    [InlineData(L.CreditCard.CreditCardStyle.Platinum, "platinum")]
+    [InlineData(L.CreditCard.CreditCardStyle.Rose, "rose")]
+    [InlineData(L.CreditCard.CreditCardStyle.Ocean, "ocean")]
+    [InlineData(L.CreditCard.CreditCardStyle.Sunset, "sunset")]
+    [InlineData(L.CreditCard.CreditCardStyle.Minimal, "minimal")]
+    public void Explicit_style_overrides_the_detected_type(L.CreditCard.CreditCardStyle style, string cls)
     {
         var cut = _ctx.Render<L.CreditCard>(p => p
             .Add(c => c.CardNumber, "4242")
@@ -434,7 +434,7 @@ public class CreditCardTests : IAsyncLifetime
     public void Custom_style_passes_background_and_text_color_inline()
     {
         var cut = _ctx.Render<L.CreditCard>(p => p
-            .Add(c => c.CardStyle, L.CardStyle.Custom)
+            .Add(c => c.CardStyle, L.CreditCard.CreditCardStyle.Custom)
             .Add(c => c.CustomCardBackground, "linear-gradient(45deg, red, blue)")
             .Add(c => c.CustomCardTextColor, "black"));
 
@@ -449,7 +449,7 @@ public class CreditCardTests : IAsyncLifetime
     public void Custom_background_is_ignored_for_other_styles()
     {
         var cut = _ctx.Render<L.CreditCard>(p => p
-            .Add(c => c.CardStyle, L.CardStyle.Gold)
+            .Add(c => c.CardStyle, L.CreditCard.CreditCardStyle.Gold)
             .Add(c => c.CustomCardBackground, "red"));
         Assert.Null(cut.Find("[data-slot='credit-card-preview']").GetAttribute("style"));
     }
