@@ -167,6 +167,23 @@
         </Container>
     </ComponentDemo>
 
+    <ComponentDemo Title="Colour ranges" Code="@_rangesCode">
+        <Container MaxWidth="md" Center="false" Padding="">
+            <Stack Gap="4">
+                <Lumeo.Text Size="sm" Color="muted">
+                    Drag the slider: the fill turns from green to orange to red as the value crosses 50% and 80%.
+                    Each range is a start percentage and any CSS colour, so theme tokens keep it in step with the active theme.
+                </Lumeo.Text>
+                <Slider @bind-Value="_rangeValue" Min="0" Max="100" Step="1" AriaLabel="Usage" />
+                <Progress Value="@((int)_rangeValue)" ColorRanges="_usageRanges" ShowLabel="true" />
+                <Flex Align="center" Gap="4">
+                    <Progress Value="@((int)_rangeValue)" ColorRanges="_usageRanges" Shape="Progress.ProgressShape.Circular" Size="Lumeo.Size.Lg" ShowValue="true" />
+                    <Lumeo.Text Size="xs" Color="muted">The ring uses the same ranges.</Lumeo.Text>
+                </Flex>
+            </Stack>
+        </Container>
+    </ComponentDemo>
+
     <ComponentDemo Title="Sizes" Code="@_sizeCode">
         <Container MaxWidth="md" Center="false" Padding="">
             <Stack Gap="4">
@@ -294,6 +311,44 @@
     </Stack>
 </Stack>
 
+<div class="mt-12 space-y-4">
+    <Heading Id="colour-range-rules" Level="2" Class="scroll-mt-20">How ranges are chosen</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        <code>ColorRanges</code> takes a list of <code>Progress.ProgressColorRange(From, Color)</code>. <code>From</code> is a
+        percentage of <code>Max</code> (0-100); the fill uses the range with the largest <code>From</code> at or below the current
+        percentage. The list may be unsorted, and for equal <code>From</code> values the last one wins. Below every <code>From</code>
+        the <code>Variant</code> colour applies. A matching range takes precedence over <code>GradientFrom</code>/<code>GradientTo</code>,
+        and an indeterminate progress ignores ranges.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-12 space-y-4">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The bar fill and the ring stroke are painted from one custom property. Its default follows the variant and is declared with
+        zero specificity, so you can override it in app CSS or on a single instance
+        (<code>style="--lumeo-progress-fill: var(--color-info)"</code>). <code>ColorRanges</code> sets it inline when a range matches.
+    </Lumeo.Text>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Variable</TableHead>
+                    <TableHead>Default</TableHead>
+                    <TableHead>Description</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow>
+                    <TableCell><code>--lumeo-progress-fill</code></TableCell>
+                    <TableCell><code>var(--color-primary)</code> (Success, Warning and Destructive use the matching theme token)</TableCell>
+                    <TableCell>Colour of the linear fill and the circular stroke.</TableCell>
+                </TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</div>
+
 <div class="mt-12">
     <Heading Id="styling-hooks" Level="2" Class="scroll-mt-20">Styling hooks (data-state)</Heading>
     <Lumeo.Text Size="base" Color="muted" Leading="relaxed" Class="mt-3">
@@ -326,6 +381,28 @@
 
     private void Increase() => _value = Math.Min(100, _value + 10);
     private void Decrease() => _value = Math.Max(0, _value - 10);
+
+    private double _rangeValue = 35;
+    private static readonly IReadOnlyList<Progress.ProgressColorRange> _usageRanges = new[]
+    {
+        new Progress.ProgressColorRange(0, "var(--color-success)"),
+        new Progress.ProgressColorRange(50, "var(--color-warning)"),
+        new Progress.ProgressColorRange(80, "var(--color-destructive)"),
+    };
+
+    private string _rangesCode = @"<Slider @bind-Value=""_value"" Min=""0"" Max=""100"" AriaLabel=""Usage"" />
+<Progress Value=""@((int)_value)"" ColorRanges=""_ranges"" ShowLabel=""true"" />
+<Progress Value=""@((int)_value)"" ColorRanges=""_ranges"" Shape=""Progress.ProgressShape.Circular"" ShowValue=""true"" />
+
+@code {
+    private double _value = 35;
+    private static readonly IReadOnlyList<Progress.ProgressColorRange> _ranges = new[]
+    {
+        new Progress.ProgressColorRange(0, ""var(--color-success)""),
+        new Progress.ProgressColorRange(50, ""var(--color-warning)""),
+        new Progress.ProgressColorRange(80, ""var(--color-destructive)""),
+    };
+}";
 
     private string _sizeCode = @"<Progress Value=""60"" Size=""Lumeo.Size.Sm"" />
 <Progress Value=""60"" />                        @* Md — default *@
