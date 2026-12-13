@@ -7,19 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
-- Raised the ASP.NET Core 10 package floor from 10.0.6 to 10.0.16 (Lumeo's `Microsoft.AspNetCore.Components.Web` dependency on net10.0, the docs app, samples and both templates). 10.0.0–10.0.15 pull in `Microsoft.Extensions.Validation` with the denial-of-service advisory CVE-2026-136568 (GHSA-rqwp-67g9-2w53), which also failed `-warnaserror` restores with NU1903.
 ### Added
 - `Ribbon`: wraps content and lays a diagonal band with a short uppercase label across one of its corners (`Position`: `TopRight` default, `TopLeft`, `BottomRight`, `BottomLeft`), to flag a card as new, on sale or in beta. `Variant` picks the band colour from the theme (`Default`, `Secondary`, `Destructive`, `Success`, `Warning`, `Surface`) with the matching on-colour text. The wrapper clips the band, so a radius given through `Class` shapes the band ends; margin and padding go through `Class` as well. Pure CSS, the label is real text and long labels truncate (#624).
-### Added
 - `DiffViewer`: a line-by-line text diff in a monospace block. Give it `OldText` and `NewText` (it runs its own Myers line diff, with CRLF normalisation and a size guard that falls back to remove-then-add) or precomputed `Lines`. Added rows are tinted with the success token, removed with destructive; optional `ShowLineNumbers` with `OldStartLine`/`NewStartLine` for hunks, `ShowMarkers`, `MaxHeight` (keyboard-scrollable region), `Wrap`, and `AddedLabel`/`RemovedLabel` read by screen readers before each changed line (#623).
-### Added
 - `CreditCard`: a payment-card form with four labelled fields (number, expiry, CVV, cardholder name) and a card picture that follows them. The number is grouped as you type (4-4-4-4, American Express 4-6-5), the type is detected from the first digits (visa, mastercard, amex, discover, otherwise unknown) and reported through `OnCardTypeDetected` when it changes, the CVV is 3 digits (4 for American Express) and the expiry gets its slash with the first year digit. Fields carry the `cc-number`, `cc-exp`, `cc-csc` and `cc-name` autocomplete tokens and numeric keyboards; `CardNumber`, `ExpiryDate`, `Cvv` and `CardholderName` are two-way bindable. `CardStyle` (`CreditCard.CreditCardStyle`) picks `Auto` (by card type) or one of ten presets, every colour is a `--lumeo-cc-*` CSS variable, and `Custom` takes `CustomCardBackground` / `CustomCardTextColor`. The picture is hidden from assistive technology and only ever shows the CVV as dots. A UI component only: it stores, logs and sends nothing, and real payments need a PCI-compliant provider's hosted fields (#625).
+- `Progress`: `ColorRanges` colours the fill by how far along it is. Each `Progress.ProgressColorRange(From, Color)` starts at a percentage of `Max`; the range with the largest `From` at or below the current percentage wins (unsorted lists are fine, equal `From` takes the last, below every range the `Variant` colour applies), for the linear bar and the circular ring alike. `Color` is any CSS colour, including theme tokens such as `var(--color-warning)`. The fill is now painted from the `--lumeo-progress-fill` custom property (default: the variant's theme token), so app CSS or a per-instance `style` can recolour it; a matching range overrides `GradientFrom`/`GradientTo`, and indeterminate progress ignores ranges (#626).
 
 ### Fixed
 - `InputMask`: a caller-supplied `id` is now used for caret and value sync.
-### Added
-- `Progress`: `ColorRanges` colours the fill by how far along it is. Each `Progress.ProgressColorRange(From, Color)` starts at a percentage of `Max`; the range with the largest `From` at or below the current percentage wins (unsorted lists are fine, equal `From` takes the last, below every range the `Variant` colour applies), for the linear bar and the circular ring alike. `Color` is any CSS colour, including theme tokens such as `var(--color-warning)`. The fill is now painted from the `--lumeo-progress-fill` custom property (default: the variant's theme token), so app CSS or a per-instance `style` can recolour it; a matching range overrides `GradientFrom`/`GradientTo`, and indeterminate progress ignores ranges (#626).
+
+### Security
+- Raised the ASP.NET Core 10 package floor from 10.0.6 to 10.0.16 (Lumeo's `Microsoft.AspNetCore.Components.Web` dependency on net10.0, the docs app, samples and both templates). 10.0.0–10.0.15 pull in `Microsoft.Extensions.Validation` with the denial-of-service advisory CVE-2026-136568 (GHSA-rqwp-67g9-2w53), which also failed `-warnaserror` restores with NU1903.
 
 ## [5.18.0] - 2026-12-07
 
