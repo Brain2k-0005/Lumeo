@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - Raised the ASP.NET Core 10 package floor from 10.0.6 to 10.0.16 (Lumeo's `Microsoft.AspNetCore.Components.Web` dependency on net10.0, the docs app, samples and both templates). 10.0.0–10.0.15 pull in `Microsoft.Extensions.Validation` with the denial-of-service advisory CVE-2026-136568 (GHSA-rqwp-67g9-2w53), which also failed `-warnaserror` restores with NU1903.
+### Added
+- `Ribbon`: wraps content and lays a diagonal band with a short uppercase label across one of its corners (`Position`: `TopRight` default, `TopLeft`, `BottomRight`, `BottomLeft`), to flag a card as new, on sale or in beta. `Variant` picks the band colour from the theme (`Default`, `Secondary`, `Destructive`, `Success`, `Warning`, `Surface`) with the matching on-colour text. The wrapper clips the band, so a radius given through `Class` shapes the band ends; margin and padding go through `Class` as well. Pure CSS, the label is real text and long labels truncate (#624).
 
 ## [5.18.0] - 2026-12-07
 

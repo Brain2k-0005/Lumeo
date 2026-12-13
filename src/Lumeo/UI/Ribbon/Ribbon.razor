@@ -1,0 +1,51 @@
+@namespace Lumeo
+
+<div data-slot="ribbon" class="@CssClass" @attributes="AdditionalAttributes">
+    @ChildContent
+    <span data-slot="ribbon-band" data-position="@PositionName" data-variant="@VariantName" class="@BandClasses">@Text</span>
+</div>
+
+@code {
+    /// <summary>Label on the band. Rendered in uppercase (a CSS transform, so the text itself is read as written).</summary>
+    [EditorRequired]
+    [Parameter] public string Text { get; set; } = "";
+
+    /// <summary>Which corner the band crosses. <see cref="RibbonPosition.TopRight"/> by default.</summary>
+    [Parameter] public RibbonPosition Position { get; set; } = RibbonPosition.TopRight;
+
+    /// <summary>Band colour. <see cref="RibbonVariant.Default"/> (primary) is applied when unset; the label
+    /// uses the matching on-colour.</summary>
+    [Parameter] public RibbonVariant Variant { get; set; } = RibbonVariant.Default;
+
+    /// <summary>The content the ribbon sits on.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the wrapper. The wrapper clips the band, so a radius set here
+    /// (for example <c>rounded-xl</c>) shapes the band's ends; margin and padding go here too.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional HTML attributes captured and forwarded to the wrapper element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // The variant only picks a lumeo-ribbon--* class, which sets --lumeo-ribbon-bg / -fg / -border from theme
+    // tokens (lumeo.css). Override them globally (.lumeo-ribbon { ... }) or per instance (style="--lumeo-ribbon-bg: ...").
+    private string CssClass => Cx.Merge("lumeo-ribbon", VariantClass, "relative overflow-hidden", Class);
+
+    private const string BandClasses = "pointer-events-none select-none truncate text-center text-[10px] font-semibold uppercase leading-none tracking-wider shadow-sm";
+
+    private string PositionName => Position switch
+    {
+        RibbonPosition.TopLeft => "top-left",
+        RibbonPosition.BottomRight => "bottom-right",
+        RibbonPosition.BottomLeft => "bottom-left",
+        _ => "top-right"
+    };
+
+    private string VariantName => Variant.ToString().ToLowerInvariant();
+
+    private string VariantClass => "lumeo-ribbon--" + VariantName;
+
+    public enum RibbonPosition { TopRight, TopLeft, BottomRight, BottomLeft }
+
+    public enum RibbonVariant { Default, Secondary, Destructive, Success, Warning, Surface }
+}
