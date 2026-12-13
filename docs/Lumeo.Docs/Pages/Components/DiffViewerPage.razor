@@ -1,0 +1,213 @@
+@page "/components/diff-viewer"
+
+<PageTitle>DiffViewer — Lumeo</PageTitle>
+
+<PageHeader Title="DiffViewer" Description="A line-by-line diff in a monospace block. Pass the old and new text and it computes the diff, or hand it precomputed lines. Added lines are tinted with the success colour, removed lines with the destructive colour." />
+
+<InstallUsage Component="DiffViewer" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Showing what changed between two versions of a config file, a document or a generated artefact.</li>
+        <li>Rendering a single hunk from your own diff engine: pass <code class="font-mono text-[13px]">Lines</code> plus <code class="font-mono text-[13px]">OldStartLine</code> / <code class="font-mono text-[13px]">NewStartLine</code>.</li>
+        <li>Review screens where a screen reader must hear which lines were added or removed.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="From old and new text" Code="@_codeBasic">
+        <DiffViewer OldText="@_old" NewText="@_new" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Line numbers" Code="@_codeNumbers">
+        <DiffViewer OldText="@_old" NewText="@_new" ShowLineNumbers="true" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="A hunk from the middle of a file (start lines, no markers)" Code="@_codeHunk">
+        <DiffViewer Lines="@_hunk" ShowLineNumbers="true" OldStartLine="118" NewStartLine="121" ShowMarkers="false" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="MaxHeight with a scrolling region" Code="@_codeScroll">
+        <DiffViewer OldText="@_longOld" NewText="@_longNew" ShowLineNumbers="true" MaxHeight="12rem" AriaLabel="Changes to the release notes" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Long lines: scroll (default) and Wrap" Code="@_codeWrap">
+        <div class="w-full min-w-0 space-y-4">
+            <DiffViewer OldText="@_wide" NewText="@_wideNew" />
+            <DiffViewer OldText="@_wide" NewText="@_wideNew" Wrap="true" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom colours (per instance)" Code="@_codeColors">
+        <DiffViewer OldText="@_old" NewText="@_new"
+                    style="--lumeo-diff-added-bg: color-mix(in oklab, var(--color-info) 16%, transparent); --lumeo-diff-added-marker: var(--color-info-text); --lumeo-diff-removed-bg: color-mix(in oklab, var(--color-warning) 18%, transparent); --lumeo-diff-removed-marker: var(--color-warning-text);" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Localised screen reader labels" Code="@_codeLabels">
+        <DiffViewer OldText="Guten Tag" NewText="Guten Abend" AddedLabel="Hinzugefügt" RemovedLabel="Entfernt" AriaLabel="Änderungen" />
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Added and removed rows are painted from these custom properties. The defaults are theme tokens, so switching theme recolours the diff.
+        Override them globally (<code class="font-mono text-[13px]">:root { --lumeo-diff-added-bg: ...; }</code> in your own CSS), on any ancestor, or on one instance with
+        <code class="font-mono text-[13px]">style="--lumeo-diff-added-bg: ..."</code>.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var (name, def, what) in _cssVars)
+                {
+                    <tr class="border-t border-border/60">
+                        <td class="px-3 py-2 font-mono text-[13px]">@name</td>
+                        <td class="px-3 py-2 font-mono text-[13px] text-muted-foreground">@def</td>
+                        <td class="px-3 py-2 text-muted-foreground">@what</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The diff is a labelled region (<code class="font-mono text-[13px]">AriaLabel</code>). When it can scroll (a <code class="font-mono text-[13px]">MaxHeight</code> is set, or <code class="font-mono text-[13px]">Wrap</code> is off) it is a tab stop, so the arrow keys, Page Up/Down, Home and End scroll it.</li>
+        <li>Each added or removed line starts with a visually hidden "Added: " or "Removed: " (<code class="font-mono text-[13px]">AddedLabel</code> / <code class="font-mono text-[13px]">RemovedLabel</code>). The visible +/- markers and line numbers are hidden from assistive technology.</li>
+        <li>Added and removed rows are told apart by the marker as well as the tint, so the meaning does not rely on colour alone. Markers, gutters and tints use theme tokens and follow light and dark mode.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="notes" Level="2" Class="scroll-mt-20">Notes</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The diff is computed only when <code class="font-mono text-[13px]">OldText</code>, <code class="font-mono text-[13px]">NewText</code> or <code class="font-mono text-[13px]">Lines</code> change. Line endings (CRLF, CR) are normalised and a trailing newline does not add an empty line.</li>
+        <li>Within a block of changes, removed lines come before added lines. Very large or almost entirely different inputs fall back to "all removed, then all added" for the differing middle, so rendering never stalls.</li>
+        <li>There is no spacing or radius parameter: use <code class="font-mono text-[13px]">Class</code> (for example <code class="font-mono text-[13px]">Class="my-4 rounded-lg"</code>), and an inline <code class="font-mono text-[13px]">style</code> attribute passes straight through.</li>
+        <li><code class="font-mono text-[13px]">Lines</code> takes <code class="font-mono text-[13px]">DiffViewer.DiffLine</code> records: <code class="font-mono text-[13px]">new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Added, "text")</code>, with <code class="font-mono text-[13px]">DiffLineKind</code> being <code class="font-mono text-[13px]">Unchanged</code>, <code class="font-mono text-[13px]">Added</code> or <code class="font-mono text-[13px]">Removed</code>. The text has no trailing newline.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">DiffViewer</Heading>
+        <PropsTable Slug="diff-viewer" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">DiffViewer.DiffLine</Heading>
+        <div class="overflow-x-auto rounded-lg border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                        <th class="px-3 py-2 font-medium">Member</th>
+                        <th class="px-3 py-2 font-medium">Type</th>
+                        <th class="px-3 py-2 font-medium">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="border-t border-border/60">
+                        <td class="px-3 py-2 font-mono text-[13px]">Kind</td>
+                        <td class="px-3 py-2 font-mono text-[13px]">DiffViewer.DiffLineKind</td>
+                        <td class="px-3 py-2 text-muted-foreground">Unchanged, Added or Removed.</td>
+                    </tr>
+                    <tr class="border-t border-border/60">
+                        <td class="px-3 py-2 font-mono text-[13px]">Text</td>
+                        <td class="px-3 py-2 font-mono text-[13px]">string</td>
+                        <td class="px-3 py-2 text-muted-foreground">The line content without its trailing newline.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/code" class="text-primary hover:underline">Code</a> — Inline or block monospace code.</li>
+        <li><a href="/components/descriptions" class="text-primary hover:underline">Descriptions</a> — Key-value detail lists.</li>
+        <li><a href="/components/timeline" class="text-primary hover:underline">Timeline</a> — Vertical event timeline.</li>
+    </ul>
+</div>
+
+@code {
+    private const string _old = "name: orders-api\nreplicas: 2\nimage: registry.example/orders:1.4.0\nports:\n  - 8080\nlogLevel: info\n";
+    private const string _new = "name: orders-api\nreplicas: 4\nimage: registry.example/orders:1.5.2\nports:\n  - 8080\n  - 9090\nlogLevel: info\n";
+
+    private static readonly IReadOnlyList<DiffViewer.DiffLine> _hunk = new[]
+    {
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Unchanged, "public int Total(IEnumerable<Item> items)"),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Unchanged, "{"),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Removed, "    return items.Sum(i => i.Price);"),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Added, "    var net = items.Sum(i => i.Price * i.Quantity);"),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Added, "    return Math.Round(net, 2);"),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Unchanged, "}"),
+    };
+
+    private static readonly string _longOld = string.Join("\n", Enumerable.Range(1, 30).Select(i => $"Release note {i}: behaviour of feature {i} is unchanged."));
+    private static readonly string _longNew = string.Join("\n", Enumerable.Range(1, 30).Select(i =>
+        i % 7 == 0 ? $"Release note {i}: behaviour of feature {i} changed, see the migration guide." : $"Release note {i}: behaviour of feature {i} is unchanged."));
+
+    private const string _wide = "const endpoint = 'https://api.example.test/v2/organisations/acme/projects/atlas/deployments?status=active&sort=createdAt&limit=100';";
+    private const string _wideNew = "const endpoint = 'https://api.example.test/v3/organisations/acme/projects/atlas/deployments?status=active&sort=createdAt&limit=250';";
+
+    private static readonly (string, string, string)[] _cssVars =
+    {
+        ("--lumeo-diff-added-bg", "color-mix(in oklab, var(--color-success) 10%, transparent)", "Background of added rows."),
+        ("--lumeo-diff-added-fg", "var(--color-foreground)", "Text colour of added rows."),
+        ("--lumeo-diff-added-marker", "var(--color-success-text)", "Colour of the + marker."),
+        ("--lumeo-diff-removed-bg", "color-mix(in oklab, var(--color-destructive) 10%, transparent)", "Background of removed rows."),
+        ("--lumeo-diff-removed-fg", "var(--color-foreground)", "Text colour of removed rows."),
+        ("--lumeo-diff-removed-marker", "var(--color-destructive-text)", "Colour of the - marker."),
+    };
+
+    private readonly string _codeColors = @"<DiffViewer OldText=""@_old"" NewText=""@_new""
+            style=""--lumeo-diff-added-bg: color-mix(in oklab, var(--color-info) 16%, transparent);
+                   --lumeo-diff-added-marker: var(--color-info-text);
+                   --lumeo-diff-removed-bg: color-mix(in oklab, var(--color-warning) 18%, transparent);
+                   --lumeo-diff-removed-marker: var(--color-warning-text);"" />
+
+/* or globally, in your own CSS */
+:root { --lumeo-diff-added-bg: rgb(0 120 255 / 0.12); }";
+
+    private readonly string _codeBasic = @"<DiffViewer OldText=""@_old"" NewText=""@_new"" />";
+
+    private readonly string _codeNumbers = @"<DiffViewer OldText=""@_old"" NewText=""@_new"" ShowLineNumbers=""true"" />";
+
+    private readonly string _codeHunk = @"<DiffViewer Lines=""@_hunk""
+            ShowLineNumbers=""true""
+            OldStartLine=""118""
+            NewStartLine=""121""
+            ShowMarkers=""false"" />
+
+@code {
+    private static readonly IReadOnlyList<DiffViewer.DiffLine> _hunk = new[]
+    {
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Unchanged, ""public int Total(IEnumerable<Item> items)""),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Removed, ""    return items.Sum(i => i.Price);""),
+        new DiffViewer.DiffLine(DiffViewer.DiffLineKind.Added, ""    return items.Sum(i => i.Price * i.Quantity);""),
+    };
+}";
+
+    private readonly string _codeScroll = @"<DiffViewer OldText=""@_old""
+            NewText=""@_new""
+            ShowLineNumbers=""true""
+            MaxHeight=""12rem""
+            AriaLabel=""Changes to the release notes"" />";
+
+    private readonly string _codeWrap = @"<DiffViewer OldText=""@_old"" NewText=""@_new"" />            @* scrolls horizontally *@
+<DiffViewer OldText=""@_old"" NewText=""@_new"" Wrap=""true"" /> @* wraps long lines *@";
+
+    private readonly string _codeLabels = @"<DiffViewer OldText=""Guten Tag""
+            NewText=""Guten Abend""
+            AddedLabel=""Hinzugefügt""
+            RemovedLabel=""Entfernt""
+            AriaLabel=""Änderungen"" />";
+}

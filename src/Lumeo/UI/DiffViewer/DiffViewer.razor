@@ -1,0 +1,171 @@
+@namespace Lumeo
+
+<div data-slot="diff-viewer"
+     role="region"
+     aria-label="@AriaLabel"
+     tabindex="@(IsScrollable ? "0" : null)"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleValue">
+    <div data-slot="diff-viewer-body" class="@BodyClass">
+        @foreach (var row in _rows)
+        {
+            var kind = row.Line.Kind;
+            <div data-slot="diff-line" data-kind="@KindKey(kind)" class="@RowClass(kind)">
+                @if (ShowLineNumbers)
+                {
+                    <span aria-hidden="true" data-slot="diff-line-number" class="@GutterClass">@(row.OldNumber?.ToString() ?? "")</span>
+                    <span aria-hidden="true" data-slot="diff-line-number" class="@GutterClass">@(row.NewNumber?.ToString() ?? "")</span>
+                }
+                @if (ShowMarkers)
+                {
+                    <span aria-hidden="true" data-slot="diff-marker" class="@MarkerClass(kind)">@Marker(kind)</span>
+                }
+                <span data-slot="diff-text" class="@TextClass">@if (kind != DiffLineKind.Unchanged){<span class="sr-only">@(kind == DiffLineKind.Added ? AddedLabel : RemovedLabel): </span>}@row.Line.Text</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Kind of a diff line.</summary>
+    public enum DiffLineKind { Unchanged, Added, Removed }
+
+    /// <summary>One line of a diff. <see cref="Text"/> has no trailing newline.</summary>
+    public record DiffLine(DiffLineKind Kind, string Text);
+
+    private sealed record Row(DiffLine Line, int? OldNumber, int? NewNumber);
+
+    /// <summary>Original text. Used when <see cref="Lines"/> is null.</summary>
+    [Parameter] public string? OldText { get; set; }
+
+    /// <summary>Revised text. Used when <see cref="Lines"/> is null.</summary>
+    [Parameter] public string? NewText { get; set; }
+
+    /// <summary>Precomputed diff lines. Takes precedence over <see cref="OldText"/> and <see cref="NewText"/>.</summary>
+    [Parameter] public IReadOnlyList<DiffLine>? Lines { get; set; }
+
+    /// <summary>Shows the old and new line number gutters.</summary>
+    [Parameter] public bool ShowLineNumbers { get; set; }
+
+    /// <summary>Line number of the first line on the old side (for a viewer showing one hunk).</summary>
+    [Parameter] public int OldStartLine { get; set; } = 1;
+
+    /// <summary>Line number of the first line on the new side.</summary>
+    [Parameter] public int NewStartLine { get; set; } = 1;
+
+    /// <summary>Shows the + / - marker gutter.</summary>
+    [Parameter] public bool ShowMarkers { get; set; } = true;
+
+    /// <summary>Any CSS length. Taller content scrolls vertically.</summary>
+    [Parameter] public string? MaxHeight { get; set; }
+
+    /// <summary>Wraps long lines. Without it lines stay on one row and scroll horizontally.</summary>
+    [Parameter] public bool Wrap { get; set; }
+
+    /// <summary>Word screen readers hear before each added line.</summary>
+    [Parameter] public string AddedLabel { get; set; } = "Added";
+
+    /// <summary>Word screen readers hear before each removed line.</summary>
+    [Parameter] public string RemovedLabel { get; set; } = "Removed";
+
+    /// <summary>Accessible name of the diff region.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Diff";
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional attributes applied to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private List<Row> _rows = new();
+    private string? _lastOld;
+    private string? _lastNew;
+    private IReadOnlyList<DiffLine>? _lastLines;
+    private int _lastOldStart = int.MinValue;
+    private int _lastNewStart = int.MinValue;
+    private bool _computed;
+
+    protected override void OnParametersSet()
+    {
+        if (_computed
+            && string.Equals(_lastOld, OldText, StringComparison.Ordinal)
+            && string.Equals(_lastNew, NewText, StringComparison.Ordinal)
+            && ReferenceEquals(_lastLines, Lines)
+            && _lastOldStart == OldStartLine
+            && _lastNewStart == NewStartLine)
+            return;
+
+        _computed = true;
+        _lastOld = OldText;
+        _lastNew = NewText;
+        _lastLines = Lines;
+        _lastOldStart = OldStartLine;
+        _lastNewStart = NewStartLine;
+
+        var lines = Lines ?? DiffAlgorithm.DiffText(OldText, NewText);
+        var rows = new List<Row>(lines.Count);
+        var oldNo = OldStartLine;
+        var newNo = NewStartLine;
+        foreach (var line in lines)
+        {
+            switch (line.Kind)
+            {
+                case DiffLineKind.Added: rows.Add(new Row(line, null, newNo++)); break;
+                case DiffLineKind.Removed: rows.Add(new Row(line, oldNo++, null)); break;
+                default: rows.Add(new Row(line, oldNo++, newNo++)); break;
+            }
+        }
+        _rows = rows;
+    }
+
+    private bool IsScrollable => !string.IsNullOrWhiteSpace(MaxHeight) || !Wrap;
+
+    private string CssClass => Cx.Merge(
+        "w-full max-w-full overflow-auto rounded-md border border-border bg-card font-mono text-[13px] leading-6 text-foreground",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        Class);
+
+    private string BodyClass => Wrap ? "w-full" : "min-w-full w-max";
+
+    private string? StyleValue
+    {
+        get
+        {
+            var parts = new List<string>(2);
+            if (!string.IsNullOrWhiteSpace(MaxHeight)) parts.Add($"max-height:{MaxHeight}");
+            if (AdditionalAttributes is not null
+                && AdditionalAttributes.TryGetValue("style", out var s)
+                && s?.ToString() is { Length: > 0 } extra)
+                parts.Add(extra.TrimEnd(';'));
+            return parts.Count == 0 ? null : string.Join(";", parts);
+        }
+    }
+
+    private string TextClass => Wrap
+        ? "min-w-0 flex-1 whitespace-pre-wrap break-all px-2"
+        : "flex-1 whitespace-pre px-2";
+
+    private const string GutterClass = "min-w-10 shrink-0 select-none px-2 text-right tabular-nums text-muted-foreground";
+
+    private static string RowClass(DiffLineKind kind) => "flex min-h-6 w-full";
+
+    // Row tint and marker colour come from the --lumeo-diff-* variables in lumeo.css.
+    private static string MarkerClass(DiffLineKind kind) => Cx.Merge(
+        "w-5 shrink-0 select-none text-center",
+        kind == DiffLineKind.Unchanged ? "text-muted-foreground" : null);
+
+    private static string Marker(DiffLineKind kind) => kind switch
+    {
+        DiffLineKind.Added => "+",
+        DiffLineKind.Removed => "-",
+        _ => ""
+    };
+
+    private static string KindKey(DiffLineKind kind) => kind switch
+    {
+        DiffLineKind.Added => "added",
+        DiffLineKind.Removed => "removed",
+        _ => "unchanged"
+    };
+}

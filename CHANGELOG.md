@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `DiffViewer`: a line-by-line text diff in a monospace block. Give it `OldText` and `NewText` (it runs its own Myers line diff, with CRLF normalisation and a size guard that falls back to remove-then-add) or precomputed `Lines`. Added rows are tinted with the success token, removed with destructive; optional `ShowLineNumbers` with `OldStartLine`/`NewStartLine` for hunks, `ShowMarkers`, `MaxHeight` (keyboard-scrollable region), `Wrap`, and `AddedLabel`/`RemovedLabel` read by screen readers before each changed line (#623).
+
 ## [5.18.0] - 2026-12-07
 
 ### Added
