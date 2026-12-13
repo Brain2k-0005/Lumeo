@@ -1,0 +1,307 @@
+@namespace Lumeo
+
+@* A payment-card form: four labelled fields plus a card picture that follows them. This is a
+   UI component only. It keeps nothing beyond the bound values, logs nothing, writes nothing to
+   browser storage and sends nothing anywhere. Real payments need a PCI-compliant provider's
+   hosted fields; do not post these values to your own server. *@
+<div data-slot="credit-card"
+     role="group"
+     aria-labelledby="@(HasLabel ? _labelId : null)"
+     class="@CssClass"
+     @attributes="AdditionalAttributes">
+    @if (HasLabel)
+    {
+        <div id="@_labelId" data-slot="credit-card-label" class="text-sm font-medium leading-none">@Label</div>
+    }
+
+    @if (ShowCardPreview)
+    {
+        @* The picture repeats what the fields already say, so it is hidden from assistive tech.
+           The security code is only ever drawn as dots. *@
+        <div data-slot="credit-card-preview"
+             aria-hidden="true"
+             data-card-type="@_type"
+             data-card-style="@StyleKey"
+             data-disabled="@(Disabled ? "true" : null)"
+             class="@PreviewClass"
+             style="@PreviewStyle">
+            <div class="lumeo-cc-top">
+                <span class="lumeo-cc-chip"></span>
+                <span data-slot="credit-card-brand" class="lumeo-cc-brand">@BrandText</span>
+            </div>
+            <div data-slot="credit-card-preview-number" class="lumeo-cc-number">@PreviewNumber</div>
+            <div class="lumeo-cc-bottom">
+                <div class="lumeo-cc-cell lumeo-cc-cell-grow">
+                    <span class="lumeo-cc-caption">@Labels.CardholderName</span>
+                    <span data-slot="credit-card-preview-name" class="lumeo-cc-value lumeo-cc-name">@PreviewName</span>
+                </div>
+                <div class="lumeo-cc-cell">
+                    <span class="lumeo-cc-caption">@Labels.ExpiryDate</span>
+                    <span data-slot="credit-card-preview-expiry" class="lumeo-cc-value">@PreviewExpiry</span>
+                </div>
+                @if (_cvvDisplay.Length > 0)
+                {
+                    <div class="lumeo-cc-cell">
+                        <span class="lumeo-cc-caption">@Labels.Cvv</span>
+                        <span data-slot="credit-card-preview-cvv" class="lumeo-cc-value">@(new string('•', _cvvDisplay.Length))</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="space-y-1.5">
+        <Label For="@NumberId">@Labels.CardNumber</Label>
+        <InputMask Value="@_numberDigits"
+                   ValueChanged="HandleNumberChanged"
+                   Mask="@CreditCardFormat.NumberMask(_type)"
+                   Placeholder="@Labels.CardNumberPlaceholder"
+                   Disabled="Disabled"
+                   Class="@FieldClass"
+                   id="@NumberId"
+                   autocomplete="cc-number"
+                   inputmode="numeric" />
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+            <Label For="@ExpiryId">@Labels.ExpiryDate</Label>
+            <InputMask Value="@_expiryDigits"
+                       ValueChanged="HandleExpiryChanged"
+                       Mask="@CreditCardFormat.ExpiryMask"
+                       Placeholder="@Labels.ExpiryPlaceholder"
+                       Disabled="Disabled"
+                       Class="@FieldClass"
+                       id="@ExpiryId"
+                       autocomplete="cc-exp"
+                       inputmode="numeric" />
+        </div>
+        <div class="space-y-1.5">
+            <Label For="@CvvId">@Labels.Cvv</Label>
+            <InputMask Value="@_cvvDisplay"
+                       ValueChanged="HandleCvvChanged"
+                       Mask="@CreditCardFormat.CvvMask(_type)"
+                       Placeholder="@CvvPlaceholder"
+                       Disabled="Disabled"
+                       Class="@FieldClass"
+                       id="@CvvId"
+                       autocomplete="cc-csc"
+                       inputmode="numeric" />
+        </div>
+    </div>
+
+    <div class="space-y-1.5">
+        <Label For="@NameId">@Labels.CardholderName</Label>
+        <Input Value="@CardholderName"
+               ValueChanged="HandleNameChanged"
+               Placeholder="@Labels.NamePlaceholder"
+               Disabled="Disabled"
+               id="@NameId"
+               autocomplete="cc-name" />
+    </div>
+</div>
+
+@code {
+    /// <summary>Visible text of the component, for translation. Every property has an English default.</summary>
+    public record FieldLabels
+    {
+        public string CardNumber { get; init; } = "Card number";
+        public string CardNumberPlaceholder { get; init; } = "1234 5678 9012 3456";
+        public string ExpiryDate { get; init; } = "Expiry date";
+        public string ExpiryPlaceholder { get; init; } = "MM/YY";
+        public string Cvv { get; init; } = "CVV";
+        public string CardholderName { get; init; } = "Cardholder name";
+        public string NamePlaceholder { get; init; } = "Full name";
+    }
+
+    /// <summary>Card number, formatted with spaces as the user types (4242 4242 4242 4242; American Express 4-6-5). Two-way bindable.</summary>
+    [Parameter] public string CardNumber { get; set; } = "";
+
+    /// <summary>Fires on each change with the formatted number.</summary>
+    [Parameter] public EventCallback<string> CardNumberChanged { get; set; }
+
+    /// <summary>Expiry as MM/YY. The slash is added with the first digit of the year. Two-way bindable.</summary>
+    [Parameter] public string ExpiryDate { get; set; } = "";
+
+    /// <summary>Fires on each change of the expiry.</summary>
+    [Parameter] public EventCallback<string> ExpiryDateChanged { get; set; }
+
+    /// <summary>Security code: 3 digits, 4 for American Express. Two-way bindable.</summary>
+    [Parameter] public string Cvv { get; set; } = "";
+
+    /// <summary>Fires on each change of the security code.</summary>
+    [Parameter] public EventCallback<string> CvvChanged { get; set; }
+
+    /// <summary>Name on the card. Two-way bindable.</summary>
+    [Parameter] public string CardholderName { get; set; } = "";
+
+    /// <summary>Fires on each change of the name.</summary>
+    [Parameter] public EventCallback<string> CardholderNameChanged { get; set; }
+
+    /// <summary>Text above the component. <c>null</c> hides it.</summary>
+    [Parameter] public string? Label { get; set; } = "Card Details";
+
+    /// <summary>Shows the card picture above the fields.</summary>
+    [Parameter] public bool ShowCardPreview { get; set; } = true;
+
+    /// <summary>Look of the card picture. <see cref="CardStyle.Auto"/> follows the detected card type.</summary>
+    [Parameter] public CardStyle CardStyle { get; set; } = CardStyle.Auto;
+
+    /// <summary>Any CSS background value for the card picture. Used only with <see cref="CardStyle.Custom"/>.</summary>
+    [Parameter] public string? CustomCardBackground { get; set; }
+
+    /// <summary>Text color of the card picture with <see cref="CardStyle.Custom"/>. Unset uses white.</summary>
+    [Parameter] public string? CustomCardTextColor { get; set; }
+
+    /// <summary>Fires when typing changes the detected type, with <c>"visa"</c>, <c>"mastercard"</c>, <c>"amex"</c>, <c>"discover"</c> or <c>"unknown"</c>.</summary>
+    [Parameter] public EventCallback<string> OnCardTypeDetected { get; set; }
+
+    /// <summary>Disables all four fields.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Field labels and placeholders. Pass a translated record to localize.</summary>
+    [Parameter] public FieldLabels Labels { get; set; } = new();
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures unmatched attributes (including <c>style</c>) and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = Lumeo.Internal.LumeoIds.New("cc");
+    private string _labelId => _id + "-label";
+    private string NumberId => _id + "-number";
+    private string ExpiryId => _id + "-expiry";
+    private string CvvId => _id + "-cvv";
+    private string NameId => _id + "-name";
+
+    private string _type = CreditCardFormat.Unknown;
+    private string _lastNotifiedType = CreditCardFormat.Unknown;
+    private bool _seeded;
+    private string _numberDigits = "";
+    private string _expiryDigits = "";
+    private string _cvvDisplay = "";
+
+    private bool HasLabel => !string.IsNullOrEmpty(Label);
+    private string CvvPlaceholder => new string('•', CreditCardFormat.CvvLength(_type));
+
+    private string CssClass => Cx.Merge("w-full max-w-sm space-y-4", Class);
+
+    // InputMask is h-8 / rounded-md / text-sm; Input is rounded-lg with text-base on mobile and
+    // text-sm from md up. Class lands on the <input>, and Cx.Merge lets it win, so the three
+    // masked fields line up with the plain name field.
+    private const string FieldClass = "rounded-lg text-base md:text-sm max-md:leading-none";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Derive the working values from the bound parameters on every set, so a parent that
+        // re-renders with a new (or unformatted) value is shown formatted and consistent.
+        _type = CreditCardFormat.Detect(CardNumber);
+        _numberDigits = CreditCardFormat.Digits(CardNumber);
+        _expiryDigits = CreditCardFormat.Digits(ExpiryDate);
+        _cvvDisplay = CreditCardFormat.FormatCvv(Cvv, _type);
+
+        if (!_seeded)
+        {
+            // The initial value is not a "detection": only later changes are announced.
+            _seeded = true;
+            _lastNotifiedType = _type;
+            return;
+        }
+        await NotifyTypeAsync();
+    }
+
+    private async Task NotifyTypeAsync()
+    {
+        if (_type == _lastNotifiedType) return;
+        _lastNotifiedType = _type;
+        await OnCardTypeDetected.InvokeAsync(_type);
+    }
+
+    private async Task HandleNumberChanged(string? raw)
+    {
+        var formatted = CreditCardFormat.FormatNumber(raw);
+        CardNumber = formatted;
+        _numberDigits = CreditCardFormat.Digits(formatted);
+        _type = CreditCardFormat.Detect(formatted);
+        await CardNumberChanged.InvokeAsync(formatted);
+
+        // A type switch can shorten the security code (American Express 4 -> 3).
+        var cvv = CreditCardFormat.FormatCvv(Cvv, _type);
+        if (cvv != Cvv)
+        {
+            Cvv = cvv;
+            _cvvDisplay = cvv;
+            await CvvChanged.InvokeAsync(cvv);
+        }
+        await NotifyTypeAsync();
+    }
+
+    private async Task HandleExpiryChanged(string? raw)
+    {
+        var formatted = CreditCardFormat.FormatExpiry(raw);
+        ExpiryDate = formatted;
+        _expiryDigits = CreditCardFormat.Digits(formatted);
+        await ExpiryDateChanged.InvokeAsync(formatted);
+    }
+
+    private async Task HandleCvvChanged(string? raw)
+    {
+        var cvv = CreditCardFormat.FormatCvv(raw, _type);
+        Cvv = cvv;
+        _cvvDisplay = cvv;
+        await CvvChanged.InvokeAsync(cvv);
+    }
+
+    private async Task HandleNameChanged(string? value)
+    {
+        CardholderName = value ?? "";
+        await CardholderNameChanged.InvokeAsync(CardholderName);
+    }
+
+    // --- Card picture ---
+
+    private string StyleKey => CardStyle switch
+    {
+        CardStyle.Dark => "dark",
+        CardStyle.Light => "light",
+        CardStyle.Neon => "neon",
+        CardStyle.Gold => "gold",
+        CardStyle.Platinum => "platinum",
+        CardStyle.Rose => "rose",
+        CardStyle.Ocean => "ocean",
+        CardStyle.Sunset => "sunset",
+        CardStyle.Minimal => "minimal",
+        CardStyle.Custom => "custom",
+        _ => _type,
+    };
+
+    private string PreviewClass => Cx.Merge("lumeo-cc", "lumeo-cc--" + StyleKey);
+
+    // Only the Custom style takes inline colors; every preset lives in lumeo.css so a theme can
+    // override its --lumeo-cc-<preset>-bg / -fg tokens.
+    private string? PreviewStyle
+    {
+        get
+        {
+            if (CardStyle != CardStyle.Custom) return null;
+            var parts = new List<string>(2);
+            if (!string.IsNullOrWhiteSpace(CustomCardBackground)) parts.Add($"--lumeo-cc-bg:{CustomCardBackground}");
+            if (!string.IsNullOrWhiteSpace(CustomCardTextColor)) parts.Add($"--lumeo-cc-fg:{CustomCardTextColor}");
+            return parts.Count == 0 ? null : string.Join(";", parts);
+        }
+    }
+
+    private string BrandText => _type switch
+    {
+        CreditCardFormat.Visa => "VISA",
+        CreditCardFormat.Mastercard => "Mastercard",
+        CreditCardFormat.Amex => "AMEX",
+        CreditCardFormat.Discover => "DISCOVER",
+        _ => "",
+    };
+
+    private string PreviewNumber => CreditCardFormat.PreviewNumber(CardNumber, _type);
+    private string PreviewName => string.IsNullOrWhiteSpace(CardholderName) ? Labels.NamePlaceholder : CardholderName.Trim();
+    private string PreviewExpiry => string.IsNullOrEmpty(ExpiryDate) ? Labels.ExpiryPlaceholder : CreditCardFormat.FormatExpiry(ExpiryDate);
+}
