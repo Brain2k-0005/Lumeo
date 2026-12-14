@@ -5,7 +5,7 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.19.0] - 2026-12-14
 
 ### Added
 - `Ribbon`: wraps content and lays a diagonal band with a short uppercase label across one of its corners (`Position`: `TopRight` default, `TopLeft`, `BottomRight`, `BottomLeft`), to flag a card as new, on sale or in beta. `Variant` picks the band colour from the theme (`Default`, `Secondary`, `Destructive`, `Success`, `Warning`, `Surface`) with the matching on-colour text. The wrapper clips the band, so a radius given through `Class` shapes the band ends; margin and padding go through `Class` as well. Pure CSS, the label is real text and long labels truncate (#624).
