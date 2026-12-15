@@ -1,0 +1,532 @@
+@namespace Lumeo
+@using System.Globalization
+@using System.Runtime.CompilerServices
+@implements IAsyncDisposable
+@inject IComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div data-slot="terminal"
+     class="@CssClass"
+     @attributes="AdditionalAttributes"
+     style="@RootStyle">
+    @if (ShowHeader)
+    {
+        <div data-slot="terminal-header">
+            <span data-slot="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span data-slot="terminal-title" id="@_titleId">@TitleText</span>
+            @if (HeaderCopyVisible)
+            {
+                <button type="button"
+                        data-slot="terminal-action"
+                        data-action="copy"
+                        class="@ActionClass"
+                        @onclick="CopyAllAsync">
+                    <SvgGlyph Svg="@(_copiedId == AllId ? LumeoIcons.Check : LumeoIcons.Copy)" class="size-3.5" />
+                    <span data-slot="terminal-action-label">@(_copiedId == AllId ? CopiedText : CopyButtonText)</span>
+                </button>
+            }
+        </div>
+    }
+    <div id="@_bodyId"
+         data-slot="terminal-body"
+         role="log"
+         tabindex="0"
+         aria-label="@TitleText"
+         aria-live="@(LineCount > LiveRegionLineLimit ? "off" : "polite")"
+         aria-relevant="additions text"
+         class="@BodyClass">
+        @if (_commands is not null)
+        {
+            @for (var ci = 0; ci < _commands.Count; ci++)
+            {
+                var command = _commands[ci];
+                var index = ci;
+                <section @key="BlockId(command, index)"
+                         data-slot="terminal-command"
+                         data-state="@StateKey(command.State)"
+                         role="group"
+                         aria-label="@command.Command">
+                    <div data-slot="terminal-command-head">
+                        <span data-slot="terminal-prompt" aria-hidden="true">@Prompt</span>
+                        <span data-slot="terminal-command-text">@command.Command</span>
+                        <span data-slot="terminal-command-meta">
+                            @StateIndicator(command)
+                            @if (MetaText(command) is { Length: > 0 } meta)
+                            {
+                                <span data-slot="terminal-meta">@meta</span>
+                            }
+                        </span>
+                        <span data-slot="terminal-actions">
+                            <button type="button"
+                                    data-slot="terminal-action"
+                                    data-action="copy"
+                                    class="@ActionClass"
+                                    @onclick="() => CopyBlockAsync(command, index)">
+                                <SvgGlyph Svg="@(_copiedId == BlockId(command, index) ? LumeoIcons.Check : LumeoIcons.Copy)" class="size-3.5" />
+                                <span data-slot="terminal-action-label">@(_copiedId == BlockId(command, index) ? CopiedText : CopyButtonText)</span>
+                            </button>
+                            @if (command.State != TerminalCommandState.Running && OnEdit.HasDelegate)
+                            {
+                                <button type="button"
+                                        data-slot="terminal-action"
+                                        data-action="edit"
+                                        class="@ActionClass"
+                                        @onclick="() => OnEdit.InvokeAsync(command)">
+                                    <SvgGlyph Svg="@(LumeoIcons.Pencil)" class="size-3.5" />
+                                    <span data-slot="terminal-action-label">@EditText</span>
+                                </button>
+                            }
+                            @if (command.State != TerminalCommandState.Running && OnRunAgain.HasDelegate)
+                            {
+                                <button type="button"
+                                        data-slot="terminal-action"
+                                        data-action="run-again"
+                                        class="@ActionClass"
+                                        @onclick="() => OnRunAgain.InvokeAsync(command)">
+                                    <SvgGlyph Svg="@(LumeoIcons.RotateCcw)" class="size-3.5" />
+                                    <span data-slot="terminal-action-label">@RunAgainText</span>
+                                </button>
+                            }
+                        </span>
+                    </div>
+                    @if (command.Output is { Count: > 0 })
+                    {
+                        <div data-slot="terminal-command-output">
+                            @RenderLines(command.Output)
+                        </div>
+                    }
+                </section>
+            }
+        }
+        else if (_lines is not null)
+        {
+            @RenderLines(_lines)
+        }
+        else if (ChildContent is not null)
+        {
+            <div data-slot="terminal-content">@ChildContent</div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Visual kind of a <see cref="TerminalLine"/>; maps to a themed colour variable.</summary>
+    public enum TerminalLineKind { Output, Input, Info, Success, Warning, Error, Muted }
+
+    /// <summary>Lifecycle of a <see cref="TerminalCommand"/>.</summary>
+    public enum TerminalCommandState { Running, Succeeded, Failed }
+
+    /// <summary>One line of terminal output.</summary>
+    /// <param name="Text">The text. With <see cref="Ansi"/> on, SGR colour sequences in it are decoded.</param>
+    /// <param name="Kind">Colours the line.</param>
+    /// <param name="Prefix">Optional marker drawn before the text (for example <c>$</c> or <c>&gt;</c>).</param>
+    public record TerminalLine(string Text, TerminalLineKind Kind = TerminalLineKind.Output, string? Prefix = null);
+
+    /// <summary>A command drawn as a block: the command line, its state and its output.</summary>
+    /// <param name="Command">The command text shown in the block header.</param>
+    /// <param name="Output">Output lines, or <c>null</c> for none yet.</param>
+    /// <param name="State">Running, succeeded or failed.</param>
+    /// <param name="ExitCode">Optional exit code, shown next to the state.</param>
+    /// <param name="Duration">Optional run time, shown next to the state.</param>
+    /// <param name="Key">Optional stable identity so a block keeps its DOM when the list changes.</param>
+    public record TerminalCommand(
+        string Command,
+        IReadOnlyList<TerminalLine>? Output = null,
+        TerminalCommandState State = TerminalCommandState.Succeeded,
+        int? ExitCode = null,
+        TimeSpan? Duration = null,
+        string? Key = null);
+
+    /// <summary>Structured lines to display.</summary>
+    [Parameter] public IReadOnlyList<TerminalLine>? Lines { get; set; }
+
+    /// <summary>Commands drawn as blocks (header with state, output, actions). A separate mode that wins over <see cref="Lines"/>.</summary>
+    [Parameter] public IReadOnlyList<TerminalCommand>? Commands { get; set; }
+
+    /// <summary>Free-form content, shown when there are neither commands nor lines.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Decode ANSI colour/style escape sequences in each line's text. Every other escape sequence is removed.</summary>
+    [Parameter] public bool Ansi { get; set; }
+
+    /// <summary>Raised by a block's Edit button. The button only shows when this has a handler and the command is not running.</summary>
+    [Parameter] public EventCallback<TerminalCommand> OnEdit { get; set; }
+
+    /// <summary>Raised by a block's Run again button. The button only shows when this has a handler and the command is not running.</summary>
+    [Parameter] public EventCallback<TerminalCommand> OnRunAgain { get; set; }
+
+    /// <summary>Raised with the copied text after a successful copy (header or block).</summary>
+    [Parameter] public EventCallback<string> OnCopy { get; set; }
+
+    /// <summary>Text of the Copy buttons. Defaults to the localized "Copy".</summary>
+    [Parameter] public string? CopyLabel { get; set; }
+
+    /// <summary>Text shown on a Copy button right after copying. Defaults to the localized "Copied".</summary>
+    [Parameter] public string? CopiedLabel { get; set; }
+
+    /// <summary>Text of a block's Edit button. Defaults to the localized "Edit".</summary>
+    [Parameter] public string? EditLabel { get; set; }
+
+    /// <summary>Text of a block's Run again button. Defaults to the localized "Run again".</summary>
+    [Parameter] public string? RunAgainLabel { get; set; }
+
+    /// <summary>Names a command's state for screen readers. Defaults to the localized "Running", "Succeeded" and "Failed".</summary>
+    [Parameter] public Func<TerminalCommandState, string>? StateLabel { get; set; }
+
+    /// <summary>Title in the header bar and the accessible name of the output region. Defaults to the localized "Terminal"; an empty string shows no title text.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Show the header bar with the window dots, title and copy button.</summary>
+    [Parameter] public bool ShowHeader { get; set; } = true;
+
+    /// <summary>Maximum height of the output before it scrolls: a CSS length such as <c>400px</c> or <c>24rem</c>, or <c>none</c>. Anything else falls back to <c>400px</c>.</summary>
+    [Parameter] public string MaxHeight { get; set; } = "400px";
+
+    /// <summary>Keep the newest output in view. It only follows while the reader is already at the bottom; scrolling up pauses it.</summary>
+    [Parameter] public bool AutoScroll { get; set; } = true;
+
+    /// <summary>Show a line-number gutter. The numbers are decorative and never part of copied text.</summary>
+    [Parameter] public bool ShowLineNumbers { get; set; }
+
+    /// <summary>Show the Copy button in the header. It copies all visible text without ANSI codes, prefixes included.</summary>
+    [Parameter] public bool ShowCopyButton { get; set; } = true;
+
+    /// <summary>Text copied by the header button instead of the computed transcript. Required for the button to appear when the content is <see cref="ChildContent"/>.</summary>
+    [Parameter] public string? CopyText { get; set; }
+
+    /// <summary>Prompt shown before each command in command blocks and in the copied transcript.</summary>
+    [Parameter] public string Prompt { get; set; } = "$";
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes (<c>style</c> included) applied to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>Above this many rows the output region stops announcing additions to screen readers.</summary>
+    internal const int LiveRegionLineLimit = 500;
+    private const string DefaultMaxHeight = "400px";
+    private const string AllId = "\u0000all";
+
+    private readonly string _rootId = LumeoIds.New("terminal");
+    private string _bodyId => _rootId + "-body";
+    private string _titleId => _rootId + "-title";
+
+    private static readonly System.Text.RegularExpressions.Regex LengthPattern = new(
+        @"^\d{1,5}(\.\d{1,4})?(px|rem|em|vh|dvh|svh|lvh|vw|ch|%)$",
+        System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly ConditionalWeakTable<TerminalLine, IReadOnlyList<TerminalAnsi.AnsiSegment>> SegmentCache = new();
+
+    private IReadOnlyList<TerminalCommand>? _commands;
+    private IReadOnlyList<TerminalLine>? _lines;
+    private bool _autoScrollRegistered;
+    private string? _copiedId;
+    private CancellationTokenSource? _copiedCts;
+    private bool _disposed;
+
+    protected override void OnParametersSet()
+    {
+        // Mode precedence: Commands, then Lines, then ChildContent. Empty lists do not claim the mode.
+        _commands = Commands is { Count: > 0 } ? Commands : null;
+        _lines = _commands is null && Lines is { Count: > 0 } ? Lines : null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (AutoScroll && !_autoScrollRegistered)
+            {
+                _autoScrollRegistered = true;
+                await Interop.AiObserveAutoScroll(_bodyId);
+            }
+            else if (!AutoScroll && _autoScrollRegistered)
+            {
+                _autoScrollRegistered = false;
+                await Interop.AiDisposeAutoScroll(_bodyId);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException) { }
+    }
+
+    private string CssClass => Cx.Merge("lumeo-terminal", Class);
+    private string BodyClass => Cx.Merge(ShowLineNumbers ? "lumeo-terminal-numbered" : null);
+    private static string ActionClass => "lumeo-terminal-action";
+
+    private string TitleText => Title ?? L["Terminal.Title"];
+    private string CopyButtonText => CopyLabel ?? L["Terminal.Copy"];
+    private string CopiedText => CopiedLabel ?? L["Terminal.Copied"];
+    private string EditText => EditLabel ?? L["Terminal.Edit"];
+    private string RunAgainText => RunAgainLabel ?? L["Terminal.RunAgain"];
+
+    private bool HeaderCopyVisible => ShowCopyButton && (CopyText is not null || _commands is not null || _lines is not null);
+
+    private int LineCount
+    {
+        get
+        {
+            if (_commands is not null)
+            {
+                var n = 0;
+                foreach (var c in _commands) n += 1 + (c.Output?.Count ?? 0);
+                return n;
+            }
+            return _lines?.Count ?? 0;
+        }
+    }
+
+    /// <summary>Validated MaxHeight, or the default when the value is not a plain CSS length.</summary>
+    internal static string NormalizeMaxHeight(string? value)
+    {
+        var v = value?.Trim();
+        if (string.IsNullOrEmpty(v)) return DefaultMaxHeight;
+        if (v.Equals("none", StringComparison.OrdinalIgnoreCase)) return "none";
+        return LengthPattern.IsMatch(v) ? v : DefaultMaxHeight;
+    }
+
+    private string RootStyle
+    {
+        get
+        {
+            var own = "--lumeo-terminal-max-height:" + NormalizeMaxHeight(MaxHeight);
+            if (AdditionalAttributes is not null
+                && AdditionalAttributes.TryGetValue("style", out var user)
+                && user?.ToString() is { Length: > 0 } userStyle)
+            {
+                return own + ";" + userStyle;
+            }
+            return own;
+        }
+    }
+
+    private string StateText(TerminalCommandState state) => StateLabel is not null
+        ? StateLabel(state)
+        : state switch
+        {
+            TerminalCommandState.Running => L["Terminal.Running"],
+            TerminalCommandState.Succeeded => L["Terminal.Succeeded"],
+            _ => L["Terminal.Failed"],
+        };
+
+    private static string StateKey(TerminalCommandState state) => state switch
+    {
+        TerminalCommandState.Running => "running",
+        TerminalCommandState.Succeeded => "succeeded",
+        _ => "failed",
+    };
+
+    private static string KindKey(TerminalLineKind kind) => kind switch
+    {
+        TerminalLineKind.Input => "input",
+        TerminalLineKind.Info => "info",
+        TerminalLineKind.Success => "success",
+        TerminalLineKind.Warning => "warning",
+        TerminalLineKind.Error => "error",
+        TerminalLineKind.Muted => "muted",
+        _ => "output",
+    };
+
+    private string? KindAnnouncement(TerminalLineKind kind) => kind switch
+    {
+        TerminalLineKind.Error => L["Terminal.KindError"],
+        TerminalLineKind.Warning => L["Terminal.KindWarning"],
+        _ => null,
+    };
+
+    private string MetaText(TerminalCommand command)
+    {
+        var parts = new List<string>(2);
+        if (command.ExitCode is int code) parts.Add(string.Format(CultureInfo.CurrentCulture, L["Terminal.ExitCode"], code));
+        if (command.Duration is TimeSpan d) parts.Add(FormatDuration(d));
+        return string.Join(" · ", parts);
+    }
+
+    internal static string FormatDuration(TimeSpan d)
+    {
+        if (d < TimeSpan.Zero) d = TimeSpan.Zero;
+        if (d.TotalSeconds < 1) return d.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture) + " ms";
+        if (d.TotalMinutes < 1) return d.TotalSeconds.ToString("0.#", CultureInfo.CurrentCulture) + " s";
+        return ((int)d.TotalMinutes).ToString(CultureInfo.CurrentCulture) + " min "
+            + d.Seconds.ToString(CultureInfo.CurrentCulture) + " s";
+    }
+
+    private RenderFragment StateIndicator(TerminalCommand command) => builder =>
+    {
+        var label = StateText(command.State);
+        var seq = 0;
+        builder.OpenElement(seq++, "span");
+        builder.AddAttribute(seq++, "data-slot", "terminal-state");
+        builder.AddAttribute(seq++, "data-state", StateKey(command.State));
+        if (command.State == TerminalCommandState.Running)
+        {
+            builder.OpenComponent<Spinner>(seq++);
+            builder.AddAttribute(seq++, nameof(Spinner.Size), Lumeo.Size.Xs);
+            builder.AddAttribute(seq++, nameof(Spinner.AriaLabel), label);
+            builder.CloseComponent();
+        }
+        else
+        {
+            builder.AddAttribute(seq++, "role", "img");
+            builder.AddAttribute(seq++, "aria-label", label);
+            builder.OpenComponent<SvgGlyph>(seq++);
+            builder.AddAttribute(seq++, nameof(SvgGlyph.Svg), command.State == TerminalCommandState.Succeeded ? LumeoIcons.CircleCheck : LumeoIcons.CircleX);
+            builder.AddAttribute(seq++, nameof(SvgGlyph.Class), "size-4");
+            builder.AddAttribute(seq++, "aria-hidden", "true");
+            builder.CloseComponent();
+        }
+        builder.CloseElement();
+    };
+
+    private IReadOnlyList<TerminalAnsi.AnsiSegment> Segments(TerminalLine line)
+        => SegmentCache.GetValue(line, static l => TerminalAnsi.Parse(l.Text));
+
+    private RenderFragment RenderLines(IReadOnlyList<TerminalLine> lines) => builder =>
+    {
+        // Fixed sequence numbers: this body runs once per line, so every iteration must
+        // emit the same numbers for the same source position.
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            builder.OpenElement(0, "div");
+            builder.SetKey(i);
+            builder.AddAttribute(1, "data-slot", "terminal-line");
+            builder.AddAttribute(2, "data-kind", KindKey(line.Kind));
+            if (ShowLineNumbers)
+            {
+                builder.OpenElement(3, "span");
+                builder.AddAttribute(4, "data-slot", "terminal-gutter");
+                builder.AddAttribute(5, "aria-hidden", "true");
+                builder.AddContent(6, (i + 1).ToString(CultureInfo.CurrentCulture));
+                builder.CloseElement();
+            }
+            if (!string.IsNullOrEmpty(line.Prefix))
+            {
+                builder.OpenElement(7, "span");
+                builder.AddAttribute(8, "data-slot", "terminal-line-prefix");
+                builder.AddAttribute(9, "aria-hidden", "true");
+                builder.AddContent(10, line.Prefix);
+                builder.CloseElement();
+            }
+            builder.OpenElement(11, "span");
+            builder.AddAttribute(12, "data-slot", "terminal-text");
+            if (KindAnnouncement(line.Kind) is { } announce)
+            {
+                builder.OpenElement(13, "span");
+                builder.AddAttribute(14, "class", "sr-only");
+                builder.AddContent(15, announce + ": ");
+                builder.CloseElement();
+            }
+            if (Ansi)
+            {
+                foreach (var segment in Segments(line))
+                {
+                    if (segment.Style.IsPlain)
+                    {
+                        builder.AddContent(16, segment.Text);
+                        continue;
+                    }
+                    var s = segment.Style;
+                    string? inline = null;
+                    if (s.Fg.IsRgb) inline = "color:" + s.Fg.CssRgb;
+                    if (s.Bg.IsRgb) inline = (inline is null ? "" : inline + ";") + "background-color:" + s.Bg.CssRgb;
+                    builder.OpenElement(17, "span");
+                    builder.AddAttribute(18, "data-slot", "terminal-ansi");
+                    if (s.Fg.IsPalette) builder.AddAttribute(19, "data-fg", s.Fg.Palette.ToString(CultureInfo.InvariantCulture));
+                    if (s.Bg.IsPalette) builder.AddAttribute(20, "data-bg", s.Bg.Palette.ToString(CultureInfo.InvariantCulture));
+                    if (s.Bold) builder.AddAttribute(21, "data-bold", "true");
+                    if (s.Dim) builder.AddAttribute(22, "data-dim", "true");
+                    if (s.Italic) builder.AddAttribute(23, "data-italic", "true");
+                    if (s.Underline) builder.AddAttribute(24, "data-underline", "true");
+                    if (inline is not null) builder.AddAttribute(25, "style", inline);
+                    builder.AddContent(26, segment.Text);
+                    builder.CloseElement();
+                }
+            }
+            else
+            {
+                builder.AddContent(27, line.Text);
+            }
+            builder.CloseElement(); // text
+            builder.CloseElement(); // line
+        }
+    };
+
+    // ---- copy ---------------------------------------------------------------------------
+
+    private string LineCopyText(TerminalLine line)
+    {
+        var text = Ansi ? TerminalAnsi.Strip(line.Text) : line.Text;
+        return string.IsNullOrEmpty(line.Prefix) ? text : line.Prefix + " " + text;
+    }
+
+    private string CommandTranscript(TerminalCommand command)
+    {
+        var rows = new List<string> { Prompt + " " + command.Command };
+        if (command.Output is not null)
+            foreach (var line in command.Output) rows.Add(LineCopyText(line));
+        return string.Join("\n", rows);
+    }
+
+    /// <summary>Everything the header button copies: the transcript of all visible text, never line numbers.</summary>
+    internal string BuildAllText()
+    {
+        if (CopyText is not null) return CopyText;
+        if (_commands is not null) return string.Join("\n", _commands.Select(CommandTranscript));
+        if (_lines is not null) return string.Join("\n", _lines.Select(LineCopyText));
+        return string.Empty;
+    }
+
+    private static string BlockId(TerminalCommand command, int index) => command.Key ?? ("#" + index.ToString(CultureInfo.InvariantCulture));
+
+    private Task CopyAllAsync() => CopyAsync(AllId, BuildAllText());
+
+    private Task CopyBlockAsync(TerminalCommand command, int index) => CopyAsync(BlockId(command, index), CommandTranscript(command));
+
+    private async Task CopyAsync(string id, string text)
+    {
+        // A failed clipboard write must not show "Copied" or raise OnCopy: nothing was copied.
+        try { await Interop.CopyToClipboard(text); }
+        catch (JSDisconnectedException) { return; }
+        catch (ObjectDisposedException) { return; }
+        catch (JSException) { return; }
+        if (_disposed) return;
+
+        _copiedId = id;
+        StateHasChanged();
+        if (OnCopy.HasDelegate) await OnCopy.InvokeAsync(text);
+
+        _copiedCts?.Cancel();
+        _copiedCts?.Dispose();
+        _copiedCts = new CancellationTokenSource();
+        _ = ResetCopiedAsync(_copiedCts.Token);
+    }
+
+    private async Task ResetCopiedAsync(CancellationToken token)
+    {
+        try { await Task.Delay(2000, token); }
+        catch (OperationCanceledException) { return; }
+        if (token.IsCancellationRequested || _disposed) return;
+        _copiedId = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _copiedCts?.Cancel();
+        _copiedCts?.Dispose();
+        _copiedCts = null;
+        if (_autoScrollRegistered)
+        {
+            _autoScrollRegistered = false;
+            try { await Interop.AiDisposeAutoScroll(_bodyId); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+        }
+    }
+}

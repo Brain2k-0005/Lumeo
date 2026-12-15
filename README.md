@@ -56,7 +56,7 @@
 | Category | Components |
 |----------|------------|
 | **Layout** | Stack, Flex, Grid, Container, Center, Spacer, AspectRatio, Resizable, ScrollArea, Separator, Splitter |
-| **Typography** | Text, Heading, Link, Code |
+| **Typography** | Text, Heading, Link, Code, Terminal |
 | **Forms** | Input, Select, Combobox, DatePicker, DateRangePicker, DateTimePicker, TimePicker, NumberInput, PasswordInput, InputMask, CreditCard, Checkbox, Switch, RadioGroup, Slider, Toggle, ToggleGroup, FileUpload, OtpInput, TagInput, ColorPicker, Textarea, Form, Mention, Cascader, PickList, RichTextEditor |
 | **Data Display** | Table, DataTable, DataGrid, Card, Badge, Ribbon, Chip, Avatar, Calendar, Scheduler, Gantt, Descriptions, DiffViewer, Statistic, UptimeCard, Timeline, Steps, Rating, Image, ImageCompare, TreeView, QRCode, Watermark, Sparkline |
 | **Feedback** | Toast, Alert, Progress, Spinner, Skeleton, EmptyState, Result |

@@ -638,5 +638,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "选择字段…",
         ["QueryBuilder.SelectPlaceholder"] = "选择…",
+
+        // Terminal
+        ["Terminal.Title"] = "终端",
+        ["Terminal.Copy"] = "复制",
+        ["Terminal.Copied"] = "已复制",
+        ["Terminal.Edit"] = "编辑",
+        ["Terminal.RunAgain"] = "重新运行",
+        ["Terminal.Running"] = "运行中",
+        ["Terminal.Succeeded"] = "成功",
+        ["Terminal.Failed"] = "失败",
+        ["Terminal.KindError"] = "错误",
+        ["Terminal.KindWarning"] = "警告",
+        ["Terminal.ExitCode"] = "退出码 {0}",
     };
 }

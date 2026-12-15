@@ -638,5 +638,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "Alan seçin…",
         ["QueryBuilder.SelectPlaceholder"] = "Seçin…",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Kopyala",
+        ["Terminal.Copied"] = "Kopyalandı",
+        ["Terminal.Edit"] = "Düzenle",
+        ["Terminal.RunAgain"] = "Yeniden çalıştır",
+        ["Terminal.Running"] = "Çalışıyor",
+        ["Terminal.Succeeded"] = "Başarılı",
+        ["Terminal.Failed"] = "Başarısız",
+        ["Terminal.KindError"] = "Hata",
+        ["Terminal.KindWarning"] = "Uyarı",
+        ["Terminal.ExitCode"] = "Çıkış kodu {0}",
     };
 }
