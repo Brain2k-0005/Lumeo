@@ -22,6 +22,7 @@ internal static class LumeoTimeText
     /// <summary>Looks <paramref name="key"/> up for <paramref name="culture"/> (the localizer only knows the current UI culture).</summary>
     public static string Lookup(ILumeoLocalizer l, CultureInfo culture, string key, params object?[] args)
     {
+        culture = WithNeutralParent(culture);
         var previous = CultureInfo.CurrentUICulture;
         if (string.Equals(previous.Name, culture.Name, StringComparison.OrdinalIgnoreCase))
             return args.Length == 0 ? l[key] : l[key, args];
@@ -44,5 +45,16 @@ internal static class LumeoTimeText
         foreach (var ch in text)
             sb.Append(ch is >= '0' and <= '9' ? (char)('۰' + (ch - '0')) : ch);
         return sb.ToString();
+    }
+
+    // Without ICU data (invariant globalization) a region culture such as fa-IR has no neutral parent, so the
+    // localizer's fallback never reaches the "fa" strings; look the neutral culture up directly.
+    private static CultureInfo WithNeutralParent(CultureInfo culture)
+    {
+        if (culture.Parent.Name.Length > 0 || culture.Name.Length == 0) return culture;
+        var dash = culture.Name.IndexOf('-');
+        if (dash <= 0) return culture;
+        try { return new CultureInfo(culture.Name[..dash]); }
+        catch (CultureNotFoundException) { return culture; }
     }
 }

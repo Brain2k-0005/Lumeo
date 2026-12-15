@@ -1,0 +1,291 @@
+@namespace Lumeo
+@using System.Globalization
+@using Lumeo.Internal
+@implements IDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject IServiceProvider Services
+
+@if (Value is null)
+{
+    <span data-slot="relative-time" data-state="empty" data-size="@SizeKey" @attributes="AdditionalAttributes" class="@CssClass" style="@StyleValue">@EmptyText</span>
+}
+else if (ShowTooltip)
+{
+    <Tooltip>
+        <TooltipTrigger AsChild="true">@TimeElement</TooltipTrigger>
+        <TooltipContent Side="TooltipPosition">@_tooltipText</TooltipContent>
+    </Tooltip>
+}
+else
+{
+    @TimeElement
+}
+
+@code {
+    /// <summary>The moment to describe. Null renders <see cref="EmptyText"/>.</summary>
+    [Parameter] public DateTimeOffset? Value { get; set; }
+
+    /// <summary>Keeps the text current as time passes (default true). The refresh interval adapts: every second
+    /// while the value is less than a minute away, every minute under an hour, hourly beyond. One timer per
+    /// instance, only while the component is interactive. When off, the text is worked out when the parent renders.</summary>
+    [Parameter] public bool Live { get; set; } = true;
+
+    /// <summary>Once the value is this far away, in either direction, a date written with <see cref="Format"/>
+    /// replaces the words. Null (default) never switches.</summary>
+    [Parameter] public TimeSpan? AbsoluteAfter { get; set; }
+
+    /// <summary>Format of the date shown past <see cref="AbsoluteAfter"/> (default <c>"d"</c>, the culture's short date).
+    /// Any standard or custom .NET date and time format works; a Persian culture uses the Jalali calendar.</summary>
+    [Parameter] public string Format { get; set; } = "d";
+
+    /// <summary>Writes the words in place of the localized ones, including "just now". It receives how long ago the value
+    /// was: positive for the past, negative for a value still to come. A date past <see cref="AbsoluteAfter"/> is written
+    /// by <see cref="Format"/>, not by this.</summary>
+    [Parameter] public Func<TimeSpan, string>? Formatter { get; set; }
+
+    /// <summary>Shown when <see cref="Value"/> is null (default <c>"-"</c>).</summary>
+    [Parameter] public string EmptyText { get; set; } = "-";
+
+    /// <summary>Shows the full date and time in a tooltip on hover and keyboard focus (default true).</summary>
+    [Parameter] public bool ShowTooltip { get; set; } = true;
+
+    /// <summary>Format of the tooltip (default <c>"G"</c>, the culture's date and time with seconds).</summary>
+    [Parameter] public string TooltipFormat { get; set; } = "G";
+
+    /// <summary>The side of the text the tooltip opens on (default <see cref="Lumeo.Side.Top"/>).</summary>
+    [Parameter] public Lumeo.Side TooltipPosition { get; set; } = Lumeo.Side.Top;
+
+    /// <summary>The zone the tooltip and the date shown past <see cref="AbsoluteAfter"/> are written in. Null uses
+    /// the local zone of the registered <see cref="TimeProvider"/>, or the machine's.</summary>
+    [Parameter] public TimeZoneInfo? TimeZone { get; set; }
+
+    /// <summary>Culture for the words, the date and the digits. Null uses <see cref="CultureInfo.CurrentUICulture"/>.
+    /// A Persian culture (<c>fa</c>, <c>fa-IR</c>) writes Jalali dates and Persian digits.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    /// <summary>Text size. <see cref="Lumeo.Size.Md"/> (default) follows the surrounding text; the other values map to
+    /// the type scale (Xxs 10px, Xs 12px, Sm 14px, Lg 18px, Xl 20px, Xxl 24px).</summary>
+    [Parameter] public Lumeo.Size Size { get; set; } = Lumeo.Size.Md;
+
+    /// <summary>A font size of its own, any CSS length such as <c>"18px"</c>. Takes precedence over <see cref="Size"/>.</summary>
+    [Parameter] public string? SizeValue { get; set; }
+
+    /// <summary>Additional CSS classes. The text takes its colour from the surrounding text (<c>currentColor</c>);
+    /// set it, and any margin or padding, here.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional HTML attributes captured and forwarded to the <c>&lt;time&gt;</c> element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private TimeProvider _clock = TimeProvider.System;
+    private readonly object _gate = new();
+    private ITimer? _timer;
+    private bool _disposed;
+    private bool _interactive;
+    private bool _paramsChanged;
+    private string _text = string.Empty;
+    private string _tooltipText = string.Empty;
+
+    private CultureInfo EffectiveCulture => Culture ?? CultureInfo.CurrentUICulture;
+    private string? CssClass => string.IsNullOrWhiteSpace(Class) ? null : Class;
+
+    private string? SizeKey => string.IsNullOrWhiteSpace(SizeValue)
+        ? Size switch
+        {
+            Lumeo.Size.Xxs => "xxs",
+            Lumeo.Size.Xs => "xs",
+            Lumeo.Size.Sm => "sm",
+            Lumeo.Size.Lg => "lg",
+            Lumeo.Size.Xl => "xl",
+            Lumeo.Size.Xxl => "xxl",
+            _ => null,
+        }
+        : null;
+
+    private string? StyleValue
+    {
+        get
+        {
+            var size = string.IsNullOrWhiteSpace(SizeValue) ? null : "font-size: " + SizeValue.Trim().TrimEnd(';');
+            var extra = AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) ? s?.ToString() : null;
+            if (string.IsNullOrWhiteSpace(extra)) return size;
+            return size is null ? extra : size + "; " + extra;
+        }
+    }
+
+    private RenderFragment TimeElement => __builder =>
+    {
+        <time data-slot="relative-time"
+              data-size="@SizeKey"
+              datetime="@(Value?.ToString("O", CultureInfo.InvariantCulture))"
+              @attributes="AdditionalAttributes"
+              class="@CssClass"
+              style="@StyleValue">@_text</time>
+    };
+
+    protected override void OnInitialized()
+    {
+        _clock = LumeoClock.Resolve(Services);
+    }
+
+    protected override void OnParametersSet()
+    {
+        _paramsChanged = true;
+        Recompute();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _interactive = true;
+        if (!_interactive || _disposed || !_paramsChanged) return;
+        _paramsChanged = false;
+        Rearm();
+    }
+
+    private TimeZoneInfo EffectiveZone => TimeZone ?? _clock.LocalTimeZone;
+
+    private void Recompute()
+    {
+        if (Value is not { } value)
+        {
+            _text = EmptyText;
+            _tooltipText = string.Empty;
+            return;
+        }
+
+        var culture = EffectiveCulture;
+        var age = _clock.GetUtcNow() - value;
+
+        string text;
+        if (AbsoluteAfter is { } threshold && age.Duration() >= threshold)
+            text = FormatDate(value, Format, culture);
+        else if (Formatter is not null)
+            text = Formatter(age);
+        else
+            text = Words(age, culture);
+
+        _text = CalendarSystemMath.IsPersianCulture(culture) ? LumeoTimeText.ToPersianDigits(text) : text;
+        _tooltipText = ShowTooltip ? FormatDate(value, TooltipFormat, culture) : string.Empty;
+    }
+
+    private string FormatDate(DateTimeOffset value, string format, CultureInfo culture)
+    {
+        DateTimeOffset local;
+        try { local = TimeZoneInfo.ConvertTime(value, EffectiveZone); }
+        catch (ArgumentException) { local = value; }
+        return LumeoDateTimeFormat.Format(local, format, culture);
+    }
+
+    private string Words(TimeSpan age, CultureInfo culture)
+    {
+        var seconds = Math.Abs(age.TotalSeconds);
+        if (seconds < 5) return LumeoTimeText.Lookup(L, culture, "RelativeTime.Now");
+
+        string unit;
+        long count;
+        if (seconds < 60) { unit = "Second"; count = (long)seconds; }
+        else if (seconds < 3600) { unit = "Minute"; count = (long)(seconds / 60); }
+        else if (seconds < 86400) { unit = "Hour"; count = (long)(seconds / 3600); }
+        else
+        {
+            var days = (long)(seconds / 86400);
+            if (days < 7) { unit = "Day"; count = days; }
+            else if (days < 30) { unit = "Week"; count = days / 7; }
+            else if (days < 365) { unit = "Month"; count = Math.Min(11, days / 30); }
+            else { unit = "Year"; count = days / 365; }
+        }
+
+        var phrase = LumeoTimeText.Count(L, "RelativeTime", unit, count, culture);
+        return LumeoTimeText.Lookup(L, culture, age >= TimeSpan.Zero ? "RelativeTime.Past" : "RelativeTime.Future", phrase);
+    }
+
+    // When the displayed text next changes. Null means it never will (not live, no value, or an absolute date
+    // for a past value). A small pad keeps the recomputed value on the far side of the boundary even when a
+    // timer fires a hair early; every tick re-reads the clock, so the pad never accumulates.
+    private TimeSpan? NextDue()
+    {
+        if (!Live || Value is not { } value) return null;
+        var pad = TimeSpan.FromMilliseconds(50);
+        var age = _clock.GetUtcNow() - value;
+        var abs = age.Duration();
+        var past = age >= TimeSpan.Zero;
+
+        if (AbsoluteAfter is { } threshold && abs >= threshold)
+        {
+            if (past) return null;
+            return Cap(abs - threshold + pad);
+        }
+
+        var step = abs.TotalSeconds < 60 ? 1d : abs.TotalSeconds < 3600 ? 60d : 3600d;
+        var phase = abs.TotalSeconds % step;
+        var due = past
+            ? TimeSpan.FromSeconds(step - phase) + pad
+            : TimeSpan.FromSeconds(phase) + pad;
+
+        if (AbsoluteAfter is { } t && past)
+        {
+            var toThreshold = t - abs + pad;
+            if (toThreshold < due) due = toThreshold;
+        }
+
+        return Cap(due);
+    }
+
+    // CreateTimer rejects due times beyond roughly 49 days; check back daily instead.
+    private static TimeSpan Cap(TimeSpan due) =>
+        due > TimeSpan.FromHours(24) ? TimeSpan.FromHours(24) : due < TimeSpan.FromMilliseconds(20) ? TimeSpan.FromMilliseconds(20) : due;
+
+    private void Rearm()
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            var due = NextDue();
+            if (due is null)
+            {
+                _timer?.Dispose();
+                _timer = null;
+                return;
+            }
+
+            if (_timer is null) _timer = _clock.CreateTimer(OnTick, null, due.Value, Timeout.InfiniteTimeSpan);
+            else _timer.Change(due.Value, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void OnTick(object? state)
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            var due = NextDue();
+            if (due is null)
+            {
+                _timer?.Dispose();
+                _timer = null;
+            }
+            else
+            {
+                _timer?.Change(due.Value, Timeout.InfiniteTimeSpan);
+            }
+        }
+
+        Lumeo.Services.SafeAsyncDispatcher.FireAndForget(InvokeAsync, () =>
+        {
+            if (_disposed) return Task.CompletedTask;
+            Recompute();
+            StateHasChanged();
+            return Task.CompletedTask;
+        }, "RelativeTime.Tick");
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            _timer?.Dispose();
+            _timer = null;
+        }
+    }
+}
