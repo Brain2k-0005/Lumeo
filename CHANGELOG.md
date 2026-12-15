@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `LogViewer`: a scrollable, filterable log. Feed it `LogViewer.LogEntry` records (`Timestamp`, `Level`, `Message`, `Source`, plus init-only `Exception`, `Properties` and `Key`) through `Entries`, or a Blazor `ItemsProvider` for logs that live on a server. Level badges are coloured through `--lumeo-log-<level>-fg` / `-bg` CSS variables that default to theme tokens; the level filter is a toggle per level (`@bind-Levels`) or a lowest-level list (`LevelFilter="AtLeast"`, `@bind-MinimumLevel`); search matches message and source with highlighting, live (optionally `SearchDebounce`d) or `OnSubmit`, and binds with `@bind-SearchText`. `Virtualize` draws only the rows in view at an exact `VirtualRowHeight` and opens detail in a pane below the list; `Order`, `HasOlder`/`OnLoadOlder` (busy button), `MaxEntries`, `AutoScroll`, `TimestampFormat`/`TimestampFormatter`/`Hour12`/`TimeZone`, `DetailTemplate`, `RefreshDataAsync()` and an overridable, localised `Text` are included. Rows are keyed so an open row keeps its place while entries come and go (#636).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added
