@@ -616,6 +616,7 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindError"] = "Błąd",
         ["Terminal.KindWarning"] = "Ostrzeżenie",
         ["Terminal.ExitCode"] = "Kod wyjścia {0}",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "przed chwilą",
         ["RelativeTime.Past"] = "{0} temu",

@@ -677,6 +677,7 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindError"] = "Hata",
         ["Terminal.KindWarning"] = "Uyarı",
         ["Terminal.ExitCode"] = "Çıkış kodu {0}",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "az önce",
         ["RelativeTime.Past"] = "{0} önce",

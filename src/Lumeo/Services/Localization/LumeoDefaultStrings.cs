@@ -865,6 +865,7 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindError"] = "Error",
         ["Terminal.KindWarning"] = "Warning",
         ["Terminal.ExitCode"] = "Exit code {0}",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "just now",
         ["RelativeTime.Past"] = "{0} ago",
@@ -1731,6 +1732,7 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindError"] = "Fehler",
         ["Terminal.KindWarning"] = "Warnung",
         ["Terminal.ExitCode"] = "Exit-Code {0}",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "gerade eben",
         ["RelativeTime.Past"] = "vor {0}",

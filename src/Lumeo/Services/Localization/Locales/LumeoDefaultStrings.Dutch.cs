@@ -805,6 +805,7 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindError"] = "Fout",
         ["Terminal.KindWarning"] = "Waarschuwing",
         ["Terminal.ExitCode"] = "Afsluitcode {0}",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "zojuist",
         ["RelativeTime.Past"] = "{0} geleden",
