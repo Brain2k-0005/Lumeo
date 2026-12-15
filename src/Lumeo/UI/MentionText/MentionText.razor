@@ -1,0 +1,147 @@
+@namespace Lumeo
+
+<span data-slot="mention-text" class="@CssClass" @attributes="AdditionalAttributes">
+    @foreach (var part in _parts)
+    {
+        if (part.Token is not { } token)
+        {
+            @part.Text
+            continue;
+        }
+
+        var href = SafeHref(Href?.Invoke(token));
+        var label = token.Trigger + token.Name;
+        if (href is not null)
+        {
+            <a data-slot="mention-text-item" class="lumeo-mention-chip lumeo-mention-link" href="@href">@if (ItemTemplate is not null) { @ItemTemplate(token) } else { @label }</a>
+        }
+        else
+        {
+            <span data-slot="mention-text-item" class="lumeo-mention-chip">@if (ItemTemplate is not null) { @ItemTemplate(token) } else { @label }</span>
+        }
+    }
+</span>
+
+@code {
+    private readonly record struct Part(string Text, MentionToken? Token);
+
+    private List<Part> _parts = [];
+
+    /// <summary>The text to show. Line breaks are kept. Mentions are found with <see cref="Parse"/>.</summary>
+    [EditorRequired]
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>The strings that start a mention, such as <c>["@", "#"]</c>. Default: <c>@@</c>.</summary>
+    [Parameter] public IReadOnlyList<string>? Triggers { get; set; }
+
+    /// <summary>Where a mention links to, such as the person's profile. Return null for no link.
+    /// Only <c>http</c>, <c>https</c>, <c>mailto</c> and relative addresses are linked; anything else
+    /// (for example <c>javascript:</c>) is dropped and the mention renders unlinked.</summary>
+    [Parameter] public Func<MentionToken, string?>? Href { get; set; }
+
+    /// <summary>Custom content for each mention, in place of the trigger and name. It sits inside the
+    /// styled chip (and the link, when <see cref="Href"/> returns an address).</summary>
+    [Parameter] public RenderFragment<MentionToken>? ItemTemplate { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional HTML attributes captured and forwarded to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => Cx.Merge("lumeo-mention-text whitespace-pre-wrap break-words", Class);
+
+    protected override void OnParametersSet()
+    {
+        var text = Text ?? "";
+        var parts = new List<Part>();
+        var pos = 0;
+        foreach (var token in Parse(text, Triggers))
+        {
+            if (token.Index > pos) parts.Add(new Part(text[pos..token.Index], null));
+            parts.Add(new Part("", token));
+            pos = token.Index + token.Length;
+        }
+        if (pos < text.Length) parts.Add(new Part(text[pos..], null));
+        _parts = parts;
+    }
+
+    /// <summary>One mention in a text, such as <c>@@ana</c> in <c>"Thanks @@ana!"</c>.</summary>
+    /// <param name="Trigger">The string it starts with, such as <c>@@</c> or <c>#</c>.</param>
+    /// <param name="Name">The name after the trigger, such as <c>ana</c>.</param>
+    /// <param name="Index">Where the trigger starts in the text.</param>
+    /// <param name="Length">How long the mention is in the text, trigger and name together.</param>
+    public readonly record struct MentionToken(string Trigger, string Name, int Index, int Length);
+
+    // Sentence punctuation and closing brackets that end a mention rather than belong to it.
+    private const string TrailingPunctuation = ".,;:!?)]}>\"'»’”。，！？";
+
+    /// <summary>
+    /// Finds the mentions in <paramref name="text"/>, in order. A mention is a trigger at the start of the
+    /// text or after whitespace, then a name that runs to the next whitespace without the punctuation that
+    /// ends a sentence (<c>"Thanks @@ana."</c> mentions <c>ana</c>; <c>"@@j.doe"</c> mentions <c>j.doe</c>).
+    /// An email address is not a mention, its <c>@@</c> follows a letter or digit. When triggers share a
+    /// prefix the longest one wins. With no triggers given the default is <c>@@</c>.
+    /// </summary>
+    public static IReadOnlyList<MentionToken> Parse(string? text, IReadOnlyList<string>? triggers = null)
+    {
+        if (string.IsNullOrEmpty(text)) return [];
+
+        var list = (triggers is { Count: > 0 } ? triggers : ["@"])
+            .Where(t => !string.IsNullOrEmpty(t))
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(t => t.Length)
+            .ToArray();
+        if (list.Length == 0) list = ["@"];
+
+        var result = new List<MentionToken>();
+        var i = 0;
+        while (i < text.Length)
+        {
+            if (i > 0 && !char.IsWhiteSpace(text[i - 1])) { i++; continue; }
+
+            string? trigger = null;
+            foreach (var t in list)
+            {
+                if (string.CompareOrdinal(text, i, t, 0, t.Length) == 0) { trigger = t; break; }
+            }
+            if (trigger is null) { i++; continue; }
+
+            var nameStart = i + trigger.Length;
+            var end = nameStart;
+            while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
+            while (end > nameStart && TrailingPunctuation.Contains(text[end - 1])) end--;
+
+            if (end == nameStart) { i++; continue; }
+
+            result.Add(new MentionToken(trigger, text[nameStart..end], i, end - i));
+            i = end;
+        }
+        return result;
+    }
+
+    // Allows http(s), mailto and scheme-less (relative) addresses. A scheme is anything before the first
+    // colon that sits ahead of any slash, query or fragment; whitespace and control characters are refused
+    // outright because browsers ignore them inside a scheme ("java\tscript:").
+    internal static string? SafeHref(string? href)
+    {
+        if (string.IsNullOrWhiteSpace(href)) return null;
+        var value = href.Trim();
+        foreach (var c in value)
+        {
+            if (char.IsControl(c) || char.IsWhiteSpace(c)) return null;
+        }
+
+        var colon = value.IndexOf(':');
+        var firstDelimiter = value.IndexOfAny(['/', '?', '#']);
+        var hasScheme = colon > 0 && (firstDelimiter < 0 || colon < firstDelimiter);
+        if (!hasScheme) return value;
+
+        var scheme = value[..colon];
+        return scheme.Equals("http", StringComparison.OrdinalIgnoreCase)
+            || scheme.Equals("https", StringComparison.OrdinalIgnoreCase)
+            || scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase)
+            ? value
+            : null;
+    }
+}

@@ -2,7 +2,7 @@
 
 <PageTitle>Mention — Lumeo</PageTitle>
 
-<PageHeader Title="Mention" Description="A textarea with mention support that shows a dropdown when a trigger character is typed." />
+<PageHeader Title="Mention" Description="@("A textarea that suggests people or tags when a trigger such as @ or # is typed.")" />
 
 <InstallUsage Component="Mention" />
 
@@ -13,6 +13,18 @@
         <li>Tagging team members in collaborative editing tools</li>
         <li>Referencing channels, issues, or documents with custom trigger characters</li>
         <li>Social features that require inline user or entity tagging</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="notes" Level="3" Class="scroll-mt-20 text-sm">Good to know</Heading>
+    <ul class="mt-2 list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The value is plain text. Show it with the mentions marked using <a href="/components/mention-text" class="text-primary hover:underline">MentionText</a>, which also finds them with <code class="font-mono text-[13px]">MentionText.Parse</code>.</li>
+        <li>Suggestions need interactivity (WebAssembly or an interactive server circuit): typing is read in the browser and there is no form-post fallback on a static page.</li>
+        <li><code class="font-mono text-[13px]">Triggers</code> shares one result source. For a different list per trigger, use <code class="font-mono text-[13px]">SearchAsync</code> and branch on <code class="font-mono text-[13px]">query.Trigger</code>.</li>
+        <li>The list opens below the line (<code class="font-mono text-[13px]">Placement="Side.Bottom"</code>) or above it (<code class="font-mono text-[13px]">Side.Top</code>). It does not flip by itself, so pick Top for a field at the bottom of the page.</li>
+        <li><code class="font-mono text-[13px]">MaxLength</code> is a plain parameter: Mention has no <code class="font-mono text-[13px]">ValueExpression</code>, so it does not read <code class="font-mono text-[13px]">[StringLength]</code> or <code class="font-mono text-[13px]">[MaxLength]</code> from the model.</li>
+        <li>Margin and padding go through <code class="font-mono text-[13px]">Class</code>.</li>
     </ul>
 </div>
 
@@ -69,6 +81,62 @@
                      Class="max-w-md" />
         </Stack>
     </ComponentDemo>
+
+    <ComponentDemo Title="Several triggers with async search" Description="@("@ finds people, # finds tags. SearchAsync is called with the trigger and the text typed after it, after a 250 ms pause; a newer search cancels the older one.")" Code="@_multiCode">
+        <Stack Gap="2" Class="w-full max-w-md [&_[data-slot=mention]]:items-stretch">
+            <Mention @bind-Value="_multiText"
+                     Triggers="@_multiTriggers"
+                     SearchAsync="SearchAsync"
+                     Placeholder="@("Type @ for people or # for tags...")"
+                     Rows="3" Class="w-full" />
+            <Lumeo.Text Size="xs" Color="muted">Last search: @(_lastQuery ?? "none yet")</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Option template and disabled options" Description="OptionTemplate draws each suggestion; options with Disabled = true are shown but skipped by the arrow keys and cannot be chosen." Code="@_templateCode">
+        <div class="min-h-60 w-full max-w-md [&_[data-slot=mention]]:items-stretch">
+        <Mention @bind-Value="_templateText"
+                 Options="@_team"
+                 Placeholder="@("Type @ to mention a teammate...")"
+                 Class="w-full">
+            <OptionTemplate Context="person">
+                <Avatar Class="h-6 w-6">
+                    <AvatarFallback>@Initials(person.Label)</AvatarFallback>
+                </Avatar>
+                <div class="flex flex-col">
+                    <span class="text-sm font-medium text-foreground">@person.Label</span>
+                    <span class="text-xs text-muted-foreground">@person.Description</span>
+                </div>
+            </OptionTemplate>
+        </Mention>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Separator" Description="Written after the chosen name, unless the text there already starts with it." Code="@_separatorCode">
+        <div class="min-h-52 w-full max-w-md [&_[data-slot=mention]]:items-stretch">
+            <Mention @bind-Value="_separatorText" Options="@_people" Separator=", " Placeholder="@("Type @ and pick someone...")" Class="w-full" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Auto grow" Description="Grows with the text from Rows lines up, where the browser supports CSS field-sizing." Code="@_autoGrowCode">
+        <div class="w-full max-w-md [&_[data-slot=mention]]:items-stretch">
+            <Mention @bind-Value="_growText" Options="@_people" AutoGrow="true" Rows="2" Placeholder="Keep typing, press Enter for new lines..." Class="w-full" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Clearable, read-only and max length" Code="@_miscCode">
+        <Stack Gap="4" Class="w-full max-w-md [&_[data-slot=mention]]:items-stretch">
+            <Mention @bind-Value="_clearText" Options="@_people" Clearable="true" Rows="2" Placeholder="Type something, then clear it..." Class="w-full" />
+            <Mention Value="@("Reviewed by @alice")" Options="@_people" ReadOnly="true" Rows="1" Class="w-full" />
+            <Mention @bind-Value="_limitText" Options="@_people" MaxLength="40" Rows="2" HelperText="At most 40 characters." Class="w-full" />
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Opens above the line" Description="Placement = Side.Top, for a field near the bottom of the page such as a chat box." Code="@_placementCode">
+        <div class="flex h-72 w-full max-w-md flex-col justify-end [&_[data-slot=mention]]:items-stretch">
+            <Mention @bind-Value="_topText" Options="@_people" Placement="Side.Top" Rows="1" Placeholder="@("Type @ to mention...")" Class="w-full" />
+        </div>
+    </ComponentDemo>
 </Stack>
 
 <!-- API Reference -->
@@ -85,6 +153,7 @@
 <div class="mt-12">
     <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
     <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/mention-text" class="text-primary hover:underline">MentionText</a> — Shows text from a Mention with each mention marked or linked</li>
         <li><a href="/components/textarea" class="text-primary hover:underline">Textarea</a> — Basic multi-line text input without mention support</li>
         <li><a href="/components/combobox" class="text-primary hover:underline">Combobox</a> — Searchable dropdown for standalone entity selection</li>
         <li><a href="/components/input" class="text-primary hover:underline">Input</a> — Single-line text input for simpler text fields</li>
@@ -92,6 +161,96 @@
 </div>
 
 @code {
+    private string? _multiText;
+    private string? _templateText;
+    private string? _separatorText;
+    private string? _growText;
+    private string? _clearText = "Draft to discard";
+    private string? _limitText;
+    private string? _topText;
+    private string? _lastQuery;
+
+    private readonly IReadOnlyList<string> _multiTriggers = new[] { "@", "#" };
+
+    private static readonly Mention.MentionOption[] _everyone =
+    [
+        new("Alice Johnson", "alice", Description: "Engineering"),
+        new("Bob Smith", "bob", Description: "Marketing"),
+        new("Carol White", "carol", Description: "Design"),
+        new("David Brown", "david", Description: "Sales"),
+    ];
+
+    private static readonly Mention.MentionOption[] _tags =
+    [
+        new("release", "release", Description: "Shipping this week"),
+        new("bug", "bug", Description: "Something is broken"),
+        new("design-review", "design-review", Description: "Needs a look"),
+        new("docs", "docs", Description: "Documentation"),
+    ];
+
+    // Stands in for a call to your API. The token cancels the lookup when a newer keystroke arrives.
+    private async Task<IEnumerable<Mention.MentionOption>> SearchAsync(Mention.MentionQuery query, CancellationToken ct)
+    {
+        _lastQuery = $"{query.Trigger} + \"{query.Text}\"";
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(120, ct);
+        var source = query.Trigger == "#" ? _tags : _everyone;
+        return source.Where(o => o.Label.Contains(query.Text, StringComparison.OrdinalIgnoreCase)).Take(10).ToList();
+    }
+
+    private readonly List<Mention.MentionOption> _team = new()
+    {
+        new("Alice Johnson", "alice", Description: "Engineering"),
+        new("Bob Smith", "bob", Description: "On leave until Monday") { Disabled = true },
+        new("Carol White", "carol", Description: "Design"),
+        new("David Brown", "david", Description: "No access to this project") { Disabled = true },
+    };
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    private string _multiCode = @"<Mention @bind-Value=""_text""
+         Triggers=""@(new[] { ""@"", ""#"" })""
+         SearchAsync=""SearchAsync""
+         Debounce=""@TimeSpan.FromMilliseconds(250)"" />
+
+@code {
+    private string? _text;
+
+    // query.Trigger is ""@"" or ""#""; query.Text is what follows it (empty right after the trigger).
+    private async Task<IEnumerable<Mention.MentionOption>> SearchAsync(Mention.MentionQuery query, CancellationToken ct)
+    {
+        var source = query.Trigger == ""#"" ? _tags : _people;
+        await Task.Delay(120, ct);   // your API call; pass ct on
+        return source.Where(o => o.Label.Contains(query.Text, StringComparison.OrdinalIgnoreCase)).Take(10);
+    }
+}";
+
+    private string _templateCode = @"<Mention @bind-Value=""_text"" Options=""@_team"" Placeholder=""Type @ to mention a teammate..."">
+    <OptionTemplate Context=""person"">
+        <Avatar Class=""h-6 w-6""><AvatarFallback>@Initials(person.Label)</AvatarFallback></Avatar>
+        <div class=""flex flex-col"">
+            <span class=""text-sm font-medium text-foreground"">@person.Label</span>
+            <span class=""text-xs text-muted-foreground"">@person.Description</span>
+        </div>
+    </OptionTemplate>
+</Mention>
+
+@code {
+    private List<Mention.MentionOption> _team = new()
+    {
+        new(""Alice Johnson"", ""alice"", Description: ""Engineering""),
+        new(""Bob Smith"", ""bob"", Description: ""On leave"") { Disabled = true },
+    };
+}";
+
+    private string _separatorCode = @"<Mention @bind-Value=""_text"" Options=""@_people"" Separator="", "" />";
+    private string _autoGrowCode = @"<Mention @bind-Value=""_text"" Options=""@_people"" AutoGrow=""true"" Rows=""2"" />";
+    private string _miscCode = @"<Mention @bind-Value=""_text"" Options=""@_people"" Clearable=""true"" />
+<Mention Value=""Reviewed by @alice"" Options=""@_people"" ReadOnly=""true"" Rows=""1"" />
+<Mention @bind-Value=""_text"" Options=""@_people"" MaxLength=""40"" />";
+    private string _placementCode = @"<Mention @bind-Value=""_text"" Options=""@_people"" Placement=""Side.Top"" Rows=""1"" />";
+
     private string _labelRequiredHelperTextCode = @"<Mention @bind-Value=""_text4""
          Options=""@_people""
          Label=""Comment""
