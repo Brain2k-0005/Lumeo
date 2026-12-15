@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `AppShell` (#642): the frame around every page of an app. Seven parts (`AppShell`, `AppHeader`, `AppMain`, `AppAside`, `AsideToggle`, `AppFooter`, `AppBrand`) lay out a header, a sidebar, the main area, an optional aside and a footer on one CSS grid. The sidebar slot is Lumeo's existing `Sidebar` family, unchanged: put `SidebarProvider` around the shell and a `SidebarComponent` inside it, and the icon rail, the mobile sheet and `SidebarTrigger` keep working. `ScrollMode` scrolls the page (sticky header, sidebar and aside) or only the main area in a window-filling frame; `Variant` is `Tinted`, `Inset`, `Flat` or `Canvas`; `Dividers`, `ContentWidth` (a validated CSS length) and `MainId` complete the shell. A localized "Skip to content" link is the first focusable element and targets the main area. `AppAside` sits beside the main area from a breakpoint and, below it, is hidden, placed after the main area, or a drawer opened by `AsideToggle`; all three work with JavaScript off (the drawer uses `:target`) and gain button semantics, Escape, focus trap and scroll lock once interactive. Colours come from `--lumeo-shell-*` custom properties, `ColorScheme.Dark` scopes the dark tokens to one part.
+
 ## [5.19.0] - 2026-12-14
 
 ### Added

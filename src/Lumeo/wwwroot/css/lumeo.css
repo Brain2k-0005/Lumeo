@@ -3210,3 +3210,265 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 .lumeo-cc-value { font-size: 4cqw; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lumeo-cc-name { overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.05em; }
 /* ===== CreditCard (#625) — end ===== */
+
+/* ===== AppShell (#642) ===== */
+/* The page frame: a CSS grid of header / sidebar / main / aside / footer. The parts are direct
+   children of [data-slot="app-shell"] and are placed by data-slot, so the existing Sidebar family
+   drops into the sidebar column unchanged. Plain rules live in the components layer so a Class
+   on any part (Tailwind utilities) still wins.
+   Colour contract, every one overridable per instance (style=""), in app CSS, or by theme:
+     --lumeo-shell-header-bg / -fg   --lumeo-shell-main-bg / -fg   --lumeo-shell-aside-bg / -fg
+     --lumeo-shell-footer-bg / -fg   --lumeo-shell-frame-bg        --lumeo-shell-divider
+     --lumeo-shell-scrim             --lumeo-shell-brand-accent
+   Geometry: --lumeo-shell-header-h / -footer-h / -height / -aside-w / -content-w. */
+:root {
+  --lumeo-shell-header-h: 3.5rem;
+  --lumeo-shell-footer-h: 3rem;
+  --lumeo-shell-height: 100dvh;
+}
+
+@layer components {
+  [data-slot="app-shell"] {
+    --_r1: 0px; --_r4: 0px; --_top: 0px; --_bottom: 0px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: var(--_r1) minmax(0, 1fr) auto var(--_r4);
+    min-width: 0;
+    background-color: var(--lumeo-shell-frame-bg, var(--color-background));
+    color: var(--color-foreground);
+  }
+  [data-slot="sidebar-wrapper"] > [data-slot="app-shell"] { flex: 1 1 0%; min-width: 0; }
+  [data-slot="app-shell"][data-scroll="page"] { min-height: var(--lumeo-shell-height); }
+  [data-slot="app-shell"][data-scroll="main"] { height: var(--lumeo-shell-height); overflow: hidden; }
+  [data-slot="app-shell"]:has(> [data-slot="app-header"]) { --_r1: var(--lumeo-shell-header-h); --_top: var(--lumeo-shell-header-h); }
+  [data-slot="app-shell"]:has(> [data-slot="app-footer"]) { --_r4: auto; }
+  [data-slot="app-shell"]:has(> [data-slot="app-footer"][data-sticky="true"]) { --_r4: var(--lumeo-shell-footer-h); --_bottom: var(--lumeo-shell-footer-h); }
+
+  /* shared content wrapper: ContentWidth centres it, the bar behind it stays full width */
+  [data-slot="app-shell-content"] { box-sizing: border-box; width: 100%; max-width: var(--lumeo-shell-content-w, none); margin-inline: auto; }
+
+  /* header: spans every row so position:sticky has the whole grid to travel in; the first row
+     reserves its height. Not sticky: it is a plain first-row cell. */
+  [data-slot="app-shell"] > [data-slot="app-header"] {
+    grid-column: 1 / -1; grid-row: 1 / -1; align-self: start; z-index: 30;
+    position: sticky; top: 0; height: var(--lumeo-shell-header-h);
+    background-color: var(--lumeo-shell-header-bg, var(--color-background));
+    color: var(--lumeo-shell-header-fg, var(--color-foreground));
+  }
+  [data-slot="app-shell"] > [data-slot="app-header"][data-sticky="false"] { grid-row: 1; position: static; }
+
+  [data-slot="app-shell"] > [data-slot="app-footer"] {
+    grid-column: 1 / -1; grid-row: 4; display: flex; flex-direction: column; min-height: var(--lumeo-shell-footer-h);
+    background-color: var(--lumeo-shell-footer-bg, var(--color-background));
+    color: var(--lumeo-shell-footer-fg, var(--color-foreground));
+  }
+  [data-slot="app-shell"] > [data-slot="app-footer"] > [data-slot="app-shell-content"] { flex: 1 1 auto; }
+  [data-slot="app-shell"] > [data-slot="app-footer"][data-sticky="true"] {
+    grid-row: 1 / -1; align-self: end; z-index: 30; position: sticky; bottom: 0; height: var(--lumeo-shell-footer-h);
+  }
+
+  /* sidebar slot: the existing Lumeo Sidebar. The mobile sheet / overlay variants are absolute and stay out of the grid. */
+  [data-slot="app-shell"] > [data-slot="sidebar"]:not(.absolute) { grid-column: 1; grid-row: 2; min-height: 0; }
+  [data-slot="app-shell"] > [data-slot="sidebar"][data-side="right"]:not(.absolute) { grid-column: 3; }
+  [data-slot="app-shell"] > :has(> [data-slot="sidebar-rail"]) { grid-column: 1; grid-row: 2; justify-self: end; position: relative; z-index: 20; }
+  [data-slot="app-shell"][data-scroll="page"] > [data-slot="sidebar"]:not(.absolute) {
+    position: sticky; top: var(--_top); height: calc(var(--lumeo-shell-height) - var(--_top) - var(--_bottom));
+  }
+  /* In page-scroll mode a sheet/overlay sidebar must follow the viewport, not the (tall) page. */
+  [data-slot="app-shell"][data-scroll="page"] > [data-slot="sidebar"].absolute { position: fixed !important; top: 0 !important; height: 100dvh !important; }
+  [data-slot="app-shell"][data-scroll="page"] > div.absolute[aria-hidden="true"] { position: fixed !important; inset: 0 !important; }
+
+  [data-slot="app-shell"] > [data-slot="app-main"] {
+    grid-column: 2; grid-row: 2; min-width: 0; min-height: 0;
+    background-color: var(--lumeo-shell-main-bg, var(--color-background));
+    color: var(--lumeo-shell-main-fg, var(--color-foreground));
+  }
+  [data-slot="app-shell"][data-scroll="main"] > [data-slot="app-main"] { overflow: auto; }
+
+  /* aside: a column from its breakpoint up (the default here); below it, the small-screen rules at the end */
+  [data-slot="app-shell"] > [data-slot="app-aside"] { grid-column: 3; grid-row: 2; width: var(--lumeo-shell-aside-w); min-width: 0; min-height: 0; }
+  [data-slot="app-shell"][data-scroll="page"] > [data-slot="app-aside"] {
+    position: sticky; top: var(--_top); height: calc(var(--lumeo-shell-height) - var(--_top) - var(--_bottom));
+  }
+  [data-slot="app-aside-panel"] {
+    height: 100%; overflow-y: auto;
+    background-color: var(--lumeo-shell-aside-bg, var(--color-background));
+    color: var(--lumeo-shell-aside-fg, var(--color-foreground));
+  }
+  [data-slot="app-aside-scrim"], [data-slot="app-aside-bar"] { display: none; }
+  [data-slot="app-aside-bar"] { flex-shrink: 0; }
+  [data-slot="aside-toggle"] { display: none; }
+
+  /* dividers */
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="app-header"] { border-bottom: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="app-footer"] { border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="sidebar"]:not(.absolute) { border-inline-end: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="sidebar"][data-side="right"]:not(.absolute) { border-inline-end-width: 0; border-inline-start: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) [data-slot="app-aside-panel"] { border-inline-start: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+
+  /* variants */
+  [data-slot="app-shell"][data-variant="flat"] > [data-slot="sidebar"] { --color-sidebar: var(--color-background); --color-sidebar-foreground: var(--color-foreground); }
+  [data-slot="app-shell"][data-variant="canvas"] > [data-slot="app-main"] { background-color: var(--lumeo-shell-main-bg, var(--color-muted)); }
+  [data-slot="app-shell"][data-variant="inset"] { background-color: var(--lumeo-shell-frame-bg, var(--color-muted)); }
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="sidebar"] { --color-sidebar: transparent; --color-sidebar-foreground: var(--color-foreground); }
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="app-header"],
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="app-footer"],
+  [data-slot="app-shell"][data-variant="inset"] [data-slot="app-aside-panel"] { background-color: transparent; }
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="app-main"] {
+    margin: 0 0.5rem 0.5rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  }
+  [data-slot="app-shell"][data-variant="inset"][data-dividers="true"] > [data-slot="app-main"] { border: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+
+  [data-slot="app-brand-icon"], [data-slot="app-brand-logo"] { color: var(--lumeo-shell-brand-accent, var(--color-primary)); }
+  [data-slot="app-shell-skip"] { color: var(--color-foreground); }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-aside"], [data-slot="app-aside-scrim"], [data-slot="app-aside-panel"] { transition: none !important; }
+  }
+
+/* below sm (40rem) */
+@media not all and (min-width: 40rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below md (48rem) */
+@media not all and (min-width: 48rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="md"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below lg (64rem) */
+@media not all and (min-width: 64rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below xl (80rem) */
+@media not all and (min-width: 80rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below 2xl (96rem) */
+@media not all and (min-width: 96rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+}
+/* ===== AppShell (#642) — end ===== */
