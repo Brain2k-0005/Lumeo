@@ -5,7 +5,7 @@ description: Use when building or editing a Blazor UI that uses the Lumeo compon
 
 # Lumeo
 
-Lumeo is a Blazor component library for .NET 10 on Tailwind CSS v4 — 169 components (forms, data display, overlays, charts, DataGrid, AI primitives, motion, the Flow node/edge canvas) plus 29 full-page "block" patterns. shadcn-style API: composable sub-components, `CascadingValue` context, theme tokens.
+Lumeo is a Blazor component library for .NET 10 on Tailwind CSS v4 — 195 components (forms, data display, overlays, charts, DataGrid, AI primitives, motion, the Flow node/edge canvas) plus 29 full-page "block" patterns. shadcn-style API: composable sub-components, `CascadingValue` context, theme tokens.
 
 ## First move: use the lumeo-mcp server
 
@@ -58,5 +58,5 @@ The registry CLI is an alternative: `lumeo init` then `lumeo add <component>` co
 ## References
 
 - [references/conventions.md](references/conventions.md) — the full coding-conventions checklist
-- [references/catalog.md](references/catalog.md) — all 169 components by category (offline fallback for when the MCP isn't connected)
+- [references/catalog.md](references/catalog.md) — all 195 components by category (offline fallback for when the MCP isn't connected)
 - [references/mcp.md](references/mcp.md) — detailed lumeo-mcp tool reference + example calls
