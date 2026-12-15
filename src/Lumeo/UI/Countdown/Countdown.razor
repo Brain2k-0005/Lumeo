@@ -1,0 +1,344 @@
+@namespace Lumeo
+@using System.Globalization
+@using Lumeo.Internal
+@implements IDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject IServiceProvider Services
+
+@* role="timer" with aria-live="off": a screen reader is never told about every second. The accessible
+   name carries the remaining time and is only recomputed when the minute changes; the digits themselves
+   are aria-hidden so they are not read out as they tick. *@
+<div data-slot="countdown"
+     data-appearance="@AppearanceKey"
+     data-state="@(_completed ? "completed" : "running")"
+     role="timer"
+     aria-live="off"
+     aria-label="@_ariaLabel"
+     class="@CssClass"
+     @attributes="AdditionalAttributes">
+    @if (_completed)
+    {
+        <span data-slot="countdown-completed">@EffectiveCompletedText</span>
+    }
+    else
+    {
+        <div data-slot="countdown-units" aria-hidden="true">
+            @for (var i = 0; i < _units.Count; i++)
+            {
+                var unit = _units[i];
+                if (i > 0)
+                {
+                    <span data-slot="countdown-separator">@Separator</span>
+                }
+                <div data-slot="countdown-unit" data-unit="@unit.Key">
+                    <div data-slot="countdown-box">
+                        <span data-slot="countdown-value"
+                              data-flip="@(_ticked && Appearance == CountdownAppearance.Flip ? "true" : null)"
+                              @key="unit.Text">@unit.Text@(ShowCompactSuffix ? unit.Short : null)</span>
+                    </div>
+                    @if (ShowLabels && Appearance != CountdownAppearance.Inline)
+                    {
+                        <span data-slot="countdown-label">@LabelFor(unit)</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>How the units are laid out.</summary>
+    public enum CountdownAppearance
+    {
+        /// <summary>A filled box per unit with an optional label underneath.</summary>
+        Boxes,
+        /// <summary>Plain text such as <c>02:14:09:41</c> with no boxes and no labels.</summary>
+        Inline,
+        /// <summary>Like <see cref="Boxes"/>, with a split-card divider and a flip animation when a digit changes
+        /// (switched off under <c>prefers-reduced-motion</c>).</summary>
+        Flip,
+    }
+
+    private sealed record UnitView(string Key, long Value, string Text, string Short);
+
+    /// <summary>The moment to count down to. A <see cref="DateTimeKind.Utc"/> value is read as UTC; a
+    /// <see cref="DateTimeKind.Local"/> or <see cref="DateTimeKind.Unspecified"/> one as local time of the
+    /// registered <see cref="TimeProvider"/> (the machine's zone by default).</summary>
+    [Parameter, EditorRequired] public DateTime TargetDate { get; set; }
+
+    /// <summary>Raised exactly once when the countdown reaches zero, after the render that shows
+    /// <see cref="CompletedText"/>. It also fires once, after the first interactive render, when
+    /// <see cref="TargetDate"/> is already in the past; it never fires during prerendering. Setting a new
+    /// future <see cref="TargetDate"/> re-arms it.</summary>
+    [Parameter] public EventCallback OnComplete { get; set; }
+
+    /// <summary>Layout: <see cref="CountdownAppearance.Boxes"/> (default), <see cref="CountdownAppearance.Inline"/>
+    /// or <see cref="CountdownAppearance.Flip"/>.</summary>
+    [Parameter] public CountdownAppearance Appearance { get; set; } = CountdownAppearance.Boxes;
+
+    /// <summary>Shows the days unit (default true). A hidden unit is not dropped from the time: its amount rolls into
+    /// the next smaller shown unit, so with <c>ShowDays="false"</c> the hours can exceed 24.</summary>
+    [Parameter] public bool ShowDays { get; set; } = true;
+
+    /// <summary>Shows the hours unit (default true). When hidden, its amount rolls into the minutes.</summary>
+    [Parameter] public bool ShowHours { get; set; } = true;
+
+    /// <summary>Shows the minutes unit (default true). When hidden, its amount rolls into the seconds.</summary>
+    [Parameter] public bool ShowMinutes { get; set; } = true;
+
+    /// <summary>Shows the seconds unit (default true). When hidden, the smaller remainder is cut off (the display
+    /// counts whole minutes). If every unit is switched off, seconds are shown.</summary>
+    [Parameter] public bool ShowSeconds { get; set; } = true;
+
+    /// <summary>Shows a label under each unit (default true). <see cref="CountdownAppearance.Inline"/> never shows labels.</summary>
+    [Parameter] public bool ShowLabels { get; set; } = true;
+
+    /// <summary>Uses the short labels (<c>d</c>, <c>h</c>, <c>m</c>, <c>s</c>) instead of Days, Hours, Minutes and
+    /// Seconds. In <see cref="CountdownAppearance.Inline"/> the short label is appended to each number.</summary>
+    [Parameter] public bool CompactLabels { get; set; }
+
+    /// <summary>Text between units (default <c>":"</c>).</summary>
+    [Parameter] public string Separator { get; set; } = ":";
+
+    /// <summary>Text shown in place of the units once the countdown has ended. Empty or null uses the
+    /// localized "Time's up!".</summary>
+    [Parameter] public string? CompletedText { get; set; }
+
+    /// <summary>Replaces the localized "Days" label (used when <see cref="CompactLabels"/> is off).</summary>
+    [Parameter] public string? DaysLabel { get; set; }
+
+    /// <summary>Replaces the localized "Hours" label (used when <see cref="CompactLabels"/> is off).</summary>
+    [Parameter] public string? HoursLabel { get; set; }
+
+    /// <summary>Replaces the localized "Minutes" label (used when <see cref="CompactLabels"/> is off).</summary>
+    [Parameter] public string? MinutesLabel { get; set; }
+
+    /// <summary>Replaces the localized "Seconds" label (used when <see cref="CompactLabels"/> is off).</summary>
+    [Parameter] public string? SecondsLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional HTML attributes captured and forwarded to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private TimeProvider _clock = TimeProvider.System;
+    private readonly object _gate = new();
+    private ITimer? _timer;
+    private bool _disposed;
+    private bool _afterFirstRender;
+    private bool _ticked;
+    private bool _completed;
+    private bool _completeNotified;
+    private DateTimeOffset _target;
+    private DateTime _lastTargetDate;
+    private List<UnitView> _units = new();
+    private string _ariaLabel = string.Empty;
+    private long _ariaMinuteBucket = -1;
+
+    private string AppearanceKey => Appearance switch
+    {
+        CountdownAppearance.Inline => "inline",
+        CountdownAppearance.Flip => "flip",
+        _ => "boxes",
+    };
+
+    private string CssClass => Cx.Merge("lumeo-countdown", Class);
+
+    private bool ShowCompactSuffix => Appearance == CountdownAppearance.Inline && CompactLabels;
+
+    private string EffectiveCompletedText =>
+        string.IsNullOrEmpty(CompletedText) ? L["Countdown.Completed"] : CompletedText;
+
+    protected override void OnInitialized()
+    {
+        _clock = LumeoClock.Resolve(Services);
+        _lastTargetDate = TargetDate;
+        _target = ResolveTarget(TargetDate);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (TargetDate != _lastTargetDate || TargetDate.Kind != _lastTargetDate.Kind)
+        {
+            _lastTargetDate = TargetDate;
+            _target = ResolveTarget(TargetDate);
+            _completeNotified = false;
+            _ariaMinuteBucket = -1;
+        }
+
+        Recompute();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _afterFirstRender = true;
+        if (_disposed) return;
+
+        if (_completed)
+        {
+            DisposeTimer();
+            if (!_completeNotified)
+            {
+                _completeNotified = true;
+                await OnComplete.InvokeAsync();
+            }
+            return;
+        }
+
+        // Timers only exist once the component is interactive: a prerender or static render shows the
+        // value computed in OnParametersSet and is never ticked.
+        if (_afterFirstRender) EnsureTimer();
+    }
+
+    private DateTimeOffset ResolveTarget(DateTime value)
+    {
+        try
+        {
+            if (value.Kind == DateTimeKind.Utc) return new DateTimeOffset(value, TimeSpan.Zero);
+            var unspecified = DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+            return new DateTimeOffset(unspecified, _clock.LocalTimeZone.GetUtcOffset(unspecified));
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return value == DateTime.MinValue ? DateTimeOffset.MinValue : DateTimeOffset.MaxValue;
+        }
+    }
+
+    private void Recompute()
+    {
+        var remaining = _target - _clock.GetUtcNow();
+        _completed = remaining <= TimeSpan.Zero;
+        var seconds = _completed ? 0L : (long)Math.Ceiling(remaining.TotalSeconds);
+        _units = BuildUnits(seconds);
+
+        if (_completed)
+        {
+            _ariaLabel = EffectiveCompletedText;
+            return;
+        }
+
+        // The spoken label changes at most once a minute.
+        var minutes = (seconds + 59) / 60;
+        if (minutes != _ariaMinuteBucket || string.IsNullOrEmpty(_ariaLabel))
+        {
+            _ariaMinuteBucket = minutes;
+            _ariaLabel = BuildAriaLabel(minutes);
+        }
+    }
+
+    private List<UnitView> BuildUnits(long totalSeconds)
+    {
+        var show = new[] { ShowDays, ShowHours, ShowMinutes, ShowSeconds };
+        if (!show.Any(s => s)) show[3] = true;
+
+        var keys = new[] { "days", "hours", "minutes", "seconds" };
+        var shorts = new[] { "d", "h", "m", "s" };
+        var sizes = new long[] { 86400, 3600, 60, 1 };
+        var list = new List<UnitView>(4);
+        var rest = totalSeconds;
+        for (var i = 0; i < 4; i++)
+        {
+            if (!show[i]) continue;
+            var value = rest / sizes[i];
+            rest -= value * sizes[i];
+            list.Add(new UnitView(keys[i], value, value.ToString("D2", CultureInfo.InvariantCulture), ShortLabel(keys[i], shorts[i])));
+        }
+
+        return list;
+    }
+
+    private string ShortLabel(string key, string fallback)
+    {
+        var text = L["Countdown." + char.ToUpperInvariant(key[0]) + key[1..] + "Short"];
+        return text.StartsWith("Countdown.", StringComparison.Ordinal) ? fallback : text;
+    }
+
+    private string LabelFor(UnitView unit)
+    {
+        if (CompactLabels) return unit.Short;
+        var custom = unit.Key switch
+        {
+            "days" => DaysLabel,
+            "hours" => HoursLabel,
+            "minutes" => MinutesLabel,
+            _ => SecondsLabel,
+        };
+        return !string.IsNullOrEmpty(custom) ? custom : L["Countdown." + char.ToUpperInvariant(unit.Key[0]) + unit.Key[1..]];
+    }
+
+    private string BuildAriaLabel(long totalMinutes)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var days = totalMinutes / 1440;
+        var hours = totalMinutes % 1440 / 60;
+        var minutes = totalMinutes % 60;
+        var parts = new List<string>(3);
+        if (days > 0) parts.Add(LumeoTimeText.Count(L, "Countdown.Unit", "Day", days, culture));
+        if (hours > 0) parts.Add(LumeoTimeText.Count(L, "Countdown.Unit", "Hour", hours, culture));
+        if (minutes > 0 || parts.Count == 0) parts.Add(LumeoTimeText.Count(L, "Countdown.Unit", "Minute", minutes, culture));
+        return L["Countdown.Remaining", string.Join(L["Countdown.Join"], parts)];
+    }
+
+    // The next tick lands just after the displayed second flips. Timers can fire a hair early, so a small
+    // pad keeps the recomputed value on the far side of the boundary; every tick re-reads the clock, so the
+    // pad never accumulates into drift.
+    private static TimeSpan DueFor(TimeSpan remaining)
+    {
+        var ms = (long)Math.Ceiling(remaining.TotalMilliseconds);
+        var toBoundary = ms % 1000;
+        if (toBoundary == 0) toBoundary = 1000;
+        return TimeSpan.FromMilliseconds(toBoundary + 15);
+    }
+
+    private void EnsureTimer()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _timer is not null) return;
+            var remaining = _target - _clock.GetUtcNow();
+            if (remaining <= TimeSpan.Zero) return;
+            _timer = _clock.CreateTimer(OnTick, null, DueFor(remaining), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void OnTick(object? state)
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            var remaining = _target - _clock.GetUtcNow();
+            if (remaining > TimeSpan.Zero) _timer?.Change(DueFor(remaining), Timeout.InfiniteTimeSpan);
+            else DisposeTimerLocked();
+        }
+
+        Lumeo.Services.SafeAsyncDispatcher.FireAndForget(InvokeAsync, () =>
+        {
+            if (_disposed) return Task.CompletedTask;
+            _ticked = true;
+            Recompute();
+            StateHasChanged();
+            return Task.CompletedTask;
+        }, "Countdown.Tick");
+    }
+
+    private void DisposeTimer()
+    {
+        lock (_gate) DisposeTimerLocked();
+    }
+
+    private void DisposeTimerLocked()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            DisposeTimerLocked();
+        }
+    }
+}
