@@ -1,0 +1,187 @@
+@page "/components/emoji-picker"
+
+<PageTitle>EmojiPicker — Lumeo</PageTitle>
+
+<PageHeader Title="EmojiPicker" Description="A searchable emoji panel: category tabs, a frequently used list, an optional skin tone and a grid you can drive entirely from the keyboard. Use it on its own or inside a Popover." />
+
+<InstallUsage Component="EmojiPicker" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Picking an emoji for a message, a status, a reaction or a label, with the app deciding what to do with the string it gets back.</li>
+        <li>Remembering what a person uses: the skin tone and the frequently used list come back through <code class="font-mono text-[13px]">OptionsChanged</code> for you to store.</li>
+        <li>For reactions on a message use <a href="/components/reactions" class="text-primary hover:underline">Reactions</a>, which puts this panel behind a smile button.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="data" Level="3" Class="scroll-mt-20 text-sm">About the emoji set</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        The set is the fully-qualified emoji of Unicode's public emoji list up to Emoji 15.1, so they draw on current systems (newer ones show as an empty box on older
+        fonts). Country flags are included; regional subdivision flags are not. Each emoji has its English name and keywords from the CLDR annotations, and
+        <strong>search runs over those English words</strong>; the category names, labels and messages of the panel are translated like every other Lumeo
+        component, the emoji names are not. The data is a ~100 KB UTF-8 literal in one source file (roughly 1,900 emoji, 320 of which take a skin tone) that is parsed the first time a
+        picker renders, so an app that never shows one pays nothing. Emoji are drawn in a font stack of Segoe UI Emoji, Apple Color Emoji and Noto Color Emoji.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Standalone" Code="@_codeDefault">
+        <div class="space-y-4">
+            <EmojiPicker OnSelect="@(e => _picked = e)" Class="shadow-sm" />
+            <Lumeo.Text Size="sm" Color="muted">Last pick: <span class="@(_picked is null ? "" : "text-xl align-middle")" data-emoji>@(_picked ?? "none yet")</span></Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Remembering skin tone and frequent emoji" Code="@_codeOptions">
+        <div class="space-y-4">
+            <EmojiPicker @bind-Options="_options" OnSelect="@(e => _lastPick = e)" Class="shadow-sm" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Skin tone: @_options.SkinTone. Frequently used: @(_options.Frequent.Count == 0 ? "nothing yet" : string.Join(" ", _options.Frequent)).
+            </Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Without the skin tone selector, fewer remembered" Code="@_codeLean">
+        <EmojiPicker ShowSkinTone="false" MaxFrequent="8" Class="shadow-sm" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="In a popover" Code="@_codePopover">
+        <div class="flex items-center gap-3">
+            <Popover @bind-Open="_open">
+                <Button Variant="Button.ButtonVariant.Outline" @onclick="@(() => _open = !_open)" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")">
+                    <span data-emoji>@(_inPopover ?? "\U0001F600")</span> Choose
+                </Button>
+                <PopoverContent Align="Align.Start" Class="w-auto p-0" FocusTargetId="status-picker-search">
+                    <EmojiPicker Id="status-picker" Class="border-0 rounded-none shadow-none"
+                                 OnSelect="@(e => { _inPopover = e; _open = false; })" />
+                </PopoverContent>
+            </Popover>
+            <Lumeo.Text Size="sm" Color="muted">Your status: <span data-emoji class="@(_inPopover is null ? "" : "text-xl align-middle")">@(_inPopover ?? "none")</span></Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own words and colours" Code="@_codeText">
+        <EmojiPicker Text="@_text" Class="shadow-sm"
+                     style="--lumeo-emoji-picker-active-bg: color-mix(in oklab, var(--color-primary) 20%, transparent); --lumeo-emoji-picker-ring: var(--color-primary)" />
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is read from a custom property whose fallback is a theme token, so a theme switch recolours the panel. Set a variable on the component
+        (<code class="font-mono text-[13px]">style="--lumeo-emoji-picker-bg: ..."</code>), on any ancestor, or globally in your own CSS. Sizes follow the same rule.
+        The panel has a fixed width of eight cells; <code class="font-mono text-[13px]">--lumeo-emoji-picker-cell</code> scales it. Tune the outer spacing with
+        <code class="font-mono text-[13px]">Class</code>; there are no margin or padding parameters.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Effect</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-bg</td><td class="p-2 font-mono text-[13px]">--color-popover</td><td class="p-2">Panel background (and the sticky section heading).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-fg</td><td class="p-2 font-mono text-[13px]">--color-popover-foreground</td><td class="p-2">Text colour.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-border</td><td class="p-2 font-mono text-[13px]">--color-border</td><td class="p-2">Outer border, search box and dividers.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-muted-fg</td><td class="p-2 font-mono text-[13px]">--color-muted-foreground</td><td class="p-2">Section heading, placeholder, status and name of the focused emoji.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-hover-bg</td><td class="p-2 font-mono text-[13px]">--color-accent</td><td class="p-2">Hover background of emoji, tabs and swatches.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-active-bg / -active-fg</td><td class="p-2 font-mono text-[13px]">--color-accent / --color-accent-foreground</td><td class="p-2">The selected category tab and the chosen skin tone.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-search-bg</td><td class="p-2 font-mono text-[13px]">transparent</td><td class="p-2">Background of the search box.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-ring</td><td class="p-2 font-mono text-[13px]">--color-ring</td><td class="p-2">Focus ring.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-picker-cell</td><td class="p-2 font-mono text-[13px]">2rem</td><td class="p-2">Size of one emoji cell; the panel is eight cells wide.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-font</td><td class="p-2 font-mono text-[13px]">Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji</td><td class="p-2">Font stack the emoji are drawn in.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The search box is first. <kbd>Down</kbd> in it moves into the grid; <kbd>Up</kbd> from the first row of the grid comes back to it.</li>
+        <li>The emoji are a <code class="font-mono text-[13px]">grid</code> of eight columns with a single tab stop. <kbd>Left</kbd> / <kbd>Right</kbd> move one emoji, <kbd>Up</kbd> / <kbd>Down</kbd> one row, <kbd>Home</kbd> / <kbd>End</kbd> the start and end of the row, <kbd>Ctrl</kbd> with them the first and last emoji. <kbd>Enter</kbd> or <kbd>Space</kbd> picks.</li>
+        <li>The category tabs are a toolbar of toggle buttons with one tab stop; <kbd>Left</kbd> / <kbd>Right</kbd> / <kbd>Home</kbd> / <kbd>End</kbd> move between them. Typing in the search box searches every category; choosing a tab leaves the search.</li>
+        <li>Every emoji has its English name as accessible name, with the skin tone appended when one is applied. Results are announced through a polite live region.</li>
+        <li>The skin tone is a radio group of six samples; choosing one returns focus to its button.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">EmojiPicker</Heading>
+        <PropsTable Slug="emoji-picker" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/reactions" class="text-primary hover:underline">Reactions</a> — Emoji reactions on a message, built on this panel.</li>
+        <li><a href="/components/popover" class="text-primary hover:underline">Popover</a> — Floating surface to host the panel.</li>
+        <li><a href="/components/icon-picker" class="text-primary hover:underline">Icon Picker</a> — The same idea for icons.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _picked;
+    private string? _lastPick;
+    private string? _inPopover;
+    private bool _open;
+    private EmojiPicker.EmojiOptions _options = new();
+
+    private static readonly EmojiPicker.EmojiPickerText _text = new()
+    {
+        Search = "Find an emoji",
+        Frequent = "Your favourites",
+        Smileys = "Faces",
+        People = "People",
+        NoResults = "Nothing like that",
+        SkinTone = "Pick a tone",
+    };
+
+    private readonly string _codeDefault = @"<EmojiPicker OnSelect=""@(e => _picked = e)"" />
+
+@code {
+    private string? _picked;   // e.g. ""👍"", or ""👍🏽"" when a skin tone is chosen
+}";
+
+    private readonly string _codeOptions = @"<EmojiPicker @bind-Options=""_options"" OnSelect=""@(e => _last = e)"" />
+
+@code {
+    // Skin tone and the frequently used list. Store them (local storage, a profile) and pass them back next time.
+    private EmojiPicker.EmojiOptions _options = new();
+    private string? _last;
+}";
+
+    private readonly string _codeLean = @"<EmojiPicker ShowSkinTone=""false"" MaxFrequent=""8"" />";
+
+    private readonly string _codePopover = @"<Popover @bind-Open=""_open"">
+    <Button Variant=""Button.ButtonVariant.Outline"" @onclick=""@(() => _open = !_open)"">@(_emoji ?? ""😀"") Choose</Button>
+    <PopoverContent Align=""Align.Start"" Class=""w-auto p-0"" FocusTargetId=""status-picker-search"">
+        <EmojiPicker Id=""status-picker"" Class=""border-0 rounded-none shadow-none""
+                     OnSelect=""@(e => { _emoji = e; _open = false; })"" />
+    </PopoverContent>
+</Popover>
+
+@code {
+    private bool _open;
+    private string? _emoji;
+}";
+
+    private readonly string _codeText = @"<EmojiPicker Text=""@_text""
+             style=""--lumeo-emoji-picker-active-bg: color-mix(in oklab, var(--color-primary) 20%, transparent)"" />
+
+@code {
+    // Null members keep the localised default; emoji names stay English.
+    private readonly EmojiPicker.EmojiPickerText _text = new()
+    {
+        Search = ""Find an emoji"",
+        Frequent = ""Your favourites"",
+        Smileys = ""Faces"",
+        NoResults = ""Nothing like that"",
+    };
+}";
+}
