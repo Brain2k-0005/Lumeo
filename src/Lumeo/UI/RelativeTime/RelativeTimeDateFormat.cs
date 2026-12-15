@@ -1,16 +1,19 @@
 using System.Globalization;
 using System.Text;
+using Lumeo.Internal;
 
-namespace Lumeo.Internal;
+namespace Lumeo;
 
 /// <summary>
+/// RelativeTime's date formatter. It lives with the component, not in Internal/, because it uses the
+/// Calendar's CalendarSystemMath and Internal/ is vendored as runtime substrate by the CLI.
 /// Formats a <see cref="DateTimeOffset"/> for a culture. Everything except Persian goes straight to
 /// <see cref="DateTimeOffset.ToString(string, IFormatProvider)"/>, so it follows the culture's own
 /// calendar and patterns. A Persian (<c>fa</c>) culture is rendered in the Jalali calendar with Persian
 /// digits regardless of the platform's globalization data: a runtime without ICU data (for example
 /// Blazor WebAssembly with invariant globalization) would otherwise silently fall back to Gregorian.
 /// </summary>
-internal static class LumeoDateTimeFormat
+internal static class RelativeTimeDateFormat
 {
     public static string Format(DateTimeOffset value, string format, CultureInfo culture)
     {
