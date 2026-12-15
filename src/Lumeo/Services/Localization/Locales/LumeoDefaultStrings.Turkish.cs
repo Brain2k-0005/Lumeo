@@ -498,6 +498,7 @@ internal static partial class LumeoDefaultStrings
 
         // AudioPlayer
         ["AudioPlayer.Label"] = "Ses oynatıcı",
+        ["VideoEmbed.Title"] = "Video oynatıcı",
         ["AudioPlayer.Play"] = "Oynat",
         ["AudioPlayer.Pause"] = "Duraklat",
         ["AudioPlayer.Seek"] = "Oynatma konumu",

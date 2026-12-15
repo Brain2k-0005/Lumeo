@@ -505,6 +505,7 @@ internal static partial class LumeoDefaultStrings
 
         // AudioPlayer
         ["AudioPlayer.Label"] = "مشغل الصوت",
+        ["VideoEmbed.Title"] = "مشغل الفيديو",
         ["AudioPlayer.Play"] = "تشغيل",
         ["AudioPlayer.Pause"] = "إيقاف مؤقت",
         ["AudioPlayer.Seek"] = "موضع التشغيل",

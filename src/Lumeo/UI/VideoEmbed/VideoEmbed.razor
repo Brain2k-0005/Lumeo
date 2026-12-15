@@ -1,0 +1,93 @@
+@namespace Lumeo
+@using Lumeo.Internal
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div data-slot="video-embed" data-kind="@KindName" data-provider="@_result.Provider" class="@CssClass" style="@RootStyle" @attributes="RootAttributes">
+    @if (_result.Kind == VideoEmbedKind.Iframe)
+    {
+        <iframe data-slot="video-embed-frame" class="absolute inset-0 h-full w-full border-0"
+                src="@_result.Url" title="@EffectiveTitle" loading="lazy"
+                allow="@Allow" allowfullscreen="@AllowFullscreen" sandbox="@Sandbox"
+                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    }
+    else if (_result.Kind == VideoEmbedKind.Video)
+    {
+        <video data-slot="video-embed-video" class="absolute inset-0 h-full w-full bg-black object-contain"
+               src="@_result.Url" controls preload="metadata" playsinline aria-label="@EffectiveTitle"
+               autoplay="@AutoPlay" muted="@AutoPlay"></video>
+    }
+</div>
+
+@code {
+    /// <summary>Video address. YouTube (<c>watch?v=</c>, <c>youtu.be/</c>, <c>/embed/</c>, <c>/shorts/</c>) and Vimeo (<c>vimeo.com/ID</c>, <c>player.vimeo.com/video/ID</c>) links are converted to their https embed URL
+    /// (YouTube through <c>youtube-nocookie.com</c>); a direct video file (mp4, webm, ogg, ogv, m4v, mov) is played in a <c>&lt;video&gt;</c>; an https address on a host listed in <see cref="AllowedEmbedHosts"/> is shown in a sandboxed
+    /// <c>iframe</c>. Everything else (other schemes, relative values, URLs with credentials, unknown hosts) renders an empty frame.</summary>
+    [EditorRequired]
+    [Parameter] public string? Src { get; set; }
+
+    /// <summary>Opt-in list of other embed hosts, matched case-insensitively as the exact host or any subdomain (<c>player.example.com</c> allows <c>player.example.com</c> and <c>eu.player.example.com</c>). An https address on one of them is framed in an
+    /// <c>iframe</c> with <c>sandbox="allow-scripts allow-same-origin allow-presentation"</c>. Empty by default: unknown hosts are never framed.</summary>
+    [Parameter] public IReadOnlyCollection<string>? AllowedEmbedHosts { get; set; }
+
+    /// <summary>Accessible title (the <c>iframe</c> <c>title</c>, or the <c>video</c> <c>aria-label</c>). Defaults to the localised "Video player".</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>CSS aspect ratio as a number or <c>N/M</c> (<c>16/9</c> default, <c>4/3</c>, <c>1</c>, <c>2.39/1</c>). A value that is not one of those falls back to 16/9.</summary>
+    [Parameter] public string AspectRatio { get; set; } = "16/9";
+
+    /// <summary>Lets the player go fullscreen. Default true.</summary>
+    [Parameter] public bool AllowFullscreen { get; set; } = true;
+
+    /// <summary>Starts playback on load. Browsers only allow this muted, so it adds <c>autoplay=1&amp;mute=1</c> to YouTube and Vimeo embeds and sets <c>autoplay muted playsinline</c> on a <c>&lt;video&gt;</c>. Allow-listed embeds are left untouched. Default false.</summary>
+    [Parameter] public bool AutoPlay { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the wrapper. Radius (<c>rounded-xl</c>), margin and padding go here; the player always fills the wrapper width.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the wrapper. A <c>style</c> given here is appended after the aspect ratio and wins.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private VideoEmbedResult _result = VideoEmbedResult.None;
+
+    protected override void OnParametersSet() => _result = VideoEmbedSource.Parse(Src, AutoPlay, AllowedEmbedHosts);
+
+    private string KindName => _result.Kind switch
+    {
+        VideoEmbedKind.Iframe => "iframe",
+        VideoEmbedKind.Video => "video",
+        _ => "none"
+    };
+
+    private string CssClass => Cx.Merge("lumeo-video-embed relative block w-full overflow-hidden bg-muted", Class);
+
+    private string EffectiveTitle => string.IsNullOrWhiteSpace(Title) ? L["VideoEmbed.Title"] : Title!;
+
+    // Only what playback needs; fullscreen only when AllowFullscreen.
+    private string Allow => AllowFullscreen
+        ? "autoplay; encrypted-media; picture-in-picture; fullscreen"
+        : "autoplay; encrypted-media; picture-in-picture";
+
+    // Known providers (YouTube, Vimeo) run unsandboxed as they need their own storage and popups; hosts the caller opted into
+    // are sandboxed: scripts and same-origin (so the player works) and presentation, no top navigation, popups or forms.
+    private string? Sandbox => _result.Provider == "embed" ? "allow-scripts allow-same-origin allow-presentation" : null;
+
+    private string RootStyle
+    {
+        get
+        {
+            var ratio = SafeCss.IsAspectRatio(AspectRatio) ? AspectRatio.Trim() : "16/9";
+            return $"aspect-ratio: {ratio.Replace("/", " / ")}";
+        }
+    }
+
+    private Dictionary<string, object>? RootAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || !AdditionalAttributes.TryGetValue("style", out var existing)) return AdditionalAttributes;
+            var attrs = new Dictionary<string, object>(AdditionalAttributes);
+            attrs["style"] = $"{RootStyle}; {existing}";
+            return attrs;
+        }
+    }
+}
