@@ -263,6 +263,19 @@ internal static partial class LumeoDefaultStrings
         ["Common.Actions"] = "Actions",
         ["Common.BackToTop"] = "Back to top",
 
+        // ── SelectionBar / SlashMenu ────────────────────────────────
+        ["SelectionBar.Selected"] = "selected",
+        ["SelectionBar.Deselect"] = "Deselect",
+        ["SelectionBar.MoreActions"] = "{0} more actions",
+        ["SlashMenu.Label"] = "Insert",
+        ["SlashMenu.Header"] = "Insert",
+        ["SlashMenu.HintMove"] = "Move",
+        ["SlashMenu.HintInsert"] = "Insert",
+        ["SlashMenu.HintClose"] = "Close",
+        ["SlashMenu.HintNewLine"] = "New line",
+        ["SlashMenu.EmptyText"] = "Nothing called \"{query}\"",
+        ["SlashMenu.EmptyHint"] = "Enter adds a new line. Esc closes this and leaves the slash as text.",
+
         // ── SortableList ────────────────────────────────────────────
         ["Sortable.DragHandleItem"] = "Reorder item {0} of {1}, use arrow keys",
         ["Sortable.Moved"] = "Moved {0} to position {1} of {2}",
@@ -1139,6 +1152,19 @@ internal static partial class LumeoDefaultStrings
         ["Common.DragHandle"] = "Ziehgriff",
         ["Common.Actions"] = "Aktionen",
         ["Common.BackToTop"] = "Nach oben",
+
+        // ── SelectionBar / SlashMenu ────────────────────────────────
+        ["SelectionBar.Selected"] = "ausgewählt",
+        ["SelectionBar.Deselect"] = "Auswahl aufheben",
+        ["SelectionBar.MoreActions"] = "{0} weitere Aktionen",
+        ["SlashMenu.Label"] = "Einfügen",
+        ["SlashMenu.Header"] = "Einfügen",
+        ["SlashMenu.HintMove"] = "Bewegen",
+        ["SlashMenu.HintInsert"] = "Einfügen",
+        ["SlashMenu.HintClose"] = "Schließen",
+        ["SlashMenu.HintNewLine"] = "Neue Zeile",
+        ["SlashMenu.EmptyText"] = "Nichts namens „{query}“",
+        ["SlashMenu.EmptyHint"] = "Enter fügt eine neue Zeile ein. Esc schließt das Menü und lässt den Schrägstrich als Text stehen.",
 
         // ── SortableList ────────────────────────────────────────────
         ["Sortable.DragHandleItem"] = "Element {0} von {1} neu anordnen, Pfeiltasten verwenden",

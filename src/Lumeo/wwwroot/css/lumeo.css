@@ -3611,3 +3611,118 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 [data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]:first-child::before,
 [data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]:last-child::after { display: none; }
 /* ===== OrgChart (#635) — end ===== */
+/* ===== SelectionBar (#640) — start =====
+   Every colour comes from a --lumeo-selection-bar-* property whose default is a theme token, so a theme
+   switch recolours the bar, an app can override it globally, and one instance can override it with
+   style="--lumeo-selection-bar-bg: …". Specificity is zero (:where) so a Class utility always wins. */
+:where([data-slot="selection-bar"]) {
+  display: flex; align-items: center; gap: 0.5rem; box-sizing: border-box;
+  position: sticky; bottom: 0.75rem; z-index: 10;
+  width: fit-content; max-width: 100%; margin-inline: auto;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  border: 1px solid var(--lumeo-selection-bar-border, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--lumeo-selection-bar-bg, var(--color-card));
+  color: var(--lumeo-selection-bar-fg, var(--color-card-foreground));
+  box-shadow: var(--shadow-lg);
+  animation: lumeo-selection-bar-in 180ms ease-out;
+}
+:where([data-slot="selection-bar"][data-fixed="true"]) {
+  position: fixed; inset-inline: 0; z-index: 40;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  max-width: calc(100vw - 2rem);
+}
+[data-slot="selection-bar"][hidden] { display: none; }
+[data-slot="selection-bar-count"] { display: inline-flex; align-items: baseline; gap: 0.3rem; flex: none; white-space: nowrap; font-size: 0.875rem; }
+[data-slot="selection-bar-number"] { font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-slot="selection-bar-label"] { color: var(--lumeo-selection-bar-muted, var(--color-muted-foreground)); }
+[data-slot="selection-bar-divider"] { align-self: stretch; flex: none; width: 1px; margin-block: 0.25rem; background: var(--lumeo-selection-bar-divider, var(--color-border)); }
+[data-slot="selection-bar-actions"] { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; flex: 1 1 auto; min-width: 0; }
+[data-slot="selection-bar"][data-overflow="menu"] > [data-slot="selection-bar-actions"] { flex-wrap: nowrap; overflow: hidden; }
+[data-slot="selection-bar"][data-overflow="menu"] [data-slot="selection-bar-actions"] > * { flex: none; }
+[data-slot="selection-bar-more"] { flex: none; }
+:is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; flex: none;
+  height: var(--lumeo-control-h-sm); padding-inline: 0.625rem;
+  border: 0; border-radius: var(--radius-md); background: transparent; color: inherit;
+  font: inherit; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+[data-slot="selection-bar-more-button"] { padding-inline: 0.5rem; }
+[data-slot="selection-bar-clear"] { color: var(--lumeo-selection-bar-muted, var(--color-muted-foreground)); }
+:is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]):hover:not(:disabled) {
+  background: var(--lumeo-selection-bar-action-hover-bg, var(--color-accent));
+  color: var(--lumeo-selection-bar-action-hover-fg, var(--color-accent-foreground));
+}
+:is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]):focus-visible {
+  outline: 2px solid var(--lumeo-selection-bar-ring, var(--color-ring)); outline-offset: 1px;
+}
+[data-slot="selection-bar-action"]:disabled { opacity: 0.5; cursor: not-allowed; }
+[data-slot="selection-bar-action"][data-variant="destructive"] { color: var(--lumeo-selection-bar-destructive-fg, var(--color-destructive)); }
+[data-slot="selection-bar-action"][data-hidden="true"] { visibility: hidden; }
+@keyframes lumeo-selection-bar-in {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-slot="selection-bar"]) { animation: none; }
+  :is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]) { transition: none; }
+}
+/* ===== SelectionBar (#640) — end ===== */
+
+/* ===== SlashMenu (#641) — start =====
+   Colours come from --lumeo-slash-menu-* properties whose defaults are theme tokens. Specificity is
+   zero (:where) so a Class utility wins. Without Anchor the menu is absolutely positioned: place it
+   with style/Class. With Anchor it lives in the top layer (popover="manual") and is placed by script. */
+:where([data-slot="slash-menu"]) {
+  position: absolute; z-index: 50; box-sizing: border-box;
+  width: 22rem; max-width: calc(100vw - 1rem); margin: 0; padding: 0.25rem; inset: auto; overflow: visible;
+  border: 1px solid var(--lumeo-slash-menu-border, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--lumeo-slash-menu-bg, var(--color-popover));
+  color: var(--lumeo-slash-menu-fg, var(--color-popover-foreground));
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  animation: lumeo-slash-menu-in 120ms ease-out;
+}
+:where([data-slot="slash-menu"][data-anchored="true"]) { position: fixed; }
+[data-slot="slash-menu-header"], [data-slot="slash-menu-group-label"] {
+  padding: 0.375rem 0.5rem 0.25rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-list"] { max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; }
+[data-slot="slash-menu-item"] {
+  display: flex; align-items: center; gap: 0.625rem; padding: 0.375rem 0.5rem; border-radius: var(--radius-md); cursor: pointer;
+}
+[data-slot="slash-menu-item"][data-active="true"] {
+  background: var(--lumeo-slash-menu-active-bg, var(--color-accent));
+  color: var(--lumeo-slash-menu-active-fg, var(--color-accent-foreground));
+}
+[data-slot="slash-menu-icon"] {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+  border: 1px solid var(--lumeo-slash-menu-border, var(--color-border)); border-radius: var(--radius-md);
+  background: var(--lumeo-slash-menu-icon-bg, var(--color-muted));
+  color: var(--lumeo-slash-menu-icon-fg, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-icon"][data-glyph] {
+  font-size: 1.125rem; line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+}
+[data-slot="slash-menu-text"] { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+[data-slot="slash-menu-title"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+[data-slot="slash-menu-description"] {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem;
+  color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-shortcut"] { display: inline-flex; flex: none; gap: 0.25rem; }
+[data-slot="slash-menu-empty"] { padding: 0.75rem 0.5rem; }
+[data-slot="slash-menu-empty-hint"] { margin-top: 0.25rem; font-size: 0.75rem; color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground)); }
+[data-slot="slash-menu-hints"] {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; margin-top: 0.25rem; padding: 0.5rem 0.5rem 0.25rem;
+  border-top: 1px solid var(--lumeo-slash-menu-border, var(--color-border));
+  font-size: 0.75rem; color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-hint"] { display: inline-flex; align-items: center; gap: 0.25rem; }
+@keyframes lumeo-slash-menu-in { from { opacity: 0; transform: translateY(-0.25rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :where([data-slot="slash-menu"]) { animation: none; } }
+/* ===== SlashMenu (#641) — end ===== */

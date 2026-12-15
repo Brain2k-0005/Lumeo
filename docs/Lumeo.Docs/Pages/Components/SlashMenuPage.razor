@@ -1,0 +1,311 @@
+@page "/components/slash-menu"
+@using Microsoft.AspNetCore.Components.Web
+@using Lumeo.Services
+@implements IAsyncDisposable
+@inject IComponentInteropService Interop
+
+<PageTitle>SlashMenu — Lumeo</PageTitle>
+
+<PageHeader Title="SlashMenu" Description="The &quot;/&quot; menu of note and document editors: type a slash, narrow the list by typing, pick a block with Enter or a click. The menu never takes focus; the host keeps it." />
+
+<InstallUsage Component="SlashMenu" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>An editor or comment box where a leading <code class="font-mono text-[13px]">/</code> offers blocks, commands or snippets.</li>
+        <li>You own the text. The menu only filters and highlights; <code class="font-mono text-[13px]">OnSelect</code> hands back the chosen item and you insert it.</li>
+        <li>For a searchable command palette that takes focus use <a href="/components/command" class="text-primary hover:underline">Command</a> instead.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Host contract, complete" Description="Type / at the start of a line or after a space. Keep typing to filter, use the arrow keys, Enter or a click. Esc closes and leaves the slash as text. Enter with no match adds a line." Code="@_codeHost">
+        <div class="w-full max-w-xl">
+            <Textarea id="slash-demo"
+                      @ref="_ta"
+                      Value="@_text"
+                      ValueChanged="OnTextChanged"
+                      Rows="5"
+                      role="combobox"
+                      aria-haspopup="listbox"
+                      aria-expanded="@(_open ? "true" : "false")"
+                      aria-controls="@(_open ? _menu?.ListId : null)"
+                      aria-activedescendant="@_activeId"
+                      @onkeydown="OnKeyDown"
+                      placeholder="Write something, or type / for blocks" />
+            <SlashMenu @ref="_menu"
+                       @bind-Open="_open"
+                       Items="@_items"
+                       Query="@_query"
+                       Anchor="@(_ta?.Element)"
+                       OnSelect="Insert"
+                       ActiveDescendantChanged="OnActiveChanged" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Groups, descriptions, shortcuts and emoji" Description="Items that share a Category are listed under a heading. Shortcut draws one key cap per key; Glyph draws an emoji in the icon's place." Code="@_codeGroups">
+        <div class="w-full max-w-md">
+            <SlashMenu Open="true" Items="@_groupItems" style="position: static" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Empty state" Description="When the query matches nothing. EmptyText takes {query}; EmptyHint says what the keys do now." Code="@_codeEmpty">
+        <div class="w-full max-w-md">
+            <SlashMenu Open="true" Items="@_groupItems" Query="callout" style="position: static" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Colours through CSS variables" Description="Override a variable on one instance with style, or for the whole app in your own CSS." Code="@_codeColors">
+        <div class="w-full max-w-md">
+            <SlashMenu Open="true" Items="@_plainItems" Header="" ShowHints="false"
+                       style="position: static; --lumeo-slash-menu-bg: var(--color-secondary); --lumeo-slash-menu-active-bg: var(--color-primary); --lumeo-slash-menu-active-fg: var(--color-primary-foreground);" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="host-contract" Level="2" Class="scroll-mt-20">Host contract</Heading>
+    <Lumeo.Text Size="sm" Color="muted">The menu is a listbox the host drives. It never receives focus, so the caret stays in the textarea.</Lumeo.Text>
+    <ol class="list-decimal list-inside space-y-2 text-muted-foreground text-sm">
+        <li><b>Open it.</b> Set <code class="font-mono text-[13px]">Open</code> (two-way) when the user types the trigger. The menu closes itself after a selection or Escape and tells you through <code class="font-mono text-[13px]">OpenChanged</code>. Close it yourself when the text no longer fits (the slash was deleted, a space was typed, focus left).</li>
+        <li><b>Pass the query.</b> <code class="font-mono text-[13px]">Query</code> is the text after the slash. It is trimmed and matched case-insensitively against title, keywords and category. A new query moves the highlight to the first row.</li>
+        <li><b>Forward keys.</b> In the textarea's keydown call <code class="font-mono text-[13px]">HandleKeyAsync(e)</code> (or <code class="font-mono text-[13px]">HandleKeyAsync(e.Key)</code>). It returns whether the menu used the key: ArrowDown and ArrowUp (wrapping), Home and End, Enter (picks the highlighted match; not used when nothing matches) and Escape (closes). Tab and every other key, and any key with Ctrl, Alt or Meta held, are left to you.</li>
+        <li><b>Suppress the default action.</b> A Blazor keydown handler runs after the browser has acted, so ArrowUp, ArrowDown and Enter would still move the caret or add a line. Register them with <code class="font-mono text-[13px]">IComponentInteropService.RegisterPreventDefaultKeys</code> while the menu is open (the demo does this) and leave Enter out while <code class="font-mono text-[13px]">HasMatches</code> is false so Enter still adds a line.</li>
+        <li><b>Insert the result.</b> <code class="font-mono text-[13px]">OnSelect</code> receives the item, <code class="font-mono text-[13px]">Value</code> is your payload (text to insert, a command id). Replace the slash and query with it.</li>
+        <li><b>Wire the combobox attributes.</b> Put <code class="font-mono text-[13px]">role="combobox"</code>, <code class="font-mono text-[13px]">aria-expanded</code>, <code class="font-mono text-[13px]">aria-controls="@@menu.ListId"</code> and <code class="font-mono text-[13px]">aria-activedescendant</code> on the textarea. <code class="font-mono text-[13px]">ActiveDescendantId</code> is the highlighted option; <code class="font-mono text-[13px]">ActiveDescendantChanged</code> fires when it changes so you can re-render the attribute.</li>
+    </ol>
+    <Lumeo.Text Size="sm" Color="muted">The demo finds the slash from the text alone. A real editor should read the caret position (<code class="font-mono text-[13px]">selectionStart</code>) to find the slash the user is at.</Lumeo.Text>
+</div>
+
+<div class="mt-8 space-y-3">
+    <Heading Id="placement" Level="2" Class="scroll-mt-20">Placement</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>With <code class="font-mono text-[13px]">Anchor</code> (an <code class="font-mono text-[13px]">ElementReference</code>, usually the textarea's) the menu opens in the browser's top layer (<code class="font-mono text-[13px]">popover="manual"</code>), so a card that hides its overflow cannot clip it, and is positioned by the same floating positioning as Popover and Select: <code class="font-mono text-[13px]">Side</code> (default <code class="font-mono text-[13px]">Bottom</code>) and <code class="font-mono text-[13px]">Align</code> (default <code class="font-mono text-[13px]">Start</code>), flipping when there is no room.</li>
+        <li>Without <code class="font-mono text-[13px]">Anchor</code> the menu is <code class="font-mono text-[13px]">position: absolute</code>: place it with <code class="font-mono text-[13px]">style</code> or <code class="font-mono text-[13px]">Class</code> inside a positioned parent.</li>
+        <li>Margin and padding are not parameters, use <code class="font-mono text-[13px]">Class</code>.</li>
+    </ul>
+</div>
+
+<div class="mt-8 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <div class="overflow-x-auto rounded-md border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left"><tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Paints</th></tr></thead>
+            <tbody class="divide-y divide-border/60">
+                @foreach (var (name, def, what) in _vars)
+                {
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">@name</td><td class="px-3 py-2 font-mono text-[13px] text-muted-foreground">@def</td><td class="px-3 py-2 text-muted-foreground">@what</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">SlashMenu</Heading>
+        <PropsTable Slug="slash-menu" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">SlashMenu.SlashMenuItem</Heading>
+        <div class="overflow-x-auto rounded-md border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left"><tr><th class="px-3 py-2 font-medium">Property</th><th class="px-3 py-2 font-medium">Type</th><th class="px-3 py-2 font-medium">Description</th></tr></thead>
+                <tbody class="divide-y divide-border/60">
+                    @foreach (var (name, type, what) in _itemProps)
+                    {
+                        <tr><td class="px-3 py-2 font-mono text-[13px]">@name</td><td class="px-3 py-2 font-mono text-[13px] text-muted-foreground">@type</td><td class="px-3 py-2 text-muted-foreground">@what</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Members for the host</Heading>
+        <div class="overflow-x-auto rounded-md border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left"><tr><th class="px-3 py-2 font-medium">Member</th><th class="px-3 py-2 font-medium">Description</th></tr></thead>
+                <tbody class="divide-y divide-border/60">
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">Task&lt;bool&gt; HandleKeyAsync(string key)</td><td class="px-3 py-2 text-muted-foreground">Forward a key. Returns <code class="font-mono text-[13px]">true</code> when the menu used it.</td></tr>
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">Task&lt;bool&gt; HandleKeyAsync(KeyboardEventArgs e)</td><td class="px-3 py-2 text-muted-foreground">Same, from the event; keys with Ctrl, Alt or Meta are not used.</td></tr>
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">string ListId</td><td class="px-3 py-2 text-muted-foreground">Id of the listbox, for the host's <code class="font-mono text-[13px]">aria-controls</code>.</td></tr>
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">string? ActiveDescendantId</td><td class="px-3 py-2 text-muted-foreground">Id of the highlighted option, for <code class="font-mono text-[13px]">aria-activedescendant</code>; <code class="font-mono text-[13px]">null</code> when closed or nothing matches.</td></tr>
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">bool HasMatches</td><td class="px-3 py-2 text-muted-foreground">Whether the query matches anything.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/mention" class="text-primary hover:underline">Mention</a> — An @@-mention picker inside an input.</li>
+        <li><a href="/components/command" class="text-primary hover:underline">Command</a> — A searchable command palette that takes focus.</li>
+        <li><a href="/components/textarea" class="text-primary hover:underline">Textarea</a> — The usual host.</li>
+    </ul>
+</div>
+
+@code {
+    private Textarea? _ta;
+    private SlashMenu? _menu;
+    private bool _open;
+    private string _text = "";
+    private string _query = "";
+    private int _slashAt = -1;
+    private string? _activeId;
+    private string _ruleState = "";
+
+    private static readonly IReadOnlyList<SlashMenu.SlashMenuItem> _items = new SlashMenu.SlashMenuItem[]
+    {
+        new() { Title = "Heading", Description = "Large section title", Category = "Text", Icon = LumeoIcons.Heading1, Keywords = "title h1 header", Value = "# " },
+        new() { Title = "Bulleted list", Description = "A simple list of points", Category = "Text", Icon = LumeoIcons.List, Keywords = "ul bullets", Value = "- " },
+        new() { Title = "Quote", Description = "Set a passage apart", Category = "Text", Icon = LumeoIcons.Quote, Keywords = "blockquote", Value = "> " },
+        new() { Title = "Divider", Description = "A horizontal rule", Category = "Layout", Icon = LumeoIcons.Minus, Keywords = "hr line", Value = "\n---\n" },
+        new() { Title = "Today's date", Category = "Insert", Glyph = "📅", Keywords = "calendar", Value = "2026-12-15" },
+    };
+
+    private static readonly IReadOnlyList<SlashMenu.SlashMenuItem> _groupItems = new SlashMenu.SlashMenuItem[]
+    {
+        new() { Title = "Heading 1", Description = "Biggest section title", Category = "Text", Icon = LumeoIcons.Heading1, Shortcut = "#" },
+        new() { Title = "Heading 2", Description = "Medium section title", Category = "Text", Icon = LumeoIcons.Heading2, Shortcut = "Ctrl+Alt+2" },
+        new() { Title = "Numbered list", Category = "Lists", Icon = LumeoIcons.List, Shortcut = "1." },
+        new() { Title = "Smile", Category = "Emoji", Glyph = "😀", Keywords = "happy face" },
+        new() { Title = "Germany", Category = "Emoji", Glyph = "🇩🇪", Keywords = "flag" },
+    };
+
+    private static readonly IReadOnlyList<SlashMenu.SlashMenuItem> _plainItems = new SlashMenu.SlashMenuItem[]
+    {
+        new() { Title = "Text", Icon = LumeoIcons.Pilcrow },
+        new() { Title = "Image", Icon = LumeoIcons.Image },
+        new() { Title = "Table", Icon = LumeoIcons.Table },
+    };
+
+    private static readonly (string, string, string)[] _vars =
+    {
+        ("--lumeo-slash-menu-bg", "var(--color-popover)", "Menu background"),
+        ("--lumeo-slash-menu-fg", "var(--color-popover-foreground)", "Row text"),
+        ("--lumeo-slash-menu-muted", "var(--color-muted-foreground)", "Header, group headings, descriptions, hints"),
+        ("--lumeo-slash-menu-border", "var(--color-border)", "Menu border, footer rule, icon tile border"),
+        ("--lumeo-slash-menu-active-bg", "var(--color-accent)", "Highlighted row background"),
+        ("--lumeo-slash-menu-active-fg", "var(--color-accent-foreground)", "Highlighted row text"),
+        ("--lumeo-slash-menu-icon-bg", "var(--color-muted)", "Icon tile background"),
+        ("--lumeo-slash-menu-icon-fg", "var(--color-muted-foreground)", "Icon colour"),
+    };
+
+    private static readonly (string, string, string)[] _itemProps =
+    {
+        ("Title", "string (required)", "Row text. Searched."),
+        ("Description", "string?", "Second line under the title, cut off with an ellipsis. Not searched."),
+        ("Category", "string?", "The group the item is listed under, with a heading drawn once per group. Searched."),
+        ("Icon", "IconSource?", "Icon before the title, in a small tile."),
+        ("Glyph", "string?", "An emoji (or a character or two) drawn in the icon's place, in the emoji font so flags show on Windows. Wins over Icon, hidden from screen readers, not searched."),
+        ("Shortcut", "string?", "What the user could type instead, such as \"##\", drawn as key caps. \"Ctrl+Alt+2\" is drawn as one cap per key. Not searched."),
+        ("Keywords", "string?", "Extra search terms, never shown."),
+        ("Value", "object?", "Your payload, such as the text to insert. OnSelect hands the item back with it."),
+    };
+
+    private async Task OnTextChanged(string? value)
+    {
+        _text = value ?? "";
+        // Find the slash the user is typing after: at the start or after whitespace, with no whitespace behind it.
+        var i = _text.LastIndexOf('/');
+        var valid = i >= 0 && (i == 0 || char.IsWhiteSpace(_text[i - 1])) && !_text.Skip(i + 1).Any(char.IsWhiteSpace);
+        if (valid) { _slashAt = i; _query = _text[(i + 1)..]; _open = true; }
+        else { _slashAt = -1; _query = ""; _open = false; }
+        await Task.CompletedTask;
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (_menu is not null) await _menu.HandleKeyAsync(e);
+    }
+
+    private void Insert(SlashMenu.SlashMenuItem item)
+    {
+        if (_slashAt < 0) return;
+        _text = _text[.._slashAt] + (item.Value as string ?? item.Title);
+        _slashAt = -1; _query = "";
+    }
+
+    private void OnActiveChanged(string? id)
+    {
+        _activeId = id;
+        StateHasChanged();
+    }
+
+    // The browser acts on ArrowUp/ArrowDown/Enter before a Blazor handler runs, so suppress them
+    // for as long as the menu uses them. Enter is left alone while nothing matches (it adds a line).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var want = !_open ? "" : _menu?.HasMatches == true ? "all" : "esc";
+        if (want == _ruleState) return;
+        _ruleState = want;
+        try
+        {
+            await Interop.UnregisterPreventDefaultKeys("slash-demo");
+            if (want == "") return;
+            var keys = want == "all" ? new[] { "ArrowUp", "ArrowDown", "Enter", "Escape" } : new[] { "Escape" };
+            await Interop.RegisterPreventDefaultKeys("slash-demo", keys.Select(k => new Lumeo.Services.PreventDefaultKeyRule(k, RequireNoModifiers: true, SkipComposing: true)).ToArray());
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await Interop.UnregisterPreventDefaultKeys("slash-demo"); }
+        catch (JSDisconnectedException) { }
+    }
+
+    private readonly string _codeHost = @"<Textarea id=""editor""
+          @ref=""_ta""
+          Value=""@_text"" ValueChanged=""OnTextChanged""
+          role=""combobox"" aria-haspopup=""listbox""
+          aria-expanded=""@(_open ? ""true"" : ""false"")""
+          aria-controls=""@(_open ? _menu?.ListId : null)""
+          aria-activedescendant=""@_activeId""
+          @onkeydown=""OnKeyDown"" />
+
+<SlashMenu @ref=""_menu""
+           @bind-Open=""_open""
+           Items=""@_items""
+           Query=""@_query""
+           Anchor=""@(_ta?.Element)""
+           OnSelect=""Insert""
+           ActiveDescendantChanged=""id => { _activeId = id; StateHasChanged(); }"" />
+
+@code {
+    // Called on every text change: open on a '/' at the start or after a space,
+    // and keep the text after it as the query.
+    private Task OnTextChanged(string? value) { /* find the slash, set _open, _query, _slashAt */ }
+
+    private async Task OnKeyDown(KeyboardEventArgs e) => await _menu!.HandleKeyAsync(e);
+
+    private void Insert(SlashMenu.SlashMenuItem item) =>
+        _text = _text[.._slashAt] + (string)item.Value!;
+
+    // ArrowUp, ArrowDown, Enter and Escape must not reach the textarea while the menu uses them:
+    // Interop.RegisterPreventDefaultKeys(""editor"", rules), without Enter while !_menu.HasMatches.
+}";
+
+    private readonly string _codeGroups = @"<SlashMenu Open=""true"" style=""position: static"" Items=""@_items"" />
+
+private readonly SlashMenu.SlashMenuItem[] _items =
+{
+    new() { Title = ""Heading 2"", Description = ""Medium section title"", Category = ""Text"",
+            Icon = LumeoIcons.Heading2, Shortcut = ""Ctrl+Alt+2"" },
+    new() { Title = ""Numbered list"", Category = ""Lists"", Icon = LumeoIcons.List, Shortcut = ""1."" },
+    new() { Title = ""Germany"", Category = ""Emoji"", Glyph = ""🇩🇪"", Keywords = ""flag"" },
+};";
+
+    private readonly string _codeEmpty = @"<SlashMenu Open=""true"" Items=""@_items"" Query=""callout""
+           EmptyText=""Nothing called &quot;{query}&quot;""
+           EmptyHint=""Enter adds a new line. Esc closes this and leaves the slash as text."" />";
+
+    private readonly string _codeColors = @"<SlashMenu Open=""true"" Items=""@_items"" Header="""" ShowHints=""false""
+           style=""--lumeo-slash-menu-bg: var(--color-secondary);
+                  --lumeo-slash-menu-active-bg: var(--color-primary);
+                  --lumeo-slash-menu-active-fg: var(--color-primary-foreground);"" />";
+}

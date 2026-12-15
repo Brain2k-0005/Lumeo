@@ -1,0 +1,204 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject IComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@* Polite live region, always in the DOM so a screen reader announces a change of Count ("3 files selected").
+   Lives outside the bar: the bar itself is display:none at Count 0. *@
+<div data-slot="selection-bar-status" role="status" aria-live="polite" aria-atomic="true" class="sr-only">@Announcement</div>
+
+<div data-slot="selection-bar"
+     role="toolbar"
+     aria-label="@AccessibleName"
+     data-fixed="@(Fixed ? "true" : null)"
+     data-overflow="@(Overflow == SelectionBarOverflow.Menu ? "menu" : "wrap")"
+     hidden="@(!IsOpen)"
+     class="@CssClass"
+     @attributes="AdditionalAttributes">
+    <span data-slot="selection-bar-count" class="lumeo-selection-bar-summary">
+        <span data-slot="selection-bar-number">@Count</span>
+        <span data-slot="selection-bar-label">@LabelText</span>
+    </span>
+
+    <span data-slot="selection-bar-divider" aria-hidden="true"></span>
+
+    <div id="@_fitId" data-slot="selection-bar-actions">
+        <CascadingValue Value="this" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+
+    @if (Overflow == SelectionBarOverflow.Menu && _hidden.Count > 0)
+    {
+        <div data-slot="selection-bar-more" data-fit-more>
+            <DropdownMenu>
+                <DropdownMenuTrigger>
+                    <button type="button" data-slot="selection-bar-more-button" aria-label="@MoreText(_menuActions.Count)" title="@MoreText(_menuActions.Count)">
+                        <SvgGlyph Svg="@(LumeoIcons.Ellipsis)" class="h-4 w-4" />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent Align="Lumeo.Align.End" Side="Lumeo.Side.Top">
+                    @foreach (var action in _menuActions)
+                    {
+                        var a = action;
+                        <DropdownMenuItem Disabled="@a.Disabled"
+                                          Variant="@(a.Variant == SelectionBarAction.ActionVariant.Destructive ? MenuItemVariant.Destructive : MenuItemVariant.Default)"
+                                          OnClick="@(() => a.Activate())">
+                            @if (a.Icon is not null)
+                            {
+                                <SvgGlyph Svg="@a.Icon" class="h-4 w-4" />
+                            }
+                            @a.Label
+                        </DropdownMenuItem>
+                    }
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+    }
+
+    @if (ShowClear)
+    {
+        <button type="button" data-slot="selection-bar-clear" @onclick="HandleClear">
+            <SvgGlyph Svg="@(LumeoIcons.X)" class="h-4 w-4" />
+            <span>@ClearText</span>
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>How actions that do not fit on one row are handled.</summary>
+    public enum SelectionBarOverflow
+    {
+        /// <summary>Actions wrap onto further rows.</summary>
+        Wrap,
+        /// <summary>One row; the actions that do not fit move into a "More" menu. Only <see cref="SelectionBarAction"/> children can move into the menu; free-form markup always stays inline.</summary>
+        Menu
+    }
+
+    /// <summary>Number of selected items. The bar is shown only while this is above zero.</summary>
+    [Parameter] public int Count { get; set; }
+
+    /// <summary>Text after the count, such as <c>files selected</c>. Also the toolbar's accessible name and, together with the count, the announced text ("3 files selected"). Defaults to the localised "selected".</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The bulk actions, placed after the label. Use <see cref="SelectionBarAction"/> to let them move into a menu with <c>Overflow="Menu"</c>; any other markup is rendered as is.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Shows the deselect button at the end. Default <c>true</c>.</summary>
+    [Parameter] public bool ShowClear { get; set; } = true;
+
+    /// <summary>Text and accessible name of the deselect button. Defaults to the localised "Deselect".</summary>
+    [Parameter] public string? ClearLabel { get; set; }
+
+    /// <summary>Raised when the deselect button is clicked. Clear your selection here.</summary>
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    /// <summary><c>false</c> (default) sticks the bar to the bottom of its scroll container; <c>true</c> fixes it to the bottom centre of the viewport, above the safe-area inset.</summary>
+    [Parameter] public bool Fixed { get; set; }
+
+    /// <summary>What happens to actions that do not fit: <see cref="SelectionBarOverflow.Wrap"/> (default) or <see cref="SelectionBarOverflow.Menu"/>.</summary>
+    [Parameter] public SelectionBarOverflow Overflow { get; set; } = SelectionBarOverflow.Wrap;
+
+    /// <summary>Names the More button (tooltip and screen readers) from the number of actions in the menu. Defaults to the localised "{n} more actions".</summary>
+    [Parameter] public Func<int, string>? MoreLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the bar. Use it for margin, padding and corner radius.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the bar element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _fitId = LumeoIds.New("selection-bar-actions");
+    private readonly List<SelectionBarAction> _actions = new();
+    private List<SelectionBarAction> _menuActions = new();
+    private HashSet<string> _hidden = new();
+    private bool _observing;
+    private bool _disposed;
+
+    private bool IsOpen => Count > 0;
+    private string LabelText => string.IsNullOrWhiteSpace(Label) ? L["SelectionBar.Selected"] : Label!;
+    private string ClearText => string.IsNullOrWhiteSpace(ClearLabel) ? L["SelectionBar.Deselect"] : ClearLabel!;
+    private string AccessibleName => $"{Count} {LabelText}";
+    private string Announcement => IsOpen ? AccessibleName : string.Empty;
+    private string MoreText(int n) => MoreLabel is not null ? MoreLabel(n) : L["SelectionBar.MoreActions", n];
+    private string CssClass => Cx.Merge("lumeo-selection-bar", Class);
+
+    internal bool IsActionHidden(string id) => Overflow == SelectionBarOverflow.Menu && _hidden.Contains(id);
+    internal bool IsMenuMode => Overflow == SelectionBarOverflow.Menu;
+
+    internal void Register(SelectionBarAction action)
+    {
+        _actions.Add(action);
+        if (IsMenuMode) RefreshMenu(rerender: true);
+    }
+
+    internal void Unregister(SelectionBarAction action)
+    {
+        _actions.Remove(action);
+        if (!_disposed && IsMenuMode) RefreshMenu(rerender: true);
+    }
+
+    internal void ActionChanged()
+    {
+        if (IsMenuMode && _menuActions.Count > 0) RefreshMenu(rerender: true);
+    }
+
+    private void RefreshMenu(bool rerender)
+    {
+        // Keep the DOM order the browser reported (hiding is always a suffix of the row).
+        var byId = _actions.ToDictionary(a => a.Id);
+        _menuActions = _hiddenOrder.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+        if (rerender && !_disposed) _ = InvokeAsync(StateHasChanged);
+    }
+
+    private List<string> _hiddenOrder = new();
+
+    private Task OnFitMeasured(string[] hiddenIds)
+    {
+        _hiddenOrder = hiddenIds.ToList();
+        _hidden = new HashSet<string>(hiddenIds);
+        RefreshMenu(rerender: false);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task HandleClear() => await OnClear.InvokeAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        var wantObserve = IsMenuMode;
+        if (wantObserve && !_observing)
+        {
+            _observing = true;
+            try { await Interop.RegisterFitObserver(_fitId, OnFitMeasured); }
+            catch (JSDisconnectedException) { _observing = false; }
+            catch (ObjectDisposedException) { _observing = false; }
+        }
+        else if (!wantObserve && _observing)
+        {
+            _observing = false;
+            if (_hidden.Count > 0)
+            {
+                _hidden = new HashSet<string>();
+                _hiddenOrder = new List<string>();
+                _menuActions = new List<SelectionBarAction>();
+                StateHasChanged();
+            }
+            try { await Interop.UnregisterFitObserver(_fitId); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_observing)
+        {
+            _observing = false;
+            try { await Interop.UnregisterFitObserver(_fitId); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+    }
+}
