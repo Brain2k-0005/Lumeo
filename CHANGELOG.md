@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Mention`: `Triggers` opens the suggestion list for several triggers (`["@", "#"]`; the `Trigger` char still applies when it is null, and the longest trigger wins when two share a prefix). `SearchAsync` takes a `Mention.MentionQuery(Trigger, Text)` and a token, runs after `Debounce` (250 ms by default; the empty text right after a trigger runs at once) and cancels the previous search; `OnSearch` keeps working. `OptionTemplate` draws each suggestion, `MentionOption.Disabled` shows an option that the arrow keys skip and a click cannot choose, `Placement` (`Side.Top`/`Side.Bottom`) opens the list above or below the line, and `Separator` is written after the chosen name unless the text already continues with it. Also `AutoGrow` (CSS `field-sizing`, `Rows` as minimum), `Clearable` (localised label), `ReadOnly` and `MaxLength` (#643).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added
