@@ -1,0 +1,178 @@
+@page "/components/countdown"
+
+<PageTitle>Countdown — Lumeo</PageTitle>
+
+<PageHeader Title="Countdown" Description="Counts down to a date and time, once a second, in boxes, inline text or flip cards, and raises a callback when it reaches zero." />
+
+<InstallUsage Component="Countdown" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Launches, sales, maintenance windows and other deadlines that end at a known moment.</li>
+        <li>To describe how long ago something happened or how far away it is in words, use <a href="/components/relative-time" class="text-primary hover:underline">RelativeTime</a> instead.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="behaviour" Level="3" Class="scroll-mt-20 text-sm">Time, units and completion</Heading>
+    <ul class="mt-2 list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Time kind.</strong> A <code class="font-mono text-[13px]">DateTimeKind.Utc</code> target is read as UTC; <code class="font-mono text-[13px]">Local</code> and <code class="font-mono text-[13px]">Unspecified</code> targets as local time in the machine's zone (or the zone of a registered <code class="font-mono text-[13px]">TimeProvider</code>).</li>
+        <li><strong>Hidden units roll down.</strong> Turning a unit off does not drop its time: with <code class="font-mono text-[13px]">ShowDays="false"</code> the days are added to the hours, which can then exceed 24. Hidden seconds are cut off (the display counts whole minutes). If every unit is off, seconds are shown.</li>
+        <li><strong>Completion.</strong> At zero the units are replaced by <code class="font-mono text-[13px]">CompletedText</code> and <code class="font-mono text-[13px]">OnComplete</code> fires exactly once, after the render that shows it. A target that is already past completes on the first interactive render, so <code class="font-mono text-[13px]">OnComplete</code> fires then too. Giving the component a new future <code class="font-mono text-[13px]">TargetDate</code> starts it again and re-arms the callback.</li>
+        <li><strong>Rendering.</strong> Prerendered or static output shows the value at render time; the ticking timer starts only once the component is interactive. The timer is stopped when the component is disposed.</li>
+        <li><strong>Spacing and shape.</strong> There are no margin, padding or radius parameters: use <code class="font-mono text-[13px]">Class</code> for spacing and the CSS variables below for colours.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Boxes (default)" Code="@_codeBoxes">
+        <Countdown TargetDate="@_target" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Flip" Code="@_codeFlip">
+        <Countdown TargetDate="@_target" Appearance="Countdown.CountdownAppearance.Flip" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Inline, inside a sentence" Code="@_codeInline">
+        <Lumeo.Text>
+            The sale ends in
+            <Countdown TargetDate="@_target" Appearance="Countdown.CountdownAppearance.Inline" ShowDays="false" Class="font-semibold text-primary" />.
+        </Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Units, labels and separator" Code="@_codeUnits">
+        <div class="flex flex-col items-start gap-6">
+            <Countdown TargetDate="@_target" ShowDays="false" />
+            <Countdown TargetDate="@_target" ShowSeconds="false" CompactLabels="true" />
+            <Countdown TargetDate="@_target" ShowLabels="false" Separator="·" />
+            <Countdown TargetDate="@_target" Appearance="Countdown.CountdownAppearance.Inline" CompactLabels="true" Separator=" " />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Completion" Code="@_codeComplete">
+        <div class="flex flex-col items-start gap-3">
+            <Countdown @key="_round" TargetDate="@_soon" CompletedText="Doors are open!" OnComplete="@(() => { _completions++; })" />
+            <div class="flex items-center gap-3">
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@Restart">Restart (8 s)</Button>
+                <Lumeo.Text Size="sm" Color="muted">OnComplete fired @_completions time(s)</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom labels and colours" Code="@_codeCustom">
+        <Countdown TargetDate="@_target" Appearance="Countdown.CountdownAppearance.Flip"
+                   DaysLabel="Tage" HoursLabel="Std" MinutesLabel="Min" SecondsLabel="Sek"
+                   style="--lumeo-countdown-bg: var(--color-primary); --lumeo-countdown-fg: var(--color-primary-foreground); --lumeo-countdown-border: transparent" />
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the countdown. Override them for
+        all countdowns in your own CSS (<code class="font-mono text-[13px]">[data-slot="countdown"] { --lumeo-countdown-bg: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-countdown-bg: ..."</code>; there is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-countdown-bg</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Box or card background</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-countdown-fg</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Digits and completed text</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-countdown-border</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-border)</td><td class="px-3 py-2">Box border and the flip seam</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-countdown-label</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Labels under the units</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-countdown-separator</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Text between units</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The labels, the short labels (d, h, m, s), "Time's up!" and the spoken remaining time come from Lumeo's localization
+        (<code class="font-mono text-[13px]">Countdown.*</code> keys, shipped for every Lumeo locale plus Persian). <code class="font-mono text-[13px]">DaysLabel</code>,
+        <code class="font-mono text-[13px]">HoursLabel</code>, <code class="font-mono text-[13px]">MinutesLabel</code>, <code class="font-mono text-[13px]">SecondsLabel</code> and
+        <code class="font-mono text-[13px]">CompletedText</code> override them for one instance.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="accessibility" Level="2" Class="scroll-mt-20">Accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The root has <code class="font-mono text-[13px]">role="timer"</code> and <code class="font-mono text-[13px]">aria-live="off"</code>, so a screen reader is not told about every second.</li>
+        <li>Its accessible name is the remaining time in words ("1 day, 2 hours, 4 minutes remaining"), recomputed only when the minute changes. The ticking digits are hidden from assistive technology.</li>
+        <li>The flip animation is switched off under <code class="font-mono text-[13px]">prefers-reduced-motion</code>. The component is not interactive and takes no focus.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Countdown</Heading>
+        <PropsTable Slug="countdown" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/relative-time" class="text-primary hover:underline">RelativeTime</a> — A moment as "3 minutes ago" or "in 2 hours".</li>
+        <li><a href="/components/statistic" class="text-primary hover:underline">Statistic</a> — A big number with a label.</li>
+        <li><a href="/components/progress" class="text-primary hover:underline">Progress</a> — How far along something is.</li>
+    </ul>
+</div>
+
+@code {
+    private DateTime _target;
+    private DateTime _soon;
+    private int _round;
+    private int _completions;
+
+    // Demo content: dates are relative to when the page opens so the demos always have time left.
+    protected override void OnInitialized()
+    {
+        _target = DateTime.UtcNow.AddDays(3).AddHours(4).AddMinutes(25).AddSeconds(40);
+        _soon = DateTime.UtcNow.AddSeconds(8);
+    }
+
+    private void Restart()
+    {
+        _soon = DateTime.UtcNow.AddSeconds(8);
+        _round++;
+    }
+
+    private readonly string _codeBoxes = @"<Countdown TargetDate=""@_launch"" />
+
+@code {
+    private readonly DateTime _launch = new(2027, 3, 1, 9, 0, 0, DateTimeKind.Utc);
+}";
+
+    private readonly string _codeFlip = @"<Countdown TargetDate=""@_launch"" Appearance=""Countdown.CountdownAppearance.Flip"" />";
+
+    private readonly string _codeInline = @"The sale ends in
+<Countdown TargetDate=""@_launch""
+           Appearance=""Countdown.CountdownAppearance.Inline""
+           ShowDays=""false""
+           Class=""font-semibold text-primary"" />.";
+
+    private readonly string _codeUnits = @"@* Hours can exceed 24 when days are hidden. *@
+<Countdown TargetDate=""@_launch"" ShowDays=""false"" />
+<Countdown TargetDate=""@_launch"" ShowSeconds=""false"" CompactLabels=""true"" />
+<Countdown TargetDate=""@_launch"" ShowLabels=""false"" Separator=""·"" />
+<Countdown TargetDate=""@_launch"" Appearance=""Countdown.CountdownAppearance.Inline"" CompactLabels=""true"" Separator="" "" />";
+
+    private readonly string _codeComplete = @"<Countdown TargetDate=""@_end""
+           CompletedText=""Doors are open!""
+           OnComplete=""@(() => _opened = true)"" />";
+
+    private readonly string _codeCustom = @"<Countdown TargetDate=""@_launch""
+           Appearance=""Countdown.CountdownAppearance.Flip""
+           DaysLabel=""Tage"" HoursLabel=""Std"" MinutesLabel=""Min"" SecondsLabel=""Sek""
+           style=""--lumeo-countdown-bg: var(--color-primary);
+                  --lumeo-countdown-fg: var(--color-primary-foreground);
+                  --lumeo-countdown-border: transparent"" />";
+}

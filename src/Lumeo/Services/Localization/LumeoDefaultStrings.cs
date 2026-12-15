@@ -813,6 +813,42 @@ internal static partial class LumeoDefaultStrings
         ["Filters.Op.is_on_or_after"] = "is on or after",
         ["Filters.Op.empty"] = "is empty",
         ["Filters.Op.not_empty"] = "is not empty",
+
+        // RelativeTime / Countdown
+        ["RelativeTime.Now"] = "just now",
+        ["RelativeTime.Past"] = "{0} ago",
+        ["RelativeTime.Future"] = "in {0}",
+        ["RelativeTime.Second.One"] = "{0} second",
+        ["RelativeTime.Second.Other"] = "{0} seconds",
+        ["RelativeTime.Minute.One"] = "{0} minute",
+        ["RelativeTime.Minute.Other"] = "{0} minutes",
+        ["RelativeTime.Hour.One"] = "{0} hour",
+        ["RelativeTime.Hour.Other"] = "{0} hours",
+        ["RelativeTime.Day.One"] = "{0} day",
+        ["RelativeTime.Day.Other"] = "{0} days",
+        ["RelativeTime.Week.One"] = "{0} week",
+        ["RelativeTime.Week.Other"] = "{0} weeks",
+        ["RelativeTime.Month.One"] = "{0} month",
+        ["RelativeTime.Month.Other"] = "{0} months",
+        ["RelativeTime.Year.One"] = "{0} year",
+        ["RelativeTime.Year.Other"] = "{0} years",
+        ["Countdown.Unit.Day.One"] = "{0} day",
+        ["Countdown.Unit.Day.Other"] = "{0} days",
+        ["Countdown.Unit.Hour.One"] = "{0} hour",
+        ["Countdown.Unit.Hour.Other"] = "{0} hours",
+        ["Countdown.Unit.Minute.One"] = "{0} minute",
+        ["Countdown.Unit.Minute.Other"] = "{0} minutes",
+        ["Countdown.Days"] = "Days",
+        ["Countdown.Hours"] = "Hours",
+        ["Countdown.Minutes"] = "Minutes",
+        ["Countdown.Seconds"] = "Seconds",
+        ["Countdown.DaysShort"] = "d",
+        ["Countdown.HoursShort"] = "h",
+        ["Countdown.MinutesShort"] = "m",
+        ["Countdown.SecondsShort"] = "s",
+        ["Countdown.Completed"] = "Time's up!",
+        ["Countdown.Remaining"] = "{0} remaining",
+        ["Countdown.Join"] = ", ",
     };
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
@@ -1592,6 +1628,42 @@ internal static partial class LumeoDefaultStrings
         ["Filters.Op.is_on_or_after"] = "liegt am oder nach",
         ["Filters.Op.empty"] = "ist leer",
         ["Filters.Op.not_empty"] = "ist nicht leer",
+
+        // RelativeTime / Countdown
+        ["RelativeTime.Now"] = "gerade eben",
+        ["RelativeTime.Past"] = "vor {0}",
+        ["RelativeTime.Future"] = "in {0}",
+        ["RelativeTime.Second.One"] = "{0} Sekunde",
+        ["RelativeTime.Second.Other"] = "{0} Sekunden",
+        ["RelativeTime.Minute.One"] = "{0} Minute",
+        ["RelativeTime.Minute.Other"] = "{0} Minuten",
+        ["RelativeTime.Hour.One"] = "{0} Stunde",
+        ["RelativeTime.Hour.Other"] = "{0} Stunden",
+        ["RelativeTime.Day.One"] = "{0} Tag",
+        ["RelativeTime.Day.Other"] = "{0} Tagen",
+        ["RelativeTime.Week.One"] = "{0} Woche",
+        ["RelativeTime.Week.Other"] = "{0} Wochen",
+        ["RelativeTime.Month.One"] = "{0} Monat",
+        ["RelativeTime.Month.Other"] = "{0} Monaten",
+        ["RelativeTime.Year.One"] = "{0} Jahr",
+        ["RelativeTime.Year.Other"] = "{0} Jahren",
+        ["Countdown.Unit.Day.One"] = "{0} Tag",
+        ["Countdown.Unit.Day.Other"] = "{0} Tage",
+        ["Countdown.Unit.Hour.One"] = "{0} Stunde",
+        ["Countdown.Unit.Hour.Other"] = "{0} Stunden",
+        ["Countdown.Unit.Minute.One"] = "{0} Minute",
+        ["Countdown.Unit.Minute.Other"] = "{0} Minuten",
+        ["Countdown.Days"] = "Tage",
+        ["Countdown.Hours"] = "Stunden",
+        ["Countdown.Minutes"] = "Minuten",
+        ["Countdown.Seconds"] = "Sekunden",
+        ["Countdown.DaysShort"] = "T",
+        ["Countdown.HoursShort"] = "Std",
+        ["Countdown.MinutesShort"] = "Min",
+        ["Countdown.SecondsShort"] = "Sek",
+        ["Countdown.Completed"] = "Die Zeit ist abgelaufen!",
+        ["Countdown.Remaining"] = "{0} verbleibend",
+        ["Countdown.Join"] = ", ",
     };
 
     internal static void ApplyDefaults(LumeoLocalizationOptions options)
@@ -1613,5 +1685,6 @@ internal static partial class LumeoDefaultStrings
         options.AddMany("ar", new Dictionary<string, string>(Ar));
         options.AddMany("ru", new Dictionary<string, string>(Ru));
         options.AddMany("tr", new Dictionary<string, string>(Tr));
+        options.AddMany("fa", new Dictionary<string, string>(Fa));
     }
 }

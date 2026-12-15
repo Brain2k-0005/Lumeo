@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Countdown`: counts down to a `TargetDate` once a second, in `Boxes`, `Inline` or `Flip` (`Appearance`, `Countdown.CountdownAppearance`). `ShowDays`/`ShowHours`/`ShowMinutes`/`ShowSeconds` pick the units and a hidden unit rolls into the next shown one (hours can exceed 24 without days); `ShowLabels`, `CompactLabels`, `Separator`, label overrides and `CompletedText` are localized (`Countdown.*` strings for every shipped locale, plus Persian). `OnComplete` fires exactly once after the render that shows `CompletedText`, also for a target that is already past on the first interactive render. A `Utc` target is read as UTC, `Local`/`Unspecified` as local time; the clock is a registered `TimeProvider` or the system clock, timers only run once interactive and are disposed. `role="timer"` with `aria-live="off"` and a spoken name that changes at most once a minute; the flip animation respects `prefers-reduced-motion`; colours are `--lumeo-countdown-*` variables (#638).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added
