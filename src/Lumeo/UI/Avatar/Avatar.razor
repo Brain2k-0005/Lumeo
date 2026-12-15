@@ -5,6 +5,14 @@
     <CascadingValue Value="_imageContext" IsFixed="false">
         <div class="@InnerClasses">
             @ChildContent
+            @if (!string.IsNullOrEmpty(IdenticonValue) && !_imageContext.ImageLoaded)
+            {
+                @* Last fallback: fills the inner (shape-clipped) wrapper and is hidden by CSS whenever an
+                   AvatarFallback sibling renders, so image > fallback content > identicon. *@
+                <span data-slot="avatar-identicon" class="block h-full w-full bg-muted" aria-hidden="true">
+                    <Identicon Value="@IdenticonValue" SizeValue="100%" Class="block" />
+                </span>
+            }
         </div>
     </CascadingValue>
     @if (Status != AvatarStatus.None)
@@ -42,6 +50,9 @@
     /// (no initials in <see cref="ChildContent"/>) where the user's name
     /// is the meaningful AT context.</summary>
     [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>When set, a deterministic <see cref="Identicon"/> of this value is drawn as the last fallback: it appears only when
+    /// the <see cref="AvatarImage"/> is missing or failed and no <see cref="AvatarFallback"/> (initials) is rendered. Typically the user's name, e-mail or ID.</summary>
+    [Parameter] public string? IdenticonValue { get; set; }
     /// <summary>Additional CSS classes merged onto the outer wrapper (also inherited by the shape-clipped inner wrapper's border/ring styling).</summary>
     [Parameter] public string? Class { get; set; }
     /// <summary>Unmatched attributes splatted onto the outer wrapper.</summary>
@@ -61,6 +72,13 @@
     protected override void OnInitialized()
     {
         GroupContext?.Register(_groupToken);
+        // The identicon fallback is rendered here, so the avatar must repaint when the image loads or fails.
+        _imageContext.OnChange += OnImageStateChanged;
+    }
+
+    private void OnImageStateChanged()
+    {
+        if (!string.IsNullOrEmpty(IdenticonValue)) InvokeAsync(StateHasChanged);
     }
 
     protected override void OnParametersSet()
@@ -70,7 +88,11 @@
         _hiddenByGroup = GroupContext?.IsHidden(_groupToken) ?? false;
     }
 
-    public void Dispose() => GroupContext?.Unregister(_groupToken);
+    public void Dispose()
+    {
+        _imageContext.OnChange -= OnImageStateChanged;
+        GroupContext?.Unregister(_groupToken);
+    }
 
     // Hidden group members keep their layout slot collapsed; using display:none
     // (rather than not rendering) keeps the cascading image context stable.

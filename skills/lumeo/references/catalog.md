@@ -43,6 +43,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Gantt** **[Gantt]** — DEPRECATED, removed in 6.0 — use GanttChart. The legacy SVG timeline (gantt-v2).
 - **GanttChart** **[Gantt]** — Project timeline with dependency arrows, milestones, hierarchy tree pane, summary rollups, and a reject/accept/adjust drag commit gate. _(sub-components: GanttArrowLayer, GanttBar, GanttNav, GanttSettingsMenu, GanttSummaryBar, GanttTimeline, GanttTree, GanttZoomControl)_
 - **Gauge** — Single-value gauge with radial, arc, and linear variants and threshold colour bands.
+- **Identicon** — Deterministic symmetric pattern drawn from a string (name, e-mail, ID) as inline SVG; theme palette, size scale, currentColor mode, and Avatar last-fallback.
 - **Image** — Image with lazy-loading, loading skeleton, and error fallback. _(sub-components: ImageGallery)_
 - **ImageCompare** — Before/after slider comparison for two images.
 - **List** — Ordered/unordered list with Lumeo typographic styling. _(sub-components: ListItem)_

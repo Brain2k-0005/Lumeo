@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Identicon`: a small symmetric pattern drawn from a string (name, e-mail, ID) as inline SVG. The input is hashed with SHA-256 over its UTF-8 bytes, so the same value gives the same image everywhere. `IdenticonSize` sets the grid (3 to 8 cells, default 5), `Size` / `SizeValue` the dimensions, `CurrentColor` fills with `currentColor`, `Palette` picks from your own colours (unsafe entries are ignored) and `Background` sets a backdrop. The default colours come from twelve theme-aware `--lumeo-identicon-palette-*` custom properties, the cells from `--lumeo-identicon-fg`; decorative unless `AriaLabel` is set. `Avatar` gains `IdenticonValue`, which draws an identicon as its last fallback after the image and any `AvatarFallback` (#637).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added
