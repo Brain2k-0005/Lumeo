@@ -57,7 +57,7 @@
 |----------|------------|
 | **Layout** | Stack, Flex, Grid, Container, Center, Spacer, AspectRatio, Resizable, ScrollArea, Separator, Splitter |
 | **Typography** | Text, Heading, Link, Code |
-| **Forms** | Input, Select, Combobox, DatePicker, DateRangePicker, DateTimePicker, TimePicker, NumberInput, PasswordInput, InputMask, CreditCard, EmojiPicker, Checkbox, Switch, RadioGroup, Slider, Toggle, ToggleGroup, FileUpload, OtpInput, TagInput, ColorPicker, Textarea, Form, Mention, Cascader, PickList, RichTextEditor |
+| **Forms** | Input, Select, Combobox, DatePicker, DateRangePicker, DateTimePicker, TimePicker, NumberInput, PasswordInput, InputMask, CreditCard, EmojiPicker, Reactions, Checkbox, Switch, RadioGroup, Slider, Toggle, ToggleGroup, FileUpload, OtpInput, TagInput, ColorPicker, Textarea, Form, Mention, Cascader, PickList, RichTextEditor |
 | **Data Display** | Table, DataTable, DataGrid, Card, Badge, Ribbon, Chip, Avatar, Calendar, Scheduler, Gantt, Descriptions, DiffViewer, Statistic, UptimeCard, Timeline, Steps, Rating, Image, ImageCompare, TreeView, QRCode, Watermark, Sparkline |
 | **Feedback** | Toast, Alert, Progress, Spinner, Skeleton, EmptyState, Result |
 | **Overlay** | Dialog, Sheet, Drawer, AlertDialog, Popover, Tooltip, HoverCard, ContextMenu, DropdownMenu, Command, PopConfirm, Tour |

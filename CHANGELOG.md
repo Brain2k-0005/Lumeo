@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `EmojiPicker` and `Reactions` (#633). `EmojiPicker` is a searchable emoji panel for apps and for `Reactions`: search over English names and keywords, category tabs, a frequently used list, an optional skin tone and a roving-focus grid driven by the arrow, Home and End keys. About 1,900 emoji (Unicode Emoji 15.1, country flags included) ship as a ~100 KB UTF-8 literal parsed on first use. `OnSelect` returns the emoji; `Options` / `OptionsChanged` carry the skin tone and the frequently used list for the app to store. `Reactions` puts a hover/focus bar of quick reactions over a message, toggle chips with the counts under it and a smile that opens the panel; the app owns the counts and `OnToggle` reports the emoji. Colours come from `--lumeo-emoji-picker-*` and `--lumeo-reactions-*` variables, words from `Text` or the built-in localisation in all 14 languages. The list parameter of `Reactions` is `Items` (a member cannot share its type's name).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added
