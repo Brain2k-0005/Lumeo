@@ -1,0 +1,42 @@
+@page "/demos/app-shell"
+@layout AppShellDemoLayout
+@namespace Lumeo.Docs.Pages.Demos
+@using Lumeo
+@using Lumeo.Docs.Shared
+
+<PageTitle>AppShell demo — Lumeo</PageTitle>
+
+@* The AppShell docs page frames this route in an iframe so the aside modes and the mobile
+   sidebar sheet can be tried at real phone, tablet and desktop widths. Options come from the query string. *@
+<AppShellSample Variant="_variant"
+                Scroll="_scroll"
+                Dividers="_dividers"
+                SmallScreen="_aside"
+                FooterSticky="_footerSticky"
+                MobileSheet="true"
+                Collapsed="true"
+                Rows="30"
+                Title="@(_aside == AppAside.AsideSmallScreen.Drawer ? "Aside: drawer" : _aside == AppAside.AsideSmallScreen.Below ? "Aside: below" : "Aside: hidden")" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "variant")] public string? VariantQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "scroll")] public string? ScrollQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "aside")] public string? AsideQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "dividers")] public string? DividersQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "footer")] public string? FooterQuery { get; set; }
+
+    private AppShell.ShellVariant _variant;
+    private AppShell.ShellScroll _scroll;
+    private AppAside.AsideSmallScreen _aside;
+    private bool _dividers = true;
+    private bool _footerSticky;
+
+    protected override void OnParametersSet()
+    {
+        _variant = Enum.TryParse<AppShell.ShellVariant>(VariantQuery, true, out var v) ? v : AppShell.ShellVariant.Tinted;
+        _scroll = Enum.TryParse<AppShell.ShellScroll>(ScrollQuery, true, out var s) ? s : AppShell.ShellScroll.Main;
+        _aside = Enum.TryParse<AppAside.AsideSmallScreen>(AsideQuery, true, out var a) ? a : AppAside.AsideSmallScreen.Drawer;
+        _dividers = !string.Equals(DividersQuery, "false", StringComparison.OrdinalIgnoreCase);
+        _footerSticky = string.Equals(FooterQuery, "sticky", StringComparison.OrdinalIgnoreCase);
+    }
+}

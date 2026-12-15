@@ -1,0 +1,21 @@
+@namespace Lumeo.Docs.Pages.Demos
+@inherits LayoutComponentBase
+@using Lumeo
+@inject Lumeo.Services.ThemeService ThemeService
+@inject IJSRuntime JS
+
+@* Bare layout for /demos/app-shell: no docs chrome, so the shell is the whole page and the
+   viewport (a phone, a tablet or a desktop iframe) decides what the aside and sidebar do. *@
+<div class="min-h-screen bg-background text-foreground">
+    @Body
+</div>
+<OverlayProvider />
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await ThemeService.InitializeAsync(); } catch (JSDisconnectedException) { }
+        try { await JS.InvokeVoidAsync("lumeo.signalBlazorReady"); } catch (Exception) { }
+    }
+}

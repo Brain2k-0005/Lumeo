@@ -1,0 +1,303 @@
+@page "/components/app-shell"
+
+<PageTitle>AppShell — Lumeo</PageTitle>
+
+<PageHeader Title="AppShell" Description="The frame around every page of an app: a header, a sidebar, the main area, an optional aside and a footer, laid out together." />
+
+<InstallUsage Component="AppShell" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>An app whose pages share the same navigation: put the shell in <code class="font-mono text-[13px]">MainLayout.razor</code> and render <code class="font-mono text-[13px]">@@Body</code> in <code class="font-mono text-[13px]">AppMain</code>.</li>
+        <li>You want the header, sidebar and aside to stay in view while the page scrolls, or only the main area to scroll inside a window-filling frame.</li>
+        <li>You want a skip link, landmarks (<code class="font-mono text-[13px]">banner</code>, <code class="font-mono text-[13px]">main</code>, <code class="font-mono text-[13px]">complementary</code>, <code class="font-mono text-[13px]">contentinfo</code>) and a detail panel that still works with JavaScript off.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="with-the-sidebar" Level="3" Class="scroll-mt-20 text-sm">Works with the existing Sidebar</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        There is no <code class="font-mono text-[13px]">AppSidebar</code>: the sidebar slot is Lumeo's own <a href="/components/sidebar" class="underline underline-offset-2">Sidebar</a>.
+        Put a <code class="font-mono text-[13px]">SidebarProvider</code> around the shell, and a <code class="font-mono text-[13px]">SidebarComponent</code> as a direct child of
+        <code class="font-mono text-[13px]">AppShell</code>. The shell places it in the first column and keeps it in view while the page scrolls; the collapsed icon rail, the hover
+        <code class="font-mono text-[13px]">MiniRail</code>, the mobile sheet (<code class="font-mono text-[13px]">MobileSheet</code> on the provider), the rail grab strip and
+        <code class="font-mono text-[13px]">SidebarTrigger</code> work as they do anywhere else. The provider has to wrap the shell, not sit inside it, so the trigger in
+        <code class="font-mono text-[13px]">AppHeader</code> and the sidebar share one state. Without a provider the sidebar renders expanded. An <code class="font-mono text-[13px]">AppBrand</code> inside
+        a sidebar header hides its text when the sidebar is the icon rail. Every part must be a direct child of <code class="font-mono text-[13px]">AppShell</code>, in reading order:
+        header, sidebar, main, aside, footer.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="A whole layout" Code="@_layoutCode" OverflowVisible="true">
+        <div class="w-full space-y-3">
+            <Flex Gap="2" Wrap="true" Align="center">
+                <Lumeo.Text As="span" Size="xs" Color="muted" Class="w-14">Variant</Lumeo.Text>
+                @foreach (var v in Enum.GetValues<AppShell.ShellVariant>())
+                {
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_variant == v ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _variant = v)">@v</Button>
+                }
+            </Flex>
+            <Flex Gap="2" Wrap="true" Align="center">
+                <Lumeo.Text As="span" Size="xs" Color="muted" Class="w-14">Scroll</Lumeo.Text>
+                @foreach (var s in Enum.GetValues<AppShell.ShellScroll>())
+                {
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_scroll == s ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _scroll = s)">@s</Button>
+                }
+                <Lumeo.Text As="span" Size="xs" Color="muted" Class="ms-3">Dividers</Lumeo.Text>
+                <Switch @bind-Checked="_dividers" aria-label="Dividers" />
+            </Flex>
+            <div class="h-[26rem] overflow-auto rounded-lg border [transform:translateZ(0)]">
+                <AppShellSample Variant="_variant" Scroll="_scroll" Dividers="_dividers" Height="26rem" Collapsed="true" />
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Variants" Code="@_variantsCode" OverflowVisible="true">
+        <div class="grid w-full gap-4 sm:grid-cols-2">
+            @foreach (var v in Enum.GetValues<AppShell.ShellVariant>())
+            {
+                <div>
+                    <Lumeo.Text Size="sm" Color="muted" Class="mb-2">@v</Lumeo.Text>
+                    <div class="h-[15rem] overflow-hidden rounded-lg border [transform:translateZ(0)]">
+                        <AppShellSample Variant="v" Scroll="AppShell.ShellScroll.Main" Height="15rem" Collapsed="true" ShowAside="false" Rows="4" Title="@v.ToString()" />
+                    </div>
+                </div>
+            }
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Content width" Code="@_widthCode" OverflowVisible="true">
+        <div class="h-[22rem] w-full overflow-auto rounded-lg border [transform:translateZ(0)]">
+            <AppShellSample ContentWidth="36rem" Height="22rem" Collapsed="true" ShowAside="false" Rows="8" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Aside modes and the mobile sidebar" Code="@_asideCode" OverflowVisible="true">
+        <div class="w-full space-y-3">
+            <Lumeo.Text Size="sm" Color="muted">
+                The breakpoints follow the window, so this demo is the <a href="/demos/app-shell" class="underline underline-offset-2">/demos/app-shell</a> route in a frame of the width you pick.
+                Below the aside's breakpoint (<code class="font-mono text-[13px]">Lg</code> here) it is hidden, placed below the main area, or a drawer. At phone width the sidebar becomes a sheet.
+            </Lumeo.Text>
+            <Flex Gap="2" Wrap="true" Align="center">
+                <Lumeo.Text As="span" Size="xs" Color="muted" Class="w-14">Aside</Lumeo.Text>
+                @foreach (var a in Enum.GetValues<AppAside.AsideSmallScreen>())
+                {
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_aside == a ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _aside = a)">@a</Button>
+                }
+            </Flex>
+            <Flex Gap="2" Wrap="true" Align="center">
+                <Lumeo.Text As="span" Size="xs" Color="muted" Class="w-14">Width</Lumeo.Text>
+                @foreach (var (label, px) in _widths)
+                {
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_frameWidth == px ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _frameWidth = px)">@label (@px px)</Button>
+                }
+            </Flex>
+            <div class="overflow-x-auto rounded-lg border bg-muted/30 p-2">
+                <iframe title="AppShell aside modes" src="@FrameSrc" loading="lazy"
+                        class="mx-auto block h-[34rem] max-w-full rounded-md border bg-background"
+                        style="@($"width:{_frameWidth}px")"></iframe>
+            </div>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="scroll-modes" Level="2" Class="scroll-mt-20">Scroll modes</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><code class="font-mono text-[13px]">ShellScroll.Page</code> (default): the document scrolls. <code class="font-mono text-[13px]">AppHeader</code> sticks to the top, the sidebar and the aside stick below it and scroll on their own when they are taller than the window, and a footer with <code class="font-mono text-[13px]">Sticky</code> sticks to the bottom.</li>
+        <li><code class="font-mono text-[13px]">ShellScroll.Main</code>: the shell fills the window (<code class="font-mono text-[13px]">100dvh</code>) and only <code class="font-mono text-[13px]">AppMain</code> scrolls, so the header, sidebar, aside and footer never move.</li>
+        <li>Inside a frame that is not the window, give the shell the frame's height: <code class="font-mono text-[13px]">style="--lumeo-shell-height: 26rem"</code>.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="aside" Level="2" Class="scroll-mt-20">The aside</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        <code class="font-mono text-[13px]">AppAside</code> is a column on the side opposite the sidebar from its <code class="font-mono text-[13px]">Breakpoint</code> up. Below it,
+        <code class="font-mono text-[13px]">SmallScreen</code> decides: <code class="font-mono text-[13px]">Hidden</code>, <code class="font-mono text-[13px]">Below</code> (after the main area, full width) or
+        <code class="font-mono text-[13px]">Drawer</code>. All three need no JavaScript: the drawer opens through <code class="font-mono text-[13px]">:target</code> on the aside's id, so
+        <code class="font-mono text-[13px]">AsideToggle</code> is a plain link to <code class="font-mono text-[13px]">#aside</code> until the page is interactive. Once interactive, the toggle and the close control
+        become buttons (<code class="font-mono text-[13px]">aria-expanded</code> follows the drawer), the URL stays as it is, focus moves into the drawer and returns to the toggle,
+        <kbd>Esc</kbd> and a click on the scrim close it, and the page behind does not scroll. The toggle shows only while a drawer aside exists and the window is below its breakpoint, so it can
+        stay in the header on every page. Name the landmark with <code class="font-mono text-[13px]">Label</code> when the page has more than one aside.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the shell. Set one on the shell or a part
+        (<code class="font-mono text-[13px]">style="--lumeo-shell-main-bg: var(--color-card)"</code>) for one instance, or in your own CSS for the whole app.
+        The variant only chooses defaults; it never writes a colour into the markup.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Effect (default)</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-header-bg / -fg</td><td class="p-2">Header surface and text (<code class="font-mono text-[13px]">--color-background</code> / <code class="font-mono text-[13px]">--color-foreground</code>).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-main-bg / -fg</td><td class="p-2">Main area (<code class="font-mono text-[13px]">--color-background</code>; <code class="font-mono text-[13px]">--color-muted</code> in Canvas).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-aside-bg / -fg</td><td class="p-2">Aside panel and drawer.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-footer-bg / -fg</td><td class="p-2">Footer.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-frame-bg</td><td class="p-2">The shell's own surface, the frame around the panel in Inset (<code class="font-mono text-[13px]">--color-muted</code> there, else <code class="font-mono text-[13px]">--color-background</code>).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-divider</td><td class="p-2">Colour of the lines between parts (<code class="font-mono text-[13px]">--color-border</code>).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-scrim</td><td class="p-2">The drawer's backdrop.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-brand-accent</td><td class="p-2">Icon colour of <code class="font-mono text-[13px]">AppBrand</code> (<code class="font-mono text-[13px]">--color-primary</code>).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-header-h / -footer-h</td><td class="p-2">Bar heights (<code class="font-mono text-[13px]">3.5rem</code> / <code class="font-mono text-[13px]">3rem</code>).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-height</td><td class="p-2">The height the shell fills (<code class="font-mono text-[13px]">100dvh</code>); minimum height in Page mode, height in Main mode.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-shell-aside-w / -content-w</td><td class="p-2">Set by <code class="font-mono text-[13px]">Width</code> and <code class="font-mono text-[13px]">ContentWidth</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">
+        <strong>ColorScheme.</strong> <code class="font-mono text-[13px]">AppHeader</code>, <code class="font-mono text-[13px]">AppMain</code>, <code class="font-mono text-[13px]">AppAside</code> and <code class="font-mono text-[13px]">AppFooter</code>
+        take <code class="font-mono text-[13px]">ColorScheme="AppShell.ShellColorScheme.Dark"</code>, which scopes Lumeo's dark tokens to that part and everything in it (menus open inside it follow too). That works in a light or a dark app.
+        There is no <code class="font-mono text-[13px]">Light</code> or <code class="font-mono text-[13px]">Inverse</code>: Lumeo declares the light tokens on <code class="font-mono text-[13px]">:root</code> only, so a light island inside a dark page is not possible without duplicating the theme.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        <strong>Spacing and visibility.</strong> There are no <code class="font-mono text-[13px]">Padding</code>, <code class="font-mono text-[13px]">HiddenFrom</code> or <code class="font-mono text-[13px]">VisibleFrom</code> parameters: use
+        <code class="font-mono text-[13px]">Class</code> (<code class="font-mono text-[13px]">ContentClass</code> for the padding of the content wrapper inside a part) with Tailwind's responsive utilities, such as <code class="font-mono text-[13px]">ContentClass="p-2 md:p-8"</code> or <code class="font-mono text-[13px]">Class="hidden md:flex"</code>.
+        Inline styles go through <code class="font-mono text-[13px]">style="..."</code>.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The parts render <code class="font-mono text-[13px]">header</code>, <code class="font-mono text-[13px]">main</code>, <code class="font-mono text-[13px]">aside</code> and <code class="font-mono text-[13px]">footer</code>, so they are the banner, main, complementary and contentinfo landmarks.</li>
+        <li>A visually hidden "Skip to content" link is the first focusable element and jumps to <code class="font-mono text-[13px]">AppMain</code> (<code class="font-mono text-[13px]">MainId</code>, default <code class="font-mono text-[13px]">main</code>). Its text is localized (<code class="font-mono text-[13px]">AppShell.SkipToContent</code>) or set with <code class="font-mono text-[13px]">SkipLinkLabel</code>. Set the main id on the shell: an <code class="font-mono text-[13px]">Id</code> on <code class="font-mono text-[13px]">AppMain</code> that differs from it throws.</li>
+        <li>The drawer is a modal region while open: focus is trapped and returns to the toggle, <kbd>Esc</kbd> closes it. The drawer's close button is named by <code class="font-mono text-[13px]">CloseLabel</code> (localized, "Close panel"), the toggle by <code class="font-mono text-[13px]">Label</code> ("Open panel").</li>
+        <li>Transitions are off under <code class="font-mono text-[13px]">prefers-reduced-motion</code>. <code class="font-mono text-[13px]">ContentWidth</code> and <code class="font-mono text-[13px]">Width</code> accept CSS lengths only (<code class="font-mono text-[13px]">72rem</code>, <code class="font-mono text-[13px]">min(100%, 70rem)</code>, <code class="font-mono text-[13px]">var(--w)</code>); anything else throws.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AppShell</Heading>
+        <PropsTable Slug="app-shell" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AppHeader</Heading>
+        <PropsTable Slug="app-shell" SubComponent="AppHeader" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AppBrand</Heading>
+        <PropsTable Slug="app-shell" SubComponent="AppBrand" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AppMain</Heading>
+        <PropsTable Slug="app-shell" SubComponent="AppMain" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AppAside</Heading>
+        <PropsTable Slug="app-shell" SubComponent="AppAside" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AsideToggle</Heading>
+        <PropsTable Slug="app-shell" SubComponent="AsideToggle" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">AppFooter</Heading>
+        <PropsTable Slug="app-shell" SubComponent="AppFooter" />
+    </Stack>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><a href="/components/sidebar" class="underline underline-offset-2">Sidebar</a>: the navigation that fills the sidebar slot.</li>
+        <li><a href="/components/app-bar" class="underline underline-offset-2">AppBar</a>: a standalone top bar when you do not need the whole shell.</li>
+        <li><a href="/components/container" class="underline underline-offset-2">Container</a>: a max-width wrapper for a page that has no shell.</li>
+    </ul>
+</div>
+
+@code {
+    private AppShell.ShellVariant _variant = AppShell.ShellVariant.Tinted;
+    private AppShell.ShellScroll _scroll = AppShell.ShellScroll.Page;
+    private bool _dividers = true;
+
+    private AppAside.AsideSmallScreen _aside = AppAside.AsideSmallScreen.Drawer;
+    private int _frameWidth = 390;
+    private static readonly (string, int)[] _widths = { ("Phone", 390), ("Tablet", 820), ("Desktop", 1180) };
+
+    private string FrameSrc => $"/demos/app-shell?aside={_aside}&scroll=Main";
+
+    private readonly string _layoutCode = @"@* MainLayout.razor *@
+@inherits LayoutComponentBase
+
+<SidebarProvider Variant=""SidebarProvider.SidebarVariant.Icon"" MobileSheet=""true"">
+    <AppShell Variant=""AppShell.ShellVariant.Tinted"" ScrollMode=""AppShell.ShellScroll.Page"">
+        <AppHeader>
+            <SidebarTrigger />
+            <div class=""ms-auto flex items-center gap-1"">
+                <Button Variant=""Button.ButtonVariant.Ghost"" Size=""Button.ButtonSize.Sm"">Share</Button>
+                <AsideToggle Label=""Show details"" />
+            </div>
+        </AppHeader>
+
+        <SidebarComponent>
+            <SidebarHeader>
+                <AppBrand Label=""Tidewater"" Description=""Harbor operations"" Href=""/""
+                          Icon=""@(LumeoIcons.LayoutDashboard)"" Class=""p-2"" />
+            </SidebarHeader>
+            <SidebarContent>
+                <SidebarGroup>
+                    <SidebarGroupLabel>Operations</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href=""/"" IsActive=""true"">
+                                <IconContent><SvgGlyph Svg=""@(Lucide.House)"" class=""h-4 w-4"" /></IconContent>
+                                <LabelContent>Berths</LabelContent>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroup>
+            </SidebarContent>
+        </SidebarComponent>
+
+        <AppMain>
+            @Body
+        </AppMain>
+
+        <AppAside Label=""Details"" SmallScreen=""AppAside.AsideSmallScreen.Drawer"">
+            @* an outline, or details about what the main area shows *@
+        </AppAside>
+
+        <AppFooter>
+            <span class=""text-xs text-muted-foreground"">Tidewater harbor operations</span>
+        </AppFooter>
+    </AppShell>
+</SidebarProvider>";
+
+    private readonly string _variantsCode = @"<AppShell Variant=""AppShell.ShellVariant.Tinted"">   @* sidebar tinted, the rest on the surface *@
+<AppShell Variant=""AppShell.ShellVariant.Inset"">    @* main is a raised panel in a tinted frame *@
+<AppShell Variant=""AppShell.ShellVariant.Flat"">     @* one surface *@
+<AppShell Variant=""AppShell.ShellVariant.Canvas"">   @* main is tinted *@
+
+@* no lines between the parts *@
+<AppShell Dividers=""false"">
+
+@* recolour one part for one instance, or set the variable in your own CSS *@
+<AppShell style=""--lumeo-shell-main-bg: var(--color-card)"">";
+
+    private readonly string _widthCode = @"@* Centre the content of the header, main area and footer at one width; the bars stay full width. *@
+<AppShell ContentWidth=""72rem"">
+    <AppHeader>...</AppHeader>
+    <AppMain>...</AppMain>
+</AppShell>
+
+@* One part can differ *@
+<AppMain ContentWidth=""48rem"">...</AppMain>";
+
+    private readonly string _asideCode = @"@* Beside the main area from Lg up (the default); below it, one of three modes *@
+<AppAside Label=""Details"" SmallScreen=""AppAside.AsideSmallScreen.Hidden"">...</AppAside>
+<AppAside Label=""Details"" SmallScreen=""AppAside.AsideSmallScreen.Below"">...</AppAside>
+<AppAside Label=""Details"" SmallScreen=""AppAside.AsideSmallScreen.Drawer"" Width=""18rem"" Breakpoint=""Lumeo.Services.Breakpoint.Xl"">...</AppAside>
+
+@* Opens the drawer: a link to #aside without JavaScript, a button with it *@
+<AsideToggle Label=""Show details"" />";
+}
