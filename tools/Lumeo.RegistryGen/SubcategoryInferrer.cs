@@ -26,6 +26,7 @@ public static class SubcategoryInferrer
         ["Cascader"] = "Selection",
         ["Segmented"] = "Selection",
         ["Mention"] = "Selection",
+        ["MentionText"] = "Selection",
 
         ["Button"] = "Buttons & Actions",
         ["IconButton"] = "Buttons & Actions",

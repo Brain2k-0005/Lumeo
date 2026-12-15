@@ -96,7 +96,8 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **InplaceEditor** — Click-to-edit text/number field that swaps in an input.
 - **Input** — Styled text input with label, prefix/suffix, icons, error state.
 - **InputMask** — Masked input for phone numbers, dates, and custom patterns.
-- **Mention** — Textarea with @-trigger dropdown for mentioning users.
+- **Mention** — Textarea that suggests people or tags after a trigger such as @ or #; several triggers, async search, option template.
+- **MentionText** — Shows text written in a Mention with each @name marked or linked, line breaks kept; MentionText.Parse finds the mentions.
 - **NumberInput** — Numeric input with stepper buttons and locale formatting.
 - **OtpInput** — One-time password input, auto-advances between boxes.
 - **OverlayForm** — Overlay Form component.
