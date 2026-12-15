@@ -1,0 +1,43 @@
+@namespace Lumeo
+
+<header data-slot="app-header"
+        data-sticky="@(Sticky ? "true" : "false")"
+        data-scheme="@(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null)"
+        class="@CssClass"
+        @attributes="Attrs">
+    <div data-slot="app-shell-content" class="@ContentCss">
+        @ChildContent
+    </div>
+</header>
+
+@code {
+    /// <summary>The header's content: usually an <see cref="AppBrand"/>, a <c>SidebarTrigger</c>, an <see cref="AsideToggle"/> and actions.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Keeps the header at the top while the page scrolls. <c>false</c> lets it scroll away. Default <c>true</c>.</summary>
+    [Parameter] public bool Sticky { get; set; } = true;
+
+    /// <summary>The width the header's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's <c>ContentWidth</c>.</summary>
+    [Parameter] public string? ContentWidth { get; set; }
+
+    /// <summary>The colour scheme of this part: <see cref="AppShell.ShellColorScheme.Dark"/> for a dark header in a light app. Everything inside, including its menus, follows it.</summary>
+    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;
+
+    /// <summary>Additional CSS classes for the content row inside the bar (the row carries the layout: <c>flex items-center gap-3 px-4</c>).</summary>
+    [Parameter] public string? ContentClass { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root <c>header</c> element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root <c>header</c> element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? _width;
+
+    protected override void OnParametersSet() => _width = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));
+
+    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null, Class);
+    private string? ContentCss => Cx.Merge("flex h-full items-center gap-3 px-4", ContentClass);
+    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,
+        _width is null ? null : "--lumeo-shell-content-w:" + _width);
+}

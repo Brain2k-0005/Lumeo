@@ -638,6 +638,9 @@ internal static partial class LumeoDefaultStrings
         ["Dock.ApplicationDock"] = "Toepassingsdock",
         ["Navigation.Toggle"] = "Navigatie tonen of verbergen",
         ["Sidebar.Toggle"] = "Zijbalk tonen of verbergen",
+        ["AppShell.SkipToContent"] = "Naar de inhoud",
+        ["AppAside.Close"] = "Paneel sluiten",
+        ["AsideToggle.Open"] = "Paneel openen",
         ["Tabs.CloseTab"] = "Tabblad sluiten",
         ["Window.Resize"] = "Formaat wijzigen",
 

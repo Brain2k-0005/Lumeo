@@ -1,0 +1,53 @@
+@namespace Lumeo
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@* The wrapper is what the shell CSS shows and hides (only while an aside drawer exists and the
+   window is below its breakpoint), so no display utility sits on it. Before the shell is
+   interactive the button is a plain link to the aside's id and works without JavaScript; once
+   interactive it is a real button that opens the drawer without touching the URL. *@
+<span data-slot="aside-toggle" class="@Class" @attributes="AdditionalAttributes">
+    @if (Shell?.Interactive == true)
+    {
+        <Button Variant="Variant"
+                Size="Button.ButtonSize.Icon"
+                aria-label="@EffectiveLabel"
+                aria-controls="@For"
+                aria-expanded="@(Shell.AsideOpen ? "true" : "false")"
+                OnClick="OpenAsync">
+            <SvgGlyph Svg="@(LumeoIcons.PanelLeftOpen)" class="h-4 w-4 -scale-x-100 rtl:scale-x-100" />
+        </Button>
+    }
+    else
+    {
+        <Button Variant="Variant"
+                Size="Button.ButtonSize.Icon"
+                Href="@((Shell?.PageUrl ?? "") + "#" + For)"
+                aria-label="@EffectiveLabel"
+                aria-controls="@For">
+            <SvgGlyph Svg="@(LumeoIcons.PanelLeftOpen)" class="h-4 w-4 -scale-x-100 rtl:scale-x-100" />
+        </Button>
+    }
+</span>
+
+@code {
+    [CascadingParameter] private AppShell.ShellState? Shell { get; set; }
+
+    /// <summary>The accessible name. Defaults to the localized <c>AsideToggle.Open</c> string ("Open panel"); name what the panel holds when you can.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The id of the aside to open. Default <c>"aside"</c>, <see cref="AppAside"/>'s default.</summary>
+    [Parameter] public string For { get; set; } = "aside";
+
+    /// <summary>Visual weight of the button. Default <see cref="Button.ButtonVariant.Ghost"/>.</summary>
+    [Parameter] public Button.ButtonVariant Variant { get; set; } = Button.ButtonVariant.Ghost;
+
+    /// <summary>Additional CSS classes merged onto the wrapper element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the wrapper element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string EffectiveLabel => Label ?? L["AsideToggle.Open"];
+
+    private Task OpenAsync() => Shell?.SetAsideOpen.InvokeAsync(!Shell.AsideOpen) ?? Task.CompletedTask;
+}

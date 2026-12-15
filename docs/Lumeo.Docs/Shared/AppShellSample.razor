@@ -1,0 +1,129 @@
+@namespace Lumeo.Docs.Shared
+@using Lumeo.Icons
+
+@* One small app built from the AppShell parts and the existing Sidebar, used by the AppShell docs
+   page (inside bounded frames) and by the standalone /demos/app-shell route (in an iframe, where
+   the viewport really is a phone, a tablet or a desktop). *@
+<SidebarProvider Variant="SidebarProvider.SidebarVariant.Icon"
+                 MobileSheet="@MobileSheet"
+                 IsCollapsed="@Collapsed"
+                 ToggleShortcut="@null"
+                 IsolateMenuColor="true"
+                 Class="@Class">
+    <AppShell Variant="Variant"
+              ScrollMode="Scroll"
+              Dividers="Dividers"
+              ContentWidth="@ContentWidth"
+              style="@(Height is null ? null : $"--lumeo-shell-height:{Height}")">
+        <AppHeader Sticky="HeaderSticky">
+            <SidebarTrigger />
+            <Lumeo.Text As="span" Size="sm" Class="font-medium">@Title</Lumeo.Text>
+            <div class="ms-auto flex items-center gap-1">
+                <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm">Share</Button>
+                <AsideToggle Label="Show details" />
+            </div>
+        </AppHeader>
+
+        <SidebarComponent>
+            <SidebarHeader>
+                <AppBrand Label="Tidewater" Description="Harbor operations" Href="#" Icon="@(LumeoIcons.LayoutDashboard)" Class="p-2" />
+            </SidebarHeader>
+            <SidebarContent>
+                <SidebarGroup>
+                    <SidebarGroupLabel>Operations</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="#" IsActive="true">
+                                <IconContent><DynamicIcon Name="House" Class="h-4 w-4" /></IconContent>
+                                <LabelContent><Lumeo.Text As="span">Berths</Lumeo.Text></LabelContent>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="#">
+                                <IconContent><DynamicIcon Name="Calendar" Class="h-4 w-4" /></IconContent>
+                                <LabelContent><Lumeo.Text As="span">Arrivals</Lumeo.Text></LabelContent>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="#">
+                                <IconContent><DynamicIcon Name="Users" Class="h-4 w-4" /></IconContent>
+                                <LabelContent><Lumeo.Text As="span">Crews</Lumeo.Text></LabelContent>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="#">
+                                <IconContent><DynamicIcon Name="Settings" Class="h-4 w-4" /></IconContent>
+                                <LabelContent><Lumeo.Text As="span">Settings</Lumeo.Text></LabelContent>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroup>
+            </SidebarContent>
+        </SidebarComponent>
+
+        <AppMain>
+            <div class="space-y-4">
+                <div>
+                    <Heading Level="3">Berth schedule</Heading>
+                    <Lumeo.Text Size="sm" Color="muted">Twelve slots, three tides. Scroll this area to see what moves and what stays put.</Lumeo.Text>
+                </div>
+                @for (var i = 1; i <= Rows; i++)
+                {
+                    <div class="flex items-center justify-between gap-3 rounded-md border bg-card p-3 text-card-foreground">
+                        <div class="min-w-0">
+                            <div class="truncate text-sm font-medium">Berth @i</div>
+                            <div class="truncate text-xs text-muted-foreground">@Vessel(i) · arriving @(6 + i % 12):@((i * 7 % 60).ToString("00"))</div>
+                        </div>
+                        <Badge Variant="@(i % 3 == 0 ? Badge.BadgeVariant.Secondary : Badge.BadgeVariant.Outline)">@(i % 3 == 0 ? "Waiting" : "Confirmed")</Badge>
+                    </div>
+                }
+            </div>
+        </AppMain>
+
+        @if (ShowAside)
+        {
+        <AppAside Label="Details" SmallScreen="SmallScreen">
+            <div class="space-y-3 text-sm">
+                <Heading Level="4">Selected berth</Heading>
+                <dl class="space-y-2">
+                    <div><dt class="text-xs text-muted-foreground">Vessel</dt><dd>Marlin Ray</dd></div>
+                    <div><dt class="text-xs text-muted-foreground">Draft</dt><dd>4.2 m</dd></div>
+                    <div><dt class="text-xs text-muted-foreground">Pilot</dt><dd>R. Okafor</dd></div>
+                    <div><dt class="text-xs text-muted-foreground">Tide window</dt><dd>06:40 to 09:15</dd></div>
+                </dl>
+            </div>
+        </AppAside>
+        }
+
+        @if (ShowFooter)
+        {
+            <AppFooter Sticky="FooterSticky">
+                <Lumeo.Text As="span" Size="xs" Color="muted">Tidewater harbor operations</Lumeo.Text>
+                <Lumeo.Text As="span" Size="xs" Color="muted" Class="ms-auto">Tides from the harbor master</Lumeo.Text>
+            </AppFooter>
+        }
+    </AppShell>
+</SidebarProvider>
+
+@code {
+    [Parameter] public AppShell.ShellVariant Variant { get; set; } = AppShell.ShellVariant.Tinted;
+    [Parameter] public AppShell.ShellScroll Scroll { get; set; } = AppShell.ShellScroll.Page;
+    [Parameter] public bool Dividers { get; set; } = true;
+    [Parameter] public string? ContentWidth { get; set; }
+    [Parameter] public AppAside.AsideSmallScreen SmallScreen { get; set; } = AppAside.AsideSmallScreen.Hidden;
+    [Parameter] public bool HeaderSticky { get; set; } = true;
+    [Parameter] public bool FooterSticky { get; set; }
+    [Parameter] public bool ShowAside { get; set; } = true;
+    [Parameter] public bool ShowFooter { get; set; } = true;
+    [Parameter] public bool MobileSheet { get; set; }
+    /// <summary>Starts the sidebar as the icon rail.</summary>
+    [Parameter] public bool Collapsed { get; set; }
+    [Parameter] public int Rows { get; set; } = 14;
+    [Parameter] public string Title { get; set; } = "Berths";
+    /// <summary>A CSS length for the shell's height (Page: minimum, Main: fixed). Null: the window.</summary>
+    [Parameter] public string? Height { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private static readonly string[] Vessels = { "Marlin Ray", "Aurelia", "North Star", "Kestrel", "Salt Wind", "Drift", "Lantern" };
+    private static string Vessel(int i) => Vessels[i % Vessels.Length];
+}

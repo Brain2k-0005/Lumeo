@@ -1,0 +1,55 @@
+@namespace Lumeo
+
+<main id="@EffectiveId"
+      tabindex="-1"
+      data-slot="app-main"
+      data-scheme="@(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null)"
+      class="@CssClass"
+      @attributes="Attrs">
+    <div data-slot="app-shell-content" class="@ContentCss">
+        @ChildContent
+    </div>
+</main>
+
+@code {
+    [CascadingParameter] private AppShell.ShellState? Shell { get; set; }
+
+    /// <summary>The main content, usually the page body.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The element id. Defaults to the shell's <c>MainId</c>. Inside a shell set the id there instead: a different value throws, so the skip link keeps pointing here.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>The width the content is centred at (a CSS length), with the content padding kept at the sides. Overrides the shell's <c>ContentWidth</c>.</summary>
+    [Parameter] public string? ContentWidth { get; set; }
+
+    /// <summary>The colour scheme of this part: <see cref="AppShell.ShellColorScheme.Dark"/> for a dark main area in a light app.</summary>
+    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;
+
+    /// <summary>Additional CSS classes for the content wrapper inside the main element (its default padding is <c>p-4 md:p-6</c>; replace it here).</summary>
+    [Parameter] public string? ContentClass { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root <c>main</c> element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root <c>main</c> element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? _width;
+
+    private string EffectiveId => Shell?.MainId ?? Id ?? "main";
+
+    protected override void OnParametersSet()
+    {
+        if (Id is not null && Shell is not null && !string.Equals(Id, Shell.MainId, StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                $"AppMain Id \"{Id}\" differs from the AppShell MainId \"{Shell.MainId}\". " +
+                $"Set the id on the shell (<AppShell MainId=\"{Id}\">) and leave it off AppMain, so the skip link keeps pointing at the main area.");
+        _width = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));
+    }
+
+    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null, "outline-none", Class);
+    private string? ContentCss => Cx.Merge("p-4 md:p-6", ContentClass);
+    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,
+        _width is null ? null : "--lumeo-shell-content-w:" + _width);
+}

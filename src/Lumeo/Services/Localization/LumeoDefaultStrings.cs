@@ -453,6 +453,9 @@ internal static partial class LumeoDefaultStrings
 
         // ── Sidebar ─────────────────────────────────────────────────
         ["Sidebar.Toggle"] = "Toggle sidebar",
+        ["AppShell.SkipToContent"] = "Skip to content",
+        ["AppAside.Close"] = "Close panel",
+        ["AsideToggle.Open"] = "Open panel",
 
         // ── Editor ──────────────────────────────────────────────────
         ["Editor.Suggestions"] = "Suggestions",
@@ -1374,6 +1377,9 @@ internal static partial class LumeoDefaultStrings
 
         // ── Sidebar ─────────────────────────────────────────────────
         ["Sidebar.Toggle"] = "Seitenleiste ein-/ausblenden",
+        ["AppShell.SkipToContent"] = "Zum Inhalt springen",
+        ["AppAside.Close"] = "Bereich schließen",
+        ["AsideToggle.Open"] = "Bereich öffnen",
 
         // ── Editor ──────────────────────────────────────────────────
         ["Editor.Suggestions"] = "Vorschläge",
