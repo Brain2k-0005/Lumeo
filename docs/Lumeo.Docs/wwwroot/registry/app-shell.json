@@ -1,0 +1,933 @@
+{
+  "name": "AppShell",
+  "category": "Layout",
+  "subcategory": null,
+  "description": "The frame around every page of an app: header, sidebar, main area, optional aside and footer on one grid, with page or main scrolling, four variants, a skip link and a no-JavaScript aside drawer. The sidebar slot is the existing Sidebar.",
+  "thumbnail": "/preview-cards/app-shell.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo",
+  "files": [
+    "UI/AppShell/AppAside.razor",
+    "UI/AppShell/AppBrand.razor",
+    "UI/AppShell/AppFooter.razor",
+    "UI/AppShell/AppHeader.razor",
+    "UI/AppShell/AppMain.razor",
+    "UI/AppShell/AppShell.razor",
+    "UI/AppShell/AppShellHelpers.cs",
+    "UI/AppShell/AsideToggle.razor"
+  ],
+  "dependencies": [
+    "button",
+    "sidebar"
+  ],
+  "packageDependencies": [],
+  "cssVars": [
+    "--color-background",
+    "--color-foreground",
+    "--color-muted",
+    "--color-muted-foreground",
+    "--color-ring",
+    "--radius"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "AppShell",
+    "category": "Layout",
+    "subcategory": null,
+    "description": "The frame around every page of an app: header, sidebar, main area, optional aside and footer on one grid, with page or main scrolling, four variants, a skip link and a no-JavaScript aside drawer. The sidebar slot is the existing Sidebar.",
+    "nugetPackage": "Lumeo",
+    "files": [
+      "UI/AppShell/AppAside.razor",
+      "UI/AppShell/AppBrand.razor",
+      "UI/AppShell/AppFooter.razor",
+      "UI/AppShell/AppHeader.razor",
+      "UI/AppShell/AppMain.razor",
+      "UI/AppShell/AppShell.razor",
+      "UI/AppShell/AppShellHelpers.cs",
+      "UI/AppShell/AsideToggle.razor"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IDisposable"
+    ],
+    "parameters": [
+      {
+        "name": "ChildContent",
+        "type": "RenderFragment?",
+        "default": null,
+        "description": "The parts: AppHeader, a Sidebar, AppMain, AppAside and AppFooter. They must be direct children of the shell.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ScrollMode",
+        "type": "ShellScroll",
+        "default": "ShellScroll.Page",
+        "description": "What scrolls: the whole page (Page, the default) or only the main area inside a window-filling frame (Main).",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Variant",
+        "type": "ShellVariant",
+        "default": "ShellVariant.Tinted",
+        "description": "How the parts are layered. Defaults to Tinted.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Dividers",
+        "type": "bool",
+        "default": "true",
+        "description": "Draws lines between the parts. Set false when the parts' colours already separate them. Default true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ContentWidth",
+        "type": "string?",
+        "default": null,
+        "description": "Centres the content of the header, main area and footer at this width (a CSS length such as \"72rem\"), so their edges line up. The bars and their lines stay full width. Each part's own ContentWidth overrides it. Unset: content fills the parts.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "MainId",
+        "type": "string",
+        "default": "\"main\"",
+        "description": "The main area's id, which the skip link targets. Default \"main\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "SkipLink",
+        "type": "bool",
+        "default": "true",
+        "description": "Renders the visually hidden \"Skip to content\" link as the first focusable element. Default true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "SkipLinkLabel",
+        "type": "string?",
+        "default": null,
+        "description": "The skip link's text. Defaults to the localized AppShell.SkipToContent string.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Class",
+        "type": "string?",
+        "default": null,
+        "description": "Additional CSS classes merged onto the shell's root element.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AdditionalAttributes",
+        "type": "Dictionary<string, object>?",
+        "default": null,
+        "description": "Unmatched attributes are splatted onto the shell's root element.",
+        "isCascading": false,
+        "captureUnmatched": true,
+        "isEditorRequired": false
+      }
+    ],
+    "events": [],
+    "enums": [
+      {
+        "name": "ShellScroll",
+        "values": [
+          "Page",
+          "Main"
+        ],
+        "description": "What scrolls in an AppShell."
+      },
+      {
+        "name": "ShellVariant",
+        "values": [
+          "Tinted",
+          "Inset",
+          "Flat",
+          "Canvas"
+        ],
+        "description": "How an AppShell layers its parts."
+      },
+      {
+        "name": "ShellColorScheme",
+        "values": [
+          "Auto",
+          "Dark"
+        ],
+        "description": "The colour scheme of one part. Everything inside it, including its menus, follows it."
+      }
+    ],
+    "records": [
+      {
+        "name": "ShellState",
+        "signature": "ShellState(\n        string MainId,\n        string? ContentWidth,\n        ShellScroll ScrollMode,\n        ShellVariant Variant,\n        string PageUrl,\n        bool Interactive,\n        bool AsideOpen,\n        EventCallback<bool> SetAsideOpen)",
+        "description": "The shell's state, cascaded to its parts."
+      }
+    ],
+    "gotchas": [],
+    "cssVars": [
+      "--color-background",
+      "--color-foreground",
+      "--color-muted",
+      "--color-muted-foreground",
+      "--color-ring",
+      "--radius"
+    ],
+    "examples": [],
+    "subComponents": {
+      "AppAside": {
+        "componentName": "AppAside",
+        "fileName": "AppAside.razor",
+        "namespace": "Lumeo",
+        "inheritsFrom": null,
+        "implements": [
+          "IAsyncDisposable"
+        ],
+        "parameters": [
+          {
+            "name": "Shell",
+            "type": "AppShell.ShellState?",
+            "default": null,
+            "description": null,
+            "isCascading": true,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ChildContent",
+            "type": "RenderFragment?",
+            "default": null,
+            "description": "The aside's content.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Width",
+            "type": "string",
+            "default": "\"15rem\"",
+            "description": "The width beside the main area, a CSS length. Default \"15rem\".",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Breakpoint",
+            "type": "Lumeo.Services.Breakpoint",
+            "default": "Lumeo.Services.Breakpoint.Lg",
+            "description": "Shown beside the main area from this breakpoint up. Default Lg.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "SmallScreen",
+            "type": "AsideSmallScreen",
+            "default": "AsideSmallScreen.Hidden",
+            "description": "What the aside does below Breakpoint. All three modes work with JavaScript off. Default Hidden.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Label",
+            "type": "string?",
+            "default": null,
+            "description": "The landmark's name for screen readers, such as \"Details\". Set it when the page has another aside.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Id",
+            "type": "string",
+            "default": "\"aside\"",
+            "description": "The element id, which AsideToggle and links to the panel point at. Default \"aside\".",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "CloseLabel",
+            "type": "string?",
+            "default": null,
+            "description": "The drawer's close button name. Defaults to the localized AppAside.Close string (\"Close panel\").",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ColorScheme",
+            "type": "AppShell.ShellColorScheme",
+            "default": "AppShell.ShellColorScheme.Auto",
+            "description": "The colour scheme of this part: Dark for a dark aside in a light app.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentClass",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes for the content wrapper (its default padding is p-4; replace it here).",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Class",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes merged onto the root aside element.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "AdditionalAttributes",
+            "type": "Dictionary<string, object>?",
+            "default": null,
+            "description": "Unmatched attributes are splatted onto the root aside element.",
+            "isCascading": false,
+            "captureUnmatched": true,
+            "isEditorRequired": false
+          }
+        ],
+        "events": [],
+        "enums": [
+          {
+            "name": "AsideSmallScreen",
+            "values": [
+              "Hidden",
+              "Below",
+              "Drawer"
+            ],
+            "description": "What an AppAside does below its breakpoint."
+          }
+        ],
+        "records": [],
+        "gotchas": [],
+        "parseFailed": false,
+        "parseError": null
+      },
+      "AppBrand": {
+        "componentName": "AppBrand",
+        "fileName": "AppBrand.razor",
+        "namespace": "Lumeo",
+        "inheritsFrom": null,
+        "implements": [],
+        "parameters": [
+          {
+            "name": "Label",
+            "type": "string",
+            "default": "\"\"",
+            "description": "The app or site name. Shown, and used as the link's accessible name.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": true
+          },
+          {
+            "name": "Description",
+            "type": "string?",
+            "default": null,
+            "description": "A second, quieter line under the name, such as the workspace. Hides with the name in a sidebar's icon rail.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Href",
+            "type": "string?",
+            "default": null,
+            "description": "Where the brand links, usually \"/\". Unset: plain text, not a link.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Icon",
+            "type": "IconSource?",
+            "default": null,
+            "description": "An icon before the name, in the accent colour (--lumeo-shell-brand-accent).",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Logo",
+            "type": "RenderFragment?",
+            "default": null,
+            "description": "A logo before the name, such as an image or inline SVG. Takes the place of Icon.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "HideLabel",
+            "type": "bool",
+            "default": "false",
+            "description": "Shows only the icon or logo and keeps the name for screen readers. Use for a logo that already spells the name.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Class",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes merged onto the root element.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "AdditionalAttributes",
+            "type": "Dictionary<string, object>?",
+            "default": null,
+            "description": "Unmatched attributes are splatted onto the root element.",
+            "isCascading": false,
+            "captureUnmatched": true,
+            "isEditorRequired": false
+          }
+        ],
+        "events": [],
+        "enums": [],
+        "records": [],
+        "gotchas": [],
+        "parseFailed": false,
+        "parseError": null
+      },
+      "AppFooter": {
+        "componentName": "AppFooter",
+        "fileName": "AppFooter.razor",
+        "namespace": "Lumeo",
+        "inheritsFrom": null,
+        "implements": [],
+        "parameters": [
+          {
+            "name": "ChildContent",
+            "type": "RenderFragment?",
+            "default": null,
+            "description": "The footer's content.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Sticky",
+            "type": "bool",
+            "default": "false",
+            "description": "Keeps the footer at the bottom while the page scrolls, instead of scrolling away with it. Default false.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentWidth",
+            "type": "string?",
+            "default": null,
+            "description": "The width the footer's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's ContentWidth.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ColorScheme",
+            "type": "AppShell.ShellColorScheme",
+            "default": "AppShell.ShellColorScheme.Auto",
+            "description": "The colour scheme of this part: Dark for a dark footer in a light app.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentClass",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes for the content row inside the bar.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Class",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes merged onto the root footer element.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "AdditionalAttributes",
+            "type": "Dictionary<string, object>?",
+            "default": null,
+            "description": "Unmatched attributes are splatted onto the root footer element.",
+            "isCascading": false,
+            "captureUnmatched": true,
+            "isEditorRequired": false
+          }
+        ],
+        "events": [],
+        "enums": [],
+        "records": [],
+        "gotchas": [],
+        "parseFailed": false,
+        "parseError": null
+      },
+      "AppHeader": {
+        "componentName": "AppHeader",
+        "fileName": "AppHeader.razor",
+        "namespace": "Lumeo",
+        "inheritsFrom": null,
+        "implements": [],
+        "parameters": [
+          {
+            "name": "ChildContent",
+            "type": "RenderFragment?",
+            "default": null,
+            "description": "The header's content: usually an AppBrand, a SidebarTrigger, an AsideToggle and actions.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Sticky",
+            "type": "bool",
+            "default": "true",
+            "description": "Keeps the header at the top while the page scrolls. false lets it scroll away. Default true.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentWidth",
+            "type": "string?",
+            "default": null,
+            "description": "The width the header's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's ContentWidth.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ColorScheme",
+            "type": "AppShell.ShellColorScheme",
+            "default": "AppShell.ShellColorScheme.Auto",
+            "description": "The colour scheme of this part: Dark for a dark header in a light app. Everything inside, including its menus, follows it.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentClass",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes for the content row inside the bar (the row carries the layout: flex items-center gap-3 px-4).",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Class",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes merged onto the root header element.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "AdditionalAttributes",
+            "type": "Dictionary<string, object>?",
+            "default": null,
+            "description": "Unmatched attributes are splatted onto the root header element.",
+            "isCascading": false,
+            "captureUnmatched": true,
+            "isEditorRequired": false
+          }
+        ],
+        "events": [],
+        "enums": [],
+        "records": [],
+        "gotchas": [],
+        "parseFailed": false,
+        "parseError": null
+      },
+      "AppMain": {
+        "componentName": "AppMain",
+        "fileName": "AppMain.razor",
+        "namespace": "Lumeo",
+        "inheritsFrom": null,
+        "implements": [],
+        "parameters": [
+          {
+            "name": "Shell",
+            "type": "AppShell.ShellState?",
+            "default": null,
+            "description": null,
+            "isCascading": true,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ChildContent",
+            "type": "RenderFragment?",
+            "default": null,
+            "description": "The main content, usually the page body.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Id",
+            "type": "string?",
+            "default": null,
+            "description": "The element id. Defaults to the shell's MainId. Inside a shell set the id there instead: a different value throws, so the skip link keeps pointing here.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentWidth",
+            "type": "string?",
+            "default": null,
+            "description": "The width the content is centred at (a CSS length), with the content padding kept at the sides. Overrides the shell's ContentWidth.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ColorScheme",
+            "type": "AppShell.ShellColorScheme",
+            "default": "AppShell.ShellColorScheme.Auto",
+            "description": "The colour scheme of this part: Dark for a dark main area in a light app.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "ContentClass",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes for the content wrapper inside the main element (its default padding is p-4 md:p-6; replace it here).",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Class",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes merged onto the root main element.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "AdditionalAttributes",
+            "type": "Dictionary<string, object>?",
+            "default": null,
+            "description": "Unmatched attributes are splatted onto the root main element.",
+            "isCascading": false,
+            "captureUnmatched": true,
+            "isEditorRequired": false
+          }
+        ],
+        "events": [],
+        "enums": [],
+        "records": [],
+        "gotchas": [],
+        "parseFailed": false,
+        "parseError": null
+      },
+      "AsideToggle": {
+        "componentName": "AsideToggle",
+        "fileName": "AsideToggle.razor",
+        "namespace": "Lumeo",
+        "inheritsFrom": null,
+        "implements": [],
+        "parameters": [
+          {
+            "name": "Shell",
+            "type": "AppShell.ShellState?",
+            "default": null,
+            "description": null,
+            "isCascading": true,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Label",
+            "type": "string?",
+            "default": null,
+            "description": "The accessible name. Defaults to the localized AsideToggle.Open string (\"Open panel\"); name what the panel holds when you can.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "For",
+            "type": "string",
+            "default": "\"aside\"",
+            "description": "The id of the aside to open. Default \"aside\", AppAside's default.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Variant",
+            "type": "Button.ButtonVariant",
+            "default": "Button.ButtonVariant.Ghost",
+            "description": "Visual weight of the button. Default Ghost.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "Class",
+            "type": "string?",
+            "default": null,
+            "description": "Additional CSS classes merged onto the wrapper element.",
+            "isCascading": false,
+            "captureUnmatched": false,
+            "isEditorRequired": false
+          },
+          {
+            "name": "AdditionalAttributes",
+            "type": "Dictionary<string, object>?",
+            "default": null,
+            "description": "Unmatched attributes are splatted onto the wrapper element.",
+            "isCascading": false,
+            "captureUnmatched": true,
+            "isEditorRequired": false
+          }
+        ],
+        "events": [],
+        "enums": [],
+        "records": [],
+        "gotchas": [],
+        "parseFailed": false,
+        "parseError": null
+      }
+    },
+    "a11y": {
+      "roles": [],
+      "ariaAttributes": [
+        "aria-controls",
+        "aria-expanded",
+        "aria-hidden",
+        "aria-label"
+      ],
+      "keys": [
+        "Escape"
+      ],
+      "keyboardInteractive": true,
+      "focusManaged": true
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 1,
+    "tests": 43,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": true,
+    "scale": false,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "app-shell",
+  "docsUrl": "https://lumeo.nativ.sh/components/app-shell",
+  "sourceUrl": [
+    {
+      "file": "UI/AppShell/AppAside.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppAside.razor"
+    },
+    {
+      "file": "UI/AppShell/AppBrand.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppBrand.razor"
+    },
+    {
+      "file": "UI/AppShell/AppFooter.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppFooter.razor"
+    },
+    {
+      "file": "UI/AppShell/AppHeader.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppHeader.razor"
+    },
+    {
+      "file": "UI/AppShell/AppMain.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppMain.razor"
+    },
+    {
+      "file": "UI/AppShell/AppShell.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppShell.razor"
+    },
+    {
+      "file": "UI/AppShell/AppShellHelpers.cs",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AppShellHelpers.cs"
+    },
+    {
+      "file": "UI/AppShell/AsideToggle.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/AppShell/AsideToggle.razor"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/AppShell/AppAside.razor",
+      "content": "@namespace Lumeo\n@implements IAsyncDisposable\n@inject Lumeo.Services.IComponentInteropService Interop\n@inject Lumeo.Services.IResponsiveService Responsive\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n<aside id=\"@AsideId\"\n       data-slot=\"app-aside\"\n       data-bp=\"@AppShellHelpers.BreakpointAttr(Breakpoint)\"\n       data-small=\"@SmallAttr\"\n       data-open=\"@(IsOpen ? \"true\" : \"false\")\"\n       data-js=\"@(Interactive ? \"\" : null)\"\n       data-scheme=\"@(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null)\"\n       aria-label=\"@Label\"\n       class=\"@CssClass\"\n       @onkeydown=\"OnKeyDownAsync\"\n       @attributes=\"Attrs\">\n    @if (IsDrawer)\n    {\n        @* The scrim is a link to \"#\" so a tap outside closes the drawer with JavaScript off. *@\n        <a data-slot=\"app-aside-scrim\" href=\"@(PageUrl + \"#\")\" tabindex=\"-1\" aria-hidden=\"true\"\n           @onclick=\"CloseAsync\" @onclick:preventDefault=\"Interactive\"></a>\n    }\n    <div id=\"@PanelId\" data-slot=\"app-aside-panel\" class=\"@PanelCss\">\n        @if (IsDrawer)\n        {\n            <div data-slot=\"app-aside-bar\" class=\"justify-end px-2 pt-2\">\n                @if (Interactive)\n                {\n                    <Button id=\"@CloseId\" Variant=\"Button.ButtonVariant.Ghost\" Size=\"Button.ButtonSize.Icon\" aria-label=\"@EffectiveCloseLabel\" OnClick=\"CloseAsync\">\n                        <SvgGlyph Svg=\"@(LumeoIcons.X)\" class=\"h-4 w-4\" />\n                    </Button>\n                }\n                else\n                {\n                    <Button id=\"@CloseId\" Variant=\"Button.ButtonVariant.Ghost\" Size=\"Button.ButtonSize.Icon\" Href=\"@(PageUrl + \"#\")\" aria-label=\"@EffectiveCloseLabel\">\n                        <SvgGlyph Svg=\"@(LumeoIcons.X)\" class=\"h-4 w-4\" />\n                    </Button>\n                }\n            </div>\n        }\n        <div data-slot=\"app-shell-content\" class=\"@ContentCss\">\n            @ChildContent\n        </div>\n    </div>\n</aside>\n\n@code {\n    [CascadingParameter] private AppShell.ShellState? Shell { get; set; }\n\n    /// <summary>The aside's content.</summary>\n    [Parameter] public RenderFragment? ChildContent { get; set; }\n\n    /// <summary>The width beside the main area, a CSS length. Default <c>\"15rem\"</c>.</summary>\n    [Parameter] public string Width { get; set; } = \"15rem\";\n\n    /// <summary>Shown beside the main area from this breakpoint up. Default <see cref=\"Lumeo.Services.Breakpoint.Lg\"/>.</summary>\n    [Parameter] public Lumeo.Services.Breakpoint Breakpoint { get; set; } = Lumeo.Services.Breakpoint.Lg;\n\n    /// <summary>What the aside does below <see cref=\"Breakpoint\"/>. All three modes work with JavaScript off. Default <see cref=\"AsideSmallScreen.Hidden\"/>.</summary>\n    [Parameter] public AsideSmallScreen SmallScreen { get; set; } = AsideSmallScreen.Hidden;\n\n    /// <summary>The landmark's name for screen readers, such as <c>\"Details\"</c>. Set it when the page has another aside.</summary>\n    [Parameter] public string? Label { get; set; }\n\n    /// <summary>The element id, which <see cref=\"AsideToggle\"/> and links to the panel point at. Default <c>\"aside\"</c>.</summary>\n    [Parameter] public string Id { get; set; } = \"aside\";\n\n    /// <summary>The drawer's close button name. Defaults to the localized <c>AppAside.Close</c> string (\"Close panel\").</summary>\n    [Parameter] public string? CloseLabel { get; set; }\n\n    /// <summary>The colour scheme of this part: <see cref=\"AppShell.ShellColorScheme.Dark\"/> for a dark aside in a light app.</summary>\n    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;\n\n    /// <summary>Additional CSS classes for the content wrapper (its default padding is <c>p-4</c>; replace it here).</summary>\n    [Parameter] public string? ContentClass { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root <c>aside</c> element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root <c>aside</c> element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private string? _width;\n    private bool _engaged;      // scroll lock + focus trap currently applied\n    private bool _subscribed;   // listening for viewport growth while open\n\n    private string AsideId => string.IsNullOrWhiteSpace(Id) ? \"aside\" : Id;\n    private string PanelId => AsideId + \"-panel\";\n    private string CloseId => AsideId + \"-close\";\n    private string PageUrl => Shell?.PageUrl ?? \"\";\n    private bool Interactive => Shell?.Interactive == true;\n    private bool IsDrawer => SmallScreen == AsideSmallScreen.Drawer;\n    private bool IsOpen => IsDrawer && Shell?.AsideOpen == true;\n    private string EffectiveCloseLabel => CloseLabel ?? L[\"AppAside.Close\"];\n    private string SmallAttr => SmallScreen switch\n    {\n        AsideSmallScreen.Below => \"below\",\n        AsideSmallScreen.Drawer => \"drawer\",\n        _ => \"hidden\",\n    };\n\n    protected override void OnParametersSet() => _width = AppShellHelpers.ValidateLength(Width, nameof(Width)) ?? \"15rem\";\n\n    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null, Class);\n    private string? PanelCss => \"flex h-full min-h-0 flex-col\";\n    private string? ContentCss => Cx.Merge(\"p-4\", ContentClass);\n    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes, \"--lumeo-shell-aside-w:\" + _width);\n\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        var want = IsOpen && Interactive;\n        if (want == _engaged) return;\n        _engaged = want;\n        try\n        {\n            if (want)\n            {\n                await Interop.LockScroll();\n                await Interop.SetupFocusTrap(PanelId, \"#\" + CloseId);\n                if (!_subscribed)\n                {\n                    _subscribed = true;\n                    Responsive.ViewportChanged += OnViewportChanged;\n                    await Responsive.EnsureInitialisedAsync();\n                }\n            }\n            else\n            {\n                await Release();\n            }\n        }\n        catch (Microsoft.JSInterop.JSDisconnectedException) { }\n    }\n\n    private async Task Release()\n    {\n        if (_subscribed)\n        {\n            _subscribed = false;\n            Responsive.ViewportChanged -= OnViewportChanged;\n        }\n        await Interop.RemoveFocusTrap(PanelId);\n        await Interop.UnlockScroll();\n    }\n\n    // The drawer is only a drawer below the breakpoint: if the window grows past it while the\n    // drawer is open, it is a plain column again, so the lock and the trap must go.\n    private void OnViewportChanged(Lumeo.Services.ViewportInfo info)\n    {\n        if (info.Current >= Breakpoint)\n            _ = InvokeAsync(CloseAsync);\n    }\n\n    private async Task OnKeyDownAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)\n    {\n        if (e.Key == \"Escape\" && IsOpen) await CloseAsync();\n    }\n\n    private Task CloseAsync() => Shell?.SetAsideOpen.InvokeAsync(false) ?? Task.CompletedTask;\n\n    public async ValueTask DisposeAsync()\n    {\n        if (_subscribed) Responsive.ViewportChanged -= OnViewportChanged;\n        if (_engaged)\n        {\n            _engaged = false;\n            try\n            {\n                await Interop.RemoveFocusTrap(PanelId);\n                await Interop.UnlockScroll();\n            }\n            catch (Microsoft.JSInterop.JSDisconnectedException) { }\n        }\n    }\n}\n\n@code {\n    /// <summary>What an <see cref=\"AppAside\"/> does below its breakpoint.</summary>\n    public enum AsideSmallScreen\n    {\n        /// <summary>Hidden.</summary>\n        Hidden,\n        /// <summary>After the main area, full width.</summary>\n        Below,\n        /// <summary>A drawer opened by an <see cref=\"AsideToggle\"/>.</summary>\n        Drawer\n    }\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AppBrand.razor",
+      "content": "@namespace Lumeo\n\n@{\n    RenderFragment inner = @<text>\n        @if (Logo is not null)\n        {\n            <span data-slot=\"app-brand-logo\" class=\"inline-flex shrink-0 items-center\">@Logo</span>\n        }\n        else if (Icon is not null)\n        {\n            <span data-slot=\"app-brand-icon\" class=\"inline-flex shrink-0 items-center\"><SvgGlyph Svg=\"@Icon\" class=\"h-5 w-5\" /></span>\n        }\n        <span class=\"@TextWrapCss\">\n            <span data-slot=\"app-brand-label\" class=\"@LabelCss\">@Label</span>\n            @if (!string.IsNullOrEmpty(Description))\n            {\n                <span data-slot=\"app-brand-description\" class=\"@DescriptionCss\">@Description</span>\n            }\n        </span>\n    </text>;\n}\n@if (Href is not null)\n{\n    <a data-slot=\"app-brand\" href=\"@Href\" class=\"@CssClass\" @attributes=\"AdditionalAttributes\">@inner</a>\n}\nelse\n{\n    <div data-slot=\"app-brand\" class=\"@CssClass\" @attributes=\"AdditionalAttributes\">@inner</div>\n}\n\n@code {\n    /// <summary>The app or site name. Shown, and used as the link's accessible name.</summary>\n    [Parameter, EditorRequired] public string Label { get; set; } = \"\";\n\n    /// <summary>A second, quieter line under the name, such as the workspace. Hides with the name in a sidebar's icon rail.</summary>\n    [Parameter] public string? Description { get; set; }\n\n    /// <summary>Where the brand links, usually <c>\"/\"</c>. Unset: plain text, not a link.</summary>\n    [Parameter] public string? Href { get; set; }\n\n    /// <summary>An icon before the name, in the accent colour (<c>--lumeo-shell-brand-accent</c>).</summary>\n    [Parameter] public IconSource? Icon { get; set; }\n\n    /// <summary>A logo before the name, such as an image or inline SVG. Takes the place of <see cref=\"Icon\"/>.</summary>\n    [Parameter] public RenderFragment? Logo { get; set; }\n\n    /// <summary>Shows only the icon or logo and keeps the name for screen readers. Use for a logo that already spells the name.</summary>\n    [Parameter] public bool HideLabel { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    // The root sits inside a Sidebar's `group` (data-collapsible=\"icon\" while it is a rail), so the\n    // text folds away there purely in CSS; in the header there is no such group and nothing changes.\n    private string? CssClass => Cx.Merge(\n        \"flex min-w-0 items-center gap-2 text-sm font-semibold text-inherit no-underline\",\n        Cx.When(Href is not null, \"rounded-md focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-2\"),\n        Class);\n\n    private string? TextWrapCss => Cx.Merge(\n        \"flex min-w-0 flex-col leading-tight\",\n        Cx.When(HideLabel, \"sr-only\"),\n        \"group-data-[collapsible=icon]:sr-only\");\n\n    private string LabelCss => \"truncate\";\n\n    private string DescriptionCss => \"truncate text-xs font-normal text-muted-foreground\";\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AppFooter.razor",
+      "content": "@namespace Lumeo\n\n<footer data-slot=\"app-footer\"\n        data-sticky=\"@(Sticky ? \"true\" : \"false\")\"\n        data-scheme=\"@(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null)\"\n        class=\"@CssClass\"\n        @attributes=\"Attrs\">\n    <div data-slot=\"app-shell-content\" class=\"@ContentCss\">\n        @ChildContent\n    </div>\n</footer>\n\n@code {\n    /// <summary>The footer's content.</summary>\n    [Parameter] public RenderFragment? ChildContent { get; set; }\n\n    /// <summary>Keeps the footer at the bottom while the page scrolls, instead of scrolling away with it. Default <c>false</c>.</summary>\n    [Parameter] public bool Sticky { get; set; }\n\n    /// <summary>The width the footer's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's <c>ContentWidth</c>.</summary>\n    [Parameter] public string? ContentWidth { get; set; }\n\n    /// <summary>The colour scheme of this part: <see cref=\"AppShell.ShellColorScheme.Dark\"/> for a dark footer in a light app.</summary>\n    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;\n\n    /// <summary>Additional CSS classes for the content row inside the bar.</summary>\n    [Parameter] public string? ContentClass { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root <c>footer</c> element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root <c>footer</c> element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private string? _width;\n\n    protected override void OnParametersSet() => _width = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));\n\n    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null, Class);\n    private string? ContentCss => Cx.Merge(\"flex h-full items-center gap-3 px-4 text-sm\", ContentClass);\n    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,\n        _width is null ? null : \"--lumeo-shell-content-w:\" + _width);\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AppHeader.razor",
+      "content": "@namespace Lumeo\n\n<header data-slot=\"app-header\"\n        data-sticky=\"@(Sticky ? \"true\" : \"false\")\"\n        data-scheme=\"@(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null)\"\n        class=\"@CssClass\"\n        @attributes=\"Attrs\">\n    <div data-slot=\"app-shell-content\" class=\"@ContentCss\">\n        @ChildContent\n    </div>\n</header>\n\n@code {\n    /// <summary>The header's content: usually an <see cref=\"AppBrand\"/>, a <c>SidebarTrigger</c>, an <see cref=\"AsideToggle\"/> and actions.</summary>\n    [Parameter] public RenderFragment? ChildContent { get; set; }\n\n    /// <summary>Keeps the header at the top while the page scrolls. <c>false</c> lets it scroll away. Default <c>true</c>.</summary>\n    [Parameter] public bool Sticky { get; set; } = true;\n\n    /// <summary>The width the header's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's <c>ContentWidth</c>.</summary>\n    [Parameter] public string? ContentWidth { get; set; }\n\n    /// <summary>The colour scheme of this part: <see cref=\"AppShell.ShellColorScheme.Dark\"/> for a dark header in a light app. Everything inside, including its menus, follows it.</summary>\n    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;\n\n    /// <summary>Additional CSS classes for the content row inside the bar (the row carries the layout: <c>flex items-center gap-3 px-4</c>).</summary>\n    [Parameter] public string? ContentClass { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root <c>header</c> element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root <c>header</c> element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private string? _width;\n\n    protected override void OnParametersSet() => _width = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));\n\n    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null, Class);\n    private string? ContentCss => Cx.Merge(\"flex h-full items-center gap-3 px-4\", ContentClass);\n    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,\n        _width is null ? null : \"--lumeo-shell-content-w:\" + _width);\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AppMain.razor",
+      "content": "@namespace Lumeo\n\n<main id=\"@EffectiveId\"\n      tabindex=\"-1\"\n      data-slot=\"app-main\"\n      data-scheme=\"@(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null)\"\n      class=\"@CssClass\"\n      @attributes=\"Attrs\">\n    <div data-slot=\"app-shell-content\" class=\"@ContentCss\">\n        @ChildContent\n    </div>\n</main>\n\n@code {\n    [CascadingParameter] private AppShell.ShellState? Shell { get; set; }\n\n    /// <summary>The main content, usually the page body.</summary>\n    [Parameter] public RenderFragment? ChildContent { get; set; }\n\n    /// <summary>The element id. Defaults to the shell's <c>MainId</c>. Inside a shell set the id there instead: a different value throws, so the skip link keeps pointing here.</summary>\n    [Parameter] public string? Id { get; set; }\n\n    /// <summary>The width the content is centred at (a CSS length), with the content padding kept at the sides. Overrides the shell's <c>ContentWidth</c>.</summary>\n    [Parameter] public string? ContentWidth { get; set; }\n\n    /// <summary>The colour scheme of this part: <see cref=\"AppShell.ShellColorScheme.Dark\"/> for a dark main area in a light app.</summary>\n    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;\n\n    /// <summary>Additional CSS classes for the content wrapper inside the main element (its default padding is <c>p-4 md:p-6</c>; replace it here).</summary>\n    [Parameter] public string? ContentClass { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root <c>main</c> element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root <c>main</c> element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private string? _width;\n\n    private string EffectiveId => Shell?.MainId ?? Id ?? \"main\";\n\n    protected override void OnParametersSet()\n    {\n        if (Id is not null && Shell is not null && !string.Equals(Id, Shell.MainId, StringComparison.Ordinal))\n            throw new InvalidOperationException(\n                $\"AppMain Id \\\"{Id}\\\" differs from the AppShell MainId \\\"{Shell.MainId}\\\". \" +\n                $\"Set the id on the shell (<AppShell MainId=\\\"{Id}\\\">) and leave it off AppMain, so the skip link keeps pointing at the main area.\");\n        _width = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));\n    }\n\n    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? \"dark\" : null, \"outline-none\", Class);\n    private string? ContentCss => Cx.Merge(\"p-4 md:p-6\", ContentClass);\n    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,\n        _width is null ? null : \"--lumeo-shell-content-w:\" + _width);\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AppShell.razor",
+      "content": "@namespace Lumeo\n@implements IDisposable\n@inject NavigationManager Nav\n@inject Lumeo.Services.IComponentInteropService Interop\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n<CascadingValue Value=\"_state\" IsFixed=\"false\">\n    <div data-slot=\"app-shell\"\n         data-scroll=\"@(ScrollMode == ShellScroll.Main ? \"main\" : \"page\")\"\n         data-variant=\"@VariantAttr\"\n         data-dividers=\"@(Dividers ? \"true\" : \"false\")\"\n         class=\"@CssClass\"\n         @attributes=\"Attrs\">\n        @if (SkipLink)\n        {\n            <a data-slot=\"app-shell-skip\"\n               href=\"@(_state.PageUrl + \"#\" + MainId)\"\n               class=\"sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring\"\n               @onclick=\"SkipToMainAsync\"\n               @onclick:preventDefault=\"_interactive\">@(SkipLinkLabel ?? L[\"AppShell.SkipToContent\"])</a>\n        }\n        @ChildContent\n    </div>\n</CascadingValue>\n\n@code {\n    /// <summary>The parts: <see cref=\"AppHeader\"/>, a <c>Sidebar</c>, <see cref=\"AppMain\"/>, <see cref=\"AppAside\"/> and <see cref=\"AppFooter\"/>. They must be direct children of the shell.</summary>\n    [Parameter] public RenderFragment? ChildContent { get; set; }\n\n    /// <summary>What scrolls: the whole page (<see cref=\"ShellScroll.Page\"/>, the default) or only the main area inside a window-filling frame (<see cref=\"ShellScroll.Main\"/>).</summary>\n    [Parameter] public ShellScroll ScrollMode { get; set; } = ShellScroll.Page;\n\n    /// <summary>How the parts are layered. Defaults to <see cref=\"ShellVariant.Tinted\"/>.</summary>\n    [Parameter] public ShellVariant Variant { get; set; } = ShellVariant.Tinted;\n\n    /// <summary>Draws lines between the parts. Set <c>false</c> when the parts' colours already separate them. Default <c>true</c>.</summary>\n    [Parameter] public bool Dividers { get; set; } = true;\n\n    /// <summary>Centres the content of the header, main area and footer at this width (a CSS length such as <c>\"72rem\"</c>), so their edges line up. The bars and their lines stay full width. Each part's own <c>ContentWidth</c> overrides it. Unset: content fills the parts.</summary>\n    [Parameter] public string? ContentWidth { get; set; }\n\n    /// <summary>The main area's id, which the skip link targets. Default <c>\"main\"</c>.</summary>\n    [Parameter] public string MainId { get; set; } = \"main\";\n\n    /// <summary>Renders the visually hidden \"Skip to content\" link as the first focusable element. Default <c>true</c>.</summary>\n    [Parameter] public bool SkipLink { get; set; } = true;\n\n    /// <summary>The skip link's text. Defaults to the localized <c>AppShell.SkipToContent</c> string.</summary>\n    [Parameter] public string? SkipLinkLabel { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the shell's root element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the shell's root element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private ShellState _state = new(\"main\", null, ShellScroll.Page, ShellVariant.Tinted, \"\", false, false, default);\n    private bool _interactive;\n    private bool _asideOpen;\n    private bool _subscribed;\n    private string? _contentWidth;\n\n    private string VariantAttr => Variant.ToString().ToLowerInvariant();\n    private string? CssClass => Cx.Merge(Class);\n    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,\n        _contentWidth is null ? null : \"--lumeo-shell-content-w:\" + _contentWidth);\n\n    protected override void OnInitialized()\n    {\n        Nav.LocationChanged += OnLocationChanged;\n        _subscribed = true;\n    }\n\n    protected override void OnParametersSet()\n    {\n        if (string.IsNullOrWhiteSpace(MainId) || MainId.Any(char.IsWhiteSpace))\n            throw new ArgumentException(\"MainId must be a non-empty id without whitespace.\", nameof(MainId));\n        _contentWidth = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));\n        Publish();\n    }\n\n    protected override void OnAfterRender(bool firstRender)\n    {\n        // The first render that reaches here is interactive: with JavaScript off (or before the\n        // circuit/runtime is up) the parts keep their plain-link behaviour.\n        if (firstRender)\n        {\n            _interactive = true;\n            Publish();\n            StateHasChanged();\n        }\n    }\n\n    private void Publish()\n    {\n        _state = new ShellState(MainId, _contentWidth, ScrollMode, Variant, PageUrl(), _interactive, _asideOpen,\n            EventCallback.Factory.Create<bool>(this, SetAsideOpenAsync));\n    }\n\n    private string PageUrl()\n    {\n        var uri = Nav.Uri;\n        var hash = uri.IndexOf('#');\n        return hash >= 0 ? uri[..hash] : uri;\n    }\n\n    private async Task SetAsideOpenAsync(bool open)\n    {\n        if (_asideOpen == open) return;\n        _asideOpen = open;\n        Publish();\n        await InvokeAsync(StateHasChanged);\n    }\n\n    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)\n    {\n        _asideOpen = false;\n        Publish();\n        InvokeAsync(StateHasChanged);\n    }\n\n    private async Task SkipToMainAsync()\n    {\n        if (!_interactive) return;\n        try { await Interop.FocusElement(MainId); }\n        catch (Microsoft.JSInterop.JSDisconnectedException) { }\n    }\n\n    public void Dispose()\n    {\n        if (_subscribed) Nav.LocationChanged -= OnLocationChanged;\n    }\n\n    /// <summary>The shell's state, cascaded to its parts.</summary>\n    /// <param name=\"MainId\">The id the main area carries and the skip link targets.</param>\n    /// <param name=\"ContentWidth\">The validated shell-wide content width, or null.</param>\n    /// <param name=\"ScrollMode\">What scrolls.</param>\n    /// <param name=\"Variant\">The layering variant.</param>\n    /// <param name=\"PageUrl\">The current URL without its fragment, so hash links stay on the page under a <c>base href</c>.</param>\n    /// <param name=\"Interactive\">True once the shell is interactive (JavaScript / the circuit is running).</param>\n    /// <param name=\"AsideOpen\">True while the aside drawer is open.</param>\n    /// <param name=\"SetAsideOpen\">Opens or closes the aside drawer.</param>\n    public record ShellState(\n        string MainId,\n        string? ContentWidth,\n        ShellScroll ScrollMode,\n        ShellVariant Variant,\n        string PageUrl,\n        bool Interactive,\n        bool AsideOpen,\n        EventCallback<bool> SetAsideOpen);\n\n    /// <summary>What scrolls in an <see cref=\"AppShell\"/>.</summary>\n    public enum ShellScroll\n    {\n        /// <summary>The whole page scrolls; header, sidebar and aside stay put (sticky).</summary>\n        Page,\n        /// <summary>The shell fills the window and only the main area scrolls.</summary>\n        Main\n    }\n\n    /// <summary>How an <see cref=\"AppShell\"/> layers its parts.</summary>\n    public enum ShellVariant\n    {\n        /// <summary>The sidebar is tinted; header, main and footer sit on the surface.</summary>\n        Tinted,\n        /// <summary>The main area is a raised panel inside a tinted frame.</summary>\n        Inset,\n        /// <summary>Everything sits on one surface.</summary>\n        Flat,\n        /// <summary>The main area is tinted, the other parts sit on the surface.</summary>\n        Canvas\n    }\n\n    /// <summary>The colour scheme of one part. Everything inside it, including its menus, follows it.</summary>\n    public enum ShellColorScheme\n    {\n        /// <summary>The page's scheme.</summary>\n        Auto,\n        /// <summary>Dark, whatever the page is: scopes the dark tokens (<c>.dark</c>) to the part.</summary>\n        Dark\n    }\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AppShellHelpers.cs",
+      "content": "using System.Text.RegularExpressions;\n\nnamespace Lumeo;\n\n/// <summary>Shared validation and attribute plumbing for the <see cref=\"AppShell\"/> parts.</summary>\ninternal static class AppShellHelpers\n{\n    // A CSS length a caller may hand to ContentWidth / Width. It ends up inside an inline style,\n    // so anything outside a plain length, a keyword or a math function over plain tokens is refused.\n    private static readonly Regex Length = new(\n        @\"^(?:0|(?:\\d+\\.?\\d*|\\.\\d+)(?:px|rem|em|ch|ex|vw|vh|vmin|vmax|dvw|dvh|svw|svh|lvw|lvh|cm|mm|in|pt|pc|%)|\" +\n        @\"(?:calc|min|max|clamp)\\([0-9a-zA-Z%.,+\\-*/\\s()]+\\)|\" +\n        @\"var\\(--[a-zA-Z0-9_-]+(?:\\s*,\\s*[0-9a-zA-Z%.\\-\\s]+)?\\)|\" +\n        @\"fit-content|min-content|max-content|none)$\",\n        RegexOptions.Compiled | RegexOptions.CultureInvariant);\n\n    /// <summary>Returns the trimmed value, or <c>null</c> for null/blank. Throws for anything that is not a CSS length.</summary>\n    public static string? ValidateLength(string? value, string parameterName)\n    {\n        if (string.IsNullOrWhiteSpace(value)) return null;\n        var v = value.Trim();\n        if (!Length.IsMatch(v) || !Balanced(v))\n            throw new ArgumentException(\n                $\"{parameterName} \\\"{value}\\\" is not a CSS length. Use a value such as \\\"72rem\\\", \\\"960px\\\", \\\"80ch\\\" or \\\"min(100%, 70rem)\\\".\",\n                parameterName);\n        return v;\n    }\n\n    private static bool Balanced(string v)\n    {\n        var depth = 0;\n        foreach (var c in v)\n        {\n            if (c == '(') depth++;\n            else if (c == ')' && --depth < 0) return false;\n        }\n        return depth == 0;\n    }\n\n    /// <summary>Merges <paramref name=\"style\"/> in front of any <c>style</c> the caller passed, so the caller wins.</summary>\n    public static Dictionary<string, object>? WithStyle(Dictionary<string, object>? attrs, string? style)\n    {\n        if (string.IsNullOrWhiteSpace(style)) return attrs;\n        var result = attrs is null ? new Dictionary<string, object>() : new Dictionary<string, object>(attrs);\n        if (result.TryGetValue(\"style\", out var existing) && existing is not null)\n        {\n            var tail = existing.ToString()!.Trim();\n            result[\"style\"] = tail.Length == 0 ? style : style.TrimEnd(';') + \"; \" + tail;\n        }\n        else\n        {\n            result[\"style\"] = style;\n        }\n        return result;\n    }\n\n    public static string BreakpointAttr(Lumeo.Services.Breakpoint bp) => bp switch\n    {\n        Lumeo.Services.Breakpoint.Xs => \"xs\",\n        Lumeo.Services.Breakpoint.Sm => \"sm\",\n        Lumeo.Services.Breakpoint.Md => \"md\",\n        Lumeo.Services.Breakpoint.Lg => \"lg\",\n        Lumeo.Services.Breakpoint.Xl => \"xl\",\n        _ => \"2xl\",\n    };\n}\n"
+    },
+    {
+      "path": "UI/AppShell/AsideToggle.razor",
+      "content": "@namespace Lumeo\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n@* The wrapper is what the shell CSS shows and hides (only while an aside drawer exists and the\n   window is below its breakpoint), so no display utility sits on it. Before the shell is\n   interactive the button is a plain link to the aside's id and works without JavaScript; once\n   interactive it is a real button that opens the drawer without touching the URL. *@\n<span data-slot=\"aside-toggle\" class=\"@Class\" @attributes=\"AdditionalAttributes\">\n    @if (Shell?.Interactive == true)\n    {\n        <Button Variant=\"Variant\"\n                Size=\"Button.ButtonSize.Icon\"\n                aria-label=\"@EffectiveLabel\"\n                aria-controls=\"@For\"\n                aria-expanded=\"@(Shell.AsideOpen ? \"true\" : \"false\")\"\n                OnClick=\"OpenAsync\">\n            <SvgGlyph Svg=\"@(LumeoIcons.PanelLeftOpen)\" class=\"h-4 w-4 -scale-x-100 rtl:scale-x-100\" />\n        </Button>\n    }\n    else\n    {\n        <Button Variant=\"Variant\"\n                Size=\"Button.ButtonSize.Icon\"\n                Href=\"@((Shell?.PageUrl ?? \"\") + \"#\" + For)\"\n                aria-label=\"@EffectiveLabel\"\n                aria-controls=\"@For\">\n            <SvgGlyph Svg=\"@(LumeoIcons.PanelLeftOpen)\" class=\"h-4 w-4 -scale-x-100 rtl:scale-x-100\" />\n        </Button>\n    }\n</span>\n\n@code {\n    [CascadingParameter] private AppShell.ShellState? Shell { get; set; }\n\n    /// <summary>The accessible name. Defaults to the localized <c>AsideToggle.Open</c> string (\"Open panel\"); name what the panel holds when you can.</summary>\n    [Parameter] public string? Label { get; set; }\n\n    /// <summary>The id of the aside to open. Default <c>\"aside\"</c>, <see cref=\"AppAside\"/>'s default.</summary>\n    [Parameter] public string For { get; set; } = \"aside\";\n\n    /// <summary>Visual weight of the button. Default <see cref=\"Button.ButtonVariant.Ghost\"/>.</summary>\n    [Parameter] public Button.ButtonVariant Variant { get; set; } = Button.ButtonVariant.Ghost;\n\n    /// <summary>Additional CSS classes merged onto the wrapper element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the wrapper element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private string EffectiveLabel => Label ?? L[\"AsideToggle.Open\"];\n\n    private Task OpenAsync() => Shell?.SetAsideOpen.InvokeAsync(!Shell.AsideOpen) ?? Task.CompletedTask;\n}\n"
+    }
+  ],
+  "slots": [
+    {
+      "name": "ChildContent",
+      "owner": "AppShell",
+      "type": "RenderFragment?",
+      "description": "The parts: AppHeader, a Sidebar, AppMain, AppAside and AppFooter. They must be direct children of the shell."
+    },
+    {
+      "name": "ChildContent",
+      "owner": "AppAside",
+      "type": "RenderFragment?",
+      "description": "The aside's content."
+    },
+    {
+      "name": "Logo",
+      "owner": "AppBrand",
+      "type": "RenderFragment?",
+      "description": "A logo before the name, such as an image or inline SVG. Takes the place of Icon."
+    },
+    {
+      "name": "ChildContent",
+      "owner": "AppFooter",
+      "type": "RenderFragment?",
+      "description": "The footer's content."
+    },
+    {
+      "name": "ChildContent",
+      "owner": "AppHeader",
+      "type": "RenderFragment?",
+      "description": "The header's content: usually an AppBrand, a SidebarTrigger, an AsideToggle and actions."
+    },
+    {
+      "name": "ChildContent",
+      "owner": "AppMain",
+      "type": "RenderFragment?",
+      "description": "The main content, usually the page body."
+    }
+  ],
+  "serviceDependencies": [
+    {
+      "service": "IComponentInteropService",
+      "namespace": "Lumeo.Services"
+    },
+    {
+      "service": "IResponsiveService",
+      "namespace": "Lumeo.Services"
+    },
+    {
+      "service": "ILumeoLocalizer",
+      "namespace": "Lumeo.Services.Localization"
+    },
+    {
+      "service": "NavigationManager",
+      "namespace": ""
+    }
+  ],
+  "cascadingDependencies": [
+    {
+      "name": "Shell",
+      "type": "AppShell.ShellState?",
+      "required": false
+    }
+  ],
+  "relatedComponents": [
+    {
+      "name": "AppAside",
+      "reason": "sub-component"
+    },
+    {
+      "name": "AppBrand",
+      "reason": "sub-component"
+    },
+    {
+      "name": "AppFooter",
+      "reason": "sub-component"
+    },
+    {
+      "name": "AppHeader",
+      "reason": "sub-component"
+    },
+    {
+      "name": "AppMain",
+      "reason": "sub-component"
+    },
+    {
+      "name": "AsideToggle",
+      "reason": "sub-component"
+    },
+    {
+      "name": "Button",
+      "reason": "used internally"
+    }
+  ],
+  "keyboardInteractions": [
+    {
+      "key": "Escape",
+      "action": "OnKeyDownAsync handles Escape in AppAside.razor"
+    }
+  ],
+  "tests": [
+    "tests/Lumeo.Tests/Components/AppShell/AppShellTests.cs"
+  ],
+  "mdSummary": "# AppShell\n\nThe frame around every page of an app: header, sidebar, main area, optional aside and footer on one grid, with page or main scrolling, four variants, a skip link and a no-JavaScript aside drawer. The sidebar slot is the existing Sidebar.\n\n**Package:** `Lumeo` · **Category:** Layout\n**Docs:** https://lumeo.nativ.sh/components/app-shell\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n| AppShell | ChildContent | `RenderFragment?` | `` | The parts: AppHeader, a Sidebar, AppMain, AppAside and AppFooter. They must be direct children of the shell. |\n| AppShell | ScrollMode | `ShellScroll` | `ShellScroll.Page` | What scrolls: the whole page (Page, the default) or only the main area inside a window-filling frame (Main). |\n| AppShell | Variant | `ShellVariant` | `ShellVariant.Tinted` | How the parts are layered. Defaults to Tinted. |\n| AppShell | Dividers | `bool` | `true` | Draws lines between the parts. Set false when the parts' colours already separate them. Default true. |\n| AppShell | ContentWidth | `string?` | `` | Centres the content of the header, main area and footer at this width (a CSS length such as \"72rem\"), so their edges line up. The bars and their lines stay full width. Each part's own ContentWidth overrides it. Unset: content fills the parts. |\n| AppShell | MainId | `string` | `\"main\"` | The main area's id, which the skip link targets. Default \"main\". |\n| AppShell | SkipLink | `bool` | `true` | Renders the visually hidden \"Skip to content\" link as the first focusable element. Default true. |\n| AppShell | SkipLinkLabel | `string?` | `` | The skip link's text. Defaults to the localized AppShell.SkipToContent string. |\n| AppShell | Class | `string?` | `` | Additional CSS classes merged onto the shell's root element. |\n| AppShell | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the shell's root element. |\n| AppAside | Shell | `AppShell.ShellState?` | `` |  |\n| AppAside | ChildContent | `RenderFragment?` | `` | The aside's content. |\n| AppAside | Width | `string` | `\"15rem\"` | The width beside the main area, a CSS length. Default \"15rem\". |\n| AppAside | Breakpoint | `Lumeo.Services.Breakpoint` | `Lumeo.Services.Breakpoint.Lg` | Shown beside the main area from this breakpoint up. Default Lg. |\n| AppAside | SmallScreen | `AsideSmallScreen` | `AsideSmallScreen.Hidden` | What the aside does below Breakpoint. All three modes work with JavaScript off. Default Hidden. |\n| AppAside | Label | `string?` | `` | The landmark's name for screen readers, such as \"Details\". Set it when the page has another aside. |\n| AppAside | Id | `string` | `\"aside\"` | The element id, which AsideToggle and links to the panel point at. Default \"aside\". |\n| AppAside | CloseLabel | `string?` | `` | The drawer's close button name. Defaults to the localized AppAside.Close string (\"Close panel\"). |\n| AppAside | ColorScheme | `AppShell.ShellColorScheme` | `AppShell.ShellColorScheme.Auto` | The colour scheme of this part: Dark for a dark aside in a light app. |\n| AppAside | ContentClass | `string?` | `` | Additional CSS classes for the content wrapper (its default padding is p-4; replace it here). |\n| AppAside | Class | `string?` | `` | Additional CSS classes merged onto the root aside element. |\n| AppAside | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root aside element. |\n| AppBrand | Label | `string` | `\"\"` | The app or site name. Shown, and used as the link's accessible name. |\n| AppBrand | Description | `string?` | `` | A second, quieter line under the name, such as the workspace. Hides with the name in a sidebar's icon rail. |\n| AppBrand | Href | `string?` | `` | Where the brand links, usually \"/\". Unset: plain text, not a link. |\n| AppBrand | Icon | `IconSource?` | `` | An icon before the name, in the accent colour (--lumeo-shell-brand-accent). |\n| AppBrand | Logo | `RenderFragment?` | `` | A logo before the name, such as an image or inline SVG. Takes the place of Icon. |\n| AppBrand | HideLabel | `bool` | `false` | Shows only the icon or logo and keeps the name for screen readers. Use for a logo that already spells the name. |\n| AppBrand | Class | `string?` | `` | Additional CSS classes merged onto the root element. |\n| AppBrand | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root element. |\n| AppFooter | ChildContent | `RenderFragment?` | `` | The footer's content. |\n| AppFooter | Sticky | `bool` | `false` | Keeps the footer at the bottom while the page scrolls, instead of scrolling away with it. Default false. |\n| AppFooter | ContentWidth | `string?` | `` | The width the footer's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's ContentWidth. |\n| AppFooter | ColorScheme | `AppShell.ShellColorScheme` | `AppShell.ShellColorScheme.Auto` | The colour scheme of this part: Dark for a dark footer in a light app. |\n| AppFooter | ContentClass | `string?` | `` | Additional CSS classes for the content row inside the bar. |\n| AppFooter | Class | `string?` | `` | Additional CSS classes merged onto the root footer element. |\n| AppFooter | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root footer element. |\n| AppHeader | ChildContent | `RenderFragment?` | `` | The header's content: usually an AppBrand, a SidebarTrigger, an AsideToggle and actions. |\n| AppHeader | Sticky | `bool` | `true` | Keeps the header at the top while the page scrolls. false lets it scroll away. Default true. |\n| AppHeader | ContentWidth | `string?` | `` | The width the header's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's ContentWidth. |\n| AppHeader | ColorScheme | `AppShell.ShellColorScheme` | `AppShell.ShellColorScheme.Auto` | The colour scheme of this part: Dark for a dark header in a light app. Everything inside, including its menus, follows it. |\n| AppHeader | ContentClass | `string?` | `` | Additional CSS classes for the content row inside the bar (the row carries the layout: flex items-center gap-3 px-4). |\n| AppHeader | Class | `string?` | `` | Additional CSS classes merged onto the root header element. |\n| AppHeader | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root header element. |\n| AppMain | Shell | `AppShell.ShellState?` | `` |  |\n| AppMain | ChildContent | `RenderFragment?` | `` | The main content, usually the page body. |\n| AppMain | Id | `string?` | `` | The element id. Defaults to the shell's MainId. Inside a shell set the id there instead: a different value throws, so the skip link keeps pointing here. |\n| AppMain | ContentWidth | `string?` | `` | The width the content is centred at (a CSS length), with the content padding kept at the sides. Overrides the shell's ContentWidth. |\n| AppMain | ColorScheme | `AppShell.ShellColorScheme` | `AppShell.ShellColorScheme.Auto` | The colour scheme of this part: Dark for a dark main area in a light app. |\n| AppMain | ContentClass | `string?` | `` | Additional CSS classes for the content wrapper inside the main element (its default padding is p-4 md:p-6; replace it here). |\n| AppMain | Class | `string?` | `` | Additional CSS classes merged onto the root main element. |\n| AppMain | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root main element. |\n| AsideToggle | Shell | `AppShell.ShellState?` | `` |  |\n| AsideToggle | Label | `string?` | `` | The accessible name. Defaults to the localized AsideToggle.Open string (\"Open panel\"); name what the panel holds when you can. |\n| AsideToggle | For | `string` | `\"aside\"` | The id of the aside to open. Default \"aside\", AppAside's default. |\n| AsideToggle | Variant | `Button.ButtonVariant` | `Button.ButtonVariant.Ghost` | Visual weight of the button. Default Ghost. |\n| AsideToggle | Class | `string?` | `` | Additional CSS classes merged onto the wrapper element. |\n| AsideToggle | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the wrapper element. |\n\n## Slots\n- `ChildContent` (AppShell) — The parts: AppHeader, a Sidebar, AppMain, AppAside and AppFooter. They must be direct children of the shell.\n- `ChildContent` (AppAside) — The aside's content.\n- `Logo` (AppBrand) — A logo before the name, such as an image or inline SVG. Takes the place of Icon.\n- `ChildContent` (AppFooter) — The footer's content.\n- `ChildContent` (AppHeader) — The header's content: usually an AppBrand, a SidebarTrigger, an AsideToggle and actions.\n- `ChildContent` (AppMain) — The main content, usually the page body.\n\n## Events\n- (none)\n\n## Sub-components\n- `AppAside`, `AppBrand`, `AppFooter`, `AppHeader`, `AppMain`, `AsideToggle`\n\n## Cascading values it expects\n- `Shell` (`AppShell.ShellState?`)\n\n## Services it injects\n- `IComponentInteropService` (Lumeo.Services)\n- `IResponsiveService` (Lumeo.Services)\n- `ILumeoLocalizer` (Lumeo.Services.Localization)\n- `NavigationManager` ()\n\n## Keyboard\n- `Escape` — OnKeyDownAsync handles Escape in AppAside.razor\n\n## Example\n```razor\n<AppShell />\n```\n\n## CSS variables\n`--color-background`, `--color-foreground`, `--color-muted`, `--color-muted-foreground`, `--color-ring`, `--radius`\n\n## Files\n- `UI/AppShell/AppAside.razor`\n- `UI/AppShell/AppBrand.razor`\n- `UI/AppShell/AppFooter.razor`\n- `UI/AppShell/AppHeader.razor`\n- `UI/AppShell/AppMain.razor`\n- `UI/AppShell/AppShell.razor`\n- `UI/AppShell/AppShellHelpers.cs`\n- `UI/AppShell/AsideToggle.razor`\n"
+}
