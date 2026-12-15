@@ -1,12 +1,12 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.19.0",
-  "generated": "2026-12-14T00:29:57.6897992Z",
+  "generated": "2026-12-15T21:56:08.7327996Z",
   "stats": {
-    "componentCount": 181,
-    "totalParameters": 5189,
+    "componentCount": 182,
+    "totalParameters": 5205,
     "totalEnums": 125,
-    "totalRecords": 76,
+    "totalRecords": 78,
     "serviceCount": 33,
     "thinFallbacks": []
   },
@@ -48193,7 +48193,7 @@
       "name": "Mention",
       "category": "Forms",
       "subcategory": "Selection",
-      "description": "Textarea with @-trigger dropdown for mentioning users.",
+      "description": "Textarea that suggests people or tags after a trigger such as @ or #; several triggers, async search, option template.",
       "nugetPackage": "Lumeo",
       "files": [
         "UI/Mention/Mention.razor"
@@ -48254,6 +48254,96 @@
           "type": "EventCallback<string>",
           "default": null,
           "description": "Invoked with the text typed after the trigger character. Binding this switches to server-driven filtering — the caller supplies the matching Options instead of the component filtering the full list client-side.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Triggers",
+          "type": "IReadOnlyList<string>?",
+          "default": null,
+          "description": "Several characters or short strings that each open the suggestion dropdown, such as [\"@\", \"#\"]. When null or empty the single Trigger character applies. The trigger that opened the dropdown is reported to SearchAsync and is the one written into the text when an option is chosen. The longest trigger wins when two share a prefix.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SearchAsync",
+          "type": "Func<MentionQuery, CancellationToken, Task<IEnumerable<MentionOption>>>?",
+          "default": null,
+          "description": "Async suggestion lookup, called with the active trigger and the text typed after it (\"\" right after the trigger). Typing is debounced by Debounce and a newer search cancels the previous one through the token. The returned list is shown as is, without client-side filtering; Options is ignored while this is set. Use it for long lists or a different list per trigger.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Debounce",
+          "type": "TimeSpan",
+          "default": "TimeSpan.FromMilliseconds(250)",
+          "description": "How long to wait after the last keystroke before calling SearchAsync. Default: 250 ms. A search for the empty text right after the trigger runs immediately.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OptionTemplate",
+          "type": "RenderFragment<MentionOption>?",
+          "default": null,
+          "description": "Custom markup for the content of each suggestion. When null the avatar, label and description render.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Placement",
+          "type": "Side",
+          "default": "Side.Bottom",
+          "description": "Whether the suggestions open below (Bottom, default) or above (Top) the line being typed. Left and Right fall back to Bottom. The list does not flip on its own when there is no room; choose Top for fields near the bottom of the page.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Separator",
+          "type": "string",
+          "default": "\" \"",
+          "description": "Text written after a chosen name, unless the text already continues with it. Default: a single space.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AutoGrow",
+          "type": "bool",
+          "default": "false",
+          "description": "Grows the textarea with its text instead of scrolling, from Rows lines up, where the browser supports CSS field-sizing.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Clearable",
+          "type": "bool",
+          "default": "false",
+          "description": "Shows a button that empties the field while it holds text.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ReadOnly",
+          "type": "bool",
+          "default": "false",
+          "description": "Makes the field read-only: it can be focused and its text selected, and it still posts.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "MaxLength",
+          "type": "int?",
+          "default": null,
+          "description": "Maximum text length, forwarded as the native maxlength. Not read from [StringLength]/[MaxLength]: Mention has no ValueExpression.",
           "isCascading": false,
           "captureUnmatched": false,
           "isEditorRequired": false
@@ -48376,6 +48466,11 @@
           "name": "MentionOption",
           "signature": "MentionOption(string Label, string Value, string? Avatar = null, string? Description = null)",
           "description": null
+        },
+        {
+          "name": "MentionQuery",
+          "signature": "MentionQuery(string Trigger, string Text)",
+          "description": "What SearchAsync is asked for: the trigger that opened the list and the text typed after it (\"\" right after the trigger)."
         }
       ],
       "gotchas": [],
@@ -48421,9 +48516,12 @@
           "aria-autocomplete",
           "aria-controls",
           "aria-describedby",
+          "aria-disabled",
           "aria-expanded",
           "aria-haspopup",
           "aria-invalid",
+          "aria-label",
+          "aria-readonly",
           "aria-required",
           "aria-selected"
         ],
@@ -48438,6 +48536,116 @@
         ],
         "keyboardInteractive": true,
         "focusManaged": true
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "MentionText": {
+      "name": "MentionText",
+      "category": "Forms",
+      "subcategory": "Selection",
+      "description": "Shows text written in a Mention with each @name marked or linked, line breaks kept; MentionText.Parse finds the mentions.",
+      "nugetPackage": "Lumeo",
+      "files": [
+        "UI/MentionText/MentionText.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [],
+      "parameters": [
+        {
+          "name": "Text",
+          "type": "string?",
+          "default": null,
+          "description": "The text to show. Line breaks are kept. Mentions are found with Parse.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": true
+        },
+        {
+          "name": "Triggers",
+          "type": "IReadOnlyList<string>?",
+          "default": null,
+          "description": "The strings that start a mention, such as [\"@\", \"#\"]. Default: @@.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Href",
+          "type": "Func<MentionToken, string?>?",
+          "default": null,
+          "description": "Where a mention links to, such as the person's profile. Return null for no link. Only http, https, mailto and relative addresses are linked; anything else (for example javascript:) is dropped and the mention renders unlinked.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ItemTemplate",
+          "type": "RenderFragment<MentionToken>?",
+          "default": null,
+          "description": "Custom content for each mention, in place of the trigger and name. It sits inside the styled chip (and the link, when Href returns an address).",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes merged onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Additional HTML attributes captured and forwarded to the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [],
+      "enums": [],
+      "records": [
+        {
+          "name": "MentionToken",
+          "signature": "MentionToken(string Trigger, string Name, int Index, int Length)",
+          "description": "One mention in a text, such as @@ana in \"Thanks @@ana!\"."
+        }
+      ],
+      "gotchas": [],
+      "cssVars": [
+        "--color-foreground"
+      ],
+      "examples": [
+        {
+          "title": "Write and read",
+          "code": "<Mention @bind-Value=\"_text\" Triggers=\"@(new[] { \"@\", \"#\" })\" SearchAsync=\"SearchAsync\" Rows=\"5\" />\n\n<MentionText Text=\"@_text\" Triggers=\"@(new[] { \"@\", \"#\" })\" />\n\n@code {\n    private string? _text = \"Thanks @alice, can you look at this with @bob?\\nTag: #release\";\n}"
+        },
+        {
+          "title": "Links",
+          "code": "<MentionText Text=\"@_text\" Triggers=\"@_triggers\" Href=\"@HrefFor\" />\n\n@code {\n    private string[] _triggers = [\"@\", \"#\"];\n\n    private static string? HrefFor(MentionText.MentionToken m) =>\n        m.Trigger == \"#\" ? $\"/tags/{m.Name}\" : $\"/people/{m.Name}\";\n}"
+        },
+        {
+          "title": "Unsafe addresses are dropped",
+          "code": "<MentionText Text=\"Ask @evil about it.\" Href=\"@Href\" />\n\n@code {\n    // javascript: is not http(s), mailto or relative, so the mention is shown without a link.\n    private static string? Href(MentionText.MentionToken m) => \"javascript:alert(1)\";\n}"
+        },
+        {
+          "title": "Line breaks, emails and punctuation",
+          "code": "<MentionText Text=\"@_text\" Class=\"block\" />\n\n@code {\n    // Line breaks are kept, \"(cc @grace)\" and \"@ada.\" lose the closing punctuation,\n    // the email address is not a mention and \"@j.doe\" keeps its dot.\n    private string _text = \"Line one with @ada.\\nLine two: (cc @grace), email me at ada@example.org.\\n\\nHandles keep dots: @j.doe\";\n}"
+        }
+      ],
+      "subComponents": {},
+      "a11y": {
+        "roles": [],
+        "ariaAttributes": [],
+        "keys": [],
+        "keyboardInteractive": false,
+        "focusManaged": false
       },
       "parseFailed": false,
       "parseError": null
