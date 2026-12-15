@@ -678,6 +678,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "경고",
         ["Terminal.ExitCode"] = "종료 코드 {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "개 선택됨",
+        ["SelectionBar.Deselect"] = "선택 해제",
+        ["SelectionBar.MoreActions"] = "작업 {0}개 더 보기",
+        ["SlashMenu.Label"] = "삽입",
+        ["SlashMenu.Header"] = "삽입",
+        ["SlashMenu.HintMove"] = "이동",
+        ["SlashMenu.HintInsert"] = "삽입",
+        ["SlashMenu.HintClose"] = "닫기",
+        ["SlashMenu.HintNewLine"] = "줄 바꿈",
+        ["SlashMenu.EmptyText"] = "“{query}”에 해당하는 항목이 없습니다",
+        ["SlashMenu.EmptyHint"] = "Enter를 누르면 줄이 바뀝니다. Esc를 누르면 메뉴를 닫고 슬래시를 텍스트로 남깁니다.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "방금",
         ["RelativeTime.Past"] = "{0} 전",

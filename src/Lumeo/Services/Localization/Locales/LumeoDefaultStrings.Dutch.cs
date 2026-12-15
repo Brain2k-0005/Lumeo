@@ -806,6 +806,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "Waarschuwing",
         ["Terminal.ExitCode"] = "Afsluitcode {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "geselecteerd",
+        ["SelectionBar.Deselect"] = "Selectie opheffen",
+        ["SelectionBar.MoreActions"] = "{0} meer acties",
+        ["SlashMenu.Label"] = "Invoegen",
+        ["SlashMenu.Header"] = "Invoegen",
+        ["SlashMenu.HintMove"] = "Verplaatsen",
+        ["SlashMenu.HintInsert"] = "Invoegen",
+        ["SlashMenu.HintClose"] = "Sluiten",
+        ["SlashMenu.HintNewLine"] = "Nieuwe regel",
+        ["SlashMenu.EmptyText"] = "Niets met de naam “{query}”",
+        ["SlashMenu.EmptyHint"] = "Enter voegt een nieuwe regel toe. Esc sluit het menu en laat de schuine streep als tekst staan.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "zojuist",
         ["RelativeTime.Past"] = "{0} geleden",

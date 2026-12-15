@@ -683,6 +683,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "Предупреждение",
         ["Terminal.ExitCode"] = "Код выхода {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "выбрано",
+        ["SelectionBar.Deselect"] = "Снять выбор",
+        ["SelectionBar.MoreActions"] = "Ещё действий: {0}",
+        ["SlashMenu.Label"] = "Вставить",
+        ["SlashMenu.Header"] = "Вставить",
+        ["SlashMenu.HintMove"] = "Перемещение",
+        ["SlashMenu.HintInsert"] = "Вставить",
+        ["SlashMenu.HintClose"] = "Закрыть",
+        ["SlashMenu.HintNewLine"] = "Новая строка",
+        ["SlashMenu.EmptyText"] = "Ничего не найдено по запросу «{query}»",
+        ["SlashMenu.EmptyHint"] = "Enter добавляет новую строку. Esc закрывает меню и оставляет косую черту как текст.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "только что",
         ["RelativeTime.Past"] = "{0} назад",

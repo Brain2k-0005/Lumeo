@@ -4,6 +4,19 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fa = new Dictionary<string, string>
     {
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "انتخاب شده",
+        ["SelectionBar.Deselect"] = "لغو انتخاب",
+        ["SelectionBar.MoreActions"] = "{0} اقدام دیگر",
+        ["SlashMenu.Label"] = "درج",
+        ["SlashMenu.Header"] = "درج",
+        ["SlashMenu.HintMove"] = "جابه‌جایی",
+        ["SlashMenu.HintInsert"] = "درج",
+        ["SlashMenu.HintClose"] = "بستن",
+        ["SlashMenu.HintNewLine"] = "خط جدید",
+        ["SlashMenu.EmptyText"] = "موردی با نام «{query}» وجود ندارد",
+        ["SlashMenu.EmptyHint"] = "Enter یک خط جدید اضافه می‌کند. Esc منو را می‌بندد و اسلش را به‌صورت متن باقی می‌گذارد.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "همین الان",
         ["RelativeTime.Past"] = "{0} پیش",

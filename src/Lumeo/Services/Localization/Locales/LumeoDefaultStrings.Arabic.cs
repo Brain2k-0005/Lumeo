@@ -685,6 +685,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "تحذير",
         ["Terminal.ExitCode"] = "رمز الخروج {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "محدد",
+        ["SelectionBar.Deselect"] = "إلغاء التحديد",
+        ["SelectionBar.MoreActions"] = "{0} إجراءات أخرى",
+        ["SlashMenu.Label"] = "إدراج",
+        ["SlashMenu.Header"] = "إدراج",
+        ["SlashMenu.HintMove"] = "تحرك",
+        ["SlashMenu.HintInsert"] = "إدراج",
+        ["SlashMenu.HintClose"] = "إغلاق",
+        ["SlashMenu.HintNewLine"] = "سطر جديد",
+        ["SlashMenu.EmptyText"] = "لا شيء باسم «{query}»",
+        ["SlashMenu.EmptyHint"] = "يضيف Enter سطرًا جديدًا. يغلق Esc القائمة ويترك الشرطة المائلة كنص.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "الآن",
         ["RelativeTime.Past"] = "منذ {0}",

@@ -612,6 +612,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "警告",
         ["Terminal.ExitCode"] = "終了コード {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "件選択中",
+        ["SelectionBar.Deselect"] = "選択を解除",
+        ["SelectionBar.MoreActions"] = "ほか {0} 件のアクション",
+        ["SlashMenu.Label"] = "挿入",
+        ["SlashMenu.Header"] = "挿入",
+        ["SlashMenu.HintMove"] = "移動",
+        ["SlashMenu.HintInsert"] = "挿入",
+        ["SlashMenu.HintClose"] = "閉じる",
+        ["SlashMenu.HintNewLine"] = "改行",
+        ["SlashMenu.EmptyText"] = "「{query}」に一致する項目はありません",
+        ["SlashMenu.EmptyHint"] = "Enter で改行します。Esc でメニューを閉じ、スラッシュをテキストとして残します。",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "たった今",
         ["RelativeTime.Past"] = "{0}前",

@@ -678,6 +678,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "Uyarı",
         ["Terminal.ExitCode"] = "Çıkış kodu {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "seçili",
+        ["SelectionBar.Deselect"] = "Seçimi kaldır",
+        ["SelectionBar.MoreActions"] = "{0} eylem daha",
+        ["SlashMenu.Label"] = "Ekle",
+        ["SlashMenu.Header"] = "Ekle",
+        ["SlashMenu.HintMove"] = "Taşı",
+        ["SlashMenu.HintInsert"] = "Ekle",
+        ["SlashMenu.HintClose"] = "Kapat",
+        ["SlashMenu.HintNewLine"] = "Yeni satır",
+        ["SlashMenu.EmptyText"] = "“{query}” adlı bir şey yok",
+        ["SlashMenu.EmptyHint"] = "Enter yeni satır ekler. Esc menüyü kapatır ve eğik çizgiyi metin olarak bırakır.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "az önce",
         ["RelativeTime.Past"] = "{0} önce",

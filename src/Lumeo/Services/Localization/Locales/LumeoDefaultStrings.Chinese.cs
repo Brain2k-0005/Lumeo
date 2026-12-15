@@ -678,6 +678,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "警告",
         ["Terminal.ExitCode"] = "退出码 {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "已选择",
+        ["SelectionBar.Deselect"] = "取消选择",
+        ["SelectionBar.MoreActions"] = "另外 {0} 个操作",
+        ["SlashMenu.Label"] = "插入",
+        ["SlashMenu.Header"] = "插入",
+        ["SlashMenu.HintMove"] = "移动",
+        ["SlashMenu.HintInsert"] = "插入",
+        ["SlashMenu.HintClose"] = "关闭",
+        ["SlashMenu.HintNewLine"] = "换行",
+        ["SlashMenu.EmptyText"] = "没有名为“{query}”的项",
+        ["SlashMenu.EmptyHint"] = "按 Enter 换行。按 Esc 关闭菜单并将斜杠保留为文本。",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "刚刚",
         ["RelativeTime.Past"] = "{0}前",

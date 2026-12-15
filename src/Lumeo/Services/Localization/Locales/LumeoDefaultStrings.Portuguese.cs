@@ -612,6 +612,19 @@ internal static partial class LumeoDefaultStrings
         ["Terminal.KindWarning"] = "Aviso",
         ["Terminal.ExitCode"] = "Código de saída {0}",
 
+        // SelectionBar / SlashMenu
+        ["SelectionBar.Selected"] = "selecionados",
+        ["SelectionBar.Deselect"] = "Desmarcar",
+        ["SelectionBar.MoreActions"] = "Mais {0} ações",
+        ["SlashMenu.Label"] = "Inserir",
+        ["SlashMenu.Header"] = "Inserir",
+        ["SlashMenu.HintMove"] = "Mover",
+        ["SlashMenu.HintInsert"] = "Inserir",
+        ["SlashMenu.HintClose"] = "Fechar",
+        ["SlashMenu.HintNewLine"] = "Nova linha",
+        ["SlashMenu.EmptyText"] = "Nada com o nome “{query}”",
+        ["SlashMenu.EmptyHint"] = "Enter adiciona uma nova linha. Esc fecha o menu e deixa a barra como texto.",
+
         // RelativeTime / Countdown
         ["RelativeTime.Now"] = "agora mesmo",
         ["RelativeTime.Past"] = "há {0}",
