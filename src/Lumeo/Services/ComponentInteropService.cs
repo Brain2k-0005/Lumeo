@@ -2371,6 +2371,16 @@ public sealed class ComponentInteropService : IComponentInteropService
         catch (JSDisconnectedException) { }
     }
 
+    public async ValueTask ScrollIntoViewNearest(string elementId)
+    {
+        try
+        {
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync("scrollIntoViewNearest", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
     public async ValueTask HideAnchoredPopover(string contentId)
     {
         try

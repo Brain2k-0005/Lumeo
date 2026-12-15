@@ -1010,6 +1010,12 @@ export function showAnchoredPopover(contentId, anchorEl, align, side, offset) {
     return positionFixed(contentId, anchorEl.id, align, false, side, offset);
 }
 
+// Scroll an element into view only as far as needed (an active listbox option).
+export function scrollIntoViewNearest(elementId) {
+    const el = document.getElementById(elementId);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
 export function hideAnchoredPopover(contentId) {
     unpositionFixed(contentId);
     const content = document.getElementById(contentId);

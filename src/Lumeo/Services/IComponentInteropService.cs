@@ -1254,6 +1254,9 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     ValueTask ShowAnchoredPopover(string contentId, Microsoft.AspNetCore.Components.ElementReference anchor, string align, string side, int offset) => ValueTask.CompletedTask;
     ValueTask HideAnchoredPopover(string contentId) => ValueTask.CompletedTask;
 
+    // Scrolls an element into view only as far as needed (active listbox option).
+    ValueTask ScrollIntoViewNearest(string elementId) => ValueTask.CompletedTask;
+
     // Rich Text Editor (TipTap wrapper)
     ValueTask<string> RichTextInitAsync<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>(
         Microsoft.AspNetCore.Components.ElementReference elementRef,
