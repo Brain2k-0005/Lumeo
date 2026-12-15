@@ -1,12 +1,12 @@
 {
   "$schema": "https://lumeo.nativ.sh/components-api-schema.json",
   "version": "5.19.0",
-  "generated": "2026-12-14T00:29:57.6897992Z",
+  "generated": "2026-12-15T21:45:14.6804264Z",
   "stats": {
-    "componentCount": 181,
-    "totalParameters": 5189,
-    "totalEnums": 125,
-    "totalRecords": 76,
+    "componentCount": 182,
+    "totalParameters": 5221,
+    "totalEnums": 129,
+    "totalRecords": 77,
     "serviceCount": 33,
     "thinFallbacks": []
   },
@@ -46224,6 +46224,414 @@
         "keys": [
           "Enter",
           "Space"
+        ],
+        "keyboardInteractive": true,
+        "focusManaged": true
+      },
+      "parseFailed": false,
+      "parseError": null
+    },
+    "LogViewer": {
+      "name": "LogViewer",
+      "category": "Data Display",
+      "subcategory": null,
+      "description": "Scrollable, filterable log: timestamps, colour-coded levels, search with highlighting, level filters, auto-scroll, expandable exception and property detail, virtualization and an items provider.",
+      "nugetPackage": "Lumeo",
+      "files": [
+        "UI/LogViewer/LogViewer.razor"
+      ],
+      "namespace": "Lumeo",
+      "inheritsFrom": null,
+      "implements": [
+        "IAsyncDisposable"
+      ],
+      "parameters": [
+        {
+          "name": "Entries",
+          "type": "IReadOnlyList<LogEntry>?",
+          "default": null,
+          "description": "Log entries to display, oldest first. Set this or ItemsProvider.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ItemsProvider",
+          "type": "ItemsProviderDelegate<LogEntry>?",
+          "default": null,
+          "description": "Loads the entries in view on demand, already in Order. Set this or Entries. Rows are virtualized whatever Virtualize says. The viewer does not filter provider rows: react to SearchTextChanged, LevelsChanged and MinimumLevelChanged, filter at the source and call RefreshDataAsync.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "MaxEntries",
+          "type": "int?",
+          "default": null,
+          "description": "Keeps the newest entries and drops the oldest. null means 500, except under Virtualize and once OnLoadOlder has a listener, where null keeps every entry. A number always applies.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Virtualize",
+          "type": "bool",
+          "default": "false",
+          "description": "Draws only the rows in view through Blazor's Virtualize, each one line tall.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "VirtualRowHeight",
+          "type": "float",
+          "default": "24",
+          "description": "Each row's height in pixels under Virtualize. Exact: rows are drawn and placed at it.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Order",
+          "type": "LogOrder",
+          "default": "LogOrder.OldestFirst",
+          "description": "OldestFirst puts the newest line at the bottom; NewestFirst puts it at the top.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "HasOlder",
+          "type": "bool",
+          "default": "false",
+          "description": "Shows a \"Show older lines\" button at the old end of the list, which raises OnLoadOlder.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "OnLoadOlder",
+          "type": "EventCallback",
+          "default": null,
+          "description": "Raised by the older-lines button. The button is busy until the handler completes.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SearchText",
+          "type": "string?",
+          "default": null,
+          "description": "The text searched for. Bind it with @bind-SearchText.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SearchTextChanged",
+          "type": "EventCallback<string>",
+          "default": null,
+          "description": "Raised with the text searched for whenever it changes: after the pause under SearchDebounce, when sent under OnSubmit, never with text still being typed.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SearchMode",
+          "type": "LogSearchMode",
+          "default": "LogSearchMode.Live",
+          "description": "Live searches as the reader types; OnSubmit searches when they press Enter or the search button.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "SearchDebounce",
+          "type": "TimeSpan?",
+          "default": null,
+          "description": "Under Live, how long typing has to pause before the search runs. null searches on every key.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Levels",
+          "type": "IReadOnlySet<LogLevel>?",
+          "default": null,
+          "description": "The levels shown under Toggles; every level when null. Bind it with @bind-Levels.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "LevelsChanged",
+          "type": "EventCallback<IReadOnlySet<LogLevel>>",
+          "default": null,
+          "description": "Raised with a new set of the levels shown whenever a level is turned on or off.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "LevelFilter",
+          "type": "LogLevelFilter",
+          "default": "LogLevelFilter.Toggles",
+          "description": "Toggles is a button per level; AtLeast is one list of the lowest level shown.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "MinimumLevel",
+          "type": "LogLevel",
+          "default": "LogLevel.Trace",
+          "description": "The lowest level shown under AtLeast. Bind it with @bind-MinimumLevel.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "MinimumLevelChanged",
+          "type": "EventCallback<LogLevel>",
+          "default": null,
+          "description": "Raised with the lowest level the reader picks under AtLeast.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "TimestampFormat",
+          "type": "string?",
+          "default": null,
+          "description": "A .NET date format for the timestamps, in the current culture. null writes HH:mm:ss.fff.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "TimestampFormatter",
+          "type": "Func<DateTime, string>?",
+          "default": null,
+          "description": "Writes each timestamp, given the time in TimeZone. Wins over TimestampFormat and Hour12.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Hour12",
+          "type": "bool?",
+          "default": null,
+          "description": "A 12-hour clock. null follows TimestampFormat's hours, and the 24-hour clock without one. Applies to custom format strings.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "TimeZone",
+          "type": "TimeZoneInfo?",
+          "default": null,
+          "description": "The zone timestamps are written in. null writes them as the entries hold them.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "DetailTemplate",
+          "type": "RenderFragment<LogEntry>?",
+          "default": null,
+          "description": "Draws an opened row's detail in place of its exception and properties.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Text",
+          "type": "LogViewerText?",
+          "default": null,
+          "description": "Every word the viewer shows or says. null (or a null property) uses Lumeo's localisation.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ShowTimestamp",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows the timestamp column.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ShowLevel",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows the log level badge.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ShowSearch",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows the search bar.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "ShowLevelFilter",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows the level filter, buttons or a list as LevelFilter says.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AutoScroll",
+          "type": "bool",
+          "default": "true",
+          "description": "Keeps the newest entry in view while the list is at its newest end (under OldestFirst).",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "MonoFont",
+          "type": "bool",
+          "default": "true",
+          "description": "Draws messages, timestamps and sources in the mono font.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "MaxHeight",
+          "type": "string",
+          "default": "\"400px\"",
+          "description": "Maximum height before scrolling, any CSS length. The detail pane under Virtualize takes the same cap.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "Class",
+          "type": "string?",
+          "default": null,
+          "description": "Additional CSS classes merged onto the root element.",
+          "isCascading": false,
+          "captureUnmatched": false,
+          "isEditorRequired": false
+        },
+        {
+          "name": "AdditionalAttributes",
+          "type": "Dictionary<string, object>?",
+          "default": null,
+          "description": "Additional attributes applied to the root element.",
+          "isCascading": false,
+          "captureUnmatched": true,
+          "isEditorRequired": false
+        }
+      ],
+      "events": [
+        {
+          "name": "OnLoadOlder",
+          "type": "EventCallback",
+          "description": "Raised by the older-lines button. The button is busy until the handler completes."
+        },
+        {
+          "name": "SearchTextChanged",
+          "type": "EventCallback<string>",
+          "description": "Raised with the text searched for whenever it changes: after the pause under SearchDebounce, when sent under OnSubmit, never with text still being typed."
+        },
+        {
+          "name": "LevelsChanged",
+          "type": "EventCallback<IReadOnlySet<LogLevel>>",
+          "description": "Raised with a new set of the levels shown whenever a level is turned on or off."
+        },
+        {
+          "name": "MinimumLevelChanged",
+          "type": "EventCallback<LogLevel>",
+          "description": "Raised with the lowest level the reader picks under AtLeast."
+        }
+      ],
+      "enums": [
+        {
+          "name": "LogLevel",
+          "values": [
+            "Trace",
+            "Debug",
+            "Info",
+            "Warning",
+            "Error",
+            "Fatal"
+          ],
+          "description": "Severity of a log entry. Nested so it never clashes with Microsoft.Extensions.Logging.LogLevel."
+        },
+        {
+          "name": "LogOrder",
+          "values": [
+            "OldestFirst",
+            "NewestFirst"
+          ],
+          "description": "Which end of the list holds the newest line."
+        },
+        {
+          "name": "LogSearchMode",
+          "values": [
+            "Live",
+            "OnSubmit"
+          ],
+          "description": "When the search text is applied."
+        },
+        {
+          "name": "LogLevelFilter",
+          "values": [
+            "Toggles",
+            "AtLeast"
+          ],
+          "description": "How the reader filters by level."
+        }
+      ],
+      "records": [
+        {
+          "name": "LogViewerText",
+          "signature": "LogViewerText",
+          "description": "Every word the viewer shows or says. A null property falls back to Lumeo's localisation (the current UI culture), so only set what you want to override. English holds the English defaults to start a with expression from."
+        }
+      ],
+      "gotchas": [],
+      "cssVars": [
+        "--color-border",
+        "--color-card",
+        "--color-card-foreground",
+        "--color-foreground",
+        "--color-input",
+        "--color-muted",
+        "--color-muted-foreground",
+        "--color-ring",
+        "--radius"
+      ],
+      "examples": [],
+      "subComponents": {},
+      "a11y": {
+        "roles": [
+          "group",
+          "list",
+          "listitem",
+          "region",
+          "status"
+        ],
+        "ariaAttributes": [
+          "aria-controls",
+          "aria-expanded",
+          "aria-hidden",
+          "aria-label"
+        ],
+        "keys": [
+          "Enter"
         ],
         "keyboardInteractive": true,
         "focusManaged": true
