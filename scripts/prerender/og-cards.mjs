@@ -367,6 +367,15 @@ function structuredDataFor(route, title, description) {
 // Documentation") would just add keyword-stuffed boilerplate on top of it. Given
 // verbatim (not derived from the extracted <title>) because extractTitle() strips
 // any trailing " — Lumeo", which a couple of these legitimately end with.
+// The component count for the /components title comes from the registry the catalog page itself
+// counts, so the static title and the page text always agree (#647).
+const componentCount = (() => {
+    try {
+        const reg = JSON.parse(readFileSync(resolve(__dirname, '../../docs/Lumeo.Docs/wwwroot/registry.json'), 'utf8'));
+        return Object.keys(reg.components ?? {}).length;
+    } catch { return 0; }
+})();
+
 const TITLE_OVERRIDES = {
     '/docs/cli': 'Lumeo CLI — Scaffold and Vendor Components from the Terminal',
     '/docs/contributing': 'Contributing to Lumeo — Setup, Tests, and PR Guidelines',
@@ -376,7 +385,7 @@ const TITLE_OVERRIDES = {
     '/docs/changelog': 'Lumeo Changelog — Release Notes and Version History',
     '/docs/form-validation': 'Form Validation Patterns in Lumeo (EditForm + DataAnnotations)',
     '/docs/density': 'Density Modes — Compact, Comfortable, and Spacious Layouts',
-    '/components': 'Browse All 164 Lumeo Components',
+    '/components': componentCount > 0 ? `Browse All ${componentCount} Lumeo Components` : 'Browse All Lumeo Components',
 };
 
 // Build a keyword-rich <title>. The stock Blazor <PageTitle> renders as
