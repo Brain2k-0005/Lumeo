@@ -1,0 +1,180 @@
+@page "/components/selection-bar"
+
+<PageTitle>SelectionBar — Lumeo</PageTitle>
+
+<PageHeader Title="SelectionBar" Description="A bar that shows how many items are selected, hosts the bulk actions and offers a deselect button. Hidden at zero, slides in on the first selection." />
+
+<InstallUsage Component="SelectionBar" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Lists, tables and galleries where rows can be ticked and a bulk action (move, share, delete) applies to the selection.</li>
+        <li>Instead of a toolbar that is always there: the bar only exists while something is selected.</li>
+        <li>You own the selection. The bar only displays <code class="font-mono text-[13px]">Count</code> and raises <code class="font-mono text-[13px]">OnClear</code>; clear your selection there.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Sticks to the bottom of its scroll container" Code="@_codeBasic">
+        <div class="w-full">
+        <div class="h-72 overflow-auto rounded-md border border-border/60 p-3">
+            <ul class="space-y-1">
+                @foreach (var f in _files)
+                {
+                    <li class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted/50">
+                        <Checkbox Checked="@_basic.Contains(f)" CheckedChanged="@(on => Toggle(_basic, f, on))" AriaLabel="@($"Select {f}")" />
+                        <span>@f</span>
+                    </li>
+                }
+            </ul>
+            <SelectionBar Count="@_basic.Count" Label="@(_basic.Count == 1 ? "file selected" : "files selected")" OnClear="@(() => _basic.Clear())">
+                <SelectionBarAction Label="Download" Icon="@LumeoIcons.Download" OnClick="@(() => _last = "Download")" />
+                <SelectionBarAction Label="Move" OnClick="@(() => _last = "Move")" />
+                <SelectionBarAction Label="Delete" Variant="SelectionBarAction.ActionVariant.Destructive" OnClick="@(() => _last = "Delete")" />
+            </SelectionBar>
+        </div>
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-3">Last action: @(_last ?? "none yet")</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Fixed to the viewport" Description="Fixed pins the bar to the bottom centre of the window, above the safe-area inset. Toggle it with the button." Code="@_codeFixed">
+        <Button Variant="Button.ButtonVariant.Outline" OnClick="@(() => _fixedCount = _fixedCount == 0 ? 3 : 0)">@(_fixedCount == 0 ? "Select 3 items" : "Clear selection")</Button>
+        <SelectionBar Fixed="true" Count="@_fixedCount" Label="items selected" OnClear="@(() => _fixedCount = 0)">
+            <SelectionBarAction Label="Archive" />
+            <SelectionBarAction Label="Share" />
+        </SelectionBar>
+    </ComponentDemo>
+
+    <ComponentDemo Title="One row with a More menu" Description="Overflow=Menu keeps the bar on one row and moves the SelectionBarAction children that do not fit into a More menu. Resize the box to see it." Code="@_codeMenu">
+        <div class="w-full">
+        <div class="mb-3 flex gap-2">
+            <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _menuWidth = 22)">Narrow</Button>
+            <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _menuWidth = 34)">Medium</Button>
+            <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _menuWidth = 100)">Full</Button>
+        </div>
+        <div class="rounded-md border border-border/60 p-3 transition-[width]" style="@($"width: {(_menuWidth == 100 ? "100%" : _menuWidth + "rem")}")">
+            <SelectionBar Count="5" Label="rows selected" Overflow="SelectionBar.SelectionBarOverflow.Menu" ShowClear="true">
+                <SelectionBarAction Label="Assign" Icon="@LumeoIcons.User" />
+                <SelectionBarAction Label="Label" Icon="@LumeoIcons.Tag" />
+                <SelectionBarAction Label="Export" Icon="@LumeoIcons.Download" />
+                <SelectionBarAction Label="Duplicate" Icon="@LumeoIcons.Copy" />
+                <SelectionBarAction Label="Delete" Icon="@LumeoIcons.Trash2" Variant="SelectionBarAction.ActionVariant.Destructive" />
+            </SelectionBar>
+        </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Colours through CSS variables" Description="Override a variable on one instance with style, or for the whole app in your own CSS." Code="@_codeColors">
+        <div class="rounded-md border border-border/60 p-3">
+            <SelectionBar Count="2" Label="selected"
+                          style="--lumeo-selection-bar-bg: var(--color-primary); --lumeo-selection-bar-fg: var(--color-primary-foreground); --lumeo-selection-bar-muted: var(--color-primary-foreground); --lumeo-selection-bar-border: var(--color-primary); --lumeo-selection-bar-divider: var(--color-primary-foreground); --lumeo-selection-bar-action-hover-bg: var(--color-primary-foreground); --lumeo-selection-bar-action-hover-fg: var(--color-primary);">
+                <SelectionBarAction Label="Approve" />
+                <SelectionBarAction Label="Reject" />
+            </SelectionBar>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The bar is a <code class="font-mono text-[13px]">role="toolbar"</code> named "{Count} {Label}" (for example "3 files selected"). At <code class="font-mono text-[13px]">Count = 0</code> it is <code class="font-mono text-[13px]">display: none</code>, so nothing in it is focusable or read out.</li>
+        <li>A polite live region outside the bar announces "{Count} {Label}" every time the count changes.</li>
+        <li>The slide-in is a short CSS animation and is switched off for <code class="font-mono text-[13px]">prefers-reduced-motion</code>.</li>
+        <li><b>Overflow.</b> <code class="font-mono text-[13px]">Wrap</code> lets the actions flow onto more rows. <code class="font-mono text-[13px]">Menu</code> measures the row (a <code class="font-mono text-[13px]">ResizeObserver</code> through the interop service) and moves the trailing <code class="font-mono text-[13px]">SelectionBarAction</code> children that do not fit into a More menu; the button is named by <code class="font-mono text-[13px]">MoreLabel</code>. Free-form markup in <code class="font-mono text-[13px]">ChildContent</code> is never moved, it always stays on the row.</li>
+        <li>Margin, padding and corner radius are not parameters: use <code class="font-mono text-[13px]">Class</code> (for example <code class="font-mono text-[13px]">Class="mb-4 rounded-full"</code>) or inline <code class="font-mono text-[13px]">style</code>.</li>
+    </ul>
+</div>
+
+<div class="mt-8 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <div class="overflow-x-auto rounded-md border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left"><tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Paints</th></tr></thead>
+            <tbody class="divide-y divide-border/60">
+                @foreach (var (name, def, what) in _vars)
+                {
+                    <tr><td class="px-3 py-2 font-mono text-[13px]">@name</td><td class="px-3 py-2 font-mono text-[13px] text-muted-foreground">@def</td><td class="px-3 py-2 text-muted-foreground">@what</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">SelectionBar</Heading>
+        <PropsTable Slug="selection-bar" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">SelectionBarAction</Heading>
+        <PropsTable Slug="selection-bar" SubComponent="SelectionBarAction" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/toolbar" class="text-primary hover:underline">Toolbar</a> — A permanent row of actions.</li>
+        <li><a href="/components/checkbox" class="text-primary hover:underline">Checkbox</a> — The usual way to build the selection.</li>
+        <li><a href="/components/dropdown-menu" class="text-primary hover:underline">DropdownMenu</a> — What the More menu is built on.</li>
+    </ul>
+</div>
+
+@code {
+    private readonly string[] _files = { "Quarterly report.pdf", "Team photo.jpg", "Budget 2027.xlsx", "Roadmap.md", "Logo final.svg", "Meeting notes.txt", "Invoice 1042.pdf", "Backup.zip" };
+    private readonly HashSet<string> _basic = new() { "Roadmap.md", "Backup.zip" };
+    private string? _last;
+    private int _fixedCount;
+    private int _menuWidth = 34;
+
+    private static void Toggle(HashSet<string> set, string item, bool on)
+    {
+        if (on) set.Add(item); else set.Remove(item);
+    }
+
+    private static readonly (string, string, string)[] _vars =
+    {
+        ("--lumeo-selection-bar-bg", "var(--color-card)", "Bar background"),
+        ("--lumeo-selection-bar-fg", "var(--color-card-foreground)", "Count, action text"),
+        ("--lumeo-selection-bar-muted", "var(--color-muted-foreground)", "Label text, Deselect button"),
+        ("--lumeo-selection-bar-border", "var(--color-border)", "Bar border"),
+        ("--lumeo-selection-bar-divider", "var(--color-border)", "Line between count and actions"),
+        ("--lumeo-selection-bar-action-hover-bg", "var(--color-accent)", "Action background on hover"),
+        ("--lumeo-selection-bar-action-hover-fg", "var(--color-accent-foreground)", "Action text on hover"),
+        ("--lumeo-selection-bar-destructive-fg", "var(--color-destructive)", "Destructive action text"),
+        ("--lumeo-selection-bar-ring", "var(--color-ring)", "Keyboard focus ring"),
+    };
+
+    private readonly string _codeBasic = @"<SelectionBar Count=""@_selected.Count""
+              Label=""files selected""
+              OnClear=""@(() => _selected.Clear())"">
+    <SelectionBarAction Label=""Download"" Icon=""@LumeoIcons.Download"" OnClick=""Download"" />
+    <SelectionBarAction Label=""Delete"" Variant=""SelectionBarAction.ActionVariant.Destructive"" OnClick=""Delete"" />
+</SelectionBar>";
+
+    private readonly string _codeFixed = @"<SelectionBar Fixed=""true"" Count=""@_count"" Label=""items selected"" OnClear=""@(() => _count = 0)"">
+    <SelectionBarAction Label=""Archive"" />
+    <SelectionBarAction Label=""Share"" />
+</SelectionBar>";
+
+    private readonly string _codeMenu = @"<SelectionBar Count=""5"" Label=""rows selected""
+              Overflow=""SelectionBar.SelectionBarOverflow.Menu""
+              MoreLabel=""@(n => $""{n} more actions"")"">
+    <SelectionBarAction Label=""Assign"" Icon=""@LumeoIcons.User"" />
+    <SelectionBarAction Label=""Label"" Icon=""@LumeoIcons.Tag"" />
+    <SelectionBarAction Label=""Export"" Icon=""@LumeoIcons.Download"" />
+    <SelectionBarAction Label=""Delete"" Variant=""SelectionBarAction.ActionVariant.Destructive"" />
+</SelectionBar>";
+
+    private readonly string _codeColors = @"<SelectionBar Count=""2"" Label=""selected""
+              style=""--lumeo-selection-bar-bg: var(--color-primary);
+                     --lumeo-selection-bar-fg: var(--color-primary-foreground);"">
+    <SelectionBarAction Label=""Approve"" />
+</SelectionBar>
+
+/* or for the whole app, in your own CSS */
+:root { --lumeo-selection-bar-bg: var(--color-secondary); }";
+}

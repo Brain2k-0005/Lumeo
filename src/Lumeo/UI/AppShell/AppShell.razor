@@ -1,0 +1,183 @@
+@namespace Lumeo
+@implements IDisposable
+@inject NavigationManager Nav
+@inject Lumeo.Services.IComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<CascadingValue Value="_state" IsFixed="false">
+    <div data-slot="app-shell"
+         data-scroll="@(ScrollMode == ShellScroll.Main ? "main" : "page")"
+         data-variant="@VariantAttr"
+         data-dividers="@(Dividers ? "true" : "false")"
+         class="@CssClass"
+         @attributes="Attrs">
+        @if (SkipLink)
+        {
+            <a data-slot="app-shell-skip"
+               href="@(_state.PageUrl + "#" + MainId)"
+               class="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+               @onclick="SkipToMainAsync"
+               @onclick:preventDefault="_interactive">@(SkipLinkLabel ?? L["AppShell.SkipToContent"])</a>
+        }
+        @ChildContent
+    </div>
+</CascadingValue>
+
+@code {
+    /// <summary>The parts: <see cref="AppHeader"/>, a <c>Sidebar</c>, <see cref="AppMain"/>, <see cref="AppAside"/> and <see cref="AppFooter"/>. They must be direct children of the shell.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>What scrolls: the whole page (<see cref="ShellScroll.Page"/>, the default) or only the main area inside a window-filling frame (<see cref="ShellScroll.Main"/>).</summary>
+    [Parameter] public ShellScroll ScrollMode { get; set; } = ShellScroll.Page;
+
+    /// <summary>How the parts are layered. Defaults to <see cref="ShellVariant.Tinted"/>.</summary>
+    [Parameter] public ShellVariant Variant { get; set; } = ShellVariant.Tinted;
+
+    /// <summary>Draws lines between the parts. Set <c>false</c> when the parts' colours already separate them. Default <c>true</c>.</summary>
+    [Parameter] public bool Dividers { get; set; } = true;
+
+    /// <summary>Centres the content of the header, main area and footer at this width (a CSS length such as <c>"72rem"</c>), so their edges line up. The bars and their lines stay full width. Each part's own <c>ContentWidth</c> overrides it. Unset: content fills the parts.</summary>
+    [Parameter] public string? ContentWidth { get; set; }
+
+    /// <summary>The main area's id, which the skip link targets. Default <c>"main"</c>.</summary>
+    [Parameter] public string MainId { get; set; } = "main";
+
+    /// <summary>Renders the visually hidden "Skip to content" link as the first focusable element. Default <c>true</c>.</summary>
+    [Parameter] public bool SkipLink { get; set; } = true;
+
+    /// <summary>The skip link's text. Defaults to the localized <c>AppShell.SkipToContent</c> string.</summary>
+    [Parameter] public string? SkipLinkLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the shell's root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the shell's root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ShellState _state = new("main", null, ShellScroll.Page, ShellVariant.Tinted, "", false, false, default);
+    private bool _interactive;
+    private bool _asideOpen;
+    private bool _subscribed;
+    private string? _contentWidth;
+
+    private string VariantAttr => Variant.ToString().ToLowerInvariant();
+    private string? CssClass => Cx.Merge(Class);
+    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,
+        _contentWidth is null ? null : "--lumeo-shell-content-w:" + _contentWidth);
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        _subscribed = true;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(MainId) || MainId.Any(char.IsWhiteSpace))
+            throw new ArgumentException("MainId must be a non-empty id without whitespace.", nameof(MainId));
+        _contentWidth = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));
+        Publish();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // The first render that reaches here is interactive: with JavaScript off (or before the
+        // circuit/runtime is up) the parts keep their plain-link behaviour.
+        if (firstRender)
+        {
+            _interactive = true;
+            Publish();
+            StateHasChanged();
+        }
+    }
+
+    private void Publish()
+    {
+        _state = new ShellState(MainId, _contentWidth, ScrollMode, Variant, PageUrl(), _interactive, _asideOpen,
+            EventCallback.Factory.Create<bool>(this, SetAsideOpenAsync));
+    }
+
+    private string PageUrl()
+    {
+        var uri = Nav.Uri;
+        var hash = uri.IndexOf('#');
+        return hash >= 0 ? uri[..hash] : uri;
+    }
+
+    private async Task SetAsideOpenAsync(bool open)
+    {
+        if (_asideOpen == open) return;
+        _asideOpen = open;
+        Publish();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _asideOpen = false;
+        Publish();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SkipToMainAsync()
+    {
+        if (!_interactive) return;
+        try { await Interop.FocusElement(MainId); }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
+    }
+
+    public void Dispose()
+    {
+        if (_subscribed) Nav.LocationChanged -= OnLocationChanged;
+    }
+
+    /// <summary>The shell's state, cascaded to its parts.</summary>
+    /// <param name="MainId">The id the main area carries and the skip link targets.</param>
+    /// <param name="ContentWidth">The validated shell-wide content width, or null.</param>
+    /// <param name="ScrollMode">What scrolls.</param>
+    /// <param name="Variant">The layering variant.</param>
+    /// <param name="PageUrl">The current URL without its fragment, so hash links stay on the page under a <c>base href</c>.</param>
+    /// <param name="Interactive">True once the shell is interactive (JavaScript / the circuit is running).</param>
+    /// <param name="AsideOpen">True while the aside drawer is open.</param>
+    /// <param name="SetAsideOpen">Opens or closes the aside drawer.</param>
+    public record ShellState(
+        string MainId,
+        string? ContentWidth,
+        ShellScroll ScrollMode,
+        ShellVariant Variant,
+        string PageUrl,
+        bool Interactive,
+        bool AsideOpen,
+        EventCallback<bool> SetAsideOpen);
+
+    /// <summary>What scrolls in an <see cref="AppShell"/>.</summary>
+    public enum ShellScroll
+    {
+        /// <summary>The whole page scrolls; header, sidebar and aside stay put (sticky).</summary>
+        Page,
+        /// <summary>The shell fills the window and only the main area scrolls.</summary>
+        Main
+    }
+
+    /// <summary>How an <see cref="AppShell"/> layers its parts.</summary>
+    public enum ShellVariant
+    {
+        /// <summary>The sidebar is tinted; header, main and footer sit on the surface.</summary>
+        Tinted,
+        /// <summary>The main area is a raised panel inside a tinted frame.</summary>
+        Inset,
+        /// <summary>Everything sits on one surface.</summary>
+        Flat,
+        /// <summary>The main area is tinted, the other parts sit on the surface.</summary>
+        Canvas
+    }
+
+    /// <summary>The colour scheme of one part. Everything inside it, including its menus, follows it.</summary>
+    public enum ShellColorScheme
+    {
+        /// <summary>The page's scheme.</summary>
+        Auto,
+        /// <summary>Dark, whatever the page is: scopes the dark tokens (<c>.dark</c>) to the part.</summary>
+        Dark
+    }
+}

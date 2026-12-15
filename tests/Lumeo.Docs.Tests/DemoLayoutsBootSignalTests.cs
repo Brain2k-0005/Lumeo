@@ -40,6 +40,17 @@ public class DemoLayoutsBootSignalTests : IAsyncLifetime
     }
 
     [Fact]
+    public void AppShellDemoLayout_Signals_Blazor_Ready_On_First_Render()
+    {
+        var ready = _ctx.JSInterop.SetupVoid("lumeo.signalBlazorReady");
+        ready.SetVoidResult();
+
+        _ctx.Render<AppShellDemoLayout>();
+
+        Assert.Single(ready.Invocations);
+    }
+
+    [Fact]
     public void SaasDemoLayout_Signals_Blazor_Ready_On_First_Render()
     {
         var ready = _ctx.JSInterop.SetupVoid("lumeo.signalBlazorReady");

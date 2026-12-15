@@ -23,12 +23,16 @@
               @bind:set="HandleBoundInput"
               @bind:event="oninput"
               rows="@Rows"
+              style="@TextareaStyle"
               placeholder="@Placeholder"
               disabled="@Disabled"
+              readonly="@ReadOnly"
+              maxlength="@MaxLength"
               name="@(Name ?? FormField?.Name)"
               role="combobox"
               aria-required="@(Required ? "true" : "false")"
               aria-invalid="@(EffectiveInvalid ? "true" : "false")"
+              aria-readonly="@(ReadOnly ? "true" : null)"
               aria-autocomplete="list"
               aria-haspopup="listbox"
               aria-expanded="@((_showDropdown && FilteredOptions.Any()) ? "true" : "false")"
@@ -40,10 +44,23 @@
               @onfocus="HandleFocus"
               @onblur="HandleBlur" />
 
+    @if (Clearable && !Disabled && !ReadOnly && !string.IsNullOrEmpty(Value))
+    {
+        <button type="button"
+                data-slot="mention-clear"
+                class="absolute end-2 top-2 flex items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                aria-label="@L["Common.Clear"]"
+                @onpointerdown:preventDefault
+                @onclick="HandleClear">
+            <SvgGlyph Svg="@(LumeoIcons.X)" class="h-3.5 w-3.5" />
+        </button>
+    }
+
     @if (_showDropdown && FilteredOptions.Any())
     {
         <div id="@_dropdownId" class="@DropdownCssClass" role="listbox"
-             style="position: absolute; left: @(_caretLeft.ToString(System.Globalization.CultureInfo.InvariantCulture))px; top: @(_caretTop.ToString(System.Globalization.CultureInfo.InvariantCulture))px;">
+             data-placement="@(Placement == Side.Top ? "top" : "bottom")"
+             style="@DropdownStyle">
             @foreach (var (option, index) in FilteredOptions.Select((o, i) => (o, i)))
             {
                 var isActive = index == _activeIndex;
@@ -51,21 +68,30 @@
                         id="@OptionElementId(index)"
                         role="option"
                         aria-selected="@(isActive ? "true" : "false")"
+                        aria-disabled="@(option.Disabled ? "true" : null)"
+                        tabindex="-1"
                         type="button"
-                        class="@OptionCssClass(isActive)"
+                        class="@OptionCssClass(isActive, option.Disabled)"
                         @onpointerdown:preventDefault
                         @onclick="() => SelectOption(option)">
-                    @if (!string.IsNullOrEmpty(option.Avatar))
+                    @if (OptionTemplate is not null)
                     {
-                        <img src="@option.Avatar" alt="" class="h-6 w-6 rounded-full" />
+                        @OptionTemplate(option)
                     }
-                    <div class="flex flex-col">
-                        <span class="text-sm font-medium text-foreground">@option.Label</span>
-                        @if (!string.IsNullOrEmpty(option.Description))
+                    else
+                    {
+                        @if (!string.IsNullOrEmpty(option.Avatar))
                         {
-                            <span class="text-xs text-muted-foreground">@option.Description</span>
+                            <img src="@option.Avatar" alt="" class="h-6 w-6 rounded-full" />
                         }
-                    </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium text-foreground">@option.Label</span>
+                            @if (!string.IsNullOrEmpty(option.Description))
+                            {
+                                <span class="text-xs text-muted-foreground">@option.Description</span>
+                            }
+                        </div>
+                    }
                 </button>
             }
         </div>
@@ -86,6 +112,7 @@
 </div>
 
 @inject IComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
 
 @code {
     [CascadingParameter] private FormField.FormFieldContext? FormField { get; set; }
@@ -117,6 +144,40 @@
     /// server-driven filtering — the caller supplies the matching <see cref="Options"/> instead of the
     /// component filtering the full list client-side.</summary>
     [Parameter] public EventCallback<string> OnSearch { get; set; }
+    /// <summary>Several characters or short strings that each open the suggestion dropdown, such as
+    /// <c>["@", "#"]</c>. When null or empty the single <see cref="Trigger"/> character applies. The
+    /// trigger that opened the dropdown is reported to <see cref="SearchAsync"/> and is the one written
+    /// into the text when an option is chosen. The longest trigger wins when two share a prefix.</summary>
+    [Parameter] public IReadOnlyList<string>? Triggers { get; set; }
+    /// <summary>Async suggestion lookup, called with the active trigger and the text typed after it
+    /// (<c>""</c> right after the trigger). Typing is debounced by <see cref="Debounce"/> and a newer
+    /// search cancels the previous one through the token. The returned list is shown as is, without
+    /// client-side filtering; <see cref="Options"/> is ignored while this is set. Use it for long lists
+    /// or a different list per trigger.</summary>
+    [Parameter] public Func<MentionQuery, CancellationToken, Task<IEnumerable<MentionOption>>>? SearchAsync { get; set; }
+    /// <summary>How long to wait after the last keystroke before calling <see cref="SearchAsync"/>.
+    /// Default: 250 ms. A search for the empty text right after the trigger runs immediately.</summary>
+    [Parameter] public TimeSpan Debounce { get; set; } = TimeSpan.FromMilliseconds(250);
+    /// <summary>Custom markup for the content of each suggestion. When null the avatar, label and
+    /// description render.</summary>
+    [Parameter] public RenderFragment<MentionOption>? OptionTemplate { get; set; }
+    /// <summary>Whether the suggestions open below (<see cref="Side.Bottom"/>, default) or above
+    /// (<see cref="Side.Top"/>) the line being typed. Left and Right fall back to Bottom. The list does
+    /// not flip on its own when there is no room; choose Top for fields near the bottom of the page.</summary>
+    [Parameter] public Side Placement { get; set; } = Side.Bottom;
+    /// <summary>Text written after a chosen name, unless the text already continues with it.
+    /// Default: a single space.</summary>
+    [Parameter] public string Separator { get; set; } = " ";
+    /// <summary>Grows the textarea with its text instead of scrolling, from <see cref="Rows"/> lines up,
+    /// where the browser supports CSS <c>field-sizing</c>.</summary>
+    [Parameter] public bool AutoGrow { get; set; }
+    /// <summary>Shows a button that empties the field while it holds text.</summary>
+    [Parameter] public bool Clearable { get; set; }
+    /// <summary>Makes the field read-only: it can be focused and its text selected, and it still posts.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+    /// <summary>Maximum text length, forwarded as the native <c>maxlength</c>. Not read from
+    /// <c>[StringLength]</c>/<c>[MaxLength]</c>: Mention has no <c>ValueExpression</c>.</summary>
+    [Parameter] public int? MaxLength { get; set; }
     /// <summary>Disables the textarea.</summary>
     [Parameter] public bool Disabled { get; set; }
     /// <summary>Placeholder text shown when the textarea is empty.</summary>
@@ -164,13 +225,36 @@
     private double _caretTop;
     private double _caretLeft;
     private bool _hasFocus;
+    private string _activeTrigger = "";
+    private List<MentionOption> _searchResults = [];
+    private CancellationTokenSource? _searchCts;
+    private bool _disposed;
+    private IReadOnlyList<string> EffectiveTriggers =>
+        Triggers is { Count: > 0 } ? Triggers : [Trigger.ToString()];
+
+    private string? TextareaStyle => AutoGrow
+        ? $"field-sizing: content; min-height: calc({Rows.ToString(System.Globalization.CultureInfo.InvariantCulture)}lh + 1rem + 2px)"
+        : null;
+
+    private string DropdownStyle
+    {
+        get
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return Placement == Side.Top
+                ? $"position: absolute; left: {_caretLeft.ToString(inv)}px; top: {(_caretTop - _lineHeight).ToString(inv)}px; transform: translateY(-100%);"
+                : $"position: absolute; left: {_caretLeft.ToString(inv)}px; top: {_caretTop.ToString(inv)}px;";
+        }
+    }
+    private double _lineHeight;
     private CancellationTokenSource? _blurDelayCts;
 
-    private string TextareaCssClass => Cx.Merge("flex min-h-16 w-full rounded-md border", (EffectiveInvalid ? "border-destructive focus-visible:ring-destructive/20" : "border-border/60 focus-visible:ring-ring"), "bg-transparent px-2.5 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50", Class);
+    private string TextareaCssClass => Cx.Merge("flex min-h-16 w-full rounded-md border", (EffectiveInvalid ? "border-destructive focus-visible:ring-destructive/20" : "border-border/60 focus-visible:ring-ring"), "bg-transparent px-2.5 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50", Cx.When(Clearable, "pe-8"), Class);
     private string DropdownCssClass => "z-50 min-w-[200px] max-h-[200px] overflow-auto rounded-md border border-border/60 bg-popover p-1 shadow-lg animate-fade-in";
 
-    private static string OptionCssClass(bool isActive) =>
-        $"flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start outline-none transition-colors {(isActive ? "bg-accent text-accent-foreground" : "hover:bg-accent hover:text-accent-foreground")}";
+    private static string OptionCssClass(bool isActive, bool disabled) =>
+        Cx.Merge("flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start outline-none transition-colors",
+            disabled ? "cursor-not-allowed opacity-50" : (isActive ? "bg-accent text-accent-foreground" : "hover:bg-accent hover:text-accent-foreground"));
 
     // In server-driven mode (OnSearch.HasDelegate) the parent already returns the
     // filtered Options for _searchTerm, so re-applying the client substring filter
@@ -178,6 +262,7 @@
     // _searchTerm (e.g. fuzzy/remote matches). Only the local/uncontrolled mode,
     // which is handed the full Options list up front, applies the client filter.
     private List<MentionOption> FilteredOptions =>
+        SearchAsync is not null ? _searchResults :
         OnSearch.HasDelegate || string.IsNullOrEmpty(_searchTerm)
             ? Options
             : Options.Where(o => o.Label.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase) ||
@@ -203,40 +288,144 @@
 
         // Check if we are in a mention context
         var textBeforeCaret = selectionStart <= newValue.Length ? newValue[..selectionStart] : newValue;
-        var triggerIndex = textBeforeCaret.LastIndexOf(Trigger);
 
-        if (triggerIndex >= 0)
+        if (TryFindMention(textBeforeCaret, out var trigger, out var triggerIndex, out var textAfterTrigger))
         {
-            // Ensure trigger is at start or preceded by whitespace
-            var isValidTrigger = triggerIndex == 0 || char.IsWhiteSpace(textBeforeCaret[triggerIndex - 1]);
-            var textAfterTrigger = textBeforeCaret[(triggerIndex + 1)..];
-            var hasSpace = textAfterTrigger.Contains(' ');
+            _searchTerm = textAfterTrigger;
+            _activeTrigger = trigger;
+            _triggerStartIndex = triggerIndex;
+            _showDropdown = true;
+            // Anchor the dropdown one line below the caret, positioned
+            // absolutely against the component's relative wrapper so it
+            // tracks the textarea on scroll (#205). OffsetTop/Left are
+            // wrapper-relative; falling back to the legacy viewport values
+            // keeps the test double (which only fills Top/Left) sane.
+            _caretTop = caretInfo.OffsetTop + caretInfo.LineHeight;
+            _caretLeft = caretInfo.OffsetLeft;
+            _lineHeight = caretInfo.LineHeight;
 
-            if (isValidTrigger && !hasSpace)
+            if (OnSearch.HasDelegate)
             {
-                _searchTerm = textAfterTrigger;
-                _triggerStartIndex = triggerIndex;
-                _showDropdown = true;
-                _activeIndex = 0;
-                // Anchor the dropdown one line below the caret, positioned
-                // absolutely against the component's relative wrapper so it
-                // tracks the textarea on scroll (#205). OffsetTop/Left are
-                // wrapper-relative; falling back to the legacy viewport values
-                // keeps the test double (which only fills Top/Left) sane.
-                _caretTop = caretInfo.OffsetTop + caretInfo.LineHeight;
-                _caretLeft = caretInfo.OffsetLeft;
-
-                if (OnSearch.HasDelegate)
-                {
-                    await OnSearch.InvokeAsync(_searchTerm);
-                }
-                return;
+                await OnSearch.InvokeAsync(_searchTerm);
             }
+            if (SearchAsync is not null)
+            {
+                StartSearch(trigger, _searchTerm);
+            }
+            _activeIndex = FirstEnabledIndex(FilteredOptions);
+            return;
         }
 
+        CloseDropdown();
+    }
+
+    // Finds the mention being typed at the caret: the right-most trigger that sits at the start of
+    // the text or after whitespace and is not followed by whitespace. The longest trigger wins when
+    // two start at the same place.
+    private bool TryFindMention(string textBeforeCaret, out string trigger, out int triggerIndex, out string query)
+    {
+        trigger = "";
+        triggerIndex = -1;
+        query = "";
+        foreach (var t in EffectiveTriggers)
+        {
+            if (string.IsNullOrEmpty(t)) continue;
+            var idx = textBeforeCaret.LastIndexOf(t, StringComparison.Ordinal);
+            if (idx < 0) continue;
+            if (idx > 0 && !char.IsWhiteSpace(textBeforeCaret[idx - 1])) continue;
+            var after = textBeforeCaret[(idx + t.Length)..];
+            if (after.Any(char.IsWhiteSpace)) continue;
+            if (idx > triggerIndex || (idx == triggerIndex && t.Length > trigger.Length))
+            {
+                trigger = t;
+                triggerIndex = idx;
+                query = after;
+            }
+        }
+        return triggerIndex >= 0;
+    }
+
+    private void CloseDropdown()
+    {
+        CancelSearch();
         _showDropdown = false;
         _searchTerm = "";
+        _activeTrigger = "";
         _triggerStartIndex = -1;
+        _searchResults = [];
+    }
+
+    private void CancelSearch()
+    {
+        var cts = _searchCts;
+        _searchCts = null;
+        if (cts is null) return;
+        try { cts.Cancel(); } catch (ObjectDisposedException) { }
+        cts.Dispose();
+    }
+
+    // Runs SearchAsync off the input handler: the empty text right after a trigger goes out
+    // immediately, later keystrokes wait for the debounce. A newer call cancels the previous one.
+    private void StartSearch(string trigger, string text)
+    {
+        CancelSearch();
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+        var delay = text.Length == 0 ? TimeSpan.Zero : Debounce;
+        _ = RunSearchAsync(trigger, text, delay, cts.Token);
+    }
+
+    private async Task RunSearchAsync(string trigger, string text, TimeSpan delay, CancellationToken token)
+    {
+        try
+        {
+            if (delay > TimeSpan.Zero) await Task.Delay(delay, token);
+            var found = await SearchAsync!(new MentionQuery(trigger, text), token);
+            if (token.IsCancellationRequested || _disposed) return;
+            var list = found?.ToList() ?? [];
+            await InvokeAsync(() =>
+            {
+                if (token.IsCancellationRequested || _disposed) return;
+                _searchResults = list;
+                _activeIndex = FirstEnabledIndex(list);
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        catch (Exception)
+        {
+            // A failing lookup must not take the circuit down: show no suggestions.
+            if (token.IsCancellationRequested || _disposed) return;
+            try
+            {
+                await InvokeAsync(() =>
+                {
+                    _searchResults = [];
+                    StateHasChanged();
+                });
+            }
+            catch (ObjectDisposedException) { }
+        }
+    }
+
+    private static int FirstEnabledIndex(IReadOnlyList<MentionOption> list)
+    {
+        for (var i = 0; i < list.Count; i++)
+            if (!list[i].Disabled) return i;
+        return 0;
+    }
+
+    // Steps through the options in the given direction, wrapping and skipping disabled ones.
+    private static int NextEnabledIndex(IReadOnlyList<MentionOption> list, int from, int step)
+    {
+        var count = list.Count;
+        for (var n = 1; n <= count; n++)
+        {
+            var i = ((from + step * n) % count + count) % count;
+            if (!list[i].Disabled) return i;
+        }
+        return from;
     }
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
@@ -251,21 +440,21 @@
                 // match (markup hides via FilteredOptions.Any()) — the modulo
                 // would throw DivideByZeroException and kill the circuit.
                 if (filtered.Count > 0)
-                    _activeIndex = (_activeIndex + 1) % filtered.Count;
+                    _activeIndex = NextEnabledIndex(filtered, _activeIndex, 1);
                 break;
             case "ArrowUp":
                 if (filtered.Count > 0)
-                    _activeIndex = (_activeIndex - 1 + filtered.Count) % filtered.Count;
+                    _activeIndex = NextEnabledIndex(filtered, _activeIndex, -1);
                 break;
             case "Home":
                 // Jump the highlight to the first option (combobox APG parity).
                 if (filtered.Count > 0)
-                    _activeIndex = 0;
+                    _activeIndex = FirstEnabledIndex(filtered);
                 break;
             case "End":
                 // Jump the highlight to the last option (combobox APG parity).
                 if (filtered.Count > 0)
-                    _activeIndex = filtered.Count - 1;
+                    _activeIndex = NextEnabledIndex(filtered, 0, -1);
                 break;
             case "Enter" or "Tab":
                 if (filtered.Count > 0 && _activeIndex < filtered.Count)
@@ -274,7 +463,7 @@
                 }
                 break;
             case "Escape":
-                _showDropdown = false;
+                CloseDropdown();
                 // Return focus to the textarea so screen readers announce the correct context.
                 try { await _textareaRef.FocusAsync(); } catch { }
                 break;
@@ -283,6 +472,8 @@
 
     private async Task SelectOption(MentionOption option)
     {
+        if (option.Disabled) return;
+
         // The parent may have shortened Value (controlled usage) since the
         // trigger was recorded, leaving _triggerStartIndex (and the caret's
         // selectionStart) pointing past the current end. Slicing with the stale
@@ -295,14 +486,23 @@
             var selectionStart = Math.Clamp(caretInfo.SelectionStart, _triggerStartIndex, Value.Length);
             var before = Value[.._triggerStartIndex];
             var after = Value[selectionStart..];
-            Value = $"{before}{Trigger}{option.Value} {after}";
+            var sep = Separator ?? "";
+            var trigger = string.IsNullOrEmpty(_activeTrigger) ? Trigger.ToString() : _activeTrigger;
+            var written = sep.Length > 0 && after.StartsWith(sep, StringComparison.Ordinal) ? "" : sep;
+            Value = $"{before}{trigger}{option.Value}{written}{after}";
             await ValueChanged.InvokeAsync(Value);
         }
 
-        _showDropdown = false;
-        _searchTerm = "";
-        _triggerStartIndex = -1;
+        CloseDropdown();
         _activeIndex = 0;
+    }
+
+    private async Task HandleClear()
+    {
+        Value = "";
+        await ValueChanged.InvokeAsync("");
+        CloseDropdown();
+        try { await _textareaRef.FocusAsync(); } catch { }
     }
 
     private void HandleFocus()
@@ -325,7 +525,7 @@
         try { await Task.Delay(150, token); }
         catch (TaskCanceledException) { return; }
         if (_hasFocus) return; // re-focused during the wait
-        _showDropdown = false;
+        CloseDropdown();
         StateHasChanged();
     }
 
@@ -374,6 +574,8 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        CancelSearch();
         _blurDelayCts?.Cancel();
         _blurDelayCts?.Dispose();
         _blurDelayCts = null;
@@ -386,5 +588,13 @@
         catch (ObjectDisposedException) { }
     }
 
-    public record MentionOption(string Label, string Value, string? Avatar = null, string? Description = null);
+    public record MentionOption(string Label, string Value, string? Avatar = null, string? Description = null)
+    {
+        /// <summary>Shown in the list but not selectable (for example someone without access).</summary>
+        public bool Disabled { get; init; }
+    }
+
+    /// <summary>What <see cref="SearchAsync"/> is asked for: the trigger that opened the list and the
+    /// text typed after it (<c>""</c> right after the trigger).</summary>
+    public record MentionQuery(string Trigger, string Text);
 }

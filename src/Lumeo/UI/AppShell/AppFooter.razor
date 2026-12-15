@@ -1,0 +1,43 @@
+@namespace Lumeo
+
+<footer data-slot="app-footer"
+        data-sticky="@(Sticky ? "true" : "false")"
+        data-scheme="@(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null)"
+        class="@CssClass"
+        @attributes="Attrs">
+    <div data-slot="app-shell-content" class="@ContentCss">
+        @ChildContent
+    </div>
+</footer>
+
+@code {
+    /// <summary>The footer's content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Keeps the footer at the bottom while the page scrolls, instead of scrolling away with it. Default <c>false</c>.</summary>
+    [Parameter] public bool Sticky { get; set; }
+
+    /// <summary>The width the footer's content is centred at (a CSS length). The bar itself stays full width. Overrides the shell's <c>ContentWidth</c>.</summary>
+    [Parameter] public string? ContentWidth { get; set; }
+
+    /// <summary>The colour scheme of this part: <see cref="AppShell.ShellColorScheme.Dark"/> for a dark footer in a light app.</summary>
+    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;
+
+    /// <summary>Additional CSS classes for the content row inside the bar.</summary>
+    [Parameter] public string? ContentClass { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root <c>footer</c> element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root <c>footer</c> element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? _width;
+
+    protected override void OnParametersSet() => _width = AppShellHelpers.ValidateLength(ContentWidth, nameof(ContentWidth));
+
+    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null, Class);
+    private string? ContentCss => Cx.Merge("flex h-full items-center gap-3 px-4 text-sm", ContentClass);
+    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes,
+        _width is null ? null : "--lumeo-shell-content-w:" + _width);
+}

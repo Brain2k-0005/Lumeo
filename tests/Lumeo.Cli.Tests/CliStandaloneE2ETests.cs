@@ -104,7 +104,7 @@ public sealed class CliStandaloneE2ETests : IDisposable
     private static string MinimalCsproj() =>
         "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
       + "<Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>"
-      + "<ItemGroup><PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
+      + "<ItemGroup><PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
       + "</ItemGroup></Project>";
 
     // Same as MinimalCsproj, but pre-references every external (non-Lumeo) NuGet package any
@@ -119,7 +119,7 @@ public sealed class CliStandaloneE2ETests : IDisposable
     private static string AllExternalPackagesCsproj() =>
         "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
       + "<Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>"
-      + "<ItemGroup><PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
+      + "<ItemGroup><PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
       + "<PackageReference Include=\"Mammoth\" Version=\"1.11.0\" />"
       + "<PackageReference Include=\"Markdig\" Version=\"0.37.0\" />"
       + "<PackageReference Include=\"QRCoder\" Version=\"1.8.0\" />"
@@ -280,7 +280,7 @@ public sealed class CliStandaloneE2ETests : IDisposable
         File.WriteAllText(Path.Combine(_proj, "App.csproj"),
             "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
           + "<ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>"
-          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
+          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
           + "<PackageReference Include=\"Mammoth\" Version=\"1.11.0\" />"
           + "<PackageReference Include=\"Lumeo\" Version=\"4.0.0\" /></ItemGroup></Project>");
 
@@ -315,7 +315,7 @@ public sealed class CliStandaloneE2ETests : IDisposable
         File.WriteAllText(Path.Combine(_proj, "App.csproj"),
             "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
           + "<ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>"
-          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
+          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
           + "<PackageReference Include=\"Lumeo\" Version=\"4.0.0\" /></ItemGroup></Project>");
 
         Assert.Equal(0, RunCli("init", "--yes", "--namespace", "Acme.Ui", "--path", "Components/Ui", "--no-assets").Exit);
@@ -397,8 +397,8 @@ public sealed class CliStandaloneE2ETests : IDisposable
         File.WriteAllText(Path.Combine(_proj, "App.csproj"),
             "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
           + "<Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>"
-          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
-          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.WebAssembly\" Version=\"10.0.6\" />"
+          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
+          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.WebAssembly\" Version=\"10.0.16\" />"
           + $"<PackageReference Include=\"Lumeo\" Version=\"{lumeoVersion}\" /></ItemGroup></Project>");
 
         // PR #357 round-9 (finding 2): the template's REAL, live `_Imports.razor` — read from disk
@@ -454,7 +454,7 @@ public sealed class CliStandaloneE2ETests : IDisposable
         File.WriteAllText(Path.Combine(_proj, "App.csproj"),
             "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
           + "<ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>"
-          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
+          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
           + "<PackageReference Include=\"Mammoth\" Version=\"1.11.0\" />"
           + "<PackageReference Include=\"Lumeo\" Version=\"4.0.0\" />"
           + "<PackageReference Include=\"Lumeo.Motion\" Version=\"4.0.0\" /></ItemGroup></Project>");
@@ -499,7 +499,7 @@ public sealed class CliStandaloneE2ETests : IDisposable
         File.WriteAllText(Path.Combine(_proj, "App.csproj"),
             "<Project Sdk=\"Microsoft.NET.Sdk.Razor\"><PropertyGroup><TargetFramework>net10.0</TargetFramework>"
           + "<Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>"
-          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.6\" />"
+          + "<PackageReference Include=\"Microsoft.AspNetCore.Components.Web\" Version=\"10.0.16\" />"
           + "<PackageReference Include=\"Mammoth\" Version=\"1.11.0\" /></ItemGroup></Project>");
         Assert.Equal(0, RunCli("init", "--yes", "--standalone", "--namespace", "Acme.Ui", "--path", "Components/Ui", "--no-assets").Exit);
         Assert.Equal(0, RunCli("add", "rich-text-editor", "--local", "--yes", "--force").Exit);

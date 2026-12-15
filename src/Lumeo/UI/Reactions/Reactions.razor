@@ -1,0 +1,185 @@
+@namespace Lumeo
+@using System.Globalization
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div data-slot="reactions" class="@Cx.Merge("lumeo-reactions", Class)" @attributes="AdditionalAttributes">
+    <div data-slot="reactions-message">
+        @ChildContent
+        @if (ShowBar)
+        {
+            <div data-slot="reactions-bar" role="toolbar" aria-label="@BarLabel" data-open="@(_openSlot == BarSlot ? "true" : null)">
+                @foreach (var emoji in QuickList)
+                {
+                    var e = emoji;
+                    var mine = IsMine(e);
+                    <button type="button" data-slot="reactions-quick" aria-pressed="@(mine ? "true" : "false")"
+                            aria-label="@ReactLabel(e)" title="@ReactLabel(e)"
+                            @onclick="() => ToggleAsync(e)"><span data-emoji aria-hidden="true">@e</span></button>
+                }
+                @if (ShowAdd)
+                {
+                    @AddControl(BarSlot, Align.End)
+                }
+            </div>
+        }
+    </div>
+
+    @if (ShowAdd || _visible.Count > 0)
+    {
+        <div data-slot="reactions-list" role="group" aria-label="@GroupLabel"
+             data-empty="@(_visible.Count == 0 ? "true" : null)" data-bar="@(ShowBar ? "true" : null)">
+            @foreach (var r in _visible)
+            {
+                var emoji = r.Emoji;
+                <button type="button" data-slot="reactions-chip" data-mine="@(r.Mine ? "true" : "false")"
+                        aria-pressed="@(r.Mine ? "true" : "false")" aria-label="@ChipLabel(r)"
+                        @onclick="() => ToggleAsync(emoji)">
+                    <span data-emoji aria-hidden="true">@r.Emoji</span>
+                    <span data-slot="reactions-count" aria-hidden="true">@r.Count.ToString("N0", CultureInfo.CurrentUICulture)</span>
+                </button>
+            }
+            @if (ShowAdd)
+            {
+                @AddControl(ListSlot, Align.Start)
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>One emoji reaction of a message: the emoji, how many people used it, and whether the viewer is one of them.</summary>
+    public readonly record struct Reaction(string Emoji, int Count, bool Mine);
+
+    /// <summary>
+    /// Every word the component shows or says. A null member falls back to the localised default, so a partial
+    /// override such as <c>new ReactionsText { AddReaction = "More" }</c> is fine.
+    /// </summary>
+    public sealed record ReactionsText
+    {
+        /// <summary>Accessible name of the row of counts.</summary>
+        public string? Label { get; init; }
+        /// <summary>Accessible name of the quick-reaction bar.</summary>
+        public string? Bar { get; init; }
+        /// <summary>Name of the smile button that opens the emoji panel.</summary>
+        public string? AddReaction { get; init; }
+        /// <summary>Name of a quick-reaction button. Format with <c>{0}</c> = emoji.</summary>
+        public string? React { get; init; }
+        /// <summary>Name of a count. Format with <c>{0}</c> = emoji, <c>{1}</c> = count. Overrides the plural-aware localised text.</summary>
+        public string? ReactionCount { get; init; }
+        /// <summary>Appended when the viewer reacted. Format with <c>{0}</c> = the count text.</summary>
+        public string? YouReacted { get; init; }
+        /// <summary>Words of the emoji panel.</summary>
+        public EmojiPicker.EmojiPickerText? Picker { get; init; }
+    }
+
+    /// <summary>The reactions so far (named Items because a member cannot share its type's name). The component never changes the list; a reaction at 0 is not shown.</summary>
+    [Parameter] public IReadOnlyList<Reaction>? Items { get; set; }
+
+    /// <summary>Raised with the emoji the viewer reacted with or took back (from the bar, a count, or a pick in the panel of one they have not reacted with yet).</summary>
+    [Parameter] public EventCallback<string> OnToggle { get; set; }
+
+    /// <summary>The bar's quick reactions. Default: thumbs up, heart, laughing, party popper, surprised, folded hands.</summary>
+    [Parameter] public IReadOnlyList<string>? Quick { get; set; }
+
+    /// <summary>Whether the quick-reaction bar shows over <see cref="ChildContent"/> on hover or focus. Default true.</summary>
+    [Parameter] public bool ShowBar { get; set; } = true;
+
+    /// <summary>Whether a smile opens the full emoji panel, in the bar and after the counts. Default true.</summary>
+    [Parameter] public bool ShowAdd { get; set; } = true;
+
+    /// <summary>The emoji panel's skin tone and frequently used list. Bind it to persist it.</summary>
+    [Parameter] public EmojiPicker.EmojiOptions? Options { get; set; }
+
+    /// <summary>Raised with the new skin tone and frequently used list, for the app to store.</summary>
+    [Parameter] public EventCallback<EmojiPicker.EmojiOptions> OptionsChanged { get; set; }
+
+    /// <summary>Overrides for the words shown or announced; null members use the localised defaults.</summary>
+    [Parameter] public ReactionsText? Text { get; set; }
+
+    /// <summary>The message the reactions belong to.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const string BarSlot = "bar";
+    private const string ListSlot = "list";
+
+    private static readonly string[] DefaultQuick =
+    {
+        "\U0001F44D", "❤️", "\U0001F602", "\U0001F389", "\U0001F62E", "\U0001F64F",
+    };
+
+    private readonly string _id = LumeoIds.New("reactions");
+    private List<Reaction> _visible = new();
+    private string? _openSlot;
+
+    private IReadOnlyList<string> QuickList => Quick ?? DefaultQuick;
+    private string GroupLabel => Text?.Label ?? L["Reactions.Label"];
+    private string BarLabel => Text?.Bar ?? L["Reactions.Bar"];
+    private string AddLabel => Text?.AddReaction ?? L["Reactions.Add"];
+
+    protected override void OnParametersSet()
+    {
+        _visible = Items is null ? new List<Reaction>() : Items.Where(r => r.Count > 0 && !string.IsNullOrEmpty(r.Emoji)).ToList();
+    }
+
+    // Variation selectors differ between sources of the same emoji (the red heart with and without one).
+    private static string Norm(string emoji) => emoji.Replace("️", "");
+
+    private bool IsMine(string emoji)
+    {
+        if (Items is null) return false;
+        var n = Norm(emoji);
+        foreach (var r in Items)
+            if (r.Mine && r.Count > 0 && Norm(r.Emoji) == n) return true;
+        return false;
+    }
+
+    private string ReactLabel(string emoji) => string.Format(CultureInfo.CurrentUICulture, Text?.React ?? L["Reactions.React"], emoji);
+
+    private string ChipLabel(Reaction r)
+    {
+        string text;
+        if (Text?.ReactionCount is { } custom)
+        {
+            text = string.Format(CultureInfo.CurrentUICulture, custom, r.Emoji, r.Count);
+        }
+        else
+        {
+            var key = Lumeo.Services.Localization.LumeoPlurals.PluralKey(r.Count, "Reactions.Count", CultureInfo.CurrentUICulture);
+            text = L[key, r.Emoji, r.Count.ToString("N0", CultureInfo.CurrentUICulture)];
+        }
+        return r.Mine ? string.Format(CultureInfo.CurrentUICulture, Text?.YouReacted ?? L["Reactions.Mine"], text) : text;
+    }
+
+    private Task ToggleAsync(string emoji) => OnToggle.InvokeAsync(emoji);
+
+    private Task SetOpen(string slot, bool open)
+    {
+        if (open) _openSlot = slot;
+        else if (_openSlot == slot) _openSlot = null;
+        return Task.CompletedTask;
+    }
+
+    // A pick in the panel adds a reaction; one the viewer already has is left alone (taking it back is the count's job).
+    private async Task PickedAsync(string emoji)
+    {
+        _openSlot = null;
+        if (!IsMine(emoji)) await OnToggle.InvokeAsync(emoji);
+    }
+
+    private RenderFragment AddControl(string slot, Align align) => @<Popover Open="@(_openSlot == slot)" OpenChanged="@(o => SetOpen(slot, o))" Class="lumeo-reactions-add-wrap">
+        <button type="button" data-slot="reactions-add" aria-haspopup="dialog"
+                aria-expanded="@(_openSlot == slot ? "true" : "false")" aria-label="@AddLabel" title="@AddLabel"
+                @onclick="() => SetOpen(slot, _openSlot != slot)">
+            <SvgGlyph Svg="@(LumeoIcons.Smile)" />
+        </button>
+        <PopoverContent Align="@align" FocusTargetId="@EmojiPicker.SearchIdFor(PickerId(slot))" Class="w-auto p-0">
+            <EmojiPicker Id="@PickerId(slot)" Class="border-0 rounded-none shadow-none" Options="@Options" OptionsChanged="@OptionsChanged"
+                         Text="@Text?.Picker" OnSelect="@PickedAsync" />
+        </PopoverContent>
+    </Popover>;
+
+    private string PickerId(string slot) => $"{_id}-{slot}-picker";
+}

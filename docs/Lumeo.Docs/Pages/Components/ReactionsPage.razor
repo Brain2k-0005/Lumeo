@@ -1,0 +1,285 @@
+@page "/components/reactions"
+
+<PageTitle>Reactions — Lumeo</PageTitle>
+
+<PageHeader Title="Reactions" Description="Emoji reactions on a message: a bar of quick reactions over it on hover or focus, a smile that opens every emoji, and the counts under it. You own the counts; the component tells you what was toggled." />
+
+<InstallUsage Component="Reactions" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Chat, comment threads, activity feeds and announcements where people answer with an emoji instead of a reply.</li>
+        <li>Anywhere a count under an item is also a button: it adds your reaction, and taking it back is one click on the same count.</li>
+        <li>For a rating on a scale use <a href="/components/rating" class="text-primary hover:underline">Rating</a>; for a plain emoji chooser without messages use <a href="/components/emoji-picker" class="text-primary hover:underline">EmojiPicker</a>.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="you-own-the-counts" Level="3" Class="scroll-mt-20 text-sm">You own the counts</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        <code class="font-mono text-[13px]">Items</code> is a list of <code class="font-mono text-[13px]">Reactions.Reaction(Emoji, Count, Mine)</code>.
+        The component never changes it. When the viewer uses the bar, a count, or picks an emoji in the panel, it calls
+        <code class="font-mono text-[13px]">OnToggle</code> with that emoji; you update your data (add one and set <code class="font-mono text-[13px]">Mine</code>,
+        or take yours back) and pass the new list. A reaction whose count is 0 is not shown. Picking an emoji in the panel that is already yours does
+        nothing, because taking a reaction back is what its count is for. The parameter that holds the list is called
+        <code class="font-mono text-[13px]">Items</code> because a C# member cannot share its type's name.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="A message list" Code="@_codeDefault">
+        <div class="w-full max-w-md space-y-8 pt-6">
+            @foreach (var m in _messages)
+            {
+                var message = m;
+                <div class="flex gap-3">
+                    <Avatar Size="Lumeo.Size.Sm"><AvatarFallback>@message.Initials</AvatarFallback></Avatar>
+                    <div class="min-w-0">
+                        <p class="text-xs text-muted-foreground">@message.Author</p>
+                        <Reactions Items="@message.Items" OnToggle="@(e => Toggle(message, e))"
+                                   Options="@_options" OptionsChanged="@(o => _options = o)">
+                            <div class="rounded-lg bg-muted px-3 py-2 text-sm">@message.Text</div>
+                        </Reactions>
+                    </div>
+                </div>
+            }
+        </div>
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-4">Hover or focus a message for the bar, or press the smile under a message that already has reactions.</Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own quick reactions" Code="@_codeQuick">
+        <div class="w-full max-w-md pt-6">
+            <Reactions Items="@_quickMessage.Items" OnToggle="@(e => Toggle(_quickMessage, e))"
+                       Quick="@_quickSet" ShowAdd="false">
+                <div class="rounded-lg bg-muted px-3 py-2 text-sm">@_quickMessage.Text</div>
+            </Reactions>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Counts only, no bar" Code="@_codeNoBar">
+        <div class="w-full max-w-md">
+            <Reactions Items="@_plainMessage.Items" OnToggle="@(e => Toggle(_plainMessage, e))" ShowBar="false">
+                <div class="rounded-lg bg-muted px-3 py-2 text-sm">@_plainMessage.Text</div>
+            </Reactions>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Remembering the panel's options" Code="@_codeOptions">
+        <div class="w-full max-w-md pt-6">
+            <Reactions Items="@_optionsMessage.Items" OnToggle="@(e => Toggle(_optionsMessage, e))"
+                       @bind-Options="_savedOptions">
+                <div class="rounded-lg bg-muted px-3 py-2 text-sm">@_optionsMessage.Text</div>
+            </Reactions>
+            <Lumeo.Text Size="sm" Color="muted" Class="mt-4">
+                Skin tone: @_savedOptions.SkinTone. Frequently used: @(_savedOptions.Frequent.Count == 0 ? "nothing yet" : string.Join(" ", _savedOptions.Frequent)).
+            </Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own words" Code="@_codeText">
+        <div class="w-full max-w-md pt-6">
+            <Reactions Items="@_textMessage.Items" OnToggle="@(e => Toggle(_textMessage, e))" Text="@_germanText">
+                <div class="rounded-lg bg-muted px-3 py-2 text-sm">@_textMessage.Text</div>
+            </Reactions>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The bar floats over the top corner of <code class="font-mono text-[13px]">ChildContent</code>. It shows while the pointer is over the message or focus is anywhere inside it, and stays up while its panel is open.</li>
+        <li>The smile after the counts is shown when a message has counts, or where there is no hover (touch), where it is the way in because the bar stays hidden. It is always present when <code class="font-mono text-[13px]">ShowBar</code> is false.</li>
+        <li>Both smiles open the same panel, a <a href="/components/emoji-picker" class="text-primary hover:underline">EmojiPicker</a> in a <a href="/components/popover" class="text-primary hover:underline">Popover</a>. The search box takes focus on open, <kbd>Esc</kbd> closes it and returns focus to the smile, and a pick closes it.</li>
+        <li>Tune the spacing around the component with <code class="font-mono text-[13px]">Class</code> (for example <code class="font-mono text-[13px]">Class="mb-4"</code>); there are no margin or padding parameters.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is read from a custom property whose fallback is a theme token, so a theme switch recolours it. Set a variable on the component
+        (<code class="font-mono text-[13px]">style="--lumeo-reactions-mine-bg: ..."</code>), on any ancestor, or globally in your own CSS. The panel has its own
+        variables, listed on the <a href="/components/emoji-picker#css-variables" class="text-primary hover:underline">EmojiPicker page</a>.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Effect</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-chip-bg</td><td class="p-2 font-mono text-[13px]">--color-secondary</td><td class="p-2">Background of a count.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-chip-fg</td><td class="p-2 font-mono text-[13px]">--color-secondary-foreground</td><td class="p-2">Text colour of a count.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-chip-border</td><td class="p-2 font-mono text-[13px]">transparent</td><td class="p-2">Border of a count and of the dashed smile.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-mine-bg</td><td class="p-2 font-mono text-[13px]">primary at 15%</td><td class="p-2">Background of a count you are part of, and of your pressed quick reactions.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-mine-fg</td><td class="p-2 font-mono text-[13px]">--color-primary</td><td class="p-2">Text colour of a count you are part of.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-mine-border</td><td class="p-2 font-mono text-[13px]">primary at 45%</td><td class="p-2">Border of a count you are part of.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-hover-bg</td><td class="p-2 font-mono text-[13px]">--color-accent</td><td class="p-2">Hover background of counts and bar buttons.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-bar-bg / -bar-fg / -bar-border</td><td class="p-2 font-mono text-[13px]">popover tokens</td><td class="p-2">Surface of the quick-reaction bar.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-muted-fg</td><td class="p-2 font-mono text-[13px]">--color-muted-foreground</td><td class="p-2">Colour of the smile icon.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-reactions-ring</td><td class="p-2 font-mono text-[13px]">--color-ring</td><td class="p-2">Focus ring.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-emoji-font</td><td class="p-2 font-mono text-[13px]">Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji</td><td class="p-2">Font stack the emoji are drawn in, here and in the panel.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">
+        Country flags depend on the platform's emoji font: Windows draws them as two letters (for example <em>DE</em>) because Segoe UI Emoji has no flag glyphs.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The bar is a <code class="font-mono text-[13px]">toolbar</code> and its buttons are in the tab order, so Tab from the message reaches them and the bar appears with focus. Quick reactions are toggle buttons (<code class="font-mono text-[13px]">aria-pressed</code> follows <code class="font-mono text-[13px]">Mine</code>).</li>
+        <li>The counts are a labelled group of toggle buttons. A count reads like "👍 3 reactions, you reacted"; the visible number and emoji are hidden from assistive technology so nothing is read twice.</li>
+        <li>The smile reports <code class="font-mono text-[13px]">aria-haspopup="dialog"</code> and <code class="font-mono text-[13px]">aria-expanded</code>. Focus goes to the panel's search box on open and returns to the smile on close.</li>
+        <li>On touch devices the bar stays hidden and the smile after the counts opens the panel, whose frequently used list keeps your usual emoji one tap away.</li>
+        <li>Fades are removed for <code class="font-mono text-[13px]">prefers-reduced-motion</code>. All words are localised and replaceable through <code class="font-mono text-[13px]">Text</code>; emoji names in the panel stay English.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Reactions</Heading>
+        <PropsTable Slug="reactions" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/emoji-picker" class="text-primary hover:underline">Emoji Picker</a> — The panel the smile opens, also usable on its own.</li>
+        <li><a href="/components/popover" class="text-primary hover:underline">Popover</a> — The floating surface the panel sits in.</li>
+        <li><a href="/components/rating" class="text-primary hover:underline">Rating</a> — A score on a scale instead of emoji.</li>
+    </ul>
+</div>
+
+@code {
+    private sealed class Message
+    {
+        public required string Author { get; init; }
+        public required string Initials { get; init; }
+        public required string Text { get; init; }
+        public IReadOnlyList<Reactions.Reaction> Items { get; set; } = Array.Empty<Reactions.Reaction>();
+    }
+
+    private static readonly string[] _quickSet = { "\U0001F44D", "\U0001F680", "\U0001F440", "\U0001F525" };
+
+    private EmojiPicker.EmojiOptions? _options;
+    private EmojiPicker.EmojiOptions _savedOptions = new();
+
+    private readonly List<Message> _messages = new()
+    {
+        new()
+        {
+            Author = "Ines", Initials = "IN", Text = "The new build is live on staging. Please click around before Friday.",
+            Items = new[] { new Reactions.Reaction("\U0001F680", 4, false), new Reactions.Reaction("\U0001F44D", 2, true) },
+        },
+        new()
+        {
+            Author = "Tomás", Initials = "TO", Text = "Found one small thing in the invoice export, filing it now.",
+            Items = new[] { new Reactions.Reaction("\U0001F440", 1, false) },
+        },
+        new() { Author = "Mara", Initials = "MA", Text = "Lunch is on me if the release goes out on time.", },
+    };
+
+    private readonly Message _quickMessage = new() { Author = "Ines", Initials = "IN", Text = "Ship it?", Items = new[] { new Reactions.Reaction("\U0001F525", 3, false) } };
+    private readonly Message _plainMessage = new() { Author = "Ines", Initials = "IN", Text = "Reactions that are only counts, nothing else on the message.", Items = new[] { new Reactions.Reaction("\U0001F44D", 5, true), new Reactions.Reaction("\U0001F389", 2, false) } };
+    private readonly Message _optionsMessage = new() { Author = "Ines", Initials = "IN", Text = "Pick a skin tone in the panel, then a few emoji." };
+    private readonly Message _textMessage = new() { Author = "Ines", Initials = "IN", Text = "Neue Version ist online.", Items = new[] { new Reactions.Reaction("\U0001F44D", 2, true) } };
+
+    private static readonly Reactions.ReactionsText _germanText = new()
+    {
+        Label = "Reaktionen",
+        Bar = "Schnellreaktionen",
+        AddReaction = "Reaktion hinzufügen",
+        React = "Mit {0} reagieren",
+        ReactionCount = "{0} {1} Reaktionen",
+        YouReacted = "{0}, du hast reagiert",
+        Picker = new EmojiPicker.EmojiPickerText { Search = "Emoji suchen", Frequent = "Zuletzt verwendet", Smileys = "Smileys", NoResults = "Nichts gefunden" },
+    };
+
+    // The app owns the counts: add or take back the viewer's reaction and pass a NEW list.
+    private static void Toggle(Message m, string emoji)
+    {
+        static string Norm(string s) => s.Replace("️", "");
+        var items = m.Items.ToList();
+        var i = items.FindIndex(r => Norm(r.Emoji) == Norm(emoji));
+        if (i < 0)
+        {
+            items.Add(new Reactions.Reaction(emoji, 1, true));
+        }
+        else
+        {
+            var r = items[i];
+            items[i] = r.Mine ? r with { Count = r.Count - 1, Mine = false } : r with { Count = r.Count + 1, Mine = true };
+            if (items[i].Count <= 0) items.RemoveAt(i);
+        }
+        m.Items = items;
+    }
+
+    private readonly string _codeDefault = @"<Reactions Items=""@_message.Items"" OnToggle=""@(e => Toggle(_message, e))"">
+    <div class=""rounded-lg bg-muted px-3 py-2 text-sm"">@_message.Text</div>
+</Reactions>
+
+@code {
+    private Message _message = new(""Lunch is on me if the release goes out on time."");
+
+    // The app owns the counts: add or take back the viewer's reaction and pass a NEW list.
+    private static void Toggle(Message m, string emoji)
+    {
+        var items = m.Items.ToList();
+        var i = items.FindIndex(r => r.Emoji == emoji);
+        if (i < 0) items.Add(new Reactions.Reaction(emoji, 1, true));
+        else
+        {
+            var r = items[i];
+            items[i] = r.Mine ? r with { Count = r.Count - 1, Mine = false } : r with { Count = r.Count + 1, Mine = true };
+            if (items[i].Count <= 0) items.RemoveAt(i);
+        }
+        m.Items = items;
+    }
+
+    private sealed class Message(string text)
+    {
+        public string Text { get; } = text;
+        public IReadOnlyList<Reactions.Reaction> Items { get; set; } = Array.Empty<Reactions.Reaction>();
+    }
+}";
+
+    private readonly string _codeQuick = @"<Reactions Items=""@_items"" OnToggle=""Toggle""
+           Quick=""@(new[] { ""👍"", ""🚀"", ""👀"", ""🔥"" })"" ShowAdd=""false"">
+    Ship it?
+</Reactions>";
+
+    private readonly string _codeNoBar = @"<Reactions Items=""@_items"" OnToggle=""Toggle"" ShowBar=""false"">
+    Reactions that are only counts.
+</Reactions>";
+
+    private readonly string _codeOptions = @"<Reactions Items=""@_items"" OnToggle=""Toggle"" @bind-Options=""_options"">
+    Pick a skin tone in the panel, then a few emoji.
+</Reactions>
+
+@code {
+    // Store these (local storage, a profile) and pass them back next time.
+    private EmojiPicker.EmojiOptions _options = new();
+}";
+
+    private readonly string _codeText = @"<Reactions Items=""@_items"" OnToggle=""Toggle"" Text=""@_text"">Neue Version ist online.</Reactions>
+
+@code {
+    // Null members keep the localised default.
+    private readonly Reactions.ReactionsText _text = new()
+    {
+        Label = ""Reaktionen"",
+        Bar = ""Schnellreaktionen"",
+        AddReaction = ""Reaktion hinzufügen"",
+        React = ""Mit {0} reagieren"",
+        ReactionCount = ""{0} {1} Reaktionen"",
+        YouReacted = ""{0}, du hast reagiert"",
+        Picker = new EmojiPicker.EmojiPickerText { Search = ""Emoji suchen"" },
+    };
+}";
+}

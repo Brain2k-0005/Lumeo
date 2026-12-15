@@ -1,0 +1,189 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject Lumeo.Services.IComponentInteropService Interop
+@inject Lumeo.Services.IResponsiveService Responsive
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<aside id="@AsideId"
+       data-slot="app-aside"
+       data-bp="@AppShellHelpers.BreakpointAttr(Breakpoint)"
+       data-small="@SmallAttr"
+       data-open="@(IsOpen ? "true" : "false")"
+       data-js="@(Interactive ? "" : null)"
+       data-scheme="@(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null)"
+       aria-label="@Label"
+       class="@CssClass"
+       @onkeydown="OnKeyDownAsync"
+       @attributes="Attrs">
+    @if (IsDrawer)
+    {
+        @* The scrim is a link to "#" so a tap outside closes the drawer with JavaScript off. *@
+        <a data-slot="app-aside-scrim" href="@(PageUrl + "#")" tabindex="-1" aria-hidden="true"
+           @onclick="CloseAsync" @onclick:preventDefault="Interactive"></a>
+    }
+    <div id="@PanelId" data-slot="app-aside-panel" class="@PanelCss">
+        @if (IsDrawer)
+        {
+            <div data-slot="app-aside-bar" class="justify-end px-2 pt-2">
+                @if (Interactive)
+                {
+                    <Button id="@CloseId" Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" aria-label="@EffectiveCloseLabel" OnClick="CloseAsync">
+                        <SvgGlyph Svg="@(LumeoIcons.X)" class="h-4 w-4" />
+                    </Button>
+                }
+                else
+                {
+                    <Button id="@CloseId" Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Href="@(PageUrl + "#")" aria-label="@EffectiveCloseLabel">
+                        <SvgGlyph Svg="@(LumeoIcons.X)" class="h-4 w-4" />
+                    </Button>
+                }
+            </div>
+        }
+        <div data-slot="app-shell-content" class="@ContentCss">
+            @ChildContent
+        </div>
+    </div>
+</aside>
+
+@code {
+    [CascadingParameter] private AppShell.ShellState? Shell { get; set; }
+
+    /// <summary>The aside's content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The width beside the main area, a CSS length. Default <c>"15rem"</c>.</summary>
+    [Parameter] public string Width { get; set; } = "15rem";
+
+    /// <summary>Shown beside the main area from this breakpoint up. Default <see cref="Lumeo.Services.Breakpoint.Lg"/>.</summary>
+    [Parameter] public Lumeo.Services.Breakpoint Breakpoint { get; set; } = Lumeo.Services.Breakpoint.Lg;
+
+    /// <summary>What the aside does below <see cref="Breakpoint"/>. All three modes work with JavaScript off. Default <see cref="AsideSmallScreen.Hidden"/>.</summary>
+    [Parameter] public AsideSmallScreen SmallScreen { get; set; } = AsideSmallScreen.Hidden;
+
+    /// <summary>The landmark's name for screen readers, such as <c>"Details"</c>. Set it when the page has another aside.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The element id, which <see cref="AsideToggle"/> and links to the panel point at. Default <c>"aside"</c>.</summary>
+    [Parameter] public string Id { get; set; } = "aside";
+
+    /// <summary>The drawer's close button name. Defaults to the localized <c>AppAside.Close</c> string ("Close panel").</summary>
+    [Parameter] public string? CloseLabel { get; set; }
+
+    /// <summary>The colour scheme of this part: <see cref="AppShell.ShellColorScheme.Dark"/> for a dark aside in a light app.</summary>
+    [Parameter] public AppShell.ShellColorScheme ColorScheme { get; set; } = AppShell.ShellColorScheme.Auto;
+
+    /// <summary>Additional CSS classes for the content wrapper (its default padding is <c>p-4</c>; replace it here).</summary>
+    [Parameter] public string? ContentClass { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root <c>aside</c> element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root <c>aside</c> element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? _width;
+    private bool _engaged;      // scroll lock + focus trap currently applied
+    private bool _subscribed;   // listening for viewport growth while open
+
+    private string AsideId => string.IsNullOrWhiteSpace(Id) ? "aside" : Id;
+    private string PanelId => AsideId + "-panel";
+    private string CloseId => AsideId + "-close";
+    private string PageUrl => Shell?.PageUrl ?? "";
+    private bool Interactive => Shell?.Interactive == true;
+    private bool IsDrawer => SmallScreen == AsideSmallScreen.Drawer;
+    private bool IsOpen => IsDrawer && Shell?.AsideOpen == true;
+    private string EffectiveCloseLabel => CloseLabel ?? L["AppAside.Close"];
+    private string SmallAttr => SmallScreen switch
+    {
+        AsideSmallScreen.Below => "below",
+        AsideSmallScreen.Drawer => "drawer",
+        _ => "hidden",
+    };
+
+    protected override void OnParametersSet() => _width = AppShellHelpers.ValidateLength(Width, nameof(Width)) ?? "15rem";
+
+    private string? CssClass => Cx.Merge(ColorScheme == AppShell.ShellColorScheme.Dark ? "dark" : null, Class);
+    private string? PanelCss => "flex h-full min-h-0 flex-col";
+    private string? ContentCss => Cx.Merge("p-4", ContentClass);
+    private Dictionary<string, object>? Attrs => AppShellHelpers.WithStyle(AdditionalAttributes, "--lumeo-shell-aside-w:" + _width);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var want = IsOpen && Interactive;
+        if (want == _engaged) return;
+        _engaged = want;
+        try
+        {
+            if (want)
+            {
+                await Interop.LockScroll();
+                await Interop.SetupFocusTrap(PanelId, "#" + CloseId);
+                if (!_subscribed)
+                {
+                    _subscribed = true;
+                    Responsive.ViewportChanged += OnViewportChanged;
+                    await Responsive.EnsureInitialisedAsync();
+                }
+            }
+            else
+            {
+                await Release();
+            }
+        }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
+    }
+
+    private async Task Release()
+    {
+        if (_subscribed)
+        {
+            _subscribed = false;
+            Responsive.ViewportChanged -= OnViewportChanged;
+        }
+        await Interop.RemoveFocusTrap(PanelId);
+        await Interop.UnlockScroll();
+    }
+
+    // The drawer is only a drawer below the breakpoint: if the window grows past it while the
+    // drawer is open, it is a plain column again, so the lock and the trap must go.
+    private void OnViewportChanged(Lumeo.Services.ViewportInfo info)
+    {
+        if (info.Current >= Breakpoint)
+            _ = InvokeAsync(CloseAsync);
+    }
+
+    private async Task OnKeyDownAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && IsOpen) await CloseAsync();
+    }
+
+    private Task CloseAsync() => Shell?.SetAsideOpen.InvokeAsync(false) ?? Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_subscribed) Responsive.ViewportChanged -= OnViewportChanged;
+        if (_engaged)
+        {
+            _engaged = false;
+            try
+            {
+                await Interop.RemoveFocusTrap(PanelId);
+                await Interop.UnlockScroll();
+            }
+            catch (Microsoft.JSInterop.JSDisconnectedException) { }
+        }
+    }
+}
+
+@code {
+    /// <summary>What an <see cref="AppAside"/> does below its breakpoint.</summary>
+    public enum AsideSmallScreen
+    {
+        /// <summary>Hidden.</summary>
+        Hidden,
+        /// <summary>After the main area, full width.</summary>
+        Below,
+        /// <summary>A drawer opened by an <see cref="AsideToggle"/>.</summary>
+        Drawer
+    }
+}

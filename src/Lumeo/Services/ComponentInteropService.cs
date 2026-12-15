@@ -2327,6 +2327,70 @@ public sealed class ComponentInteropService : IComponentInteropService
         catch (JSDisconnectedException) { }
     }
 
+    // --- Row-fit observer (SelectionBar Overflow="Menu") ---
+    // Shares toolbar.js. Reports the ids of the hideable children (data-fit-id) of a
+    // single-row container that no longer fit, in DOM order.
+
+    private readonly Dictionary<string, Func<string[], Task>> _fitHandlers = new();
+
+    public async ValueTask RegisterFitObserver(string elementId, Func<string[], Task> handler)
+    {
+        var module = await GetToolbarModuleAsync();
+        _fitHandlers[elementId] = handler;
+        await module.InvokeVoidAsync("observeFit", elementId, GetSelfRef(), nameof(OnFitMeasured));
+    }
+
+    public async ValueTask UnregisterFitObserver(string elementId)
+    {
+        _fitHandlers.Remove(elementId);
+        try
+        {
+            if (_toolbarModule is null) return;
+            await _toolbarModule.InvokeVoidAsync("disposeFit", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    [JSInvokable]
+    public Task OnFitMeasured(string elementId, string[] hiddenIds)
+    {
+        if (_fitHandlers.TryGetValue(elementId, out var handler))
+            return handler(hiddenIds);
+        return Task.CompletedTask;
+    }
+
+    // --- Anchored top-layer popover (SlashMenu Anchor) ---
+
+    public async ValueTask ShowAnchoredPopover(string contentId, Microsoft.AspNetCore.Components.ElementReference anchor, string align, string side, int offset)
+    {
+        try
+        {
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync("showAnchoredPopover", contentId, anchor, align, side, offset);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask ScrollIntoViewNearest(string elementId)
+    {
+        try
+        {
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync("scrollIntoViewNearest", elementId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask HideAnchoredPopover(string contentId)
+    {
+        try
+        {
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync("hideAnchoredPopover", contentId);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
     [JSInvokable]
     public Task OnToolbarOverflowMeasured(string elementId, int fittingCount, int totalCount)
     {

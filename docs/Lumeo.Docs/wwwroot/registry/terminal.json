@@ -1,0 +1,396 @@
+{
+  "name": "Terminal",
+  "category": "Typography",
+  "subcategory": null,
+  "description": "Terminal output viewer: styled lines, safe ANSI colours, command blocks with state, line numbers, auto-scroll and copy.",
+  "thumbnail": "/preview-cards/terminal.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo",
+  "files": [
+    "UI/Terminal/Terminal.razor",
+    "UI/Terminal/TerminalAnsi.cs"
+  ],
+  "dependencies": [],
+  "packageDependencies": [],
+  "cssVars": [
+    "--color-foreground"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "Terminal",
+    "category": "Typography",
+    "subcategory": null,
+    "description": "Terminal output viewer: styled lines, safe ANSI colours, command blocks with state, line numbers, auto-scroll and copy.",
+    "nugetPackage": "Lumeo",
+    "files": [
+      "UI/Terminal/Terminal.razor",
+      "UI/Terminal/TerminalAnsi.cs"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IAsyncDisposable"
+    ],
+    "parameters": [
+      {
+        "name": "Lines",
+        "type": "IReadOnlyList<TerminalLine>?",
+        "default": null,
+        "description": "Structured lines to display.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Commands",
+        "type": "IReadOnlyList<TerminalCommand>?",
+        "default": null,
+        "description": "Commands drawn as blocks (header with state, output, actions). A separate mode that wins over Lines.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ChildContent",
+        "type": "RenderFragment?",
+        "default": null,
+        "description": "Free-form content, shown when there are neither commands nor lines.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Ansi",
+        "type": "bool",
+        "default": "false",
+        "description": "Decode ANSI colour/style escape sequences in each line's text. Every other escape sequence is removed.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnEdit",
+        "type": "EventCallback<TerminalCommand>",
+        "default": null,
+        "description": "Raised by a block's Edit button. The button only shows when this has a handler and the command is not running.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnRunAgain",
+        "type": "EventCallback<TerminalCommand>",
+        "default": null,
+        "description": "Raised by a block's Run again button. The button only shows when this has a handler and the command is not running.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnCopy",
+        "type": "EventCallback<string>",
+        "default": null,
+        "description": "Raised with the copied text after a successful copy (header or block).",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "CopyLabel",
+        "type": "string?",
+        "default": null,
+        "description": "Text of the Copy buttons. Defaults to the localized \"Copy\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "CopiedLabel",
+        "type": "string?",
+        "default": null,
+        "description": "Text shown on a Copy button right after copying. Defaults to the localized \"Copied\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "EditLabel",
+        "type": "string?",
+        "default": null,
+        "description": "Text of a block's Edit button. Defaults to the localized \"Edit\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "RunAgainLabel",
+        "type": "string?",
+        "default": null,
+        "description": "Text of a block's Run again button. Defaults to the localized \"Run again\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "StateLabel",
+        "type": "Func<TerminalCommandState, string>?",
+        "default": null,
+        "description": "Names a command's state for screen readers. Defaults to the localized \"Running\", \"Succeeded\" and \"Failed\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Title",
+        "type": "string?",
+        "default": null,
+        "description": "Title in the header bar and the accessible name of the output region. Defaults to the localized \"Terminal\"; an empty string shows no title text.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ShowHeader",
+        "type": "bool",
+        "default": "true",
+        "description": "Show the header bar with the window dots, title and copy button.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "MaxHeight",
+        "type": "string",
+        "default": "\"400px\"",
+        "description": "Maximum height of the output before it scrolls: a CSS length such as 400px or 24rem, or none. Anything else falls back to 400px.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AutoScroll",
+        "type": "bool",
+        "default": "true",
+        "description": "Keep the newest output in view. It only follows while the reader is already at the bottom; scrolling up pauses it.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ShowLineNumbers",
+        "type": "bool",
+        "default": "false",
+        "description": "Show a line-number gutter. The numbers are decorative and never part of copied text.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ShowCopyButton",
+        "type": "bool",
+        "default": "true",
+        "description": "Show the Copy button in the header. It copies all visible text without ANSI codes, prefixes included.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "CopyText",
+        "type": "string?",
+        "default": null,
+        "description": "Text copied by the header button instead of the computed transcript. Required for the button to appear when the content is ChildContent.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Prompt",
+        "type": "string",
+        "default": "\"$\"",
+        "description": "Prompt shown before each command in command blocks and in the copied transcript.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Class",
+        "type": "string?",
+        "default": null,
+        "description": "Additional CSS classes merged onto the root element.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AdditionalAttributes",
+        "type": "Dictionary<string, object>?",
+        "default": null,
+        "description": "Unmatched attributes (style included) applied to the root element.",
+        "isCascading": false,
+        "captureUnmatched": true,
+        "isEditorRequired": false
+      }
+    ],
+    "events": [
+      {
+        "name": "OnEdit",
+        "type": "EventCallback<TerminalCommand>",
+        "description": "Raised by a block's Edit button. The button only shows when this has a handler and the command is not running."
+      },
+      {
+        "name": "OnRunAgain",
+        "type": "EventCallback<TerminalCommand>",
+        "description": "Raised by a block's Run again button. The button only shows when this has a handler and the command is not running."
+      },
+      {
+        "name": "OnCopy",
+        "type": "EventCallback<string>",
+        "description": "Raised with the copied text after a successful copy (header or block)."
+      }
+    ],
+    "enums": [
+      {
+        "name": "TerminalLineKind",
+        "values": [
+          "Output",
+          "Input",
+          "Info",
+          "Success",
+          "Warning",
+          "Error",
+          "Muted"
+        ],
+        "description": "Visual kind of a TerminalLine; maps to a themed colour variable."
+      },
+      {
+        "name": "TerminalCommandState",
+        "values": [
+          "Running",
+          "Succeeded",
+          "Failed"
+        ],
+        "description": "Lifecycle of a TerminalCommand."
+      }
+    ],
+    "records": [
+      {
+        "name": "TerminalLine",
+        "signature": "TerminalLine(string Text, TerminalLineKind Kind = TerminalLineKind.Output, string? Prefix = null)",
+        "description": "One line of terminal output."
+      },
+      {
+        "name": "TerminalCommand",
+        "signature": "TerminalCommand(\n        string Command,\n        IReadOnlyList<TerminalLine>? Output = null,\n        TerminalCommandState State = TerminalCommandState.Succeeded,\n        int? ExitCode = null,\n        TimeSpan? Duration = null,\n        string? Key = null)",
+        "description": "A command drawn as a block: the command line, its state and its output."
+      }
+    ],
+    "gotchas": [],
+    "cssVars": [
+      "--color-foreground"
+    ],
+    "examples": [
+      {
+        "title": "Lines",
+        "code": "<Terminal Title=\"Install\" Lines=\"@_lines\" />\n\n@code {\n    private readonly IReadOnlyList<Terminal.TerminalLine> _lines = new[]\n    {\n        new Terminal.TerminalLine(\"dotnet add package Lumeo\", Terminal.TerminalLineKind.Input, \"$\"),\n        new Terminal.TerminalLine(\"Determining projects to restore...\", Terminal.TerminalLineKind.Muted),\n        new Terminal.TerminalLine(\"warn : a newer version is available\", Terminal.TerminalLineKind.Warning),\n        new Terminal.TerminalLine(\"Package 'Lumeo' was installed.\", Terminal.TerminalLineKind.Success),\n    };\n}"
+      },
+      {
+        "title": "Line numbers, scrolling and auto-scroll",
+        "code": "<Terminal Title=\"worker.log\" ShowLineNumbers=\"true\" MaxHeight=\"12rem\" Lines=\"@_log\" />\n<Button OnClick=\"AddLine\">Add a line</Button>\n\n@code {\n    private readonly List<Terminal.TerminalLine> _log = new();\n\n    private void AddLine() => _log.Add(new Terminal.TerminalLine($\"job finished in {Random.Shared.Next(900)} ms\"));\n}"
+      },
+      {
+        "title": "ANSI colours",
+        "code": "<Terminal Title=\"test run\" Ansi=\"true\" Lines=\"@_lines\" />\n\n@code {\n    private readonly IReadOnlyList<Terminal.TerminalLine> _lines = new[]\n    {\n        new Terminal.TerminalLine(\"\\u001b[1mRunning 4 tests\\u001b[0m\"),\n        new Terminal.TerminalLine(\"\\u001b[32m PASS \\u001b[0m parser handles empty input\"),\n        new Terminal.TerminalLine(\"\\u001b[31m FAIL \\u001b[0m \\u001b[4mexport writes a trailing newline\\u001b[0m\"),\n        new Terminal.TerminalLine(\"\\u001b[38;2;120;200;255mtrue colour\\u001b[0m\"),\n    };\n}"
+      },
+      {
+        "title": "Command blocks",
+        "code": "<Terminal Commands=\"@_commands\"\n          OnEdit=\"c => _draft = c.Command\"\n          OnRunAgain=\"RunAgainAsync\" />\n\n@code {\n    private IReadOnlyList<Terminal.TerminalCommand> _commands = new[]\n    {\n        new Terminal.TerminalCommand(\"dotnet build\",\n            new[] { new Terminal.TerminalLine(\"Restore complete (0.4s)\") },\n            Terminal.TerminalCommandState.Succeeded, ExitCode: 0, Duration: TimeSpan.FromSeconds(4.2), Key: \"build\"),\n        new Terminal.TerminalCommand(\"dotnet publish\", null, Terminal.TerminalCommandState.Running, Key: \"publish\"),\n    };\n\n    // Edit and Run again only show once a command is no longer Running.\n    private async Task RunAgainAsync(Terminal.TerminalCommand command) { /* start it, then replace the record with a new State */ }\n}"
+      }
+    ],
+    "subComponents": {},
+    "a11y": {
+      "roles": [
+        "group",
+        "log"
+      ],
+      "ariaAttributes": [
+        "aria-hidden",
+        "aria-label",
+        "aria-live",
+        "aria-relevant"
+      ],
+      "keys": [],
+      "keyboardInteractive": false,
+      "focusManaged": true
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 2,
+    "tests": 68,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": false,
+    "scale": false,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "terminal",
+  "docsUrl": "https://lumeo.nativ.sh/components/terminal",
+  "sourceUrl": [
+    {
+      "file": "UI/Terminal/Terminal.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/Terminal/Terminal.razor"
+    },
+    {
+      "file": "UI/Terminal/TerminalAnsi.cs",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/Terminal/TerminalAnsi.cs"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/Terminal/Terminal.razor",
+      "content": "@namespace Lumeo\n@using System.Globalization\n@using System.Runtime.CompilerServices\n@implements IAsyncDisposable\n@inject IComponentInteropService Interop\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n<div data-slot=\"terminal\"\n     class=\"@CssClass\"\n     @attributes=\"AdditionalAttributes\"\n     style=\"@RootStyle\">\n    @if (ShowHeader)\n    {\n        <div data-slot=\"terminal-header\">\n            <span data-slot=\"terminal-dots\" aria-hidden=\"true\"><span></span><span></span><span></span></span>\n            <span data-slot=\"terminal-title\" id=\"@_titleId\">@TitleText</span>\n            @if (HeaderCopyVisible)\n            {\n                <button type=\"button\"\n                        data-slot=\"terminal-action\"\n                        data-action=\"copy\"\n                        class=\"@ActionClass\"\n                        @onclick=\"CopyAllAsync\">\n                    <SvgGlyph Svg=\"@(_copiedId == AllId ? LumeoIcons.Check : LumeoIcons.Copy)\" class=\"size-3.5\" />\n                    <span data-slot=\"terminal-action-label\">@(_copiedId == AllId ? CopiedText : CopyButtonText)</span>\n                </button>\n            }\n        </div>\n    }\n    <div id=\"@_bodyId\"\n         data-slot=\"terminal-body\"\n         role=\"log\"\n         tabindex=\"0\"\n         aria-label=\"@TitleText\"\n         aria-live=\"@(LineCount > LiveRegionLineLimit ? \"off\" : \"polite\")\"\n         aria-relevant=\"additions text\"\n         class=\"@BodyClass\">\n        @if (_commands is not null)\n        {\n            @for (var ci = 0; ci < _commands.Count; ci++)\n            {\n                var command = _commands[ci];\n                var index = ci;\n                <section @key=\"BlockId(command, index)\"\n                         data-slot=\"terminal-command\"\n                         data-state=\"@StateKey(command.State)\"\n                         role=\"group\"\n                         aria-label=\"@command.Command\">\n                    <div data-slot=\"terminal-command-head\">\n                        <span data-slot=\"terminal-prompt\" aria-hidden=\"true\">@Prompt</span>\n                        <span data-slot=\"terminal-command-text\">@command.Command</span>\n                        <span data-slot=\"terminal-command-meta\">\n                            @StateIndicator(command)\n                            @if (MetaText(command) is { Length: > 0 } meta)\n                            {\n                                <span data-slot=\"terminal-meta\">@meta</span>\n                            }\n                        </span>\n                        <span data-slot=\"terminal-actions\">\n                            <button type=\"button\"\n                                    data-slot=\"terminal-action\"\n                                    data-action=\"copy\"\n                                    class=\"@ActionClass\"\n                                    @onclick=\"() => CopyBlockAsync(command, index)\">\n                                <SvgGlyph Svg=\"@(_copiedId == BlockId(command, index) ? LumeoIcons.Check : LumeoIcons.Copy)\" class=\"size-3.5\" />\n                                <span data-slot=\"terminal-action-label\">@(_copiedId == BlockId(command, index) ? CopiedText : CopyButtonText)</span>\n                            </button>\n                            @if (command.State != TerminalCommandState.Running && OnEdit.HasDelegate)\n                            {\n                                <button type=\"button\"\n                                        data-slot=\"terminal-action\"\n                                        data-action=\"edit\"\n                                        class=\"@ActionClass\"\n                                        @onclick=\"() => OnEdit.InvokeAsync(command)\">\n                                    <SvgGlyph Svg=\"@(LumeoIcons.Pencil)\" class=\"size-3.5\" />\n                                    <span data-slot=\"terminal-action-label\">@EditText</span>\n                                </button>\n                            }\n                            @if (command.State != TerminalCommandState.Running && OnRunAgain.HasDelegate)\n                            {\n                                <button type=\"button\"\n                                        data-slot=\"terminal-action\"\n                                        data-action=\"run-again\"\n                                        class=\"@ActionClass\"\n                                        @onclick=\"() => OnRunAgain.InvokeAsync(command)\">\n                                    <SvgGlyph Svg=\"@(LumeoIcons.RotateCcw)\" class=\"size-3.5\" />\n                                    <span data-slot=\"terminal-action-label\">@RunAgainText</span>\n                                </button>\n                            }\n                        </span>\n                    </div>\n                    @if (command.Output is { Count: > 0 })\n                    {\n                        <div data-slot=\"terminal-command-output\">\n                            @RenderLines(command.Output)\n                        </div>\n                    }\n                </section>\n            }\n        }\n        else if (_lines is not null)\n        {\n            @RenderLines(_lines)\n        }\n        else if (ChildContent is not null)\n        {\n            <div data-slot=\"terminal-content\">@ChildContent</div>\n        }\n    </div>\n</div>\n\n@code {\n    /// <summary>Visual kind of a <see cref=\"TerminalLine\"/>; maps to a themed colour variable.</summary>\n    public enum TerminalLineKind { Output, Input, Info, Success, Warning, Error, Muted }\n\n    /// <summary>Lifecycle of a <see cref=\"TerminalCommand\"/>.</summary>\n    public enum TerminalCommandState { Running, Succeeded, Failed }\n\n    /// <summary>One line of terminal output.</summary>\n    /// <param name=\"Text\">The text. With <see cref=\"Ansi\"/> on, SGR colour sequences in it are decoded.</param>\n    /// <param name=\"Kind\">Colours the line.</param>\n    /// <param name=\"Prefix\">Optional marker drawn before the text (for example <c>$</c> or <c>&gt;</c>).</param>\n    public record TerminalLine(string Text, TerminalLineKind Kind = TerminalLineKind.Output, string? Prefix = null);\n\n    /// <summary>A command drawn as a block: the command line, its state and its output.</summary>\n    /// <param name=\"Command\">The command text shown in the block header.</param>\n    /// <param name=\"Output\">Output lines, or <c>null</c> for none yet.</param>\n    /// <param name=\"State\">Running, succeeded or failed.</param>\n    /// <param name=\"ExitCode\">Optional exit code, shown next to the state.</param>\n    /// <param name=\"Duration\">Optional run time, shown next to the state.</param>\n    /// <param name=\"Key\">Optional stable identity so a block keeps its DOM when the list changes.</param>\n    public record TerminalCommand(\n        string Command,\n        IReadOnlyList<TerminalLine>? Output = null,\n        TerminalCommandState State = TerminalCommandState.Succeeded,\n        int? ExitCode = null,\n        TimeSpan? Duration = null,\n        string? Key = null);\n\n    /// <summary>Structured lines to display.</summary>\n    [Parameter] public IReadOnlyList<TerminalLine>? Lines { get; set; }\n\n    /// <summary>Commands drawn as blocks (header with state, output, actions). A separate mode that wins over <see cref=\"Lines\"/>.</summary>\n    [Parameter] public IReadOnlyList<TerminalCommand>? Commands { get; set; }\n\n    /// <summary>Free-form content, shown when there are neither commands nor lines.</summary>\n    [Parameter] public RenderFragment? ChildContent { get; set; }\n\n    /// <summary>Decode ANSI colour/style escape sequences in each line's text. Every other escape sequence is removed.</summary>\n    [Parameter] public bool Ansi { get; set; }\n\n    /// <summary>Raised by a block's Edit button. The button only shows when this has a handler and the command is not running.</summary>\n    [Parameter] public EventCallback<TerminalCommand> OnEdit { get; set; }\n\n    /// <summary>Raised by a block's Run again button. The button only shows when this has a handler and the command is not running.</summary>\n    [Parameter] public EventCallback<TerminalCommand> OnRunAgain { get; set; }\n\n    /// <summary>Raised with the copied text after a successful copy (header or block).</summary>\n    [Parameter] public EventCallback<string> OnCopy { get; set; }\n\n    /// <summary>Text of the Copy buttons. Defaults to the localized \"Copy\".</summary>\n    [Parameter] public string? CopyLabel { get; set; }\n\n    /// <summary>Text shown on a Copy button right after copying. Defaults to the localized \"Copied\".</summary>\n    [Parameter] public string? CopiedLabel { get; set; }\n\n    /// <summary>Text of a block's Edit button. Defaults to the localized \"Edit\".</summary>\n    [Parameter] public string? EditLabel { get; set; }\n\n    /// <summary>Text of a block's Run again button. Defaults to the localized \"Run again\".</summary>\n    [Parameter] public string? RunAgainLabel { get; set; }\n\n    /// <summary>Names a command's state for screen readers. Defaults to the localized \"Running\", \"Succeeded\" and \"Failed\".</summary>\n    [Parameter] public Func<TerminalCommandState, string>? StateLabel { get; set; }\n\n    /// <summary>Title in the header bar and the accessible name of the output region. Defaults to the localized \"Terminal\"; an empty string shows no title text.</summary>\n    [Parameter] public string? Title { get; set; }\n\n    /// <summary>Show the header bar with the window dots, title and copy button.</summary>\n    [Parameter] public bool ShowHeader { get; set; } = true;\n\n    /// <summary>Maximum height of the output before it scrolls: a CSS length such as <c>400px</c> or <c>24rem</c>, or <c>none</c>. Anything else falls back to <c>400px</c>.</summary>\n    [Parameter] public string MaxHeight { get; set; } = \"400px\";\n\n    /// <summary>Keep the newest output in view. It only follows while the reader is already at the bottom; scrolling up pauses it.</summary>\n    [Parameter] public bool AutoScroll { get; set; } = true;\n\n    /// <summary>Show a line-number gutter. The numbers are decorative and never part of copied text.</summary>\n    [Parameter] public bool ShowLineNumbers { get; set; }\n\n    /// <summary>Show the Copy button in the header. It copies all visible text without ANSI codes, prefixes included.</summary>\n    [Parameter] public bool ShowCopyButton { get; set; } = true;\n\n    /// <summary>Text copied by the header button instead of the computed transcript. Required for the button to appear when the content is <see cref=\"ChildContent\"/>.</summary>\n    [Parameter] public string? CopyText { get; set; }\n\n    /// <summary>Prompt shown before each command in command blocks and in the copied transcript.</summary>\n    [Parameter] public string Prompt { get; set; } = \"$\";\n\n    /// <summary>Additional CSS classes merged onto the root element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes (<c>style</c> included) applied to the root element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    /// <summary>Above this many rows the output region stops announcing additions to screen readers.</summary>\n    internal const int LiveRegionLineLimit = 500;\n    private const string DefaultMaxHeight = \"400px\";\n    private const string AllId = \"\\u0000all\";\n\n    private readonly string _rootId = LumeoIds.New(\"terminal\");\n    private string _bodyId => _rootId + \"-body\";\n    private string _titleId => _rootId + \"-title\";\n\n    private static readonly System.Text.RegularExpressions.Regex LengthPattern = new(\n        @\"^\\d{1,5}(\\.\\d{1,4})?(px|rem|em|vh|dvh|svh|lvh|vw|ch|%)$\",\n        System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);\n\n    private static readonly ConditionalWeakTable<TerminalLine, IReadOnlyList<TerminalAnsi.AnsiSegment>> SegmentCache = new();\n\n    private IReadOnlyList<TerminalCommand>? _commands;\n    private IReadOnlyList<TerminalLine>? _lines;\n    private bool _autoScrollRegistered;\n    private string? _copiedId;\n    private CancellationTokenSource? _copiedCts;\n    private bool _disposed;\n\n    protected override void OnParametersSet()\n    {\n        // Mode precedence: Commands, then Lines, then ChildContent. Empty lists do not claim the mode.\n        _commands = Commands is { Count: > 0 } ? Commands : null;\n        _lines = _commands is null && Lines is { Count: > 0 } ? Lines : null;\n    }\n\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        if (_disposed) return;\n        try\n        {\n            if (AutoScroll && !_autoScrollRegistered)\n            {\n                _autoScrollRegistered = true;\n                await Interop.AiObserveAutoScroll(_bodyId);\n            }\n            else if (!AutoScroll && _autoScrollRegistered)\n            {\n                _autoScrollRegistered = false;\n                await Interop.AiDisposeAutoScroll(_bodyId);\n            }\n        }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (JSException) { }\n    }\n\n    private string CssClass => Cx.Merge(\"lumeo-terminal\", Class);\n    private string BodyClass => Cx.Merge(ShowLineNumbers ? \"lumeo-terminal-numbered\" : null);\n    private static string ActionClass => \"lumeo-terminal-action\";\n\n    private string TitleText => Title ?? L[\"Terminal.Title\"];\n    private string CopyButtonText => CopyLabel ?? L[\"Terminal.Copy\"];\n    private string CopiedText => CopiedLabel ?? L[\"Terminal.Copied\"];\n    private string EditText => EditLabel ?? L[\"Terminal.Edit\"];\n    private string RunAgainText => RunAgainLabel ?? L[\"Terminal.RunAgain\"];\n\n    private bool HeaderCopyVisible => ShowCopyButton && (CopyText is not null || _commands is not null || _lines is not null);\n\n    private int LineCount\n    {\n        get\n        {\n            if (_commands is not null)\n            {\n                var n = 0;\n                foreach (var c in _commands) n += 1 + (c.Output?.Count ?? 0);\n                return n;\n            }\n            return _lines?.Count ?? 0;\n        }\n    }\n\n    /// <summary>Validated MaxHeight, or the default when the value is not a plain CSS length.</summary>\n    internal static string NormalizeMaxHeight(string? value)\n    {\n        var v = value?.Trim();\n        if (string.IsNullOrEmpty(v)) return DefaultMaxHeight;\n        if (v.Equals(\"none\", StringComparison.OrdinalIgnoreCase)) return \"none\";\n        return LengthPattern.IsMatch(v) ? v : DefaultMaxHeight;\n    }\n\n    private string RootStyle\n    {\n        get\n        {\n            var own = \"--lumeo-terminal-max-height:\" + NormalizeMaxHeight(MaxHeight);\n            if (AdditionalAttributes is not null\n                && AdditionalAttributes.TryGetValue(\"style\", out var user)\n                && user?.ToString() is { Length: > 0 } userStyle)\n            {\n                return own + \";\" + userStyle;\n            }\n            return own;\n        }\n    }\n\n    private string StateText(TerminalCommandState state) => StateLabel is not null\n        ? StateLabel(state)\n        : state switch\n        {\n            TerminalCommandState.Running => L[\"Terminal.Running\"],\n            TerminalCommandState.Succeeded => L[\"Terminal.Succeeded\"],\n            _ => L[\"Terminal.Failed\"],\n        };\n\n    private static string StateKey(TerminalCommandState state) => state switch\n    {\n        TerminalCommandState.Running => \"running\",\n        TerminalCommandState.Succeeded => \"succeeded\",\n        _ => \"failed\",\n    };\n\n    private static string KindKey(TerminalLineKind kind) => kind switch\n    {\n        TerminalLineKind.Input => \"input\",\n        TerminalLineKind.Info => \"info\",\n        TerminalLineKind.Success => \"success\",\n        TerminalLineKind.Warning => \"warning\",\n        TerminalLineKind.Error => \"error\",\n        TerminalLineKind.Muted => \"muted\",\n        _ => \"output\",\n    };\n\n    private string? KindAnnouncement(TerminalLineKind kind) => kind switch\n    {\n        TerminalLineKind.Error => L[\"Terminal.KindError\"],\n        TerminalLineKind.Warning => L[\"Terminal.KindWarning\"],\n        _ => null,\n    };\n\n    private string MetaText(TerminalCommand command)\n    {\n        var parts = new List<string>(2);\n        if (command.ExitCode is int code) parts.Add(string.Format(CultureInfo.CurrentCulture, L[\"Terminal.ExitCode\"], code));\n        if (command.Duration is TimeSpan d) parts.Add(FormatDuration(d));\n        return string.Join(\" · \", parts);\n    }\n\n    internal static string FormatDuration(TimeSpan d)\n    {\n        if (d < TimeSpan.Zero) d = TimeSpan.Zero;\n        if (d.TotalSeconds < 1) return d.TotalMilliseconds.ToString(\"0\", CultureInfo.CurrentCulture) + \" ms\";\n        if (d.TotalMinutes < 1) return d.TotalSeconds.ToString(\"0.#\", CultureInfo.CurrentCulture) + \" s\";\n        return ((int)d.TotalMinutes).ToString(CultureInfo.CurrentCulture) + \" min \"\n            + d.Seconds.ToString(CultureInfo.CurrentCulture) + \" s\";\n    }\n\n    private RenderFragment StateIndicator(TerminalCommand command) => builder =>\n    {\n        var label = StateText(command.State);\n        var seq = 0;\n        builder.OpenElement(seq++, \"span\");\n        builder.AddAttribute(seq++, \"data-slot\", \"terminal-state\");\n        builder.AddAttribute(seq++, \"data-state\", StateKey(command.State));\n        if (command.State == TerminalCommandState.Running)\n        {\n            builder.OpenComponent<Spinner>(seq++);\n            builder.AddAttribute(seq++, nameof(Spinner.Size), Lumeo.Size.Xs);\n            builder.AddAttribute(seq++, nameof(Spinner.AriaLabel), label);\n            builder.CloseComponent();\n        }\n        else\n        {\n            builder.AddAttribute(seq++, \"role\", \"img\");\n            builder.AddAttribute(seq++, \"aria-label\", label);\n            builder.OpenComponent<SvgGlyph>(seq++);\n            builder.AddAttribute(seq++, nameof(SvgGlyph.Svg), command.State == TerminalCommandState.Succeeded ? LumeoIcons.CircleCheck : LumeoIcons.CircleX);\n            builder.AddAttribute(seq++, nameof(SvgGlyph.Class), \"size-4\");\n            builder.AddAttribute(seq++, \"aria-hidden\", \"true\");\n            builder.CloseComponent();\n        }\n        builder.CloseElement();\n    };\n\n    private IReadOnlyList<TerminalAnsi.AnsiSegment> Segments(TerminalLine line)\n        => SegmentCache.GetValue(line, static l => TerminalAnsi.Parse(l.Text));\n\n    private RenderFragment RenderLines(IReadOnlyList<TerminalLine> lines) => builder =>\n    {\n        // Fixed sequence numbers: this body runs once per line, so every iteration must\n        // emit the same numbers for the same source position.\n        for (var i = 0; i < lines.Count; i++)\n        {\n            var line = lines[i];\n            builder.OpenElement(0, \"div\");\n            builder.SetKey(i);\n            builder.AddAttribute(1, \"data-slot\", \"terminal-line\");\n            builder.AddAttribute(2, \"data-kind\", KindKey(line.Kind));\n            if (ShowLineNumbers)\n            {\n                builder.OpenElement(3, \"span\");\n                builder.AddAttribute(4, \"data-slot\", \"terminal-gutter\");\n                builder.AddAttribute(5, \"aria-hidden\", \"true\");\n                builder.AddContent(6, (i + 1).ToString(CultureInfo.CurrentCulture));\n                builder.CloseElement();\n            }\n            if (!string.IsNullOrEmpty(line.Prefix))\n            {\n                builder.OpenElement(7, \"span\");\n                builder.AddAttribute(8, \"data-slot\", \"terminal-line-prefix\");\n                builder.AddAttribute(9, \"aria-hidden\", \"true\");\n                builder.AddContent(10, line.Prefix);\n                builder.CloseElement();\n            }\n            builder.OpenElement(11, \"span\");\n            builder.AddAttribute(12, \"data-slot\", \"terminal-text\");\n            if (KindAnnouncement(line.Kind) is { } announce)\n            {\n                builder.OpenElement(13, \"span\");\n                builder.AddAttribute(14, \"class\", \"sr-only\");\n                builder.AddContent(15, announce + \": \");\n                builder.CloseElement();\n            }\n            if (Ansi)\n            {\n                foreach (var segment in Segments(line))\n                {\n                    if (segment.Style.IsPlain)\n                    {\n                        builder.AddContent(16, segment.Text);\n                        continue;\n                    }\n                    var s = segment.Style;\n                    string? inline = null;\n                    if (s.Fg.IsRgb) inline = \"color:\" + s.Fg.CssRgb;\n                    if (s.Bg.IsRgb) inline = (inline is null ? \"\" : inline + \";\") + \"background-color:\" + s.Bg.CssRgb;\n                    builder.OpenElement(17, \"span\");\n                    builder.AddAttribute(18, \"data-slot\", \"terminal-ansi\");\n                    if (s.Fg.IsPalette) builder.AddAttribute(19, \"data-fg\", s.Fg.Palette.ToString(CultureInfo.InvariantCulture));\n                    if (s.Bg.IsPalette) builder.AddAttribute(20, \"data-bg\", s.Bg.Palette.ToString(CultureInfo.InvariantCulture));\n                    if (s.Bold) builder.AddAttribute(21, \"data-bold\", \"true\");\n                    if (s.Dim) builder.AddAttribute(22, \"data-dim\", \"true\");\n                    if (s.Italic) builder.AddAttribute(23, \"data-italic\", \"true\");\n                    if (s.Underline) builder.AddAttribute(24, \"data-underline\", \"true\");\n                    if (inline is not null) builder.AddAttribute(25, \"style\", inline);\n                    builder.AddContent(26, segment.Text);\n                    builder.CloseElement();\n                }\n            }\n            else\n            {\n                builder.AddContent(27, line.Text);\n            }\n            builder.CloseElement(); // text\n            builder.CloseElement(); // line\n        }\n    };\n\n    // ---- copy ---------------------------------------------------------------------------\n\n    private string LineCopyText(TerminalLine line)\n    {\n        var text = Ansi ? TerminalAnsi.Strip(line.Text) : line.Text;\n        return string.IsNullOrEmpty(line.Prefix) ? text : line.Prefix + \" \" + text;\n    }\n\n    private string CommandTranscript(TerminalCommand command)\n    {\n        var rows = new List<string> { Prompt + \" \" + command.Command };\n        if (command.Output is not null)\n            foreach (var line in command.Output) rows.Add(LineCopyText(line));\n        return string.Join(\"\\n\", rows);\n    }\n\n    /// <summary>Everything the header button copies: the transcript of all visible text, never line numbers.</summary>\n    internal string BuildAllText()\n    {\n        if (CopyText is not null) return CopyText;\n        if (_commands is not null) return string.Join(\"\\n\", _commands.Select(CommandTranscript));\n        if (_lines is not null) return string.Join(\"\\n\", _lines.Select(LineCopyText));\n        return string.Empty;\n    }\n\n    private static string BlockId(TerminalCommand command, int index) => command.Key ?? (\"#\" + index.ToString(CultureInfo.InvariantCulture));\n\n    private Task CopyAllAsync() => CopyAsync(AllId, BuildAllText());\n\n    private Task CopyBlockAsync(TerminalCommand command, int index) => CopyAsync(BlockId(command, index), CommandTranscript(command));\n\n    private async Task CopyAsync(string id, string text)\n    {\n        // A failed clipboard write must not show \"Copied\" or raise OnCopy: nothing was copied.\n        try { await Interop.CopyToClipboard(text); }\n        catch (JSDisconnectedException) { return; }\n        catch (ObjectDisposedException) { return; }\n        catch (JSException) { return; }\n        if (_disposed) return;\n\n        _copiedId = id;\n        StateHasChanged();\n        if (OnCopy.HasDelegate) await OnCopy.InvokeAsync(text);\n\n        _copiedCts?.Cancel();\n        _copiedCts?.Dispose();\n        _copiedCts = new CancellationTokenSource();\n        _ = ResetCopiedAsync(_copiedCts.Token);\n    }\n\n    private async Task ResetCopiedAsync(CancellationToken token)\n    {\n        try { await Task.Delay(2000, token); }\n        catch (OperationCanceledException) { return; }\n        if (token.IsCancellationRequested || _disposed) return;\n        _copiedId = null;\n        await InvokeAsync(StateHasChanged);\n    }\n\n    public async ValueTask DisposeAsync()\n    {\n        _disposed = true;\n        _copiedCts?.Cancel();\n        _copiedCts?.Dispose();\n        _copiedCts = null;\n        if (_autoScrollRegistered)\n        {\n            _autoScrollRegistered = false;\n            try { await Interop.AiDisposeAutoScroll(_bodyId); }\n            catch (JSDisconnectedException) { }\n            catch (ObjectDisposedException) { }\n            catch (JSException) { }\n        }\n    }\n}\n"
+    },
+    {
+      "path": "UI/Terminal/TerminalAnsi.cs",
+      "content": "using System.Text;\n\nnamespace Lumeo;\n\n/// <summary>\n/// A small, allocation-light ANSI decoder for <see cref=\"Terminal\"/>. It understands the\n/// SGR (\"Select Graphic Rendition\") subset a log viewer needs and removes every other\n/// escape sequence, so untrusted process output can never move a cursor, set a window\n/// title or open a hyperlink. The result is plain text plus style flags; the component\n/// renders it as ordinary Blazor text nodes, never as markup.\n/// </summary>\ninternal static class TerminalAnsi\n{\n    /// <summary>A colour requested by the stream: a palette slot (0-15) or a validated RGB triple.</summary>\n    internal readonly record struct AnsiColor(int Palette, byte R, byte G, byte B)\n    {\n        internal const int None = -1;\n        internal const int Rgb = -2;\n\n        internal static AnsiColor Default => new(None, 0, 0, 0);\n        internal static AnsiColor FromPalette(int index) => new(index, 0, 0, 0);\n        internal static AnsiColor FromRgb(int r, int g, int b) => new(Rgb, (byte)r, (byte)g, (byte)b);\n\n        internal bool IsDefault => Palette == None;\n        internal bool IsPalette => Palette >= 0;\n        internal bool IsRgb => Palette == Rgb;\n\n        /// <summary>CSS colour for an RGB value (digits only, so safe in a style attribute).</summary>\n        internal string CssRgb => $\"rgb({R},{G},{B})\";\n    }\n\n    internal readonly record struct AnsiStyle(AnsiColor Fg, AnsiColor Bg, bool Bold, bool Dim, bool Italic, bool Underline)\n    {\n        internal static AnsiStyle Plain => new(AnsiColor.Default, AnsiColor.Default, false, false, false, false);\n        internal bool IsPlain => this == Plain;\n    }\n\n    internal sealed record AnsiSegment(string Text, AnsiStyle Style);\n\n    /// <summary>Text with every escape sequence and control character removed.</summary>\n    internal static string Strip(string? text)\n    {\n        if (string.IsNullOrEmpty(text)) return string.Empty;\n        if (text.AsSpan().IndexOfAnyInRange('\\0', '\\u001f') < 0 && text.AsSpan().IndexOfAnyInRange('\\u007f', '\\u009f') < 0)\n            return text;\n        var sb = new StringBuilder(text.Length);\n        foreach (var seg in Parse(text)) sb.Append(seg.Text);\n        return sb.ToString();\n    }\n\n    /// <summary>Splits <paramref name=\"text\"/> into styled runs. Text without control characters\n    /// is returned as a single plain run.</summary>\n    internal static IReadOnlyList<AnsiSegment> Parse(string? text)\n    {\n        if (string.IsNullOrEmpty(text)) return Array.Empty<AnsiSegment>();\n        if (text.AsSpan().IndexOfAnyInRange('\\0', '\\u001f') < 0 && text.AsSpan().IndexOfAnyInRange('\\u007f', '\\u009f') < 0)\n            return new[] { new AnsiSegment(text, AnsiStyle.Plain) };\n\n        var segments = new List<AnsiSegment>();\n        var buf = new StringBuilder();\n        var style = AnsiStyle.Plain;\n        var lineStart = 0; // index in `segments` where the current line begins (for carriage-return overwrite)\n\n        void Flush()\n        {\n            if (buf.Length == 0) return;\n            segments.Add(new AnsiSegment(buf.ToString(), style));\n            buf.Clear();\n        }\n\n        var i = 0;\n        while (i < text.Length)\n        {\n            var c = text[i];\n            if (c == '\\u001b')\n            {\n                i = ConsumeEscape(text, i, ref style, Flush);\n                continue;\n            }\n            switch (c)\n            {\n                case '\\n':\n                    buf.Append('\\n');\n                    Flush();\n                    lineStart = segments.Count;\n                    break;\n                case '\\t':\n                    buf.Append('\\t');\n                    break;\n                case '\\r':\n                    if (i + 1 < text.Length && text[i + 1] == '\\n') break; // CRLF: the \\n does the work\n                    // A lone carriage return rewinds to the start of the line (progress bars):\n                    // what was printed so far on this line is overwritten.\n                    buf.Clear();\n                    if (segments.Count > lineStart) segments.RemoveRange(lineStart, segments.Count - lineStart);\n                    break;\n                default:\n                    // Drop every other C0/C1 control character (BEL, BS, NUL, DEL, CSI as 0x9b...).\n                    if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) break;\n                    buf.Append(c);\n                    break;\n            }\n            i++;\n        }\n        Flush();\n        return segments;\n    }\n\n    /// <summary>Consumes the escape sequence that starts at <paramref name=\"start\"/> (the ESC)\n    /// and returns the index of the first character after it.</summary>\n    private static int ConsumeEscape(string text, int start, ref AnsiStyle style, Action flush)\n    {\n        var i = start + 1;\n        if (i >= text.Length) return i; // lone ESC at the end\n\n        var next = text[i];\n        if (next < 0x20) return i; // ESC followed by a control char (another ESC, newline...): drop only the ESC\n        if (next == '[')\n        {\n            // CSI: parameter bytes 0x30-0x3f, intermediates 0x20-0x2f, final byte 0x40-0x7e.\n            var paramStart = i + 1;\n            var j = paramStart;\n            while (j < text.Length && text[j] >= 0x30 && text[j] <= 0x3f) j++;\n            while (j < text.Length && text[j] >= 0x20 && text[j] <= 0x2f) j++;\n            if (j >= text.Length) return text.Length;                 // truncated sequence\n            var final = text[j];\n            if (final < 0x40 || final > 0x7e) return j;               // malformed: drop what we read, keep the char after\n            if (final == 'm')\n            {\n                var parameters = text.AsSpan(paramStart, j - paramStart);\n                if (IsSgrParameters(parameters))\n                {\n                    flush();\n                    style = ApplySgr(style, parameters);\n                }\n            }\n            return j + 1;\n        }\n\n        if (next == ']' || next == 'P' || next == 'X' || next == '^' || next == '_')\n        {\n            // OSC / DCS / SOS / PM / APC: a string terminated by BEL or ST (ESC \\). Hyperlinks\n            // (OSC 8) land here: the link target disappears, the visible text stays.\n            var j = i + 1;\n            while (j < text.Length)\n            {\n                if (text[j] == '\\u0007') return j + 1;\n                if (text[j] == '\\u001b' && j + 1 < text.Length && text[j + 1] == '\\\\') return j + 2;\n                if (text[j] == '\\n') return j; // unterminated: do not swallow following lines\n                j++;\n            }\n            return text.Length;\n        }\n\n        // Any other escape: an optional run of intermediates (0x20-0x2f) and one final byte.\n        var k = i;\n        while (k < text.Length && text[k] >= 0x20 && text[k] <= 0x2f) k++;\n        return k < text.Length ? k + 1 : text.Length;\n    }\n\n    private static bool IsSgrParameters(ReadOnlySpan<char> p)\n    {\n        foreach (var ch in p)\n            if (!((ch >= '0' && ch <= '9') || ch == ';' || ch == ':')) return false;\n        return true;\n    }\n\n    private static AnsiStyle ApplySgr(AnsiStyle style, ReadOnlySpan<char> parameters)\n    {\n        // Split on ';' and ':' without allocating; an empty parameter means 0.\n        var values = new List<int>(8);\n        var start = 0;\n        for (var i = 0; i <= parameters.Length; i++)\n        {\n            if (i < parameters.Length && parameters[i] != ';' && parameters[i] != ':') continue;\n            var token = parameters.Slice(start, i - start);\n            start = i + 1;\n            if (token.Length == 0) { values.Add(0); continue; }\n            if (token.Length > 4 || !int.TryParse(token, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v))\n                return style; // implausible number: ignore the whole sequence\n            values.Add(v);\n        }\n\n        for (var i = 0; i < values.Count; i++)\n        {\n            var code = values[i];\n            switch (code)\n            {\n                case 0: style = AnsiStyle.Plain; break;\n                case 1: style = style with { Bold = true }; break;\n                case 2: style = style with { Dim = true }; break;\n                case 3: style = style with { Italic = true }; break;\n                case 4: style = style with { Underline = true }; break;\n                case 22: style = style with { Bold = false, Dim = false }; break;\n                case 23: style = style with { Italic = false }; break;\n                case 24: style = style with { Underline = false }; break;\n                case 39: style = style with { Fg = AnsiColor.Default }; break;\n                case 49: style = style with { Bg = AnsiColor.Default }; break;\n                case >= 30 and <= 37: style = style with { Fg = AnsiColor.FromPalette(code - 30) }; break;\n                case >= 40 and <= 47: style = style with { Bg = AnsiColor.FromPalette(code - 40) }; break;\n                case >= 90 and <= 97: style = style with { Fg = AnsiColor.FromPalette(code - 90 + 8) }; break;\n                case >= 100 and <= 107: style = style with { Bg = AnsiColor.FromPalette(code - 100 + 8) }; break;\n                case 38:\n                case 48:\n                {\n                    if (!TryExtendedColor(values, ref i, out var color)) return style; // malformed: stop here\n                    style = code == 38 ? style with { Fg = color } : style with { Bg = color };\n                    break;\n                }\n                // Anything else (blink, inverse, conceal, fonts, ...) is intentionally ignored.\n            }\n        }\n        return style;\n    }\n\n    private static bool TryExtendedColor(List<int> values, ref int i, out AnsiColor color)\n    {\n        color = AnsiColor.Default;\n        if (i + 1 >= values.Count) return false;\n        var mode = values[i + 1];\n        if (mode == 5)\n        {\n            if (i + 2 >= values.Count) return false;\n            var n = values[i + 2];\n            if (n < 0 || n > 255) return false;\n            color = Indexed(n);\n            i += 2;\n            return true;\n        }\n        if (mode == 2)\n        {\n            if (i + 4 >= values.Count) return false;\n            int r = values[i + 2], g = values[i + 3], b = values[i + 4];\n            if (r is < 0 or > 255 || g is < 0 or > 255 || b is < 0 or > 255) return false;\n            color = AnsiColor.FromRgb(r, g, b);\n            i += 4;\n            return true;\n        }\n        return false;\n    }\n\n    /// <summary>xterm 256-colour table: 0-15 are the themed palette, 16-231 a 6x6x6 cube, 232-255 a grey ramp.</summary>\n    private static AnsiColor Indexed(int n)\n    {\n        if (n < 16) return AnsiColor.FromPalette(n);\n        if (n < 232)\n        {\n            var v = n - 16;\n            static int Level(int x) => x == 0 ? 0 : 55 + x * 40;\n            return AnsiColor.FromRgb(Level(v / 36), Level(v / 6 % 6), Level(v % 6));\n        }\n        var grey = 8 + (n - 232) * 10;\n        return AnsiColor.FromRgb(grey, grey, grey);\n    }\n}\n"
+    }
+  ],
+  "slots": [
+    {
+      "name": "ChildContent",
+      "owner": "Terminal",
+      "type": "RenderFragment?",
+      "description": "Free-form content, shown when there are neither commands nor lines."
+    }
+  ],
+  "serviceDependencies": [
+    {
+      "service": "IComponentInteropService",
+      "namespace": ""
+    },
+    {
+      "service": "ILumeoLocalizer",
+      "namespace": "Lumeo.Services.Localization"
+    }
+  ],
+  "cascadingDependencies": [],
+  "relatedComponents": [
+    {
+      "name": "Spinner",
+      "reason": "used internally"
+    }
+  ],
+  "keyboardInteractions": [],
+  "tests": [
+    "tests/Lumeo.Tests/Components/Terminal/TerminalAnsiTests.cs",
+    "tests/Lumeo.Tests/Components/Terminal/TerminalTests.cs"
+  ],
+  "mdSummary": "# Terminal\n\nTerminal output viewer: styled lines, safe ANSI colours, command blocks with state, line numbers, auto-scroll and copy.\n\n**Package:** `Lumeo` · **Category:** Typography\n**Docs:** https://lumeo.nativ.sh/components/terminal\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n| Terminal | Lines | `IReadOnlyList<TerminalLine>?` | `` | Structured lines to display. |\n| Terminal | Commands | `IReadOnlyList<TerminalCommand>?` | `` | Commands drawn as blocks (header with state, output, actions). A separate mode that wins over Lines. |\n| Terminal | ChildContent | `RenderFragment?` | `` | Free-form content, shown when there are neither commands nor lines. |\n| Terminal | Ansi | `bool` | `false` | Decode ANSI colour/style escape sequences in each line's text. Every other escape sequence is removed. |\n| Terminal | OnEdit | `EventCallback<TerminalCommand>` | `` | Raised by a block's Edit button. The button only shows when this has a handler and the command is not running. |\n| Terminal | OnRunAgain | `EventCallback<TerminalCommand>` | `` | Raised by a block's Run again button. The button only shows when this has a handler and the command is not running. |\n| Terminal | OnCopy | `EventCallback<string>` | `` | Raised with the copied text after a successful copy (header or block). |\n| Terminal | CopyLabel | `string?` | `` | Text of the Copy buttons. Defaults to the localized \"Copy\". |\n| Terminal | CopiedLabel | `string?` | `` | Text shown on a Copy button right after copying. Defaults to the localized \"Copied\". |\n| Terminal | EditLabel | `string?` | `` | Text of a block's Edit button. Defaults to the localized \"Edit\". |\n| Terminal | RunAgainLabel | `string?` | `` | Text of a block's Run again button. Defaults to the localized \"Run again\". |\n| Terminal | StateLabel | `Func<TerminalCommandState, string>?` | `` | Names a command's state for screen readers. Defaults to the localized \"Running\", \"Succeeded\" and \"Failed\". |\n| Terminal | Title | `string?` | `` | Title in the header bar and the accessible name of the output region. Defaults to the localized \"Terminal\"; an empty string shows no title text. |\n| Terminal | ShowHeader | `bool` | `true` | Show the header bar with the window dots, title and copy button. |\n| Terminal | MaxHeight | `string` | `\"400px\"` | Maximum height of the output before it scrolls: a CSS length such as 400px or 24rem, or none. Anything else falls back to 400px. |\n| Terminal | AutoScroll | `bool` | `true` | Keep the newest output in view. It only follows while the reader is already at the bottom; scrolling up pauses it. |\n| Terminal | ShowLineNumbers | `bool` | `false` | Show a line-number gutter. The numbers are decorative and never part of copied text. |\n| Terminal | ShowCopyButton | `bool` | `true` | Show the Copy button in the header. It copies all visible text without ANSI codes, prefixes included. |\n| Terminal | CopyText | `string?` | `` | Text copied by the header button instead of the computed transcript. Required for the button to appear when the content is ChildContent. |\n| Terminal | Prompt | `string` | `\"$\"` | Prompt shown before each command in command blocks and in the copied transcript. |\n| Terminal | Class | `string?` | `` | Additional CSS classes merged onto the root element. |\n| Terminal | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes (style included) applied to the root element. |\n\n## Slots\n- `ChildContent` (Terminal) — Free-form content, shown when there are neither commands nor lines.\n\n## Events\n- `OnEdit` (`EventCallback<TerminalCommand>`) — Raised by a block's Edit button. The button only shows when this has a handler and the command is not running.\n- `OnRunAgain` (`EventCallback<TerminalCommand>`) — Raised by a block's Run again button. The button only shows when this has a handler and the command is not running.\n- `OnCopy` (`EventCallback<string>`) — Raised with the copied text after a successful copy (header or block).\n\n## Sub-components\n- (none)\n\n## Cascading values it expects\n- (none)\n\n## Services it injects\n- `IComponentInteropService` ()\n- `ILumeoLocalizer` (Lumeo.Services.Localization)\n\n## Keyboard\n—\n\n## Example\n```razor\n<Terminal />\n```\n\n## CSS variables\n`--color-foreground`\n\n## Files\n- `UI/Terminal/Terminal.razor`\n- `UI/Terminal/TerminalAnsi.cs`\n"
+}

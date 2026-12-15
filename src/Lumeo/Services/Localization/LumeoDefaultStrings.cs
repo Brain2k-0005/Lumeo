@@ -263,6 +263,19 @@ internal static partial class LumeoDefaultStrings
         ["Common.Actions"] = "Actions",
         ["Common.BackToTop"] = "Back to top",
 
+        // ── SelectionBar / SlashMenu ────────────────────────────────
+        ["SelectionBar.Selected"] = "selected",
+        ["SelectionBar.Deselect"] = "Deselect",
+        ["SelectionBar.MoreActions"] = "{0} more actions",
+        ["SlashMenu.Label"] = "Insert",
+        ["SlashMenu.Header"] = "Insert",
+        ["SlashMenu.HintMove"] = "Move",
+        ["SlashMenu.HintInsert"] = "Insert",
+        ["SlashMenu.HintClose"] = "Close",
+        ["SlashMenu.HintNewLine"] = "New line",
+        ["SlashMenu.EmptyText"] = "Nothing called \"{query}\"",
+        ["SlashMenu.EmptyHint"] = "Enter adds a new line. Esc closes this and leaves the slash as text.",
+
         // ── SortableList ────────────────────────────────────────────
         ["Sortable.DragHandleItem"] = "Reorder item {0} of {1}, use arrow keys",
         ["Sortable.Moved"] = "Moved {0} to position {1} of {2}",
@@ -385,6 +398,31 @@ internal static partial class LumeoDefaultStrings
         // ── Dock ────────────────────────────────────────────────────
         ["Dock.ApplicationDock"] = "Application Dock",
 
+        // LogViewer
+        ["LogViewer.SearchPlaceholder"] = "Search logs...",
+        ["LogViewer.SearchLabel"] = "Search logs",
+        ["LogViewer.NoEntries"] = "No log entries",
+        ["LogViewer.EntriesLabel"] = "Log entries",
+        ["LogViewer.ShowDetails"] = "Show details",
+        ["LogViewer.HideDetails"] = "Hide details",
+        ["LogViewer.CloseDetails"] = "Close details",
+        ["LogViewer.SearchButton"] = "Search",
+        ["LogViewer.MinimumLevelLabel"] = "Minimum level",
+        ["LogViewer.LevelsLabel"] = "Log levels",
+        ["LogViewer.AtLeast.All"] = "All levels",
+        ["LogViewer.AtLeast.Above"] = "{0} and above",
+        ["LogViewer.AtLeast.Only"] = "{0} only",
+        ["LogViewer.ShowOlder"] = "Show older lines",
+        ["LogViewer.LoadingOlder"] = "Loading older lines",
+        ["LogViewer.Exception"] = "Exception",
+        ["LogViewer.Properties"] = "Properties",
+        ["LogViewer.Level.Trace"] = "Trace",
+        ["LogViewer.Level.Debug"] = "Debug",
+        ["LogViewer.Level.Info"] = "Info",
+        ["LogViewer.Level.Warning"] = "Warning",
+        ["LogViewer.Level.Error"] = "Error",
+        ["LogViewer.Level.Fatal"] = "Fatal",
+
         // ── QueryBuilder ────────────────────────────────────────────
         ["QueryBuilder.QueryGroup"] = "Query group",
         ["QueryBuilder.NestedQueryGroup"] = "Nested query group",
@@ -415,6 +453,9 @@ internal static partial class LumeoDefaultStrings
 
         // ── Sidebar ─────────────────────────────────────────────────
         ["Sidebar.Toggle"] = "Toggle sidebar",
+        ["AppShell.SkipToContent"] = "Skip to content",
+        ["AppAside.Close"] = "Close panel",
+        ["AsideToggle.Open"] = "Open panel",
 
         // ── Editor ──────────────────────────────────────────────────
         ["Editor.Suggestions"] = "Suggestions",
@@ -670,6 +711,7 @@ internal static partial class LumeoDefaultStrings
 
         // ── AudioPlayer ─────────────────────────────────────────────
         ["AudioPlayer.Label"] = "Audio player",
+        ["VideoEmbed.Title"] = "Video player",
         ["AudioPlayer.Play"] = "Play",
         ["AudioPlayer.Pause"] = "Pause",
         ["AudioPlayer.Seek"] = "Seek",
@@ -813,6 +855,85 @@ internal static partial class LumeoDefaultStrings
         ["Filters.Op.is_on_or_after"] = "is on or after",
         ["Filters.Op.empty"] = "is empty",
         ["Filters.Op.not_empty"] = "is not empty",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Copy",
+        ["Terminal.Copied"] = "Copied",
+        ["Terminal.Edit"] = "Edit",
+        ["Terminal.RunAgain"] = "Run again",
+        ["Terminal.Running"] = "Running",
+        ["Terminal.Succeeded"] = "Succeeded",
+        ["Terminal.Failed"] = "Failed",
+        ["Terminal.KindError"] = "Error",
+        ["Terminal.KindWarning"] = "Warning",
+        ["Terminal.ExitCode"] = "Exit code {0}",
+
+        // RelativeTime / Countdown
+        ["RelativeTime.Now"] = "just now",
+        ["RelativeTime.Past"] = "{0} ago",
+        ["RelativeTime.Future"] = "in {0}",
+        ["RelativeTime.Second.One"] = "{0} second",
+        ["RelativeTime.Second.Other"] = "{0} seconds",
+        ["RelativeTime.Minute.One"] = "{0} minute",
+        ["RelativeTime.Minute.Other"] = "{0} minutes",
+        ["RelativeTime.Hour.One"] = "{0} hour",
+        ["RelativeTime.Hour.Other"] = "{0} hours",
+        ["RelativeTime.Day.One"] = "{0} day",
+        ["RelativeTime.Day.Other"] = "{0} days",
+        ["RelativeTime.Week.One"] = "{0} week",
+        ["RelativeTime.Week.Other"] = "{0} weeks",
+        ["RelativeTime.Month.One"] = "{0} month",
+        ["RelativeTime.Month.Other"] = "{0} months",
+        ["RelativeTime.Year.One"] = "{0} year",
+        ["RelativeTime.Year.Other"] = "{0} years",
+        ["Countdown.Unit.Day.One"] = "{0} day",
+        ["Countdown.Unit.Day.Other"] = "{0} days",
+        ["Countdown.Unit.Hour.One"] = "{0} hour",
+        ["Countdown.Unit.Hour.Other"] = "{0} hours",
+        ["Countdown.Unit.Minute.One"] = "{0} minute",
+        ["Countdown.Unit.Minute.Other"] = "{0} minutes",
+        ["Countdown.Days"] = "Days",
+        ["Countdown.Hours"] = "Hours",
+        ["Countdown.Minutes"] = "Minutes",
+        ["Countdown.Seconds"] = "Seconds",
+        ["Countdown.DaysShort"] = "d",
+        ["Countdown.HoursShort"] = "h",
+        ["Countdown.MinutesShort"] = "m",
+        ["Countdown.SecondsShort"] = "s",
+        ["Countdown.Completed"] = "Time's up!",
+        ["Countdown.Remaining"] = "{0} remaining",
+        ["Countdown.Join"] = ", ",
+        // EmojiPicker + Reactions (#633)
+        ["EmojiPicker.Label"] = "Emoji picker",
+        ["EmojiPicker.Search"] = "Search emoji",
+        ["EmojiPicker.NoResults"] = "No emoji found",
+        ["EmojiPicker.ResultsCount"] = "{0} emoji found",
+        ["EmojiPicker.Categories"] = "Emoji categories",
+        ["EmojiPicker.Frequent"] = "Frequently used",
+        ["EmojiPicker.SkinTone"] = "Skin tone",
+        ["EmojiPicker.Tone.Default"] = "Default skin tone",
+        ["EmojiPicker.Tone.Light"] = "Light skin tone",
+        ["EmojiPicker.Tone.MediumLight"] = "Medium-light skin tone",
+        ["EmojiPicker.Tone.Medium"] = "Medium skin tone",
+        ["EmojiPicker.Tone.MediumDark"] = "Medium-dark skin tone",
+        ["EmojiPicker.Tone.Dark"] = "Dark skin tone",
+        ["EmojiPicker.Category.Smileys"] = "Smileys & emotion",
+        ["EmojiPicker.Category.People"] = "People & body",
+        ["EmojiPicker.Category.Nature"] = "Animals & nature",
+        ["EmojiPicker.Category.Food"] = "Food & drink",
+        ["EmojiPicker.Category.Travel"] = "Travel & places",
+        ["EmojiPicker.Category.Activities"] = "Activities",
+        ["EmojiPicker.Category.Objects"] = "Objects",
+        ["EmojiPicker.Category.Symbols"] = "Symbols",
+        ["EmojiPicker.Category.Flags"] = "Flags",
+        ["Reactions.Label"] = "Reactions",
+        ["Reactions.Bar"] = "Quick reactions",
+        ["Reactions.Add"] = "Add reaction",
+        ["Reactions.React"] = "React with {0}",
+        ["Reactions.Count.One"] = "{0} {1} reaction",
+        ["Reactions.Count.Other"] = "{0} {1} reactions",
+        ["Reactions.Mine"] = "{0}, you reacted",
     };
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
@@ -1066,6 +1187,19 @@ internal static partial class LumeoDefaultStrings
         ["Common.Actions"] = "Aktionen",
         ["Common.BackToTop"] = "Nach oben",
 
+        // ── SelectionBar / SlashMenu ────────────────────────────────
+        ["SelectionBar.Selected"] = "ausgewählt",
+        ["SelectionBar.Deselect"] = "Auswahl aufheben",
+        ["SelectionBar.MoreActions"] = "{0} weitere Aktionen",
+        ["SlashMenu.Label"] = "Einfügen",
+        ["SlashMenu.Header"] = "Einfügen",
+        ["SlashMenu.HintMove"] = "Bewegen",
+        ["SlashMenu.HintInsert"] = "Einfügen",
+        ["SlashMenu.HintClose"] = "Schließen",
+        ["SlashMenu.HintNewLine"] = "Neue Zeile",
+        ["SlashMenu.EmptyText"] = "Nichts namens „{query}“",
+        ["SlashMenu.EmptyHint"] = "Enter fügt eine neue Zeile ein. Esc schließt das Menü und lässt den Schrägstrich als Text stehen.",
+
         // ── SortableList ────────────────────────────────────────────
         ["Sortable.DragHandleItem"] = "Element {0} von {1} neu anordnen, Pfeiltasten verwenden",
         ["Sortable.Moved"] = "{0} an Position {1} von {2} verschoben",
@@ -1188,6 +1322,31 @@ internal static partial class LumeoDefaultStrings
         // ── Dock ────────────────────────────────────────────────────
         ["Dock.ApplicationDock"] = "Anwendungs-Dock",
 
+        // LogViewer
+        ["LogViewer.SearchPlaceholder"] = "Logs durchsuchen...",
+        ["LogViewer.SearchLabel"] = "Logs durchsuchen",
+        ["LogViewer.NoEntries"] = "Keine Logeinträge",
+        ["LogViewer.EntriesLabel"] = "Logeinträge",
+        ["LogViewer.ShowDetails"] = "Details anzeigen",
+        ["LogViewer.HideDetails"] = "Details ausblenden",
+        ["LogViewer.CloseDetails"] = "Details schließen",
+        ["LogViewer.SearchButton"] = "Suchen",
+        ["LogViewer.MinimumLevelLabel"] = "Mindestlevel",
+        ["LogViewer.LevelsLabel"] = "Log-Level",
+        ["LogViewer.AtLeast.All"] = "Alle Level",
+        ["LogViewer.AtLeast.Above"] = "{0} und höher",
+        ["LogViewer.AtLeast.Only"] = "Nur {0}",
+        ["LogViewer.ShowOlder"] = "Ältere Zeilen anzeigen",
+        ["LogViewer.LoadingOlder"] = "Ältere Zeilen werden geladen",
+        ["LogViewer.Exception"] = "Ausnahme",
+        ["LogViewer.Properties"] = "Eigenschaften",
+        ["LogViewer.Level.Trace"] = "Trace",
+        ["LogViewer.Level.Debug"] = "Debug",
+        ["LogViewer.Level.Info"] = "Info",
+        ["LogViewer.Level.Warning"] = "Warnung",
+        ["LogViewer.Level.Error"] = "Fehler",
+        ["LogViewer.Level.Fatal"] = "Fatal",
+
         // ── QueryBuilder ────────────────────────────────────────────
         ["QueryBuilder.QueryGroup"] = "Abfragegruppe",
         ["QueryBuilder.NestedQueryGroup"] = "Verschachtelte Abfragegruppe",
@@ -1218,6 +1377,9 @@ internal static partial class LumeoDefaultStrings
 
         // ── Sidebar ─────────────────────────────────────────────────
         ["Sidebar.Toggle"] = "Seitenleiste ein-/ausblenden",
+        ["AppShell.SkipToContent"] = "Zum Inhalt springen",
+        ["AppAside.Close"] = "Bereich schließen",
+        ["AsideToggle.Open"] = "Bereich öffnen",
 
         // ── Editor ──────────────────────────────────────────────────
         ["Editor.Suggestions"] = "Vorschläge",
@@ -1449,6 +1611,7 @@ internal static partial class LumeoDefaultStrings
 
         // ── AudioPlayer ─────────────────────────────────────────────
         ["AudioPlayer.Label"] = "Audio-Player",
+        ["VideoEmbed.Title"] = "Videoplayer",
         ["AudioPlayer.Play"] = "Abspielen",
         ["AudioPlayer.Pause"] = "Pause",
         ["AudioPlayer.Seek"] = "Wiedergabeposition",
@@ -1592,6 +1755,85 @@ internal static partial class LumeoDefaultStrings
         ["Filters.Op.is_on_or_after"] = "liegt am oder nach",
         ["Filters.Op.empty"] = "ist leer",
         ["Filters.Op.not_empty"] = "ist nicht leer",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Kopieren",
+        ["Terminal.Copied"] = "Kopiert",
+        ["Terminal.Edit"] = "Bearbeiten",
+        ["Terminal.RunAgain"] = "Erneut ausführen",
+        ["Terminal.Running"] = "Läuft",
+        ["Terminal.Succeeded"] = "Erfolgreich",
+        ["Terminal.Failed"] = "Fehlgeschlagen",
+        ["Terminal.KindError"] = "Fehler",
+        ["Terminal.KindWarning"] = "Warnung",
+        ["Terminal.ExitCode"] = "Exit-Code {0}",
+
+        // RelativeTime / Countdown
+        ["RelativeTime.Now"] = "gerade eben",
+        ["RelativeTime.Past"] = "vor {0}",
+        ["RelativeTime.Future"] = "in {0}",
+        ["RelativeTime.Second.One"] = "{0} Sekunde",
+        ["RelativeTime.Second.Other"] = "{0} Sekunden",
+        ["RelativeTime.Minute.One"] = "{0} Minute",
+        ["RelativeTime.Minute.Other"] = "{0} Minuten",
+        ["RelativeTime.Hour.One"] = "{0} Stunde",
+        ["RelativeTime.Hour.Other"] = "{0} Stunden",
+        ["RelativeTime.Day.One"] = "{0} Tag",
+        ["RelativeTime.Day.Other"] = "{0} Tagen",
+        ["RelativeTime.Week.One"] = "{0} Woche",
+        ["RelativeTime.Week.Other"] = "{0} Wochen",
+        ["RelativeTime.Month.One"] = "{0} Monat",
+        ["RelativeTime.Month.Other"] = "{0} Monaten",
+        ["RelativeTime.Year.One"] = "{0} Jahr",
+        ["RelativeTime.Year.Other"] = "{0} Jahren",
+        ["Countdown.Unit.Day.One"] = "{0} Tag",
+        ["Countdown.Unit.Day.Other"] = "{0} Tage",
+        ["Countdown.Unit.Hour.One"] = "{0} Stunde",
+        ["Countdown.Unit.Hour.Other"] = "{0} Stunden",
+        ["Countdown.Unit.Minute.One"] = "{0} Minute",
+        ["Countdown.Unit.Minute.Other"] = "{0} Minuten",
+        ["Countdown.Days"] = "Tage",
+        ["Countdown.Hours"] = "Stunden",
+        ["Countdown.Minutes"] = "Minuten",
+        ["Countdown.Seconds"] = "Sekunden",
+        ["Countdown.DaysShort"] = "T",
+        ["Countdown.HoursShort"] = "Std",
+        ["Countdown.MinutesShort"] = "Min",
+        ["Countdown.SecondsShort"] = "Sek",
+        ["Countdown.Completed"] = "Die Zeit ist abgelaufen!",
+        ["Countdown.Remaining"] = "{0} verbleibend",
+        ["Countdown.Join"] = ", ",
+        // EmojiPicker + Reactions (#633)
+        ["EmojiPicker.Label"] = "Emoji-Auswahl",
+        ["EmojiPicker.Search"] = "Emoji suchen",
+        ["EmojiPicker.NoResults"] = "Keine Emoji gefunden",
+        ["EmojiPicker.ResultsCount"] = "{0} Emoji gefunden",
+        ["EmojiPicker.Categories"] = "Emoji-Kategorien",
+        ["EmojiPicker.Frequent"] = "Häufig verwendet",
+        ["EmojiPicker.SkinTone"] = "Hautton",
+        ["EmojiPicker.Tone.Default"] = "Standard-Hautton",
+        ["EmojiPicker.Tone.Light"] = "Heller Hautton",
+        ["EmojiPicker.Tone.MediumLight"] = "Mittelheller Hautton",
+        ["EmojiPicker.Tone.Medium"] = "Mittlerer Hautton",
+        ["EmojiPicker.Tone.MediumDark"] = "Mitteldunkler Hautton",
+        ["EmojiPicker.Tone.Dark"] = "Dunkler Hautton",
+        ["EmojiPicker.Category.Smileys"] = "Smileys & Emotionen",
+        ["EmojiPicker.Category.People"] = "Menschen & Körper",
+        ["EmojiPicker.Category.Nature"] = "Tiere & Natur",
+        ["EmojiPicker.Category.Food"] = "Essen & Trinken",
+        ["EmojiPicker.Category.Travel"] = "Reisen & Orte",
+        ["EmojiPicker.Category.Activities"] = "Aktivitäten",
+        ["EmojiPicker.Category.Objects"] = "Objekte",
+        ["EmojiPicker.Category.Symbols"] = "Symbole",
+        ["EmojiPicker.Category.Flags"] = "Flaggen",
+        ["Reactions.Label"] = "Reaktionen",
+        ["Reactions.Bar"] = "Schnellreaktionen",
+        ["Reactions.Add"] = "Reaktion hinzufügen",
+        ["Reactions.React"] = "Mit {0} reagieren",
+        ["Reactions.Count.One"] = "{0} {1} Reaktion",
+        ["Reactions.Count.Other"] = "{0} {1} Reaktionen",
+        ["Reactions.Mine"] = "{0}, du hast reagiert",
     };
 
     internal static void ApplyDefaults(LumeoLocalizationOptions options)
@@ -1613,5 +1855,6 @@ internal static partial class LumeoDefaultStrings
         options.AddMany("ar", new Dictionary<string, string>(Ar));
         options.AddMany("ru", new Dictionary<string, string>(Ru));
         options.AddMany("tr", new Dictionary<string, string>(Tr));
+        options.AddMany("fa", new Dictionary<string, string>(Fa));
     }
 }

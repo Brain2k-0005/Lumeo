@@ -1,0 +1,84 @@
+@namespace Lumeo
+@implements IDisposable
+
+<button type="button"
+        data-slot="selection-bar-action"
+        data-fit-id="@(Bar is { IsMenuMode: true } ? Id : null)"
+        data-variant="@(Variant == ActionVariant.Destructive ? "destructive" : null)"
+        data-hidden="@(Hidden ? "true" : null)"
+        tabindex="@(Hidden ? -1 : null)"
+        disabled="@Disabled"
+        class="@Class"
+        @onclick="Activate"
+        @attributes="AdditionalAttributes">
+    @if (Icon is not null)
+    {
+        <SvgGlyph Svg="@Icon" class="h-4 w-4" />
+    }
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        <span>@Label</span>
+    }
+</button>
+
+@code {
+    /// <summary>Visual variant of an action.</summary>
+    public enum ActionVariant
+    {
+        /// <summary>Plain action.</summary>
+        Default,
+        /// <summary>Destructive action, drawn in the destructive colour (delete, remove).</summary>
+        Destructive
+    }
+
+    [CascadingParameter] private SelectionBar? Bar { get; set; }
+
+    /// <summary>Text of the action. Also its label in the "More" menu.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Optional icon before the label.</summary>
+    [Parameter] public IconSource? Icon { get; set; }
+
+    /// <summary>Raised when the action is clicked or chosen from the "More" menu.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>Disables the action, inline and in the menu.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Visual variant. Default <see cref="ActionVariant.Default"/>.</summary>
+    [Parameter] public ActionVariant Variant { get; set; } = ActionVariant.Default;
+
+    /// <summary>Custom inline content in place of the label. The menu entry always uses <see cref="Label"/> and <see cref="Icon"/>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the inline button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the inline button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal string Id { get; } = LumeoIds.New("selection-bar-action");
+
+    private bool Hidden => Bar is not null && Bar.IsActionHidden(Id);
+
+    protected override void OnInitialized() => Bar?.Register(this);
+
+    protected override void OnParametersSet()
+    {
+        // Tell the bar only when something the menu shows really changed: a bar re-render
+        // re-sets every action's parameters, so an unconditional notification would loop.
+        var snapshot = (Label, Icon, Disabled, Variant);
+        if (_snapshot is not null && _snapshot != snapshot) Bar?.ActionChanged();
+        _snapshot = snapshot;
+    }
+
+    private (string, IconSource?, bool, ActionVariant)? _snapshot;
+
+    internal Task Activate() => OnClick.InvokeAsync();
+
+    public void Dispose() => Bar?.Unregister(this);
+}

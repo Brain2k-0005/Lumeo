@@ -1,0 +1,71 @@
+@namespace Lumeo
+
+@{
+    RenderFragment inner = @<text>
+        @if (Logo is not null)
+        {
+            <span data-slot="app-brand-logo" class="inline-flex shrink-0 items-center">@Logo</span>
+        }
+        else if (Icon is not null)
+        {
+            <span data-slot="app-brand-icon" class="inline-flex shrink-0 items-center"><SvgGlyph Svg="@Icon" class="h-5 w-5" /></span>
+        }
+        <span class="@TextWrapCss">
+            <span data-slot="app-brand-label" class="@LabelCss">@Label</span>
+            @if (!string.IsNullOrEmpty(Description))
+            {
+                <span data-slot="app-brand-description" class="@DescriptionCss">@Description</span>
+            }
+        </span>
+    </text>;
+}
+@if (Href is not null)
+{
+    <a data-slot="app-brand" href="@Href" class="@CssClass" @attributes="AdditionalAttributes">@inner</a>
+}
+else
+{
+    <div data-slot="app-brand" class="@CssClass" @attributes="AdditionalAttributes">@inner</div>
+}
+
+@code {
+    /// <summary>The app or site name. Shown, and used as the link's accessible name.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>A second, quieter line under the name, such as the workspace. Hides with the name in a sidebar's icon rail.</summary>
+    [Parameter] public string? Description { get; set; }
+
+    /// <summary>Where the brand links, usually <c>"/"</c>. Unset: plain text, not a link.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>An icon before the name, in the accent colour (<c>--lumeo-shell-brand-accent</c>).</summary>
+    [Parameter] public IconSource? Icon { get; set; }
+
+    /// <summary>A logo before the name, such as an image or inline SVG. Takes the place of <see cref="Icon"/>.</summary>
+    [Parameter] public RenderFragment? Logo { get; set; }
+
+    /// <summary>Shows only the icon or logo and keeps the name for screen readers. Use for a logo that already spells the name.</summary>
+    [Parameter] public bool HideLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // The root sits inside a Sidebar's `group` (data-collapsible="icon" while it is a rail), so the
+    // text folds away there purely in CSS; in the header there is no such group and nothing changes.
+    private string? CssClass => Cx.Merge(
+        "flex min-w-0 items-center gap-2 text-sm font-semibold text-inherit no-underline",
+        Cx.When(Href is not null, "rounded-md focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-2"),
+        Class);
+
+    private string? TextWrapCss => Cx.Merge(
+        "flex min-w-0 flex-col leading-tight",
+        Cx.When(HideLabel, "sr-only"),
+        "group-data-[collapsible=icon]:sr-only");
+
+    private string LabelCss => "truncate";
+
+    private string DescriptionCss => "truncate text-xs font-normal text-muted-foreground";
+}

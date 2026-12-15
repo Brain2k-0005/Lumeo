@@ -1,0 +1,148 @@
+{
+  "name": "SlashMenu",
+  "category": "Navigation",
+  "subcategory": null,
+  "description": "The \"/\" menu of note and document editors: a focus-less listbox the host drives with a query and forwarded keys, with groups, shortcuts, emoji glyphs and an empty state.",
+  "thumbnail": "/preview-cards/slash-menu.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo",
+  "files": [
+    "UI/SlashMenu/SlashMenu.razor"
+  ],
+  "dependencies": [
+    "kbd"
+  ],
+  "packageDependencies": [],
+  "cssVars": [
+    "--color-foreground"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "SlashMenu",
+    "category": "Navigation",
+    "subcategory": null,
+    "description": "The \"/\" menu of note and document editors: a focus-less listbox the host drives with a query and forwarded keys, with groups, shortcuts, emoji glyphs and an empty state.",
+    "nugetPackage": "Lumeo",
+    "files": [
+      "UI/SlashMenu/SlashMenu.razor"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IAsyncDisposable"
+    ],
+    "parameters": [],
+    "events": [],
+    "enums": [],
+    "records": [],
+    "gotchas": [],
+    "cssVars": [
+      "--color-foreground"
+    ],
+    "examples": [],
+    "subComponents": {},
+    "a11y": {
+      "roles": [
+        "group",
+        "listbox",
+        "option",
+        "status"
+      ],
+      "ariaAttributes": [
+        "aria-hidden",
+        "aria-label",
+        "aria-labelledby",
+        "aria-selected"
+      ],
+      "keys": [
+        "ArrowDown",
+        "ArrowUp",
+        "End",
+        "Enter",
+        "Escape",
+        "Home"
+      ],
+      "keyboardInteractive": true,
+      "focusManaged": false
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 1,
+    "tests": 25,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": true,
+    "scale": false,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "slash-menu",
+  "docsUrl": "https://lumeo.nativ.sh/components/slash-menu",
+  "sourceUrl": [
+    {
+      "file": "UI/SlashMenu/SlashMenu.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/SlashMenu/SlashMenu.razor"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/SlashMenu/SlashMenu.razor",
+      "content": "@namespace Lumeo\n@implements IAsyncDisposable\n@inject IComponentInteropService Interop\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n@if (Open)\n{\n    @* The menu never takes focus: mousedown is cancelled so clicking a row keeps the caret in the host textarea. *@\n    <div id=\"@_rootId\"\n         data-slot=\"slash-menu\"\n         data-anchored=\"@(Anchor.HasValue ? \"true\" : null)\"\n         popover=\"@(Anchor.HasValue ? \"manual\" : null)\"\n         class=\"@Cx.Merge(\"lumeo-slash-menu\", Class)\"\n         @onmousedown:preventDefault\n         @attributes=\"AdditionalAttributes\">\n        @if (!string.IsNullOrEmpty(HeaderText))\n        {\n            <div id=\"@_headerId\" data-slot=\"slash-menu-header\">@HeaderText</div>\n        }\n\n        @if (_visible.Count > 0)\n        {\n            <div id=\"@ListId\" role=\"listbox\" data-slot=\"slash-menu-list\" aria-labelledby=\"@(string.IsNullOrEmpty(HeaderText) ? null : _headerId)\" aria-label=\"@(string.IsNullOrEmpty(HeaderText) ? L[\"SlashMenu.Label\"] : null)\">\n                @foreach (var group in _groups)\n                {\n                    @if (!string.IsNullOrEmpty(group.Category))\n                    {\n                        var gid = $\"{_rootId}-g{group.Index}\";\n                        <div role=\"group\" aria-labelledby=\"@gid\" data-slot=\"slash-menu-group\">\n                            <div id=\"@gid\" data-slot=\"slash-menu-group-label\">@group.Category</div>\n                            @foreach (var row in group.Rows) { @RowTemplate(row) }\n                        </div>\n                    }\n                    else\n                    {\n                        @foreach (var row in group.Rows) { @RowTemplate(row) }\n                    }\n                }\n            </div>\n        }\n        else\n        {\n            <div data-slot=\"slash-menu-empty\" role=\"status\">\n                @if (!string.IsNullOrEmpty(EmptyLine))\n                {\n                    <div data-slot=\"slash-menu-empty-text\">@EmptyLine</div>\n                }\n                @if (!string.IsNullOrEmpty(EmptyHintText))\n                {\n                    <div data-slot=\"slash-menu-empty-hint\">@EmptyHintText</div>\n                }\n            </div>\n        }\n\n        @if (ShowHints)\n        {\n            <div data-slot=\"slash-menu-hints\" aria-hidden=\"true\">\n                @if (_visible.Count > 0)\n                {\n                    <span data-slot=\"slash-menu-hint\"><Kbd Size=\"Lumeo.Size.Sm\">↑</Kbd><Kbd Size=\"Lumeo.Size.Sm\">↓</Kbd> @L[\"SlashMenu.HintMove\"]</span>\n                    <span data-slot=\"slash-menu-hint\"><Kbd Size=\"Lumeo.Size.Sm\">Enter</Kbd> @L[\"SlashMenu.HintInsert\"]</span>\n                }\n                else\n                {\n                    <span data-slot=\"slash-menu-hint\"><Kbd Size=\"Lumeo.Size.Sm\">Enter</Kbd> @L[\"SlashMenu.HintNewLine\"]</span>\n                }\n                <span data-slot=\"slash-menu-hint\"><Kbd Size=\"Lumeo.Size.Sm\">Esc</Kbd> @L[\"SlashMenu.HintClose\"]</span>\n            </div>\n        }\n    </div>\n}\n\n@code {\n    private RenderFragment<Row> RowTemplate => row => @<div id=\"@OptionId(row.Index)\"\n             role=\"option\"\n             aria-selected=\"@(row.Index == _active ? \"true\" : \"false\")\"\n             data-slot=\"slash-menu-item\"\n             data-active=\"@(row.Index == _active ? \"true\" : null)\"\n             @onclick=\"() => SelectAsync(row.Item)\"\n             @onmouseenter=\"() => Hover(row.Index)\">\n            @if (!string.IsNullOrEmpty(row.Item.Glyph))\n            {\n                <span data-slot=\"slash-menu-icon\" data-glyph aria-hidden=\"true\">@row.Item.Glyph</span>\n            }\n            else if (row.Item.Icon is not null)\n            {\n                <span data-slot=\"slash-menu-icon\" aria-hidden=\"true\"><SvgGlyph Svg=\"@row.Item.Icon\" class=\"h-4 w-4\" /></span>\n            }\n            <span data-slot=\"slash-menu-text\">\n                <span data-slot=\"slash-menu-title\">@row.Item.Title</span>\n                @if (!string.IsNullOrEmpty(row.Item.Description))\n                {\n                    <span data-slot=\"slash-menu-description\">@row.Item.Description</span>\n                }\n            </span>\n            @if (!string.IsNullOrWhiteSpace(row.Item.Shortcut))\n            {\n                <span data-slot=\"slash-menu-shortcut\" aria-hidden=\"true\">\n                    @foreach (var key in ShortcutKeys(row.Item.Shortcut))\n                    {\n                        <Kbd Size=\"Lumeo.Size.Sm\">@key</Kbd>\n                    }\n                </span>\n            }\n        </div>;\n\n    /// <summary>One entry of the menu.</summary>\n    public sealed record SlashMenuItem\n    {\n        /// <summary>Row text. Searched.</summary>\n        public required string Title { get; init; }\n\n        /// <summary>Second line under the title, cut off with an ellipsis. Not searched.</summary>\n        public string? Description { get; init; }\n\n        /// <summary>The group the item is listed under (a heading is drawn once per group). Searched.</summary>\n        public string? Category { get; init; }\n\n        /// <summary>Icon before the title, in a small tile.</summary>\n        public IconSource? Icon { get; init; }\n\n        /// <summary>An emoji (or a character or two) drawn in the icon's place, in the emoji font. Wins over <see cref=\"Icon\"/>, hidden from screen readers and not searched.</summary>\n        public string? Glyph { get; init; }\n\n        /// <summary>What the user could type instead of picking the item, such as <c>\"##\"</c>, drawn as key caps. <c>\"Ctrl+Alt+2\"</c> is drawn as one cap per key. Not searched.</summary>\n        public string? Shortcut { get; init; }\n\n        /// <summary>Extra search terms, never shown.</summary>\n        public string? Keywords { get; init; }\n\n        /// <summary>Your payload, such as the text to insert. <see cref=\"OnSelect\"/> hands the item back with it.</summary>\n        public object? Value { get; init; }\n    }\n\n    /// <summary>Shows the menu. Two-way bindable; the menu closes itself after a selection or Escape and reports it through <see cref=\"OpenChanged\"/>.</summary>\n    [Parameter] public bool Open { get; set; }\n\n    /// <summary>Raised with <c>false</c> when the menu closes itself.</summary>\n    [Parameter] public EventCallback<bool> OpenChanged { get; set; }\n\n    /// <summary>Every item the menu can offer. Items that share a <see cref=\"SlashMenuItem.Category\"/> are listed under it.</summary>\n    [Parameter] public IReadOnlyList<SlashMenuItem>? Items { get; set; }\n\n    /// <summary>The text typed after the slash. Trimmed, then matched case-insensitively against each item's title, keywords and category. A new query moves the highlight back to the first row.</summary>\n    [Parameter] public string? Query { get; set; }\n\n    /// <summary>Raised when the user picks an item with Enter or a click. The menu closes right after.</summary>\n    [Parameter] public EventCallback<SlashMenuItem> OnSelect { get; set; }\n\n    /// <summary>Most matches listed at once, counted in the order they are shown. Below 1 lists every match. Default 8.</summary>\n    [Parameter] public int MaxVisible { get; set; } = 8;\n\n    /// <summary>Uppercase label above the list. <c>null</c> (default) uses the localised \"Insert\"; an empty string hides it.</summary>\n    [Parameter] public string? Header { get; set; }\n\n    /// <summary>Key hints as <see cref=\"Kbd\"/> caps in a footer: Move, Insert and Close, or New line and Close while nothing matches. Default <c>true</c>.</summary>\n    [Parameter] public bool ShowHints { get; set; } = true;\n\n    /// <summary>First line of the empty state, shown when the query matches nothing; <c>{query}</c> is replaced with what was typed. <c>null</c> (default) uses the localised text; an empty string hides the line.</summary>\n    [Parameter] public string? EmptyText { get; set; }\n\n    /// <summary>Second line of the empty state, saying what the keys do now. <c>null</c> (default) uses the localised text; an empty string hides the line. Change it when your editor does something else with Enter.</summary>\n    [Parameter] public string? EmptyHint { get; set; }\n\n    /// <summary>The element the menu opens against, usually the textarea. With it the menu opens in the browser's top layer, so a card with hidden overflow cannot cut it off, and is positioned by Lumeo's floating positioning. Without it, place the menu yourself with <c>style</c> or <c>Class</c>.</summary>\n    [Parameter] public ElementReference? Anchor { get; set; }\n\n    /// <summary>Which side of <see cref=\"Anchor\"/> the menu opens on, flipping when there is no room. Default <see cref=\"Lumeo.Side.Bottom\"/>.</summary>\n    [Parameter] public Lumeo.Side Side { get; set; } = Lumeo.Side.Bottom;\n\n    /// <summary>Alignment against <see cref=\"Anchor\"/>. Default <see cref=\"Lumeo.Align.Start\"/>.</summary>\n    [Parameter] public Lumeo.Align Align { get; set; } = Lumeo.Align.Start;\n\n    /// <summary>Raised with the id of the highlighted option (or <c>null</c>) whenever it changes, so the host can render it as <c>aria-activedescendant</c>.</summary>\n    [Parameter] public EventCallback<string?> ActiveDescendantChanged { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the menu.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the menu element (use <c>style</c> to place it without <see cref=\"Anchor\"/>).</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private sealed record Row(SlashMenuItem Item, int Index);\n    private sealed record Group(string? Category, int Index, List<Row> Rows);\n\n    private readonly string _rootId = LumeoIds.New(\"slash-menu\");\n    private readonly string _headerId = LumeoIds.New(\"slash-menu-header\");\n    private List<SlashMenuItem> _visible = new();\n    private List<Group> _groups = new();\n    private int _active;\n    private string? _lastQuery;\n    private bool _wasOpen;\n    private string? _reportedActive;\n    private bool _positioned;\n    private string? _layoutKey;\n    private int _scrolledTo = -1;\n    private bool _disposed;\n\n    /// <summary>The id of the listbox element. Put it on the host's <c>aria-controls</c>.</summary>\n    public string ListId { get; } = LumeoIds.New(\"slash-list\");\n\n    /// <summary>The id of the highlighted option, or <c>null</c> while closed or when nothing matches. Put it on the host's <c>aria-activedescendant</c>; <see cref=\"ActiveDescendantChanged\"/> tells you when it changes.</summary>\n    public string? ActiveDescendantId => Open && _visible.Count > 0 ? OptionId(_active) : null;\n\n    /// <summary>Whether the current query matches at least one item. The host uses it to decide if Enter should be suppressed (a menu with no match leaves Enter to the host).</summary>\n    public bool HasMatches => _visible.Count > 0;\n\n    private string OptionId(int index) => $\"{ListId}-opt-{index}\";\n    private string? HeaderText => Header ?? L[\"SlashMenu.Header\"];\n    private string? TrimmedQuery => string.IsNullOrWhiteSpace(Query) ? null : Query.Trim();\n    private string? EmptyLine => (EmptyText ?? L[\"SlashMenu.EmptyText\"]).Replace(\"{query}\", TrimmedQuery ?? string.Empty);\n    private string? EmptyHintText => EmptyHint ?? L[\"SlashMenu.EmptyHint\"];\n\n    private static IEnumerable<string> ShortcutKeys(string shortcut)\n    {\n        var s = shortcut.Trim();\n        var plus = false;\n        if (s == \"+\") return new[] { \"+\" };\n        if (s.EndsWith(\"++\")) { s = s[..^2]; plus = true; }\n        var keys = s.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();\n        if (plus) keys.Add(\"+\");\n        return keys;\n    }\n\n    private static bool Matches(SlashMenuItem item, string q) =>\n        Contains(item.Title, q) || Contains(item.Keywords, q) || Contains(item.Category, q);\n\n    private static bool Contains(string? text, string q) =>\n        text is not null && text.Contains(q, StringComparison.CurrentCultureIgnoreCase);\n\n    private void Recompute()\n    {\n        var q = TrimmedQuery;\n        IEnumerable<SlashMenuItem> found = Items ?? Array.Empty<SlashMenuItem>();\n        if (q is not null) found = found.Where(i => Matches(i, q));\n\n        // Display order: items are grouped by category in order of first appearance. MaxVisible\n        // counts in that order, so what is cut is what would have been shown last.\n        var ordered = found\n            .Select((item, i) => (item, i))\n            .GroupBy(x => x.item.Category ?? string.Empty)\n            .SelectMany(g => g.Select(x => x.item))\n            .ToList();\n        if (MaxVisible >= 1 && ordered.Count > MaxVisible) ordered = ordered.Take(MaxVisible).ToList();\n        _visible = ordered;\n\n        _groups = new List<Group>();\n        var byCategory = new Dictionary<string, Group>();\n        for (var i = 0; i < ordered.Count; i++)\n        {\n            var key = ordered[i].Category ?? string.Empty;\n            if (!byCategory.TryGetValue(key, out var g))\n            {\n                g = new Group(string.IsNullOrEmpty(key) ? null : key, _groups.Count, new List<Row>());\n                byCategory[key] = g;\n                _groups.Add(g);\n            }\n            g.Rows.Add(new Row(ordered[i], i));\n        }\n        if (_active >= _visible.Count) _active = Math.Max(0, _visible.Count - 1);\n    }\n\n    protected override async Task OnParametersSetAsync()\n    {\n        var query = TrimmedQuery;\n        if (!Open) { _wasOpen = false; _lastQuery = query; _reportedActive = null; Recompute(); return; }\n        if (!_wasOpen || query != _lastQuery) _active = 0;\n        _wasOpen = true;\n        _lastQuery = query;\n        Recompute();\n        await ReportActive();\n    }\n\n    private async Task ReportActive()\n    {\n        var id = ActiveDescendantId;\n        if (id == _reportedActive) return;\n        _reportedActive = id;\n        await ActiveDescendantChanged.InvokeAsync(id);\n    }\n\n    private async Task Move(int next)\n    {\n        _active = next;\n        await ReportActive();\n        await InvokeAsync(StateHasChanged);\n    }\n\n    private async Task Hover(int index)\n    {\n        if (index != _active) await Move(index);\n    }\n\n    private async Task SelectAsync(SlashMenuItem item)\n    {\n        await OnSelect.InvokeAsync(item);\n        await CloseAsync();\n    }\n\n    private async Task CloseAsync()\n    {\n        Open = false;\n        await OpenChanged.InvokeAsync(false);\n        await ReportActive();\n        await InvokeAsync(StateHasChanged);\n    }\n\n    /// <summary>\n    /// Forward a key press from the host. The menu never takes focus, so the host's keydown handler\n    /// calls this and, when it returns <c>true</c>, prevents the default action. Handled while open:\n    /// ArrowDown / ArrowUp (wrap around), Home / End (first / last match), Enter (picks the highlighted\n    /// match; not consumed when nothing matches, so the host keeps its new line) and Escape (closes).\n    /// Tab and every other key are left to the host.\n    /// </summary>\n    /// <returns><c>true</c> when the menu used the key.</returns>\n    public async Task<bool> HandleKeyAsync(string key)\n    {\n        if (!Open) return false;\n        var n = _visible.Count;\n        switch (key)\n        {\n            case \"ArrowDown\" when n > 0: await Move((_active + 1) % n); return true;\n            case \"ArrowUp\" when n > 0: await Move((_active - 1 + n) % n); return true;\n            case \"Home\" when n > 0: await Move(0); return true;\n            case \"End\" when n > 0: await Move(n - 1); return true;\n            case \"Enter\" when n > 0: await SelectAsync(_visible[_active]); return true;\n            case \"Escape\": await CloseAsync(); return true;\n            default: return false;\n        }\n    }\n\n    /// <summary>Same as <see cref=\"HandleKeyAsync(string)\"/>, taking the keyboard event. Modifier keys (Ctrl, Alt, Meta) are never consumed.</summary>\n    public Task<bool> HandleKeyAsync(KeyboardEventArgs e) =>\n        e.CtrlKey || e.AltKey || e.MetaKey ? Task.FromResult(false) : HandleKeyAsync(e.Key);\n\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        if (_disposed) return;\n        try\n        {\n            if (Open && Anchor is { } anchor)\n            {\n                var key = $\"{_visible.Count}|{TrimmedQuery}|{Side}|{Align}\";\n                if (!_positioned || key != _layoutKey)\n                {\n                    _positioned = true;\n                    _layoutKey = key;\n                    await Interop.ShowAnchoredPopover(_rootId, anchor, Align.ToString().ToLowerInvariant(), Side.ToString().ToLowerInvariant(), 4);\n                }\n            }\n            else if (_positioned)\n            {\n                _positioned = false;\n                _layoutKey = null;\n                await Interop.HideAnchoredPopover(_rootId);\n            }\n\n            if (Open && _visible.Count > 0 && _scrolledTo != _active)\n            {\n                _scrolledTo = _active;\n                await Interop.ScrollIntoViewNearest(OptionId(_active));\n            }\n            else if (!Open) _scrolledTo = -1;\n        }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n    }\n\n    public async ValueTask DisposeAsync()\n    {\n        _disposed = true;\n        if (_positioned)\n        {\n            _positioned = false;\n            try { await Interop.HideAnchoredPopover(_rootId); }\n            catch (JSDisconnectedException) { }\n            catch (ObjectDisposedException) { }\n        }\n    }\n}\n"
+    }
+  ],
+  "slots": [],
+  "serviceDependencies": [
+    {
+      "service": "IComponentInteropService",
+      "namespace": ""
+    },
+    {
+      "service": "ILumeoLocalizer",
+      "namespace": "Lumeo.Services.Localization"
+    }
+  ],
+  "cascadingDependencies": [],
+  "relatedComponents": [
+    {
+      "name": "Kbd",
+      "reason": "used internally"
+    }
+  ],
+  "keyboardInteractions": [
+    {
+      "key": "ArrowDown",
+      "action": "CloseAsync handles ArrowDown in SlashMenu.razor"
+    },
+    {
+      "key": "ArrowUp",
+      "action": "CloseAsync handles ArrowUp in SlashMenu.razor"
+    },
+    {
+      "key": "Home",
+      "action": "CloseAsync handles Home in SlashMenu.razor"
+    },
+    {
+      "key": "End",
+      "action": "CloseAsync handles End in SlashMenu.razor"
+    },
+    {
+      "key": "Enter",
+      "action": "CloseAsync handles Enter in SlashMenu.razor"
+    },
+    {
+      "key": "Escape",
+      "action": "CloseAsync handles Escape in SlashMenu.razor"
+    }
+  ],
+  "tests": [
+    "tests/Lumeo.Tests/Components/SlashMenu/SlashMenuTests.cs"
+  ],
+  "mdSummary": "# SlashMenu\n\nThe \"/\" menu of note and document editors: a focus-less listbox the host drives with a query and forwarded keys, with groups, shortcuts, emoji glyphs and an empty state.\n\n**Package:** `Lumeo` · **Category:** Navigation\n**Docs:** https://lumeo.nativ.sh/components/slash-menu\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n\n## Slots\n- (none)\n\n## Events\n- (none)\n\n## Sub-components\n- (none)\n\n## Cascading values it expects\n- (none)\n\n## Services it injects\n- `IComponentInteropService` ()\n- `ILumeoLocalizer` (Lumeo.Services.Localization)\n\n## Keyboard\n- `ArrowDown` — CloseAsync handles ArrowDown in SlashMenu.razor\n- `ArrowUp` — CloseAsync handles ArrowUp in SlashMenu.razor\n- `Home` — CloseAsync handles Home in SlashMenu.razor\n- `End` — CloseAsync handles End in SlashMenu.razor\n- `Enter` — CloseAsync handles Enter in SlashMenu.razor\n- `Escape` — CloseAsync handles Escape in SlashMenu.razor\n\n## Example\n```razor\n<SlashMenu />\n```\n\n## CSS variables\n`--color-foreground`\n\n## Files\n- `UI/SlashMenu/SlashMenu.razor`\n"
+}

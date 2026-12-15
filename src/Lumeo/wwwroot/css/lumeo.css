@@ -2864,6 +2864,156 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   [data-slot="uptime-cell"]:has(+ [data-slot="uptime-cell"]:hover) > [data-slot="uptime-day"] { transform: none; }
 }
 
+/* ===== Terminal (#634) =====
+   Every colour is a --lumeo-terminal-* custom property. Defaults sit on a zero-specificity
+   :where() rule so an app rule or an inline style="--lumeo-terminal-bg: ..." always wins.
+   The surface follows the theme (light page, light terminal); the 16 ANSI colours are the
+   semantic tokens pulled toward --color-foreground, so they keep contrast on either surface.
+   Plain rules only, so nothing depends on the Tailwind extractor. */
+:where([data-slot="terminal"]) {
+  --lumeo-terminal-bg: var(--color-card);
+  --lumeo-terminal-fg: var(--color-card-foreground);
+  --lumeo-terminal-border: var(--color-border);
+  --lumeo-terminal-header-bg: var(--color-muted);
+  --lumeo-terminal-header-fg: var(--color-muted-foreground);
+  --lumeo-terminal-dots: color-mix(in oklab, var(--color-muted-foreground) 45%, transparent);
+  --lumeo-terminal-muted: var(--color-muted-foreground);
+  --lumeo-terminal-gutter: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent);
+  --lumeo-terminal-prompt: color-mix(in oklab, var(--color-success) 60%, var(--color-foreground));
+  --lumeo-terminal-info: color-mix(in oklab, var(--color-info) 72%, var(--color-foreground));
+  --lumeo-terminal-success: color-mix(in oklab, var(--color-success) 62%, var(--color-foreground));
+  --lumeo-terminal-warning: color-mix(in oklab, var(--color-warning) 50%, var(--color-foreground));
+  --lumeo-terminal-error: color-mix(in oklab, var(--color-destructive) 72%, var(--color-foreground));
+  --lumeo-terminal-action-fg: var(--color-muted-foreground);
+  --lumeo-terminal-action-hover-bg: var(--color-accent);
+  --lumeo-terminal-action-hover-fg: var(--color-accent-foreground);
+  --lumeo-terminal-focus: var(--color-ring);
+  --lumeo-terminal-block-bg: color-mix(in oklab, var(--color-muted) 45%, transparent);
+  --lumeo-terminal-ansi-0: color-mix(in oklab, var(--color-foreground) 65%, var(--color-background));
+  --lumeo-terminal-ansi-1: var(--lumeo-terminal-error);
+  --lumeo-terminal-ansi-2: var(--lumeo-terminal-success);
+  --lumeo-terminal-ansi-3: var(--lumeo-terminal-warning);
+  --lumeo-terminal-ansi-4: var(--lumeo-terminal-info);
+  --lumeo-terminal-ansi-5: color-mix(in oklab, var(--color-chart-5) 70%, var(--color-foreground));
+  --lumeo-terminal-ansi-6: color-mix(in oklab, var(--color-chart-2) 55%, var(--color-foreground));
+  --lumeo-terminal-ansi-7: color-mix(in oklab, var(--color-foreground) 80%, var(--color-background));
+  --lumeo-terminal-ansi-8: color-mix(in oklab, var(--color-foreground) 52%, var(--color-background));
+  --lumeo-terminal-ansi-9: color-mix(in oklab, var(--color-destructive) 88%, var(--color-foreground));
+  --lumeo-terminal-ansi-10: color-mix(in oklab, var(--color-success) 80%, var(--color-foreground));
+  --lumeo-terminal-ansi-11: color-mix(in oklab, var(--color-warning) 72%, var(--color-foreground));
+  --lumeo-terminal-ansi-12: color-mix(in oklab, var(--color-info) 86%, var(--color-foreground));
+  --lumeo-terminal-ansi-13: color-mix(in oklab, var(--color-chart-5) 86%, var(--color-foreground));
+  --lumeo-terminal-ansi-14: color-mix(in oklab, var(--color-chart-2) 75%, var(--color-foreground));
+  --lumeo-terminal-ansi-15: var(--color-foreground);
+}
+[data-slot="terminal"] {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid var(--lumeo-terminal-border); border-radius: var(--radius-lg);
+  background: var(--lumeo-terminal-bg); color: var(--lumeo-terminal-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.8125rem; line-height: 1.55;
+}
+[data-slot="terminal-header"] {
+  display: flex; align-items: center; gap: 0.75rem; flex: none; padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--lumeo-terminal-border);
+  background: var(--lumeo-terminal-header-bg); color: var(--lumeo-terminal-header-fg);
+}
+[data-slot="terminal-dots"] { display: inline-flex; gap: 0.375rem; flex: none; }
+[data-slot="terminal-dots"] > span { width: 0.625rem; height: 0.625rem; border-radius: 9999px; background: var(--lumeo-terminal-dots); }
+[data-slot="terminal-title"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+[data-slot="terminal-body"] {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0.625rem 0;
+  max-height: var(--lumeo-terminal-max-height);
+}
+[data-slot="terminal-body"]:focus-visible { outline: 2px solid var(--lumeo-terminal-focus); outline-offset: -2px; }
+[data-slot="terminal-content"] { padding: 0 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+[data-slot="terminal-line"] { display: flex; align-items: flex-start; gap: 0.625rem; min-height: 1.55em; padding: 0 0.875rem; }
+[data-slot="terminal-text"] { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-slot="terminal-line-prefix"] { flex: none; user-select: none; color: var(--lumeo-terminal-prompt); }
+[data-slot="terminal-gutter"] {
+  flex: none; min-width: 2ch; text-align: end; user-select: none;
+  color: var(--lumeo-terminal-gutter); font-variant-numeric: tabular-nums;
+}
+[data-slot="terminal-line"][data-kind="input"] [data-slot="terminal-line-prefix"] { color: var(--lumeo-terminal-prompt); }
+[data-slot="terminal-line"][data-kind="muted"] { color: var(--lumeo-terminal-muted); }
+[data-slot="terminal-line"][data-kind="info"] { color: var(--lumeo-terminal-info); }
+[data-slot="terminal-line"][data-kind="success"] { color: var(--lumeo-terminal-success); }
+[data-slot="terminal-line"][data-kind="warning"] { color: var(--lumeo-terminal-warning); }
+[data-slot="terminal-line"][data-kind="error"] { color: var(--lumeo-terminal-error); }
+
+/* Command blocks */
+[data-slot="terminal-command"] + [data-slot="terminal-command"] { margin-top: 0.375rem; }
+[data-slot="terminal-command-head"] {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.625rem; padding: 0.25rem 0.875rem;
+  background: var(--lumeo-terminal-block-bg);
+}
+[data-slot="terminal-prompt"] { flex: none; user-select: none; color: var(--lumeo-terminal-prompt); }
+[data-slot="terminal-command-text"] { flex: 1 1 8rem; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
+[data-slot="terminal-command-meta"] { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; color: var(--lumeo-terminal-muted); font-size: 0.75rem; }
+[data-slot="terminal-state"] { display: inline-flex; align-items: center; }
+[data-slot="terminal-state"][data-state="running"] { color: var(--lumeo-terminal-info); }
+[data-slot="terminal-state"][data-state="succeeded"] { color: var(--lumeo-terminal-success); }
+[data-slot="terminal-state"][data-state="failed"] { color: var(--lumeo-terminal-error); }
+[data-slot="terminal-actions"] { display: inline-flex; align-items: center; gap: 0.125rem; flex: none; }
+[data-slot="terminal-command-output"] { padding-top: 0.25rem; }
+
+.lumeo-terminal-action {
+  display: inline-flex; align-items: center; gap: 0.375rem; flex: none; padding: 0.2rem 0.5rem;
+  border: 0; border-radius: calc(var(--radius-lg) - 4px); background: transparent; color: var(--lumeo-terminal-action-fg);
+  font: inherit; font-size: 0.75rem; line-height: 1.25; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.lumeo-terminal-action:hover { background: var(--lumeo-terminal-action-hover-bg); color: var(--lumeo-terminal-action-hover-fg); }
+.lumeo-terminal-action:focus-visible { outline: 2px solid var(--lumeo-terminal-focus); outline-offset: 1px; }
+[data-slot="terminal-header"] > .lumeo-terminal-action { margin-inline-start: auto; }
+
+/* ANSI runs: palette slots 0-15 are variables, 256/true colour arrive as inline style. */
+[data-slot="terminal-ansi"][data-fg="0"] { color: var(--lumeo-terminal-ansi-0); }
+[data-slot="terminal-ansi"][data-fg="1"] { color: var(--lumeo-terminal-ansi-1); }
+[data-slot="terminal-ansi"][data-fg="2"] { color: var(--lumeo-terminal-ansi-2); }
+[data-slot="terminal-ansi"][data-fg="3"] { color: var(--lumeo-terminal-ansi-3); }
+[data-slot="terminal-ansi"][data-fg="4"] { color: var(--lumeo-terminal-ansi-4); }
+[data-slot="terminal-ansi"][data-fg="5"] { color: var(--lumeo-terminal-ansi-5); }
+[data-slot="terminal-ansi"][data-fg="6"] { color: var(--lumeo-terminal-ansi-6); }
+[data-slot="terminal-ansi"][data-fg="7"] { color: var(--lumeo-terminal-ansi-7); }
+[data-slot="terminal-ansi"][data-fg="8"] { color: var(--lumeo-terminal-ansi-8); }
+[data-slot="terminal-ansi"][data-fg="9"] { color: var(--lumeo-terminal-ansi-9); }
+[data-slot="terminal-ansi"][data-fg="10"] { color: var(--lumeo-terminal-ansi-10); }
+[data-slot="terminal-ansi"][data-fg="11"] { color: var(--lumeo-terminal-ansi-11); }
+[data-slot="terminal-ansi"][data-fg="12"] { color: var(--lumeo-terminal-ansi-12); }
+[data-slot="terminal-ansi"][data-fg="13"] { color: var(--lumeo-terminal-ansi-13); }
+[data-slot="terminal-ansi"][data-fg="14"] { color: var(--lumeo-terminal-ansi-14); }
+[data-slot="terminal-ansi"][data-fg="15"] { color: var(--lumeo-terminal-ansi-15); }
+[data-slot="terminal-ansi"][data-bg="0"] { background-color: var(--lumeo-terminal-ansi-0); }
+[data-slot="terminal-ansi"][data-bg="1"] { background-color: var(--lumeo-terminal-ansi-1); }
+[data-slot="terminal-ansi"][data-bg="2"] { background-color: var(--lumeo-terminal-ansi-2); }
+[data-slot="terminal-ansi"][data-bg="3"] { background-color: var(--lumeo-terminal-ansi-3); }
+[data-slot="terminal-ansi"][data-bg="4"] { background-color: var(--lumeo-terminal-ansi-4); }
+[data-slot="terminal-ansi"][data-bg="5"] { background-color: var(--lumeo-terminal-ansi-5); }
+[data-slot="terminal-ansi"][data-bg="6"] { background-color: var(--lumeo-terminal-ansi-6); }
+[data-slot="terminal-ansi"][data-bg="7"] { background-color: var(--lumeo-terminal-ansi-7); }
+[data-slot="terminal-ansi"][data-bg="8"] { background-color: var(--lumeo-terminal-ansi-8); }
+[data-slot="terminal-ansi"][data-bg="9"] { background-color: var(--lumeo-terminal-ansi-9); }
+[data-slot="terminal-ansi"][data-bg="10"] { background-color: var(--lumeo-terminal-ansi-10); }
+[data-slot="terminal-ansi"][data-bg="11"] { background-color: var(--lumeo-terminal-ansi-11); }
+[data-slot="terminal-ansi"][data-bg="12"] { background-color: var(--lumeo-terminal-ansi-12); }
+[data-slot="terminal-ansi"][data-bg="13"] { background-color: var(--lumeo-terminal-ansi-13); }
+[data-slot="terminal-ansi"][data-bg="14"] { background-color: var(--lumeo-terminal-ansi-14); }
+[data-slot="terminal-ansi"][data-bg="15"] { background-color: var(--lumeo-terminal-ansi-15); }
+/* A coloured background needs a readable foreground: the surface colour. */
+[data-slot="terminal-ansi"][data-bg]:not([data-fg]) { color: var(--lumeo-terminal-bg); }
+[data-slot="terminal-ansi"][data-bold] { font-weight: 700; }
+[data-slot="terminal-ansi"][data-dim] { opacity: 0.65; }
+[data-slot="terminal-ansi"][data-italic] { font-style: italic; }
+[data-slot="terminal-ansi"][data-underline] { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-terminal-action { transition: none; }
+  [data-slot="terminal"] [data-slot="spinner"] svg, [data-slot="terminal"] [data-slot="spinner"] div { animation: none; }
+}
+/* ===== Terminal (#634) — end ===== */
+
 /* ======================================================================== *
  * MarkingMenu (#607) — radial menu. Geometry + gesture live in motion.js;   *
  * these rules only paint. Plain CSS (no utilities) so nothing depends on   *
@@ -3129,6 +3279,51 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 [data-slot="diff-line"][data-kind="removed"] > [data-slot="diff-marker"] { color: var(--lumeo-diff-removed-marker, var(--color-destructive-text)); }
 /* ===== DiffViewer (#623) — end ===== */
 
+/* ===== LogViewer (#636) =====
+   Level colours are custom properties. Each level reads --lumeo-log-<level>-fg / -bg and falls back to a
+   theme token, so a theme switch recolours the badges, an app can set the variables on :root or any
+   ancestor, and one instance can be recoloured with style="--lumeo-log-error-bg: ...". Not declared on
+   :root on purpose: the default must resolve where the viewer is rendered. */
+[data-slot="log-viewer"] [data-level="trace"] {
+  --log-cur-fg: var(--lumeo-log-trace-fg, var(--color-muted-foreground));
+  --log-cur-bg: var(--lumeo-log-trace-bg, var(--color-muted));
+}
+[data-slot="log-viewer"] [data-level="debug"] {
+  --log-cur-fg: var(--lumeo-log-debug-fg, var(--color-foreground));
+  --log-cur-bg: var(--lumeo-log-debug-bg, var(--color-muted));
+}
+[data-slot="log-viewer"] [data-level="info"] {
+  --log-cur-fg: var(--lumeo-log-info-fg, var(--color-info-text));
+  --log-cur-bg: var(--lumeo-log-info-bg, color-mix(in oklab, var(--color-info) 14%, transparent));
+}
+[data-slot="log-viewer"] [data-level="warning"] {
+  --log-cur-fg: var(--lumeo-log-warning-fg, var(--color-warning-text));
+  --log-cur-bg: var(--lumeo-log-warning-bg, color-mix(in oklab, var(--color-warning) 18%, transparent));
+}
+[data-slot="log-viewer"] [data-level="error"] {
+  --log-cur-fg: var(--lumeo-log-error-fg, var(--color-destructive-text));
+  --log-cur-bg: var(--lumeo-log-error-bg, color-mix(in oklab, var(--color-destructive) 14%, transparent));
+}
+[data-slot="log-viewer"] [data-level="fatal"] {
+  --log-cur-fg: var(--lumeo-log-fatal-fg, var(--color-destructive-foreground));
+  --log-cur-bg: var(--lumeo-log-fatal-bg, var(--color-destructive));
+}
+[data-slot="log-level"] { color: var(--log-cur-fg); background: var(--log-cur-bg); }
+[data-slot="log-level-dot"] {
+  display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
+  border-radius: 9999px; background: var(--log-cur-bg); box-shadow: inset 0 0 0 1px var(--log-cur-fg);
+}
+[data-slot="log-viewer"] mark[data-slot="log-match"] {
+  background: color-mix(in oklab, var(--color-warning) 35%, transparent);
+  color: inherit; border-radius: 2px; padding: 0 1px;
+}
+/* The search variant draws its own clear button; hide the browser's second one. */
+[data-slot="log-search"] input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="log-viewer"] * { transition: none !important; scroll-behavior: auto !important; }
+}
+/* ===== LogViewer (#636) — end ===== */
+
 /* ===== CreditCard (#625) ===== */
 /* Every colour of the card picture is a custom property.
      --lumeo-cc-bg / --lumeo-cc-fg / --lumeo-cc-accent  set on any ancestor or via style="" recolour one instance.
@@ -3210,3 +3405,757 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 .lumeo-cc-value { font-size: 4cqw; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lumeo-cc-name { overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.05em; }
 /* ===== CreditCard (#625) — end ===== */
+
+/* ===== Countdown (#638) ===== */
+/* Colours are component custom properties; the defaults sit in :where() (zero specificity) so app CSS or a
+   per-instance style="--lumeo-countdown-bg: ..." always wins. */
+:where([data-slot="countdown"]) {
+  --lumeo-countdown-bg: var(--color-muted);
+  --lumeo-countdown-fg: var(--color-foreground);
+  --lumeo-countdown-border: var(--color-border);
+  --lumeo-countdown-label: var(--color-muted-foreground);
+  --lumeo-countdown-separator: var(--color-muted-foreground);
+}
+[data-slot="countdown"] { display: inline-block; color: var(--lumeo-countdown-fg); }
+[data-slot="countdown-units"] { display: flex; align-items: flex-start; gap: 0.5rem; }
+[data-slot="countdown-unit"] { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; }
+[data-slot="countdown-box"] {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-width: 3.5rem; height: 3.5rem; padding: 0 0.75rem; box-sizing: border-box;
+  border-radius: var(--radius-md); border: 1px solid var(--lumeo-countdown-border);
+  background: var(--lumeo-countdown-bg); perspective: 300px;
+}
+[data-slot="countdown-value"] { font-size: 1.75rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+[data-slot="countdown-label"] { font-size: 0.75rem; line-height: 1; color: var(--lumeo-countdown-label); }
+[data-slot="countdown-separator"] {
+  display: flex; align-items: center; height: 3.5rem;
+  font-size: 1.5rem; font-weight: 600; line-height: 1; color: var(--lumeo-countdown-separator);
+}
+[data-slot="countdown-completed"] { font-weight: 600; }
+[data-slot="countdown"][data-appearance="inline"] [data-slot="countdown-units"] { display: inline-flex; align-items: baseline; gap: 0.125rem; }
+[data-slot="countdown"][data-appearance="inline"] [data-slot="countdown-unit"] { display: inline; }
+[data-slot="countdown"][data-appearance="inline"] [data-slot="countdown-box"] {
+  display: inline; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; perspective: none;
+}
+[data-slot="countdown"][data-appearance="inline"] [data-slot="countdown-value"] { font-size: inherit; }
+[data-slot="countdown"][data-appearance="inline"] [data-slot="countdown-separator"] { display: inline; height: auto; font-size: inherit; }
+/* Flip: a split-card seam across each box and a hinge animation when a digit changes. */
+[data-slot="countdown"][data-appearance="flip"] [data-slot="countdown-box"]::after {
+  content: ""; position: absolute; inset-inline: 0; top: 50%; height: 1px; background: var(--lumeo-countdown-border);
+}
+[data-slot="countdown-value"][data-flip="true"] { display: inline-block; transform-origin: 50% 50%; animation: lumeo-countdown-flip 420ms ease-out; }
+@keyframes lumeo-countdown-flip {
+  from { transform: rotateX(-90deg); opacity: 0; }
+  to { transform: rotateX(0deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="countdown-value"][data-flip="true"] { animation: none; }
+}
+/* ===== Countdown (#638) — end ===== */
+
+/* ===== RelativeTime (#645) ===== */
+/* Md follows the surrounding text (no rule); the other sizes step through the type scale. The text
+   colour is currentColor: set it on the element or a parent. */
+[data-slot="relative-time"][data-size="xxs"] { font-size: 0.625rem; }
+[data-slot="relative-time"][data-size="xs"] { font-size: 0.75rem; }
+[data-slot="relative-time"][data-size="sm"] { font-size: 0.875rem; }
+[data-slot="relative-time"][data-size="lg"] { font-size: 1.125rem; }
+[data-slot="relative-time"][data-size="xl"] { font-size: 1.25rem; }
+[data-slot="relative-time"][data-size="xxl"] { font-size: 1.5rem; }
+/* ===== RelativeTime (#645) — end ===== */
+
+/* ===== Identicon (#637) ===== */
+/* Size, colours and palette are custom properties declared in :where() (zero specificity), so an app rule such as
+   `.lumeo-identicon { --lumeo-identicon-palette-0: ... }`, a parent's `color` (CurrentColor) or an inline
+   style="--lumeo-identicon-fg: ..." always wins. The hash only picks a data-hue slot. */
+:where(.lumeo-identicon) {
+  --lumeo-identicon-size: 1.25rem;
+  --lumeo-identicon-bg: transparent;
+  --lumeo-identicon-fg: var(--lumeo-identicon-palette-0);
+  --lumeo-identicon-palette-0: var(--color-chart-1);
+  --lumeo-identicon-palette-1: var(--color-chart-2);
+  --lumeo-identicon-palette-2: var(--color-chart-3);
+  --lumeo-identicon-palette-3: var(--color-chart-4);
+  --lumeo-identicon-palette-4: var(--color-chart-5);
+  --lumeo-identicon-palette-5: var(--color-primary);
+  --lumeo-identicon-palette-6: var(--color-success);
+  --lumeo-identicon-palette-7: var(--color-info);
+  --lumeo-identicon-palette-8: var(--color-warning);
+  --lumeo-identicon-palette-9: var(--color-destructive);
+  --lumeo-identicon-palette-10: color-mix(in oklab, var(--color-chart-1) 55%, var(--color-chart-5));
+  --lumeo-identicon-palette-11: color-mix(in oklab, var(--color-chart-2) 55%, var(--color-chart-4));
+}
+:where(.lumeo-identicon[data-size="xs"]) { --lumeo-identicon-size: 0.875rem; }
+:where(.lumeo-identicon[data-size="sm"]) { --lumeo-identicon-size: 1rem; }
+:where(.lumeo-identicon[data-size="lg"]) { --lumeo-identicon-size: 1.5rem; }
+:where(.lumeo-identicon[data-hue="1"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-1); }
+:where(.lumeo-identicon[data-hue="2"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-2); }
+:where(.lumeo-identicon[data-hue="3"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-3); }
+:where(.lumeo-identicon[data-hue="4"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-4); }
+:where(.lumeo-identicon[data-hue="5"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-5); }
+:where(.lumeo-identicon[data-hue="6"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-6); }
+:where(.lumeo-identicon[data-hue="7"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-7); }
+:where(.lumeo-identicon[data-hue="8"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-8); }
+:where(.lumeo-identicon[data-hue="9"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-9); }
+:where(.lumeo-identicon[data-hue="10"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-10); }
+:where(.lumeo-identicon[data-hue="11"]) { --lumeo-identicon-fg: var(--lumeo-identicon-palette-11); }
+:where(.lumeo-identicon[data-current-color="true"]) { --lumeo-identicon-fg: currentColor; }
+.lumeo-identicon { width: var(--lumeo-identicon-size); height: var(--lumeo-identicon-size); background: var(--lumeo-identicon-bg); }
+.lumeo-identicon path { fill: var(--lumeo-identicon-fg); }
+/* Avatar: the identicon is the last fallback, so any rendered AvatarFallback sibling hides it. */
+[data-slot="avatar-fallback"] ~ [data-slot="avatar-identicon"] { display: none; }
+/* ===== Identicon (#637) — end ===== */
+
+/* ===== StatusDot (#639) ===== */
+/* Colour, size and radius are custom properties declared in :where() (zero specificity): an app rule such as
+   `.lumeo-status-dot { --lumeo-status-dot-color: ... }` or an inline style="--lumeo-status-dot-color: ..." wins. */
+:where(.lumeo-status-dot) {
+  --lumeo-status-dot-color: var(--color-success);
+  --lumeo-status-dot-size: 0.625rem;
+  --lumeo-status-dot-radius: 9999px;
+}
+:where(.lumeo-status-dot--default)     { --lumeo-status-dot-color: var(--color-primary); }
+:where(.lumeo-status-dot--secondary)   { --lumeo-status-dot-color: var(--color-secondary-foreground); }
+:where(.lumeo-status-dot--destructive) { --lumeo-status-dot-color: var(--color-destructive); }
+:where(.lumeo-status-dot--warning)     { --lumeo-status-dot-color: var(--color-warning); }
+:where(.lumeo-status-dot--info)        { --lumeo-status-dot-color: var(--color-info); }
+:where(.lumeo-status-dot--surface)     { --lumeo-status-dot-color: var(--color-muted-foreground); }
+:where(.lumeo-status-dot[data-size="xs"]) { --lumeo-status-dot-size: 0.375rem; }
+:where(.lumeo-status-dot[data-size="sm"]) { --lumeo-status-dot-size: 0.5rem; }
+:where(.lumeo-status-dot[data-size="lg"]) { --lumeo-status-dot-size: 0.75rem; }
+.lumeo-status-dot-indicator {
+  position: relative; flex: none; display: inline-block;
+  width: var(--lumeo-status-dot-size); height: var(--lumeo-status-dot-size);
+  border-radius: var(--lumeo-status-dot-radius);
+  background: var(--lumeo-status-dot-color);
+}
+.lumeo-status-dot[data-glow="true"] .lumeo-status-dot-indicator {
+  box-shadow: 0 0 calc(var(--lumeo-status-dot-size) * 0.8) calc(var(--lumeo-status-dot-size) * 0.1) color-mix(in srgb, var(--lumeo-status-dot-color) 55%, transparent);
+}
+.lumeo-status-dot[data-pulse="true"] .lumeo-status-dot-indicator::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
+  animation: lumeo-status-dot-pulse 1.4s ease-out infinite;
+}
+@keyframes lumeo-status-dot-pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-status-dot[data-pulse="true"] .lumeo-status-dot-indicator::after { animation: none; display: none; }
+}
+/* ===== StatusDot (#639) — end ===== */
+
+/* ===== OrgChart (#635) — pure CSS tree: nested lists, connectors drawn with background lines.
+   Every colour and gap is a --lumeo-org-* custom property whose default is a theme token, so a
+   theme switch, an app stylesheet or a per-instance style="--lumeo-org-connector: …" can retune it. */
+[data-slot="org-canvas"] { display: flex; justify-content: safe center; width: max-content; min-width: 100%; padding: 0.5rem; box-sizing: border-box; }
+[data-slot="org-tree"], [data-slot="org-children"] { display: flex; margin: 0; padding: 0; list-style: none; }
+[data-slot="org-item"] { position: relative; display: flex; align-items: center; }
+[data-slot="org-node"] { position: relative; border-radius: 0.5rem; outline: none; }
+[data-slot="org-node"]:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+[data-slot="org-card"] {
+  min-width: 8rem; max-width: 16rem; padding: 0.625rem 1rem; text-align: center; font-size: 0.875rem;
+  border: 1px solid var(--lumeo-org-node-border, var(--color-border)); border-radius: inherit;
+  background: var(--lumeo-org-node-bg, var(--color-card)); color: var(--lumeo-org-node-fg, var(--color-card-foreground));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+[data-slot="org-toggle"] {
+  position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center;
+  width: 1.25rem; height: 1.25rem; padding: 0; cursor: pointer; border-radius: 9999px;
+  border: 1px solid var(--lumeo-org-node-border, var(--color-border));
+  background: var(--lumeo-org-node-bg, var(--color-card)); color: var(--lumeo-org-node-fg, var(--color-card-foreground));
+}
+[data-slot="org-toggle"]:hover { background: var(--color-accent); color: var(--color-accent-foreground); }
+[data-slot="org-toggle"]:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+
+/* Top-down: children sit in a row under the parent. */
+[data-orientation="vertical"] [data-slot="org-item"] { flex-direction: column; padding: 0 calc(var(--lumeo-org-node-gap, 1.5rem) / 2); }
+[data-orientation="vertical"] [data-slot="org-tree"] > [data-slot="org-item"] { padding: 0; }
+[data-orientation="vertical"] [data-slot="org-toggle"] { left: 50%; bottom: 0; transform: translate(-50%, 50%); }
+[data-orientation="vertical"] [data-slot="org-children"] {
+  align-items: flex-start; padding-top: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 50% 0 / var(--lumeo-org-connector-width, 2px) calc(var(--lumeo-org-level-gap, 3rem) / 2) no-repeat;
+}
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"] {
+  padding-top: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 50% 0 / var(--lumeo-org-connector-width, 2px) calc(var(--lumeo-org-level-gap, 3rem) / 2) no-repeat;
+}
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::before,
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::after {
+  content: ""; position: absolute; top: 0; height: var(--lumeo-org-connector-width, 2px); width: 50%;
+  background: var(--lumeo-org-connector, var(--color-border));
+}
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::before { left: 0; }
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::after { left: 50%; }
+/* The outer ends of the bar are cut off, so a lone child just hangs off the parent's line. */
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]:first-child::before,
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]:last-child::after { display: none; }
+
+/* Left-to-right: children stack in a column beside the parent. */
+[data-orientation="horizontal"] [data-slot="org-item"] { flex-direction: row; padding: calc(var(--lumeo-org-node-gap, 1.5rem) / 2) 0; }
+[data-orientation="horizontal"] [data-slot="org-tree"] > [data-slot="org-item"] { padding: 0; }
+[data-orientation="horizontal"] [data-slot="org-toggle"] { top: 50%; right: 0; transform: translate(50%, -50%); }
+[data-orientation="horizontal"] [data-slot="org-children"] {
+  flex-direction: column; align-items: flex-start; padding-left: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 0 50% / calc(var(--lumeo-org-level-gap, 3rem) / 2) var(--lumeo-org-connector-width, 2px) no-repeat;
+}
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"] {
+  padding-left: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 0 50% / calc(var(--lumeo-org-level-gap, 3rem) / 2) var(--lumeo-org-connector-width, 2px) no-repeat;
+}
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::before,
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::after {
+  content: ""; position: absolute; left: 0; width: var(--lumeo-org-connector-width, 2px); height: 50%;
+  background: var(--lumeo-org-connector, var(--color-border));
+}
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::before { top: 0; }
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::after { top: 50%; }
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]:first-child::before,
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]:last-child::after { display: none; }
+/* ===== OrgChart (#635) — end ===== */
+
+/* ===== SelectionBar (#640) — start =====
+   Every colour comes from a --lumeo-selection-bar-* property whose default is a theme token, so a theme
+   switch recolours the bar, an app can override it globally, and one instance can override it with
+   style="--lumeo-selection-bar-bg: …". Specificity is zero (:where) so a Class utility always wins. */
+:where([data-slot="selection-bar"]) {
+  display: flex; align-items: center; gap: 0.5rem; box-sizing: border-box;
+  position: sticky; bottom: 0.75rem; z-index: 10;
+  width: fit-content; max-width: 100%; margin-inline: auto;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  border: 1px solid var(--lumeo-selection-bar-border, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--lumeo-selection-bar-bg, var(--color-card));
+  color: var(--lumeo-selection-bar-fg, var(--color-card-foreground));
+  box-shadow: var(--shadow-lg);
+  animation: lumeo-selection-bar-in 180ms ease-out;
+}
+:where([data-slot="selection-bar"][data-fixed="true"]) {
+  position: fixed; inset-inline: 0; z-index: 40;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  max-width: calc(100vw - 2rem);
+}
+[data-slot="selection-bar"][hidden] { display: none; }
+[data-slot="selection-bar-count"] { display: inline-flex; align-items: baseline; gap: 0.3rem; flex: none; white-space: nowrap; font-size: 0.875rem; }
+[data-slot="selection-bar-number"] { font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-slot="selection-bar-label"] { color: var(--lumeo-selection-bar-muted, var(--color-muted-foreground)); }
+[data-slot="selection-bar-divider"] { align-self: stretch; flex: none; width: 1px; margin-block: 0.25rem; background: var(--lumeo-selection-bar-divider, var(--color-border)); }
+[data-slot="selection-bar-actions"] { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; flex: 1 1 auto; min-width: 0; }
+[data-slot="selection-bar"][data-overflow="menu"] > [data-slot="selection-bar-actions"] { flex-wrap: nowrap; overflow: hidden; }
+[data-slot="selection-bar"][data-overflow="menu"] [data-slot="selection-bar-actions"] > * { flex: none; }
+[data-slot="selection-bar-more"] { flex: none; }
+:is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; flex: none;
+  height: var(--lumeo-control-h-sm); padding-inline: 0.625rem;
+  border: 0; border-radius: var(--radius-md); background: transparent; color: inherit;
+  font: inherit; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+[data-slot="selection-bar-more-button"] { padding-inline: 0.5rem; }
+[data-slot="selection-bar-clear"] { color: var(--lumeo-selection-bar-muted, var(--color-muted-foreground)); }
+:is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]):hover:not(:disabled) {
+  background: var(--lumeo-selection-bar-action-hover-bg, var(--color-accent));
+  color: var(--lumeo-selection-bar-action-hover-fg, var(--color-accent-foreground));
+}
+:is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]):focus-visible {
+  outline: 2px solid var(--lumeo-selection-bar-ring, var(--color-ring)); outline-offset: 1px;
+}
+[data-slot="selection-bar-action"]:disabled { opacity: 0.5; cursor: not-allowed; }
+[data-slot="selection-bar-action"][data-variant="destructive"] { color: var(--lumeo-selection-bar-destructive-fg, var(--color-destructive)); }
+[data-slot="selection-bar-action"][data-hidden="true"] { visibility: hidden; }
+@keyframes lumeo-selection-bar-in {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-slot="selection-bar"]) { animation: none; }
+  :is([data-slot="selection-bar-action"], [data-slot="selection-bar-clear"], [data-slot="selection-bar-more-button"]) { transition: none; }
+}
+/* ===== SelectionBar (#640) — end ===== */
+
+/* ===== SlashMenu (#641) — start =====
+   Colours come from --lumeo-slash-menu-* properties whose defaults are theme tokens. Specificity is
+   zero (:where) so a Class utility wins. Without Anchor the menu is absolutely positioned: place it
+   with style/Class. With Anchor it lives in the top layer (popover="manual") and is placed by script. */
+:where([data-slot="slash-menu"]) {
+  position: absolute; z-index: 50; box-sizing: border-box;
+  width: 22rem; max-width: calc(100vw - 1rem); margin: 0; padding: 0.25rem; inset: auto; overflow: visible;
+  border: 1px solid var(--lumeo-slash-menu-border, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--lumeo-slash-menu-bg, var(--color-popover));
+  color: var(--lumeo-slash-menu-fg, var(--color-popover-foreground));
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  animation: lumeo-slash-menu-in 120ms ease-out;
+}
+:where([data-slot="slash-menu"][data-anchored="true"]) { position: fixed; }
+[data-slot="slash-menu-header"], [data-slot="slash-menu-group-label"] {
+  padding: 0.375rem 0.5rem 0.25rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-list"] { max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; }
+[data-slot="slash-menu-item"] {
+  display: flex; align-items: center; gap: 0.625rem; padding: 0.375rem 0.5rem; border-radius: var(--radius-md); cursor: pointer;
+}
+[data-slot="slash-menu-item"][data-active="true"] {
+  background: var(--lumeo-slash-menu-active-bg, var(--color-accent));
+  color: var(--lumeo-slash-menu-active-fg, var(--color-accent-foreground));
+}
+[data-slot="slash-menu-icon"] {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+  border: 1px solid var(--lumeo-slash-menu-border, var(--color-border)); border-radius: var(--radius-md);
+  background: var(--lumeo-slash-menu-icon-bg, var(--color-muted));
+  color: var(--lumeo-slash-menu-icon-fg, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-icon"][data-glyph] {
+  font-size: 1.125rem; line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+}
+[data-slot="slash-menu-text"] { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+[data-slot="slash-menu-title"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+[data-slot="slash-menu-description"] {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem;
+  color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-shortcut"] { display: inline-flex; flex: none; gap: 0.25rem; }
+[data-slot="slash-menu-empty"] { padding: 0.75rem 0.5rem; }
+[data-slot="slash-menu-empty-hint"] { margin-top: 0.25rem; font-size: 0.75rem; color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground)); }
+[data-slot="slash-menu-hints"] {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; margin-top: 0.25rem; padding: 0.5rem 0.5rem 0.25rem;
+  border-top: 1px solid var(--lumeo-slash-menu-border, var(--color-border));
+  font-size: 0.75rem; color: var(--lumeo-slash-menu-muted, var(--color-muted-foreground));
+}
+[data-slot="slash-menu-hint"] { display: inline-flex; align-items: center; gap: 0.25rem; }
+@keyframes lumeo-slash-menu-in { from { opacity: 0; transform: translateY(-0.25rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :where([data-slot="slash-menu"]) { animation: none; } }
+/* ===== SlashMenu (#641) — end ===== */
+
+/* ===== MentionText (#644) =====
+   Every mention chip paints from --lumeo-mention-fg / --lumeo-mention-bg. The defaults are theme tokens
+   declared inside :where() so an app rule (.lumeo-mention-text { --lumeo-mention-fg: ... }) or a
+   per-instance style="--lumeo-mention-fg: ..." overrides them; a theme switch recolours the chips. */
+:where(.lumeo-mention-text) {
+  --lumeo-mention-fg: var(--color-primary);
+  --lumeo-mention-bg: color-mix(in oklab, var(--color-primary) 12%, transparent);
+}
+.lumeo-mention-chip {
+  color: var(--lumeo-mention-fg);
+  background-color: var(--lumeo-mention-bg);
+  border-radius: 0.25rem;
+  padding: 0 0.25rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+a.lumeo-mention-link:hover { text-decoration: underline; }
+a.lumeo-mention-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+/* ===== MentionText (#644) — end ===== */
+
+/* ===== EmojiPicker + Reactions (#633) — start =====
+   Every colour is read from a component variable with the theme token as its fallback, so an app can set
+   --lumeo-emoji-picker-* / --lumeo-reactions-* on any ancestor, globally in its own CSS, or per instance
+   via style="". Surface rules sit in :where() (zero specificity) so a Class utility on the root wins. */
+button[data-emoji], span[data-emoji] {
+  font-family: var(--lumeo-emoji-font, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif);
+  font-style: normal; line-height: 1;
+}
+
+:where(.lumeo-emoji-picker) {
+  display: flex; flex-direction: column; box-sizing: border-box; max-width: 100%;
+  width: calc(var(--lumeo-emoji-picker-cell, 2rem) * 8 + 1.25rem);
+  background: var(--lumeo-emoji-picker-bg, var(--color-popover));
+  color: var(--lumeo-emoji-picker-fg, var(--color-popover-foreground));
+  border: 1px solid var(--lumeo-emoji-picker-border, var(--color-border));
+  border-radius: var(--radius-md);
+}
+.lumeo-emoji-picker { font-size: 0.875rem; }
+.lumeo-emoji-picker [data-slot="emoji-picker-header"] { padding: 0.5rem 0.5rem 0.25rem; }
+.lumeo-emoji-picker [data-slot="emoji-picker-search"] {
+  width: 100%; box-sizing: border-box; height: 2rem; padding: 0 0.625rem; font: inherit; color: inherit;
+  background: var(--lumeo-emoji-picker-search-bg, transparent);
+  border: 1px solid var(--lumeo-emoji-picker-border, var(--color-border));
+  border-radius: var(--radius-md); outline: none;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-search"]::placeholder { color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-search"]:focus-visible { outline: 2px solid var(--lumeo-emoji-picker-ring, var(--color-ring)); outline-offset: 1px; }
+
+.lumeo-emoji-picker [data-slot="emoji-picker-tabs"] { display: flex; gap: 0.125rem; padding: 0 0.5rem 0.25rem; overflow-x: auto; scrollbar-width: none; }
+.lumeo-emoji-picker [data-slot="emoji-picker-tab"] {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem;
+  padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; font-size: 1rem; cursor: pointer;
+  opacity: 0.6; transition: background-color 120ms ease, opacity 120ms ease;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-tab"]:hover { opacity: 1; background: var(--lumeo-emoji-picker-hover-bg, var(--color-accent)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-tab"][data-active="true"] {
+  opacity: 1; background: var(--lumeo-emoji-picker-active-bg, var(--color-accent)); color: var(--lumeo-emoji-picker-active-fg, var(--color-accent-foreground));
+}
+
+.lumeo-emoji-picker [data-slot="emoji-picker-body"] {
+  position: relative; height: 15rem; overflow-y: auto; padding: 0 0.25rem 0.25rem 0.5rem;
+  border-top: 1px solid var(--lumeo-emoji-picker-border, var(--color-border)); scroll-padding-top: 1.75rem;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-section"] {
+  position: sticky; top: 0; z-index: 1; padding: 0.375rem 0 0.25rem; font-size: 0.75rem; font-weight: 500;
+  color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground));
+  background: var(--lumeo-emoji-picker-bg, var(--color-popover));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-row"] { display: flex; }
+.lumeo-emoji-picker [data-slot="emoji-picker-emoji"] {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--lumeo-emoji-picker-cell, 2rem); height: var(--lumeo-emoji-picker-cell, 2rem);
+  padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; font-size: 1.375rem; cursor: pointer;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-emoji"]:hover { background: var(--lumeo-emoji-picker-hover-bg, var(--color-accent)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-status"] {
+  margin: 0; padding: 0.5rem 0.25rem; font-size: 0.75rem; text-align: center; color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-status"]:empty { display: none; }
+
+.lumeo-emoji-picker [data-slot="emoji-picker-footer"] {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.5rem; padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--lumeo-emoji-picker-border, var(--color-border));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-preview"] { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.lumeo-emoji-picker [data-slot="emoji-picker-preview-glyph"] { font-size: 1.5rem; }
+.lumeo-emoji-picker [data-slot="emoji-picker-preview-name"] {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem;
+  color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-tones"] { display: flex; gap: 0.125rem; margin-inline: auto; }
+.lumeo-emoji-picker :is([data-slot="emoji-picker-tone"], [data-slot="emoji-picker-tone-toggle"]) {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0;
+  border-radius: var(--radius-md); background: transparent; color: inherit; font-size: 1.125rem; cursor: pointer;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-tone-toggle"] { margin-inline-start: auto; }
+.lumeo-emoji-picker :is([data-slot="emoji-picker-tone"], [data-slot="emoji-picker-tone-toggle"]):hover { background: var(--lumeo-emoji-picker-hover-bg, var(--color-accent)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-tone"][aria-checked="true"] { background: var(--lumeo-emoji-picker-active-bg, var(--color-accent)); }
+
+.lumeo-emoji-picker :is([data-slot="emoji-picker-tab"], [data-slot="emoji-picker-emoji"], [data-slot="emoji-picker-tone"], [data-slot="emoji-picker-tone-toggle"]):focus-visible {
+  outline: 2px solid var(--lumeo-emoji-picker-ring, var(--color-ring)); outline-offset: -1px;
+}
+
+/* Reactions: the bar floats over the message's top corner; chips and the add button sit under it. */
+.lumeo-reactions { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.lumeo-reactions [data-slot="reactions-message"] { position: relative; max-width: 100%; }
+
+.lumeo-reactions [data-slot="reactions-bar"] {
+  position: absolute; z-index: 5; inset-block-start: 0; inset-inline-end: 0.5rem; transform: translateY(-75%);
+  display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.125rem;
+  background: var(--lumeo-reactions-bar-bg, var(--color-popover)); color: var(--lumeo-reactions-bar-fg, var(--color-popover-foreground));
+  border: 1px solid var(--lumeo-reactions-bar-border, var(--color-border)); border-radius: 9999px; box-shadow: var(--shadow-md);
+  opacity: 0; pointer-events: none; transition: opacity 120ms ease;
+}
+.lumeo-reactions [data-slot="reactions-message"]:hover > [data-slot="reactions-bar"],
+.lumeo-reactions [data-slot="reactions-message"]:focus-within > [data-slot="reactions-bar"],
+.lumeo-reactions [data-slot="reactions-bar"][data-open="true"] { opacity: 1; pointer-events: auto; }
+
+.lumeo-reactions :is([data-slot="reactions-quick"], [data-slot="reactions-add"]) {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; padding: 0;
+  border: 0; border-radius: 9999px; background: transparent; color: inherit; font-size: 1.125rem; cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.lumeo-reactions :is([data-slot="reactions-quick"], [data-slot="reactions-add"]):hover { background: var(--lumeo-reactions-hover-bg, var(--color-accent)); }
+.lumeo-reactions [data-slot="reactions-quick"][aria-pressed="true"] { background: var(--lumeo-reactions-mine-bg, color-mix(in oklab, var(--color-primary) 15%, transparent)); }
+.lumeo-reactions [data-slot="reactions-add"] svg { width: 1rem; height: 1rem; color: var(--lumeo-reactions-muted-fg, var(--color-muted-foreground)); }
+.lumeo-reactions .lumeo-reactions-add-wrap { display: inline-flex; }
+
+.lumeo-reactions [data-slot="reactions-list"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.lumeo-reactions [data-slot="reactions-chip"] {
+  display: inline-flex; align-items: center; gap: 0.25rem; height: 1.75rem; padding: 0 0.5rem; font-size: 0.8125rem; line-height: 1;
+  background: var(--lumeo-reactions-chip-bg, var(--color-secondary)); color: var(--lumeo-reactions-chip-fg, var(--color-secondary-foreground));
+  border: 1px solid var(--lumeo-reactions-chip-border, transparent); border-radius: 9999px; cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.lumeo-reactions [data-slot="reactions-chip"] [data-emoji] { font-size: 1rem; }
+.lumeo-reactions [data-slot="reactions-count"] { font-variant-numeric: tabular-nums; font-weight: 500; }
+.lumeo-reactions [data-slot="reactions-chip"]:hover { background: var(--lumeo-reactions-hover-bg, var(--color-accent)); }
+.lumeo-reactions [data-slot="reactions-chip"][data-mine="true"] {
+  background: var(--lumeo-reactions-mine-bg, color-mix(in oklab, var(--color-primary) 15%, transparent));
+  color: var(--lumeo-reactions-mine-fg, var(--color-primary));
+  border-color: var(--lumeo-reactions-mine-border, color-mix(in oklab, var(--color-primary) 45%, transparent));
+}
+.lumeo-reactions [data-slot="reactions-list"] [data-slot="reactions-add"] {
+  border: 1px dashed var(--lumeo-reactions-chip-border, var(--color-border));
+}
+.lumeo-reactions :is([data-slot="reactions-chip"], [data-slot="reactions-quick"], [data-slot="reactions-add"]):focus-visible {
+  outline: 2px solid var(--lumeo-reactions-ring, var(--color-ring)); outline-offset: 1px;
+}
+
+/* With a hover bar and no counts, the smile after the counts would only repeat the bar: hide it. */
+@media (hover: hover) {
+  .lumeo-reactions [data-slot="reactions-list"][data-empty="true"][data-bar="true"] { display: none; }
+}
+/* Touch: no hover to reveal the bar, so the smile after the counts is the way in and the bar stays out of the way. */
+@media (hover: none) {
+  .lumeo-reactions [data-slot="reactions-bar"] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-reactions [data-slot="reactions-bar"],
+  .lumeo-reactions :is([data-slot="reactions-chip"], [data-slot="reactions-quick"], [data-slot="reactions-add"]),
+  .lumeo-emoji-picker [data-slot="emoji-picker-tab"] { transition: none; }
+}
+/* ===== EmojiPicker + Reactions (#633) — end ===== */
+
+/* ===== AppShell (#642) ===== */
+/* The page frame: a CSS grid of header / sidebar / main / aside / footer. The parts are direct
+   children of [data-slot="app-shell"] and are placed by data-slot, so the existing Sidebar family
+   drops into the sidebar column unchanged. Plain rules live in the components layer so a Class
+   on any part (Tailwind utilities) still wins.
+   Colour contract, every one overridable per instance (style=""), in app CSS, or by theme:
+     --lumeo-shell-header-bg / -fg   --lumeo-shell-main-bg / -fg   --lumeo-shell-aside-bg / -fg
+     --lumeo-shell-footer-bg / -fg   --lumeo-shell-frame-bg        --lumeo-shell-divider
+     --lumeo-shell-scrim             --lumeo-shell-brand-accent
+   Geometry: --lumeo-shell-header-h / -footer-h / -height / -aside-w / -content-w. */
+:root {
+  --lumeo-shell-header-h: 3.5rem;
+  --lumeo-shell-footer-h: 3rem;
+  --lumeo-shell-height: 100dvh;
+}
+
+@layer components {
+  [data-slot="app-shell"] {
+    --_r1: 0px; --_r4: 0px; --_top: 0px; --_bottom: 0px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: var(--_r1) minmax(0, 1fr) auto var(--_r4);
+    min-width: 0;
+    background-color: var(--lumeo-shell-frame-bg, var(--color-background));
+    color: var(--color-foreground);
+  }
+  [data-slot="sidebar-wrapper"] > [data-slot="app-shell"] { flex: 1 1 0%; min-width: 0; }
+  [data-slot="app-shell"][data-scroll="page"] { min-height: var(--lumeo-shell-height); }
+  [data-slot="app-shell"][data-scroll="main"] { height: var(--lumeo-shell-height); overflow: hidden; }
+  [data-slot="app-shell"]:has(> [data-slot="app-header"]) { --_r1: var(--lumeo-shell-header-h); --_top: var(--lumeo-shell-header-h); }
+  [data-slot="app-shell"]:has(> [data-slot="app-footer"]) { --_r4: auto; }
+  [data-slot="app-shell"]:has(> [data-slot="app-footer"][data-sticky="true"]) { --_r4: var(--lumeo-shell-footer-h); --_bottom: var(--lumeo-shell-footer-h); }
+
+  /* shared content wrapper: ContentWidth centres it, the bar behind it stays full width */
+  [data-slot="app-shell-content"] { box-sizing: border-box; width: 100%; max-width: var(--lumeo-shell-content-w, none); margin-inline: auto; }
+
+  /* header: spans every row so position:sticky has the whole grid to travel in; the first row
+     reserves its height. Not sticky: it is a plain first-row cell. */
+  [data-slot="app-shell"] > [data-slot="app-header"] {
+    grid-column: 1 / -1; grid-row: 1 / -1; align-self: start; z-index: 30;
+    position: sticky; top: 0; height: var(--lumeo-shell-header-h);
+    background-color: var(--lumeo-shell-header-bg, var(--color-background));
+    color: var(--lumeo-shell-header-fg, var(--color-foreground));
+  }
+  [data-slot="app-shell"] > [data-slot="app-header"][data-sticky="false"] { grid-row: 1; position: static; }
+
+  [data-slot="app-shell"] > [data-slot="app-footer"] {
+    grid-column: 1 / -1; grid-row: 4; display: flex; flex-direction: column; min-height: var(--lumeo-shell-footer-h);
+    background-color: var(--lumeo-shell-footer-bg, var(--color-background));
+    color: var(--lumeo-shell-footer-fg, var(--color-foreground));
+  }
+  [data-slot="app-shell"] > [data-slot="app-footer"] > [data-slot="app-shell-content"] { flex: 1 1 auto; }
+  [data-slot="app-shell"] > [data-slot="app-footer"][data-sticky="true"] {
+    grid-row: 1 / -1; align-self: end; z-index: 30; position: sticky; bottom: 0; height: var(--lumeo-shell-footer-h);
+  }
+
+  /* sidebar slot: the existing Lumeo Sidebar. The mobile sheet / overlay variants are absolute and stay out of the grid. */
+  [data-slot="app-shell"] > [data-slot="sidebar"]:not(.absolute) { grid-column: 1; grid-row: 2; min-height: 0; }
+  [data-slot="app-shell"] > [data-slot="sidebar"][data-side="right"]:not(.absolute) { grid-column: 3; }
+  [data-slot="app-shell"] > :has(> [data-slot="sidebar-rail"]) { grid-column: 1; grid-row: 2; justify-self: end; position: relative; z-index: 20; }
+  [data-slot="app-shell"][data-scroll="page"] > [data-slot="sidebar"]:not(.absolute) {
+    position: sticky; top: var(--_top); height: calc(var(--lumeo-shell-height) - var(--_top) - var(--_bottom));
+  }
+  /* In page-scroll mode a sheet/overlay sidebar must follow the viewport, not the (tall) page. */
+  [data-slot="app-shell"][data-scroll="page"] > [data-slot="sidebar"].absolute { position: fixed !important; top: 0 !important; height: 100dvh !important; }
+  [data-slot="app-shell"][data-scroll="page"] > div.absolute[aria-hidden="true"] { position: fixed !important; inset: 0 !important; }
+
+  [data-slot="app-shell"] > [data-slot="app-main"] {
+    grid-column: 2; grid-row: 2; min-width: 0; min-height: 0;
+    background-color: var(--lumeo-shell-main-bg, var(--color-background));
+    color: var(--lumeo-shell-main-fg, var(--color-foreground));
+  }
+  [data-slot="app-shell"][data-scroll="main"] > [data-slot="app-main"] { overflow: auto; }
+
+  /* aside: a column from its breakpoint up (the default here); below it, the small-screen rules at the end */
+  [data-slot="app-shell"] > [data-slot="app-aside"] { grid-column: 3; grid-row: 2; width: var(--lumeo-shell-aside-w); min-width: 0; min-height: 0; }
+  [data-slot="app-shell"][data-scroll="page"] > [data-slot="app-aside"] {
+    position: sticky; top: var(--_top); height: calc(var(--lumeo-shell-height) - var(--_top) - var(--_bottom));
+  }
+  [data-slot="app-aside-panel"] {
+    height: 100%; overflow-y: auto;
+    background-color: var(--lumeo-shell-aside-bg, var(--color-background));
+    color: var(--lumeo-shell-aside-fg, var(--color-foreground));
+  }
+  [data-slot="app-aside-scrim"], [data-slot="app-aside-bar"] { display: none; }
+  [data-slot="app-aside-bar"] { flex-shrink: 0; }
+  [data-slot="aside-toggle"] { display: none; }
+
+  /* dividers */
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="app-header"] { border-bottom: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="app-footer"] { border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="sidebar"]:not(.absolute) { border-inline-end: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) > [data-slot="sidebar"][data-side="right"]:not(.absolute) { border-inline-end-width: 0; border-inline-start: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"][data-dividers="true"]:not([data-variant="inset"]) [data-slot="app-aside-panel"] { border-inline-start: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+
+  /* variants */
+  [data-slot="app-shell"][data-variant="flat"] > [data-slot="sidebar"] { --color-sidebar: var(--color-background); --color-sidebar-foreground: var(--color-foreground); }
+  [data-slot="app-shell"][data-variant="canvas"] > [data-slot="app-main"] { background-color: var(--lumeo-shell-main-bg, var(--color-muted)); }
+  [data-slot="app-shell"][data-variant="inset"] { background-color: var(--lumeo-shell-frame-bg, var(--color-muted)); }
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="sidebar"] { --color-sidebar: transparent; --color-sidebar-foreground: var(--color-foreground); }
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="app-header"],
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="app-footer"],
+  [data-slot="app-shell"][data-variant="inset"] [data-slot="app-aside-panel"] { background-color: transparent; }
+  [data-slot="app-shell"][data-variant="inset"] > [data-slot="app-main"] {
+    margin: 0 0.5rem 0.5rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  }
+  [data-slot="app-shell"][data-variant="inset"][data-dividers="true"] > [data-slot="app-main"] { border: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+
+  [data-slot="app-brand-icon"], [data-slot="app-brand-logo"] { color: var(--lumeo-shell-brand-accent, var(--color-primary)); }
+  [data-slot="app-shell-skip"] { color: var(--color-foreground); }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-aside"], [data-slot="app-aside-scrim"], [data-slot="app-aside-panel"] { transition: none !important; }
+  }
+
+/* below sm (40rem) */
+@media not all and (min-width: 40rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="sm"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below md (48rem) */
+@media not all and (min-width: 48rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="md"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="md"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below lg (64rem) */
+@media not all and (min-width: 64rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="lg"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below xl (80rem) */
+@media not all and (min-width: 80rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="xl"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+
+/* below 2xl (96rem) */
+@media not all and (min-width: 96rem) {
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="hidden"] { display: none; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="below"] { grid-column: 1 / -1; grid-row: 3; width: auto; position: static; height: auto; max-height: 40dvh; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="below"] [data-slot="app-aside-panel"] { border-inline-start-width: 0; border-top: 1px solid var(--lumeo-shell-divider, var(--color-border)); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] {
+    position: fixed; inset: 0; z-index: 50; width: auto; height: auto;
+    visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-scrim"] {
+    display: block; position: absolute; inset: 0; cursor: default;
+    background-color: var(--lumeo-shell-scrim, oklch(0 0 0 / 0.5)); opacity: 0; transition: opacity 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-panel"] {
+    position: absolute; inset-block: 0; inset-inline-end: 0; height: auto;
+    width: min(var(--lumeo-shell-aside-w), calc(100% - 3rem));
+    box-shadow: var(--shadow-xl); transform: translateX(100%); transition: transform 200ms ease;
+  }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-panel"]:dir(rtl) { transform: translateX(-100%); }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"] [data-slot="app-aside-bar"] { display: flex; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"][data-open="true"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]:target:not([data-js]) { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-scrim"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-scrim"] { opacity: 1; }
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"][data-open="true"] [data-slot="app-aside-panel"],
+  [data-slot="app-shell"] > [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]:target:not([data-js]) [data-slot="app-aside-panel"] { transform: none; }
+  [data-slot="app-shell"]:has(> [data-slot="app-aside"][data-bp="2xl"][data-small="drawer"]) [data-slot="aside-toggle"] { display: inline-flex; }
+}
+}
+/* ===== AppShell (#642) — end ===== */

@@ -26,6 +26,7 @@ public static class SubcategoryInferrer
         ["Cascader"] = "Selection",
         ["Segmented"] = "Selection",
         ["Mention"] = "Selection",
+        ["MentionText"] = "Selection",
 
         ["Button"] = "Buttons & Actions",
         ["IconButton"] = "Buttons & Actions",
@@ -80,6 +81,7 @@ public static class SubcategoryInferrer
         ["Carousel"] = "Lists & Trees",
         ["Calendar"] = "Lists & Trees",
         ["TreeView"] = "Lists & Trees",
+        ["OrgChart"] = "Lists & Trees",
         ["Scheduler"] = "Lists & Trees",
         ["Gantt"] = "Lists & Trees",
         ["GanttChart"] = "Lists & Trees",

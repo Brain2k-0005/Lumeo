@@ -1,0 +1,172 @@
+@page "/components/relative-time"
+@using System.Globalization
+
+<PageTitle>RelativeTime — Lumeo</PageTitle>
+
+<PageHeader Title="RelativeTime" Description="Shows a moment as &quot;3 minutes ago&quot; or &quot;in 2 hours&quot; in a time element and keeps the text current. Localized, with Jalali dates for Persian." />
+
+<InstallUsage Component="RelativeTime" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Activity feeds, comments, table cells and "last edited" lines where how recent something is matters more than the exact time.</li>
+        <li>Switch to a real date once a value gets old with <code class="font-mono text-[13px]">AbsoluteAfter</code>; the full date stays one hover away in the tooltip.</li>
+        <li>To count down to a deadline second by second, use <a href="/components/countdown" class="text-primary hover:underline">Countdown</a>.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="behaviour" Level="3" Class="scroll-mt-20 text-sm">Words, culture and colour</Heading>
+    <ul class="mt-2 list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Words.</strong> The text comes from Lumeo's localization (<code class="font-mono text-[13px]">RelativeTime.*</code> keys with plural forms, shipped for every Lumeo locale plus Persian): under 5 seconds is "just now", then seconds, minutes, hours, days, weeks (7+ days), months (30+ days) and years (365+ days), always rounded down. <code class="font-mono text-[13px]">Formatter</code> replaces all of it; it gets how long ago the value was, negative for one still to come.</li>
+        <li><strong>Culture.</strong> The current UI culture, or <code class="font-mono text-[13px]">Culture</code> when set, drives the words, the date pattern and the calendar. A Persian culture (<code class="font-mono text-[13px]">fa</code>, <code class="font-mono text-[13px]">fa-IR</code>) writes Jalali dates with Persian digits, even where the runtime has no ICU data.</li>
+        <li><strong>Time zone.</strong> The tooltip and the absolute date are written in <code class="font-mono text-[13px]">TimeZone</code>; null uses the local zone of a registered <code class="font-mono text-[13px]">TimeProvider</code>, or the machine's.</li>
+        <li><strong>Live updates.</strong> One timer per instance, started only once the component is interactive and stopped on dispose. It ticks every second under a minute, every minute under an hour and hourly beyond; an old value past <code class="font-mono text-[13px]">AbsoluteAfter</code> stops ticking.</li>
+        <li><strong>Colour and spacing.</strong> There is no colour parameter: the text is <code class="font-mono text-[13px]">currentColor</code>, so it follows the surrounding text. Pass colour, margin or padding utilities through <code class="font-mono text-[13px]">Class</code>.</li>
+        <li><strong>Size.</strong> <code class="font-mono text-[13px]">Md</code> (default) inherits the surrounding size; the other <code class="font-mono text-[13px]">Lumeo.Size</code> values use the type scale, and <code class="font-mono text-[13px]">SizeValue</code> sets any CSS length.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Past and future" Code="@_codeBasic">
+        <div class="flex flex-col gap-1 text-sm">
+            <span>Saved <RelativeTime Value="@_now.AddSeconds(-30)" /></span>
+            <span>Edited <RelativeTime Value="@_now.AddMinutes(-7)" /></span>
+            <span>Synced <RelativeTime Value="@_now.AddHours(-3)" /></span>
+            <span>Created <RelativeTime Value="@_now.AddDays(-12)" /></span>
+            <span>Renews <RelativeTime Value="@_now.AddDays(2).AddHours(1)" /></span>
+            <span>Empty value: <RelativeTime Value="null" /></span>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Live" Code="@_codeLive">
+        <div class="flex flex-col gap-1 text-sm">
+            <span>Live (default): <RelativeTime Value="@_loaded" /></span>
+            <span>Not live: <RelativeTime Value="@_loaded" Live="false" /></span>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Absolute date after a threshold" Code="@_codeAbsolute">
+        <div class="flex flex-col gap-1 text-sm">
+            <span><RelativeTime Value="@_now.AddDays(-3)" AbsoluteAfter="@TimeSpan.FromDays(7)" Format="d MMM yyyy" /> (3 days, still words)</span>
+            <span><RelativeTime Value="@_now.AddDays(-45)" AbsoluteAfter="@TimeSpan.FromDays(7)" Format="d MMM yyyy" /> (45 days, a date)</span>
+            <span><RelativeTime Value="@_now.AddDays(60)" AbsoluteAfter="@TimeSpan.FromDays(7)" Format="dddd, d MMMM yyyy" TimeZone="@TimeZoneInfo.Utc" /> (in 60 days)</span>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own words" Code="@_codeFormatter">
+        <div class="flex flex-col gap-1 text-sm">
+            <span><RelativeTime Value="@_now.AddMinutes(-12)" Formatter="@Swedish" /></span>
+            <span><RelativeTime Value="@_now.AddMinutes(25)" Formatter="@Swedish" /></span>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Cultures, including Jalali" Code="@_codeCulture">
+        <div class="flex flex-col gap-1 text-sm">
+            <span>de: <RelativeTime Value="@_now.AddMinutes(-5)" Culture="@_de" /></span>
+            <span>ru: <RelativeTime Value="@_now.AddMinutes(-2)" Culture="@_ru" /> · <RelativeTime Value="@_now.AddMinutes(-5)" Culture="@_ru" /> · <RelativeTime Value="@_now.AddMinutes(-21)" Culture="@_ru" /></span>
+            <span>ar: <RelativeTime Value="@_now.AddHours(-3)" Culture="@_ar" /></span>
+            <span dir="rtl" class="text-right">fa-IR: <RelativeTime Value="@_now.AddMinutes(-5)" Culture="@_fa" /></span>
+            <span dir="rtl" class="text-right">fa-IR (Jalali date): <RelativeTime Value="@_now.AddDays(-40)" Culture="@_fa" AbsoluteAfter="@TimeSpan.FromDays(7)" Format="D" /></span>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Tooltip" Code="@_codeTooltip">
+        <div class="flex flex-wrap items-center gap-6 text-sm">
+            <span>Default: <RelativeTime Value="@_now.AddHours(-2)" /></span>
+            <span>Bottom, long format: <RelativeTime Value="@_now.AddHours(-2)" TooltipPosition="Lumeo.Side.Bottom" TooltipFormat="F" /></span>
+            <span>No tooltip: <RelativeTime Value="@_now.AddHours(-2)" ShowTooltip="false" /></span>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Sizes and colour" Code="@_codeSize">
+        <div class="flex flex-col gap-1">
+            <span class="text-sm">Inherits (Md): <RelativeTime Value="@_now.AddHours(-2)" /></span>
+            <span class="flex flex-wrap items-baseline gap-4">@foreach (var s in new[] { Lumeo.Size.Xs, Lumeo.Size.Sm, Lumeo.Size.Lg, Lumeo.Size.Xl }) { <RelativeTime Value="@_now.AddHours(-2)" Size="@s" /> }</span>
+            <span>SizeValue: <RelativeTime Value="@_now.AddHours(-2)" SizeValue="22px" Class="font-semibold text-primary" /></span>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="accessibility" Level="2" Class="scroll-mt-20">Accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The element is a real <code class="font-mono text-[13px]">&lt;time datetime="..."&gt;</code> with an ISO 8601 value, so machines and assistive technology can read the exact moment.</li>
+        <li>The tooltip uses Lumeo's Tooltip and opens on hover. The text itself is not focusable, so a long list adds no tab stops.</li>
+        <li>The text updates quietly: the element is not a live region, so nothing is announced when it changes.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">RelativeTime</Heading>
+        <PropsTable Slug="relative-time" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/countdown" class="text-primary hover:underline">Countdown</a> — Counts down to a deadline.</li>
+        <li><a href="/components/tooltip" class="text-primary hover:underline">Tooltip</a> — The popup that shows the full date.</li>
+        <li><a href="/components/timeline" class="text-primary hover:underline">Timeline</a> — Vertical event timeline.</li>
+    </ul>
+</div>
+
+@code {
+    private DateTimeOffset _now;
+    private DateTimeOffset _loaded;
+    private static readonly CultureInfo _de = new("de");
+    private static readonly CultureInfo _ru = new("ru");
+    private static readonly CultureInfo _ar = new("ar");
+    private static readonly CultureInfo _fa = new("fa-IR");
+
+    // Demo content: moments are relative to when the page opens.
+    protected override void OnInitialized()
+    {
+        _now = DateTimeOffset.UtcNow;
+        _loaded = _now.AddSeconds(-20);
+    }
+
+    private static string Swedish(TimeSpan age)
+    {
+        var minutes = (int)Math.Abs(age.TotalMinutes);
+        return age < TimeSpan.Zero ? $"om {minutes} min" : $"för {minutes} min sedan";
+    }
+
+    private readonly string _codeBasic = @"<RelativeTime Value=""@item.UpdatedAt"" />
+<RelativeTime Value=""@item.RenewsAt"" />   @* ""in 2 days"" *@
+<RelativeTime Value=""null"" EmptyText=""never"" />";
+
+    private readonly string _codeLive = @"<RelativeTime Value=""@_loaded"" />                @* updates itself *@
+<RelativeTime Value=""@_loaded"" Live=""false"" />  @* only when the parent renders *@";
+
+    private readonly string _codeAbsolute = @"<RelativeTime Value=""@item.CreatedAt""
+              AbsoluteAfter=""@TimeSpan.FromDays(7)""
+              Format=""d MMM yyyy""
+              TimeZone=""@TimeZoneInfo.Utc"" />";
+
+    private readonly string _codeFormatter = @"<RelativeTime Value=""@item.At"" Formatter=""@Swedish"" />
+
+@code {
+    private static string Swedish(TimeSpan age)
+    {
+        int minutes = (int)Math.Abs(age.TotalMinutes);
+        return age < TimeSpan.Zero ? $""om {minutes} min"" : $""för {minutes} min sedan"";
+    }
+}";
+
+    private readonly string _codeCulture = @"<RelativeTime Value=""@when"" Culture=""new CultureInfo(""de"")"" />
+<RelativeTime Value=""@when"" Culture=""new CultureInfo(""fa-IR"")""
+              AbsoluteAfter=""@TimeSpan.FromDays(7)"" Format=""D"" />  @* Jalali date, Persian digits *@";
+
+    private readonly string _codeTooltip = @"<RelativeTime Value=""@when"" />
+<RelativeTime Value=""@when"" TooltipPosition=""Lumeo.Side.Bottom"" TooltipFormat=""F"" />
+<RelativeTime Value=""@when"" ShowTooltip=""false"" />";
+
+    private readonly string _codeSize = @"<RelativeTime Value=""@when"" />                            @* follows the text around it *@
+<RelativeTime Value=""@when"" Size=""Lumeo.Size.Lg"" />
+<RelativeTime Value=""@when"" SizeValue=""22px"" Class=""font-semibold text-primary"" />";
+}
