@@ -145,3 +145,69 @@ export function disposeToolbarObserver(elementId) {
         _observers.delete(elementId);
     }
 }
+
+// ── Row-fit observer (SelectionBar Overflow="Menu") ─────────────────────────
+// Measures a single-row container whose direct children are either "hideable"
+// (carry data-fit-id) or fixed (everything else). When not everything fits, the
+// hideable children that do not fit — and every hideable after the first one that
+// does not — are reported to .NET by id so the component can move them into a
+// "More" menu. Children are measured at their natural width: the component keeps
+// hidden ones in the flow (visibility:hidden, clipped by the container) so the
+// measurement stays valid and the row can grow back when space returns.
+const _fitObservers = new Map(); // elementId → { resize, mutation, last }
+
+export function observeFit(elementId, dotnetRef, callbackName) {
+    disposeFit(elementId);
+    const el = document.getElementById(elementId);
+    if (!el) return;
+
+    const compute = () => {
+        const state = _fitObservers.get(elementId);
+        if (!state) return;
+        const cs = getComputedStyle(el);
+        const gap = parseFloat(cs.columnGap) || 0;
+        const more = el.parentElement ? el.parentElement.querySelector('[data-fit-more]') : null;
+        const moreW = more ? more.getBoundingClientRect().width : 36;
+        // Space the row has when the More button is NOT shown.
+        const full = el.clientWidth + (more ? moreW + gap : 0);
+        const kids = Array.from(el.children);
+        const widths = kids.map(k => k.getBoundingClientRect().width);
+        const total = widths.reduce((a, w) => a + w, 0) + gap * Math.max(0, kids.length - 1);
+
+        const hidden = [];
+        if (total > full + 0.5) {
+            const avail = full - moreW - gap;
+            let used = 0, overflowed = false;
+            kids.forEach((k, i) => {
+                const id = k.getAttribute('data-fit-id');
+                const w = widths[i] + (i > 0 ? gap : 0);
+                if (!id) { used += w; return; }
+                if (!overflowed && used + w <= avail) { used += w; return; }
+                overflowed = true;
+                hidden.push(id);
+            });
+        }
+        const key = hidden.join('|');
+        if (key !== state.last) {
+            state.last = key;
+            dotnetRef.invokeMethodAsync(callbackName, elementId, hidden).catch(() => {});
+        }
+    };
+
+    const resize = new ResizeObserver(() => compute());
+    resize.observe(el);
+    if (el.parentElement) resize.observe(el.parentElement);
+    const mutation = new MutationObserver(() => compute());
+    mutation.observe(el, { childList: true, subtree: true, characterData: true });
+    _fitObservers.set(elementId, { resize, mutation, last: null });
+    compute();
+}
+
+export function disposeFit(elementId) {
+    const state = _fitObservers.get(elementId);
+    if (state) {
+        state.resize.disconnect();
+        state.mutation.disconnect();
+        _fitObservers.delete(elementId);
+    }
+}

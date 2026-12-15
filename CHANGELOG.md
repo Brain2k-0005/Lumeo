@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `SelectionBar` with `SelectionBarAction`: a bar that shows `Count` and a `Label`, hosts bulk actions and a deselect button (`ShowClear`, `ClearLabel`, `OnClear`). Hidden (`display: none`, nothing focusable) at zero and slides in on the first selection, switched off for `prefers-reduced-motion`; a `role="toolbar"` named "{Count} {Label}" with a polite live announcement of count changes. Sticks to the bottom of its scroll container, or `Fixed` pins it to the bottom centre of the viewport above the safe-area inset. `Overflow="Menu"` keeps one row and moves the `SelectionBarAction` children that do not fit into a More menu (`MoreLabel`), measured by a new row-fit observer in `ComponentInteropService`. Colours are `--lumeo-selection-bar-*` CSS variables (#640).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added

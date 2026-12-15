@@ -999,6 +999,23 @@ export function positionFixed(contentId, referenceId, align, matchWidth, side, o
     return computedSide;
 }
 
+// Show `contentId` as a manual popover (browser top layer, so an ancestor with
+// overflow:hidden cannot clip it) and position it against an ElementReference.
+// positionFixed works from ids, so the anchor gets a generated one when it has none.
+export function showAnchoredPopover(contentId, anchorEl, align, side, offset) {
+    const content = document.getElementById(contentId);
+    if (!content || !anchorEl) return '';
+    if (!anchorEl.id) anchorEl.id = 'lumeo-anchor-' + Math.random().toString(36).slice(2, 10);
+    try { if (content.showPopover && !content.matches(':popover-open')) content.showPopover(); } catch (_) {}
+    return positionFixed(contentId, anchorEl.id, align, false, side, offset);
+}
+
+export function hideAnchoredPopover(contentId) {
+    unpositionFixed(contentId);
+    const content = document.getElementById(contentId);
+    try { if (content && content.matches(':popover-open')) content.hidePopover(); } catch (_) {}
+}
+
 export function unpositionFixed(contentId) {
     const fn = positionCleanups.get(contentId);
     if (!fn) return;
