@@ -43,8 +43,10 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Gantt** **[Gantt]** — DEPRECATED, removed in 6.0 — use GanttChart. The legacy SVG timeline (gantt-v2).
 - **GanttChart** **[Gantt]** — Project timeline with dependency arrows, milestones, hierarchy tree pane, summary rollups, and a reject/accept/adjust drag commit gate. _(sub-components: GanttArrowLayer, GanttBar, GanttNav, GanttSettingsMenu, GanttSummaryBar, GanttTimeline, GanttTree, GanttZoomControl)_
 - **Gauge** — Single-value gauge with radial, arc, and linear variants and threshold colour bands.
+- **Identicon** — Deterministic symmetric pattern drawn from a string (name, e-mail, ID) as inline SVG; theme palette, size scale, currentColor mode, and Avatar last-fallback.
 - **Image** — Image with lazy-loading, loading skeleton, and error fallback. _(sub-components: ImageGallery)_
 - **ImageCompare** — Before/after slider comparison for two images.
+- **VideoEmbed** — Responsive video player: YouTube and Vimeo links become embeds (youtube-nocookie), direct files play in a video element, other hosts only via an AllowedEmbedHosts opt-in (sandboxed), http(s) only.
 - **List** — Ordered/unordered list with Lumeo typographic styling. _(sub-components: ListItem)_
 - **Map** **[Maps]** — Interactive geographic map powered by MapLibre GL — markers, polylines, polygons, circles, arcs, heatmaps, legend overlays, and popups; CARTO vector basemaps, no API key required. _(sub-components: MapArc, MapCircle, MapHeatmap, MapLegend, MapLegendItem, MapMarker, MapPolygon, MapPolyline, MapPopup)_
 - **PdfViewer** **[PdfViewer]** — Inline PDF document viewer powered by pdf.js — page navigation, zoom controls, optional text search, and download.
@@ -54,6 +56,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Scheduler** **[Scheduler]** — Calendar and agenda scheduler with month, week, day, N-day, agenda, resource and resource-timeline views. _(sub-components: SchedulerAgendaView, SchedulerMonthView, SchedulerResourceView, SchedulerTimeGridView, SchedulerTimelineView, SchedulerToolbar)_
 - **Sparkline** — Inline SVG trend chart primitive — line, area, or bars for tables and KPI strips.
 - **Statistic** — Big-number statistic display with label and unit.
+- **StatusDot** — Inline coloured status dot with an optional label: theme variants, soft glow, pulse (reduced-motion safe), uppercase micro-label and live-region mode.
 - **Steps** — Numbered step indicator for wizards and progress flows. _(sub-components: StepsItem)_
 - **Table** — Minimal styled HTML table with header, row, cell components. _(sub-components: TableBody, TableCaption, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow, TableSkeleton)_
 - **Timeline** — Vertical event timeline with icons and connectors. _(sub-components: TimelineItem)_

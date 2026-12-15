@@ -1,0 +1,119 @@
+@namespace Lumeo
+@using Lumeo.Internal
+
+@if (_path is null)
+{
+    @* Empty value: keep the box so layout does not jump, draw nothing. *@
+    <svg data-slot="identicon" data-size="@SizeName" class="@CssClass" viewBox="0 0 1 1" aria-hidden="true" focusable="false" @attributes="RootAttributes"></svg>
+}
+else
+{
+    <svg data-slot="identicon" data-size="@SizeName" data-hue="@(_useBuiltIn ? _slot.ToString() : null)" data-current-color="@(CurrentColor ? "true" : null)"
+         class="@CssClass" viewBox="@($"0 0 {_grid} {_grid}")" shape-rendering="crispEdges" focusable="false"
+         role="@(HasLabel ? "img" : null)" aria-label="@(HasLabel ? AriaLabel : null)" aria-hidden="@(HasLabel ? null : "true")"
+         @attributes="RootAttributes">
+        <path d="@_path" />
+    </svg>
+}
+
+@code {
+    /// <summary>Text to hash (a name, e-mail address or ID). The same value always produces the same image. An empty value draws nothing.</summary>
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>Cells per side of the pattern. Values outside 3 to 8 are clamped. Default 5.</summary>
+    [Parameter] public int IdenticonSize { get; set; } = 5;
+
+    /// <summary>CSS colours to pick the cell colour from (hex, <c>rgb()</c>/<c>hsl()</c>/<c>oklch()</c>, <c>var(--x)</c> or a colour keyword).
+    /// <c>null</c> or empty uses the built-in theme palette (<c>--lumeo-identicon-palette-0</c> to <c>-11</c>). Where the hash lands on an
+    /// entry that is not a safe colour, the built-in palette colour is drawn instead. Ignored when <see cref="CurrentColor"/> is set.</summary>
+    [Parameter] public IReadOnlyList<string>? Palette { get; set; }
+
+    /// <summary>Background colour behind the cells (sets <c>--lumeo-identicon-bg</c>). Leave unset for the CSS default (transparent); a value that is not a safe CSS colour is ignored.</summary>
+    [Parameter] public string? Background { get; set; }
+
+    /// <summary>Draws the cells in <c>currentColor</c>, so the CSS <c>color</c> of the element or its parent sets them. <see cref="Palette"/> is ignored.</summary>
+    [Parameter] public bool CurrentColor { get; set; }
+
+    /// <summary>Width and height from the size scale: <c>Xs</c> 14px, <c>Sm</c> 16px, <c>Md</c> 20px (default), <c>Lg</c> 24px. Other values render as <c>Md</c>.</summary>
+    [Parameter] public Lumeo.Size Size { get; set; } = Lumeo.Size.Md;
+
+    /// <summary>Any CSS length (<c>48px</c>, <c>3rem</c>, <c>100%</c>) for width and height. Overrides <see cref="Size"/>; an unsafe value is ignored.</summary>
+    [Parameter] public string? SizeValue { get; set; }
+
+    /// <summary>Accessible name. Empty (default) marks the image decorative (<c>aria-hidden</c>); set it, for example to the user's name, to expose it as <c>role="img"</c>.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the <c>svg</c> root. Use it for radius, margin and padding.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the <c>svg</c> root. A <c>style</c> given here is appended after the component's own custom properties and wins.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? _path;
+    private int _grid;
+    private int _slot;
+    private bool _useBuiltIn;
+    private string? _fg;
+
+    private bool HasLabel => !string.IsNullOrWhiteSpace(AriaLabel);
+
+    private string CssClass => Cx.Merge("lumeo-identicon inline-block shrink-0 overflow-hidden align-middle", Class);
+
+    private string SizeName => Size switch
+    {
+        Lumeo.Size.Xs => "xs",
+        Lumeo.Size.Sm => "sm",
+        Lumeo.Size.Lg => "lg",
+        _ => "md"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrEmpty(Value))
+        {
+            _path = null;
+            _fg = null;
+            return;
+        }
+
+        _grid = IdenticonPattern.ClampSize(IdenticonSize);
+        _path = IdenticonPattern.PathData(IdenticonPattern.Cells(Value, _grid));
+
+        var b = IdenticonPattern.ColorByte(Value);
+        _slot = b % 12;
+        _fg = null;
+        _useBuiltIn = !CurrentColor;
+        if (!CurrentColor && Palette is { Count: > 0 } palette)
+        {
+            var pick = palette[b % palette.Count];
+            if (SafeCss.IsColor(pick))
+            {
+                _fg = pick.Trim();
+                _useBuiltIn = false;
+            }
+        }
+    }
+
+    // Own custom properties first, then the caller's style, so a per-instance style="--lumeo-identicon-fg: ..." wins.
+    private Dictionary<string, object>? RootAttributes
+    {
+        get
+        {
+            var parts = new List<string>(3);
+            if (_fg is not null) parts.Add($"--lumeo-identicon-fg: {_fg}");
+            if (SafeCss.IsColor(Background)) parts.Add($"--lumeo-identicon-bg: {Background!.Trim()}");
+            if (SafeCss.IsLength(SizeValue)) parts.Add($"--lumeo-identicon-size: {SizeValue!.Trim()}");
+
+            if (parts.Count == 0) return AdditionalAttributes;
+
+            var attrs = AdditionalAttributes is null
+                ? new Dictionary<string, object>()
+                : new Dictionary<string, object>(AdditionalAttributes);
+            var style = string.Join("; ", parts);
+            if (attrs.TryGetValue("style", out var existing) && existing?.ToString() is { Length: > 0 } caller)
+                style = $"{style}; {caller}";
+            attrs["style"] = style;
+            return attrs;
+        }
+    }
+}

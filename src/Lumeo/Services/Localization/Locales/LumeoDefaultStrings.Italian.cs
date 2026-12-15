@@ -319,6 +319,7 @@ internal static partial class LumeoDefaultStrings
 
         // AudioPlayer
         ["AudioPlayer.Label"] = "Lettore audio",
+        ["VideoEmbed.Title"] = "Lettore video",
         ["AudioPlayer.Play"] = "Riproduci",
         ["AudioPlayer.Pause"] = "Pausa",
         ["AudioPlayer.Seek"] = "Posizione di riproduzione",
