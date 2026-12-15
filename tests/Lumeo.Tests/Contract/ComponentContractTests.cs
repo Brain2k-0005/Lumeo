@@ -101,6 +101,8 @@ public class ComponentContractTests : IAsyncLifetime
         "Tour",
         // @if (Open) — non-modal floating panel; Open defaults to false, so nothing renders by default
         "Window",
+        // @if (Open) — the menu renders only while open; Open defaults to false. Splatting is covered by SlashMenuTests.
+        "SlashMenu",
     };
 
     // -------------------------------------------------------------------------
