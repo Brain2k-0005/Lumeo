@@ -3752,3 +3752,147 @@ a.lumeo-mention-link:focus-visible {
   box-shadow: 0 0 0 2px var(--color-ring);
 }
 /* ===== MentionText (#644) — end ===== */
+/* ===== EmojiPicker + Reactions (#633) — start =====
+   Every colour is read from a component variable with the theme token as its fallback, so an app can set
+   --lumeo-emoji-picker-* / --lumeo-reactions-* on any ancestor, globally in its own CSS, or per instance
+   via style="". Surface rules sit in :where() (zero specificity) so a Class utility on the root wins. */
+button[data-emoji], span[data-emoji] {
+  font-family: var(--lumeo-emoji-font, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif);
+  font-style: normal; line-height: 1;
+}
+
+:where(.lumeo-emoji-picker) {
+  display: flex; flex-direction: column; box-sizing: border-box; max-width: 100%;
+  width: calc(var(--lumeo-emoji-picker-cell, 2rem) * 8 + 1.25rem);
+  background: var(--lumeo-emoji-picker-bg, var(--color-popover));
+  color: var(--lumeo-emoji-picker-fg, var(--color-popover-foreground));
+  border: 1px solid var(--lumeo-emoji-picker-border, var(--color-border));
+  border-radius: var(--radius-md);
+}
+.lumeo-emoji-picker { font-size: 0.875rem; }
+.lumeo-emoji-picker [data-slot="emoji-picker-header"] { padding: 0.5rem 0.5rem 0.25rem; }
+.lumeo-emoji-picker [data-slot="emoji-picker-search"] {
+  width: 100%; box-sizing: border-box; height: 2rem; padding: 0 0.625rem; font: inherit; color: inherit;
+  background: var(--lumeo-emoji-picker-search-bg, transparent);
+  border: 1px solid var(--lumeo-emoji-picker-border, var(--color-border));
+  border-radius: var(--radius-md); outline: none;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-search"]::placeholder { color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-search"]:focus-visible { outline: 2px solid var(--lumeo-emoji-picker-ring, var(--color-ring)); outline-offset: 1px; }
+
+.lumeo-emoji-picker [data-slot="emoji-picker-tabs"] { display: flex; gap: 0.125rem; padding: 0 0.5rem 0.25rem; overflow-x: auto; scrollbar-width: none; }
+.lumeo-emoji-picker [data-slot="emoji-picker-tab"] {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem;
+  padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; font-size: 1rem; cursor: pointer;
+  opacity: 0.6; transition: background-color 120ms ease, opacity 120ms ease;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-tab"]:hover { opacity: 1; background: var(--lumeo-emoji-picker-hover-bg, var(--color-accent)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-tab"][data-active="true"] {
+  opacity: 1; background: var(--lumeo-emoji-picker-active-bg, var(--color-accent)); color: var(--lumeo-emoji-picker-active-fg, var(--color-accent-foreground));
+}
+
+.lumeo-emoji-picker [data-slot="emoji-picker-body"] {
+  position: relative; height: 15rem; overflow-y: auto; padding: 0 0.25rem 0.25rem 0.5rem;
+  border-top: 1px solid var(--lumeo-emoji-picker-border, var(--color-border)); scroll-padding-top: 1.75rem;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-section"] {
+  position: sticky; top: 0; z-index: 1; padding: 0.375rem 0 0.25rem; font-size: 0.75rem; font-weight: 500;
+  color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground));
+  background: var(--lumeo-emoji-picker-bg, var(--color-popover));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-row"] { display: flex; }
+.lumeo-emoji-picker [data-slot="emoji-picker-emoji"] {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--lumeo-emoji-picker-cell, 2rem); height: var(--lumeo-emoji-picker-cell, 2rem);
+  padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; font-size: 1.375rem; cursor: pointer;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-emoji"]:hover { background: var(--lumeo-emoji-picker-hover-bg, var(--color-accent)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-status"] {
+  margin: 0; padding: 0.5rem 0.25rem; font-size: 0.75rem; text-align: center; color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-status"]:empty { display: none; }
+
+.lumeo-emoji-picker [data-slot="emoji-picker-footer"] {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.5rem; padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--lumeo-emoji-picker-border, var(--color-border));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-preview"] { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.lumeo-emoji-picker [data-slot="emoji-picker-preview-glyph"] { font-size: 1.5rem; }
+.lumeo-emoji-picker [data-slot="emoji-picker-preview-name"] {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem;
+  color: var(--lumeo-emoji-picker-muted-fg, var(--color-muted-foreground));
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-tones"] { display: flex; gap: 0.125rem; margin-inline: auto; }
+.lumeo-emoji-picker :is([data-slot="emoji-picker-tone"], [data-slot="emoji-picker-tone-toggle"]) {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0;
+  border-radius: var(--radius-md); background: transparent; color: inherit; font-size: 1.125rem; cursor: pointer;
+}
+.lumeo-emoji-picker [data-slot="emoji-picker-tone-toggle"] { margin-inline-start: auto; }
+.lumeo-emoji-picker :is([data-slot="emoji-picker-tone"], [data-slot="emoji-picker-tone-toggle"]):hover { background: var(--lumeo-emoji-picker-hover-bg, var(--color-accent)); }
+.lumeo-emoji-picker [data-slot="emoji-picker-tone"][aria-checked="true"] { background: var(--lumeo-emoji-picker-active-bg, var(--color-accent)); }
+
+.lumeo-emoji-picker :is([data-slot="emoji-picker-tab"], [data-slot="emoji-picker-emoji"], [data-slot="emoji-picker-tone"], [data-slot="emoji-picker-tone-toggle"]):focus-visible {
+  outline: 2px solid var(--lumeo-emoji-picker-ring, var(--color-ring)); outline-offset: -1px;
+}
+
+/* Reactions: the bar floats over the message's top corner; chips and the add button sit under it. */
+.lumeo-reactions { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.lumeo-reactions [data-slot="reactions-message"] { position: relative; max-width: 100%; }
+
+.lumeo-reactions [data-slot="reactions-bar"] {
+  position: absolute; z-index: 5; inset-block-start: 0; inset-inline-end: 0.5rem; transform: translateY(-75%);
+  display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.125rem;
+  background: var(--lumeo-reactions-bar-bg, var(--color-popover)); color: var(--lumeo-reactions-bar-fg, var(--color-popover-foreground));
+  border: 1px solid var(--lumeo-reactions-bar-border, var(--color-border)); border-radius: 9999px; box-shadow: var(--shadow-md);
+  opacity: 0; pointer-events: none; transition: opacity 120ms ease;
+}
+.lumeo-reactions [data-slot="reactions-message"]:hover > [data-slot="reactions-bar"],
+.lumeo-reactions [data-slot="reactions-message"]:focus-within > [data-slot="reactions-bar"],
+.lumeo-reactions [data-slot="reactions-bar"][data-open="true"] { opacity: 1; pointer-events: auto; }
+
+.lumeo-reactions :is([data-slot="reactions-quick"], [data-slot="reactions-add"]) {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; padding: 0;
+  border: 0; border-radius: 9999px; background: transparent; color: inherit; font-size: 1.125rem; cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.lumeo-reactions :is([data-slot="reactions-quick"], [data-slot="reactions-add"]):hover { background: var(--lumeo-reactions-hover-bg, var(--color-accent)); }
+.lumeo-reactions [data-slot="reactions-quick"][aria-pressed="true"] { background: var(--lumeo-reactions-mine-bg, color-mix(in oklab, var(--color-primary) 15%, transparent)); }
+.lumeo-reactions [data-slot="reactions-add"] svg { width: 1rem; height: 1rem; color: var(--lumeo-reactions-muted-fg, var(--color-muted-foreground)); }
+.lumeo-reactions .lumeo-reactions-add-wrap { display: inline-flex; }
+
+.lumeo-reactions [data-slot="reactions-list"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.lumeo-reactions [data-slot="reactions-chip"] {
+  display: inline-flex; align-items: center; gap: 0.25rem; height: 1.75rem; padding: 0 0.5rem; font-size: 0.8125rem; line-height: 1;
+  background: var(--lumeo-reactions-chip-bg, var(--color-secondary)); color: var(--lumeo-reactions-chip-fg, var(--color-secondary-foreground));
+  border: 1px solid var(--lumeo-reactions-chip-border, transparent); border-radius: 9999px; cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.lumeo-reactions [data-slot="reactions-chip"] [data-emoji] { font-size: 1rem; }
+.lumeo-reactions [data-slot="reactions-count"] { font-variant-numeric: tabular-nums; font-weight: 500; }
+.lumeo-reactions [data-slot="reactions-chip"]:hover { background: var(--lumeo-reactions-hover-bg, var(--color-accent)); }
+.lumeo-reactions [data-slot="reactions-chip"][data-mine="true"] {
+  background: var(--lumeo-reactions-mine-bg, color-mix(in oklab, var(--color-primary) 15%, transparent));
+  color: var(--lumeo-reactions-mine-fg, var(--color-primary));
+  border-color: var(--lumeo-reactions-mine-border, color-mix(in oklab, var(--color-primary) 45%, transparent));
+}
+.lumeo-reactions [data-slot="reactions-list"] [data-slot="reactions-add"] {
+  border: 1px dashed var(--lumeo-reactions-chip-border, var(--color-border));
+}
+.lumeo-reactions :is([data-slot="reactions-chip"], [data-slot="reactions-quick"], [data-slot="reactions-add"]):focus-visible {
+  outline: 2px solid var(--lumeo-reactions-ring, var(--color-ring)); outline-offset: 1px;
+}
+
+/* With a hover bar and no counts, the smile after the counts would only repeat the bar: hide it. */
+@media (hover: hover) {
+  .lumeo-reactions [data-slot="reactions-list"][data-empty="true"][data-bar="true"] { display: none; }
+}
+/* Touch: no hover to reveal the bar, so the smile after the counts is the way in and the bar stays out of the way. */
+@media (hover: none) {
+  .lumeo-reactions [data-slot="reactions-bar"] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-reactions [data-slot="reactions-bar"],
+  .lumeo-reactions :is([data-slot="reactions-chip"], [data-slot="reactions-quick"], [data-slot="reactions-add"]),
+  .lumeo-emoji-picker [data-slot="emoji-picker-tab"] { transition: none; }
+}
+/* ===== EmojiPicker + Reactions (#633) — end ===== */

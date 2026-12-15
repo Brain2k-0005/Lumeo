@@ -1,0 +1,460 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject IComponentInteropService Interop
+
+<div data-slot="emoji-picker" id="@RootId" role="group" aria-label="@Label" class="@Cx.Merge("lumeo-emoji-picker", Class)" @attributes="AdditionalAttributes">
+    <div data-slot="emoji-picker-header">
+        <input id="@SearchId" type="search" data-slot="emoji-picker-search" autocomplete="off" spellcheck="false"
+               placeholder="@SearchLabel" aria-label="@SearchLabel" value="@_query"
+               @oninput="OnSearchInput" @onkeydown="OnSearchKeyDown" />
+    </div>
+
+    <div data-slot="emoji-picker-tabs" id="@TabsId" role="toolbar" aria-label="@CategoriesLabel">
+        @for (var i = 0; i < _tabs.Count; i++)
+        {
+            var tab = _tabs[i];
+            var index = i;
+            var selected = tab.Id == _tab;
+            <button type="button" id="@TabId(tab.Id)" data-slot="emoji-picker-tab"
+                    data-active="@(selected && !Searching ? "true" : null)"
+                    aria-pressed="@(selected && !Searching ? "true" : "false")"
+                    aria-label="@tab.Label" title="@tab.Label"
+                    tabindex="@(selected ? 0 : -1)"
+                    @onclick="() => SelectTab(tab.Id)"
+                    @onkeydown="e => OnTabKeyDown(index, e)">
+                <span aria-hidden="true" data-emoji>@tab.Glyph</span>
+            </button>
+        }
+    </div>
+
+    <div data-slot="emoji-picker-body">
+        <div data-slot="emoji-picker-section">@SectionLabel</div>
+        <div id="@GridId" role="grid" aria-label="@SectionLabel" data-slot="emoji-picker-grid" @onkeydown="OnGridKeyDown">
+            @for (var r = 0; r * Columns < _cells.Count; r++)
+            {
+                var start = r * Columns;
+                var end = Math.Min(start + Columns, _cells.Count);
+                <div role="row" data-slot="emoji-picker-row">
+                    @for (var c = start; c < end; c++)
+                    {
+                        var index = c;
+                        var cell = _cells[c];
+                        <button type="button" role="gridcell" id="@CellId(c)" data-slot="emoji-picker-emoji" data-emoji
+                                aria-label="@cell.Label" title="@cell.Label"
+                                tabindex="@(c == _active ? 0 : -1)"
+                                @onfocus="() => _active = index"
+                                @onclick="() => SelectAsync(index)">@cell.Value</button>
+                    }
+                </div>
+            }
+        </div>
+        <p data-slot="emoji-picker-status" role="status" aria-live="polite">@StatusText</p>
+    </div>
+
+    <div data-slot="emoji-picker-footer">
+        @if (_toneOpen)
+        {
+            <div role="radiogroup" aria-label="@SkinToneLabel" data-slot="emoji-picker-tones">
+                @for (var t = 0; t <= 5; t++)
+                {
+                    var tone = t;
+                    <button type="button" role="radio" id="@ToneId(t)" data-slot="emoji-picker-tone" data-emoji
+                            aria-checked="@(tone == (int)_options.SkinTone ? "true" : "false")"
+                            aria-label="@ToneName(tone)" title="@ToneName(tone)"
+                            tabindex="@(tone == (int)_options.SkinTone ? 0 : -1)"
+                            @onclick="() => SetToneAsync(tone)">@ToneSample(tone)</button>
+                }
+            </div>
+        }
+        else
+        {
+            <span data-slot="emoji-picker-preview" aria-hidden="true">
+                @if (_cells.Count > 0)
+                {
+                    <span data-emoji data-slot="emoji-picker-preview-glyph">@_cells[ActiveIndex].Value</span>
+                    <span data-slot="emoji-picker-preview-name">@_cells[ActiveIndex].Label</span>
+                }
+            </span>
+            @if (ShowSkinTone)
+            {
+                <button type="button" id="@ToneToggleId" data-slot="emoji-picker-tone-toggle" data-emoji
+                        aria-label="@($"{SkinToneLabel}: {ToneName((int)_options.SkinTone)}")"
+                        title="@($"{SkinToneLabel}: {ToneName((int)_options.SkinTone)}")"
+                        @onclick="OpenTones">@ToneSample((int)_options.SkinTone)</button>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Skin tone applied to emoji that have tone variants. The numeric value is the tone (1 light .. 5 dark).</summary>
+    public enum SkinTone { Default = 0, Light = 1, MediumLight = 2, Medium = 3, MediumDark = 4, Dark = 5 }
+
+    /// <summary>
+    /// What the picker remembers for the app to persist: the chosen skin tone and the frequently used emoji
+    /// (most recent first, already in the tone they were picked with).
+    /// </summary>
+    public sealed record EmojiOptions
+    {
+        /// <summary>Tone applied to tone-capable emoji. Default <see cref="SkinTone.Default"/> (yellow).</summary>
+        public SkinTone SkinTone { get; init; }
+
+        /// <summary>Frequently used emoji, most recent first.</summary>
+        public IReadOnlyList<string> Frequent { get; init; } = Array.Empty<string>();
+    }
+
+    /// <summary>
+    /// Every word the picker shows or says. A null member falls back to the localised default, so
+    /// <c>new EmojiPickerText { Search = "Find" }</c> overrides just the search label.
+    /// </summary>
+    public sealed record EmojiPickerText
+    {
+        public string? Label { get; init; }
+        public string? Search { get; init; }
+        public string? NoResults { get; init; }
+        /// <summary>Format with <c>{0}</c> = number of results.</summary>
+        public string? ResultsCount { get; init; }
+        public string? Categories { get; init; }
+        public string? Frequent { get; init; }
+        public string? SkinTone { get; init; }
+        public string? ToneDefault { get; init; }
+        public string? ToneLight { get; init; }
+        public string? ToneMediumLight { get; init; }
+        public string? ToneMedium { get; init; }
+        public string? ToneMediumDark { get; init; }
+        public string? ToneDark { get; init; }
+        public string? Smileys { get; init; }
+        public string? People { get; init; }
+        public string? Nature { get; init; }
+        public string? Food { get; init; }
+        public string? Travel { get; init; }
+        public string? Activities { get; init; }
+        public string? Objects { get; init; }
+        public string? Symbols { get; init; }
+        public string? Flags { get; init; }
+    }
+
+    /// <summary>Raised with the picked emoji, in the chosen skin tone when it supports one.</summary>
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    /// <summary>Skin tone and frequently used list. Null means defaults. Bind it (<c>@bind-Options</c>) to persist it.</summary>
+    [Parameter] public EmojiOptions? Options { get; set; }
+
+    /// <summary>Raised with the new options whenever the skin tone changes or an emoji is picked (frequent list).</summary>
+    [Parameter] public EventCallback<EmojiOptions> OptionsChanged { get; set; }
+
+    /// <summary>Overrides for the picker's words; null members use the localised defaults.</summary>
+    [Parameter] public EmojiPickerText? Text { get; set; }
+
+    /// <summary>Whether the skin tone selector is shown. Default true.</summary>
+    [Parameter] public bool ShowSkinTone { get; set; } = true;
+
+    /// <summary>How many frequently used emoji are remembered. Default 16.</summary>
+    [Parameter] public int MaxFrequent { get; set; } = 16;
+
+    /// <summary>Id of the root element; the search box is <c>{Id}-search</c>. Generated when null.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int Columns = 8;
+    private const int SearchLimit = 300;
+    private const string FrequentTab = "frequent";
+
+    /// <summary>The id of the search box for a picker with the given <see cref="Id"/> (for focus targets).</summary>
+    internal static string SearchIdFor(string id) => id + "-search";
+
+    private sealed record Cell(string Value, string Label);
+    private sealed record Tab(string Id, string Glyph, string Label);
+
+    private readonly string _generatedId = LumeoIds.New("emoji-picker");
+    private EmojiOptions _options = new();
+    private EmojiOptions? _lastOptionsParam;
+    private string _query = "";
+    private string _tab = "";
+    private int _active;
+    private bool _toneOpen;
+    private bool _keysRegistered;
+    private bool _disposed;
+    // The element to focus once the next render has put it in the DOM (the tone swatches / their toggle swap in and out).
+    private string? _focusAfterRender;
+    private List<Cell> _cells = new();
+    private List<Tab> _tabs = new();
+
+    private string RootId => Id ?? _generatedId;
+    private string SearchId => SearchIdFor(RootId);
+    private string TabsId => RootId + "-tabs";
+    private string GridId => RootId + "-grid";
+    private string ToneToggleId => RootId + "-tone-toggle";
+    private string TabId(string tab) => $"{RootId}-tab-{tab}";
+    private string CellId(int index) => $"{RootId}-c{index}";
+    private string ToneId(int tone) => $"{RootId}-tone-{tone}";
+
+    private bool Searching => _query.Trim().Length > 0;
+    private int ActiveIndex => _cells.Count == 0 ? 0 : Math.Clamp(_active, 0, _cells.Count - 1);
+
+    private string Label => Text?.Label ?? L["EmojiPicker.Label"];
+    private string SearchLabel => Text?.Search ?? L["EmojiPicker.Search"];
+    private string CategoriesLabel => Text?.Categories ?? L["EmojiPicker.Categories"];
+    private string SkinToneLabel => Text?.SkinTone ?? L["EmojiPicker.SkinTone"];
+
+    private string SectionLabel => Searching ? SearchLabel : _tabs.FirstOrDefault(t => t.Id == _tab)?.Label ?? "";
+
+    private string StatusText => !Searching
+        ? ""
+        : _cells.Count == 0
+            ? Text?.NoResults ?? L["EmojiPicker.NoResults"]
+            : string.Format(Text?.ResultsCount ?? L["EmojiPicker.ResultsCount"], _cells.Count);
+
+    private string ToneName(int tone) => tone switch
+    {
+        1 => Text?.ToneLight ?? L["EmojiPicker.Tone.Light"],
+        2 => Text?.ToneMediumLight ?? L["EmojiPicker.Tone.MediumLight"],
+        3 => Text?.ToneMedium ?? L["EmojiPicker.Tone.Medium"],
+        4 => Text?.ToneMediumDark ?? L["EmojiPicker.Tone.MediumDark"],
+        5 => Text?.ToneDark ?? L["EmojiPicker.Tone.Dark"],
+        _ => Text?.ToneDefault ?? L["EmojiPicker.Tone.Default"],
+    };
+
+    // The raised hand carries a tone; it doubles as the swatch.
+    private static string ToneSample(int tone) => tone is >= 1 and <= 5 ? "✋" + char.ConvertFromUtf32(0x1F3FA + tone) : "✋";
+
+    private string CategoryLabel(string id) => id switch
+    {
+        "smileys" => Text?.Smileys ?? L["EmojiPicker.Category.Smileys"],
+        "people" => Text?.People ?? L["EmojiPicker.Category.People"],
+        "nature" => Text?.Nature ?? L["EmojiPicker.Category.Nature"],
+        "food" => Text?.Food ?? L["EmojiPicker.Category.Food"],
+        "travel" => Text?.Travel ?? L["EmojiPicker.Category.Travel"],
+        "activities" => Text?.Activities ?? L["EmojiPicker.Category.Activities"],
+        "objects" => Text?.Objects ?? L["EmojiPicker.Category.Objects"],
+        "symbols" => Text?.Symbols ?? L["EmojiPicker.Category.Symbols"],
+        "flags" => Text?.Flags ?? L["EmojiPicker.Category.Flags"],
+        _ => id,
+    };
+
+    private static string CategoryGlyph(string id) => id switch
+    {
+        FrequentTab => "\U0001F552",
+        "smileys" => "\U0001F600",
+        "people" => "\U0001F44B",
+        "nature" => "\U0001F43B",
+        "food" => "\U0001F354",
+        "travel" => "\U0001F697",
+        "activities" => "⚽",
+        "objects" => "\U0001F4A1",
+        "symbols" => "\U0001F523",
+        "flags" => "\U0001F3C1",
+        _ => "❓",
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Options, _lastOptionsParam))
+        {
+            _lastOptionsParam = Options;
+            _options = Options ?? new EmojiOptions();
+        }
+        Rebuild();
+    }
+
+    // Tabs (the frequent one only exists while there is something in it) and the cells of the current view.
+    private void Rebuild()
+    {
+        var frequent = FrequentValues();
+        _tabs = new List<Tab>();
+        if (frequent.Count > 0)
+            _tabs.Add(new Tab(FrequentTab, CategoryGlyph(FrequentTab), Text?.Frequent ?? L["EmojiPicker.Frequent"]));
+        foreach (var c in EmojiCatalog.Categories)
+            _tabs.Add(new Tab(c.Id, CategoryGlyph(c.Id), CategoryLabel(c.Id)));
+
+        if (_tab == "" || _tabs.All(t => t.Id != _tab))
+            _tab = _tabs.Count > 0 ? _tabs[0].Id : "";
+
+        var tone = (int)_options.SkinTone;
+        var cells = new List<Cell>();
+        if (Searching)
+        {
+            foreach (var e in EmojiCatalog.Search(_query, SearchLimit))
+                cells.Add(CellFor(e, tone));
+        }
+        else if (_tab == FrequentTab)
+        {
+            foreach (var v in frequent)
+            {
+                var entry = EmojiCatalog.Find(v);
+                var name = entry?.Name ?? v;
+                var t = EmojiCatalog.ToneOf(v);
+                cells.Add(new Cell(v, t > 0 ? $"{name}, {ToneName(t)}" : name));
+            }
+        }
+        else
+        {
+            var cat = EmojiCatalog.Categories.FirstOrDefault(c => c.Id == _tab);
+            if (cat is not null)
+                foreach (var e in cat.Items) cells.Add(CellFor(e, tone));
+        }
+
+        _cells = cells;
+        if (_active >= _cells.Count) _active = Math.Max(0, _cells.Count - 1);
+    }
+
+    private Cell CellFor(EmojiEntry e, int tone)
+    {
+        var value = EmojiCatalog.ApplyTone(e, tone);
+        return new Cell(value, tone > 0 && e.SupportsSkinTone ? $"{e.Name}, {ToneName(tone)}" : e.Name);
+    }
+
+    private List<string> FrequentValues() =>
+        (_options.Frequent ?? Array.Empty<string>()).Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(Math.Max(0, MaxFrequent)).ToList();
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? "";
+        _active = 0;
+        Rebuild();
+    }
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "ArrowDown" && _cells.Count > 0)
+        {
+            _active = 0;
+            await FocusAsync(CellId(0));
+        }
+    }
+
+    private void SelectTab(string id)
+    {
+        _tab = id;
+        _query = "";
+        _active = 0;
+        Rebuild();
+    }
+
+    private async Task OnTabKeyDown(int index, KeyboardEventArgs e)
+    {
+        var n = _tabs.Count;
+        if (n == 0) return;
+        int target;
+        if (e.Key == "ArrowRight") target = Math.Min(n - 1, index + 1);
+        else if (e.Key == "ArrowLeft") target = Math.Max(0, index - 1);
+        else if (e.Key == "Home") target = 0;
+        else if (e.Key == "End") target = n - 1;
+        else return;
+        await FocusAsync(TabId(_tabs[target].Id));
+    }
+
+    private async Task OnGridKeyDown(KeyboardEventArgs e)
+    {
+        var n = _cells.Count;
+        if (n == 0) return;
+        var idx = ActiveIndex;
+        var rowStart = idx / Columns * Columns;
+        int target;
+        switch (e.Key)
+        {
+            case "ArrowRight": target = Math.Min(n - 1, idx + 1); break;
+            case "ArrowLeft": target = Math.Max(0, idx - 1); break;
+            case "ArrowDown":
+                // A shorter last row still catches the column below it by landing on its last cell.
+                target = idx + Columns < n ? idx + Columns : (rowStart + Columns < n ? n - 1 : idx);
+                break;
+            case "ArrowUp":
+                if (idx - Columns < 0)
+                {
+                    await FocusAsync(SearchId);
+                    return;
+                }
+                target = idx - Columns;
+                break;
+            case "Home": target = e.CtrlKey ? 0 : rowStart; break;
+            case "End": target = e.CtrlKey ? n - 1 : Math.Min(n - 1, rowStart + Columns - 1); break;
+            default: return;
+        }
+        _active = target;
+        await FocusAsync(CellId(target));
+    }
+
+    private async Task SelectAsync(int index)
+    {
+        if (index < 0 || index >= _cells.Count) return;
+        var value = _cells[index].Value;
+        _active = index;
+
+        var frequent = new List<string> { value };
+        frequent.AddRange(FrequentValues().Where(v => v != value));
+        _options = _options with { Frequent = frequent.Take(Math.Max(0, MaxFrequent)).ToList() };
+        // Leave the list alone while it is on screen so cells don't jump under the pointer.
+        if (Searching || _tab != FrequentTab) Rebuild();
+
+        await OptionsChanged.InvokeAsync(_options);
+        await OnSelect.InvokeAsync(value);
+    }
+
+    private void OpenTones()
+    {
+        _toneOpen = true;
+        _focusAfterRender = ToneId((int)_options.SkinTone);
+    }
+
+    private async Task SetToneAsync(int tone)
+    {
+        _options = _options with { SkinTone = (SkinTone)tone };
+        _toneOpen = false;
+        Rebuild();
+        _focusAfterRender = ShowSkinTone ? ToneToggleId : null;
+        await OptionsChanged.InvokeAsync(_options);
+    }
+
+    private async Task FocusAsync(string id)
+    {
+        if (_disposed) return;
+        try { await Interop.FocusElement(id); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    // Arrow/Home/End move focus between emoji; without suppressing the browser default they would ALSO scroll
+    // the popover. Blazor's @onkeydown:preventDefault is applied at render time and lags a keystroke, so the
+    // key-selective native handler is used (same approach as UptimeCard and Rating).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        if (_focusAfterRender is { } pending)
+        {
+            _focusAfterRender = null;
+            await FocusAsync(pending);
+        }
+        if (_keysRegistered) return;
+        _keysRegistered = true;
+        try
+        {
+            await Interop.RegisterPreventDefaultKeys(GridId,
+                new[] { "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End" }
+                    .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k)).ToArray());
+            await Interop.RegisterPreventDefaultKeys(TabsId,
+                new[] { "ArrowLeft", "ArrowRight", "Home", "End" }
+                    .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k)).ToArray());
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { } // JS interop unavailable during prerender
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (!_keysRegistered) return;
+        foreach (var id in new[] { GridId, TabsId })
+        {
+            try { await Interop.UnregisterPreventDefaultKeys(id); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+    }
+}
