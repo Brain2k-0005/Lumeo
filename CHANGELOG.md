@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `OrgChart<TItem>`: a hierarchy of cards joined by connector lines, laid out with pure CSS (nested lists, no JS measurement). Give it a `Root` of `OrgNode<TItem>` (`Data`, `Children`, `IsCollapsed`; `OrgNode<TItem>.Build(root, item => children)` wraps your own tree), a card `ItemTemplate` (default: the item's `ToString()`), and `Orientation` (`Vertical` top-down, `Horizontal` left-to-right). `Collapsible` adds a localised toggle button to parent nodes and `OnToggle` reports the change. The chart is a `tree` with `treeitem` cards, roving tabindex and arrow keys that follow the orientation (Home/End for first/last sibling, Enter/Space to toggle). Connector colour, width and the node and level gaps are `--lumeo-org-connector`, `--lumeo-org-connector-width`, `--lumeo-org-node-gap` and `--lumeo-org-level-gap`; `ConnectorColor`, `ConnectorWidth`, `NodeSpacing` and `LevelSpacing` only set them (colour values are restricted to safe colour syntax), and the default card reads `--lumeo-org-node-bg`, `--lumeo-org-node-fg` and `--lumeo-org-node-border` (#635).
+
 ## [5.19.0] - 2026-12-14
 
 ### Added

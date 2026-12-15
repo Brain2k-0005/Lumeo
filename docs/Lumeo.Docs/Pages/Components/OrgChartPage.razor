@@ -1,0 +1,245 @@
+@page "/components/org-chart"
+
+<PageTitle>OrgChart — Lumeo</PageTitle>
+
+<PageHeader Title="OrgChart" Description="A hierarchy of cards joined by connector lines, top-down or left-to-right, with optional collapsible branches. Pure CSS layout, keyboard navigable." />
+
+<InstallUsage Component="OrgChart" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Company and team structures, reporting lines, ownership trees.</li>
+        <li>Any parent-child structure that reads better as a diagram than as an indented list, such as decision trees or product hierarchies.</li>
+        <li>For file-browser style trees with selection, checkboxes and search use <a href="/components/tree-view" class="text-primary hover:underline">TreeView</a> instead.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="data-model" Level="3" Class="scroll-mt-20 text-sm">Data model</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        The chart takes a <code class="font-mono text-[13px]">Root</code> of type <code class="font-mono text-[13px]">OrgNode&lt;TItem&gt;</code>:
+        the item to show, its children and an <code class="font-mono text-[13px]">IsCollapsed</code> flag. If you already have your own
+        tree, <code class="font-mono text-[13px]">OrgNode&lt;TItem&gt;.Build(root, item =&gt; item.Reports)</code> wraps it for you.
+        Toggling a node writes <code class="font-mono text-[13px]">IsCollapsed</code> back onto the node object, so the state survives re-renders for as long as you pass the same nodes.
+        Spacing, padding and margins are not parameters: use <code class="font-mono text-[13px]">Class</code>, or the spacing variables below.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Top-down with collapsible branches" Code="@_codeDefault">
+        <div class="w-full min-w-0">
+        <OrgChart TItem="Person" Root="@_org" Collapsible="true" AriaLabel="Studio structure"
+                  OnToggle="@(n => _lastToggle = $"{n.Data.Name} {(n.IsCollapsed ? "collapsed" : "expanded")}")" />
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-3">Last OnToggle: @(_lastToggle ?? "none yet")</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Left to right" Code="@_codeHorizontal">
+        <div class="w-full min-w-0">
+        <OrgChart TItem="Person" Root="@_org" Orientation="Orientation.Horizontal" AriaLabel="Studio structure, left to right" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom card template" Code="@_codeTemplate">
+        <div class="w-full min-w-0">
+        <OrgChart TItem="Person" Root="@_org" Collapsible="true" AriaLabel="Studio structure with roles">
+            <ItemTemplate Context="p">
+                <div class="font-medium">@p.Name</div>
+                <div class="text-xs text-muted-foreground">@p.Role</div>
+            </ItemTemplate>
+        </OrgChart>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Connector colour, width and spacing" Code="@_codeStyle">
+        <div class="w-full min-w-0">
+        <OrgChart TItem="Person" Root="@_small"
+                  ConnectorColor="var(--color-primary)" ConnectorWidth="3" NodeSpacing="40" LevelSpacing="64"
+                  AriaLabel="Small team" />
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-3">The same thing without parameters, on one instance:</Lumeo.Text>
+        <OrgChart TItem="Person" Root="@_small" Class="mt-2" style="--lumeo-org-connector: var(--color-destructive); --lumeo-org-node-bg: var(--color-muted)" AriaLabel="Small team, themed" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="From your own tree" Code="@_codeBuild">
+        <div class="w-full min-w-0">
+        <OrgChart TItem="Dept" Root="@_deptRoot" AriaLabel="Departments" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="theming" Level="2" Class="scroll-mt-20">Theming</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour and gap is a CSS custom property with a theme-token default. Set them in your own stylesheet to change all charts, or in a
+        <code class="font-mono text-[13px]">style</code> attribute to change one. <code class="font-mono text-[13px]">ConnectorColor</code>,
+        <code class="font-mono text-[13px]">ConnectorWidth</code>, <code class="font-mono text-[13px]">NodeSpacing</code> and
+        <code class="font-mono text-[13px]">LevelSpacing</code> are shortcuts that only set the matching variable (unsafe colour values are ignored).
+    </Lumeo.Text>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[600px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Variable</th>
+                    <th class="text-left p-3 font-medium text-foreground">Default</th>
+                    <th class="text-left p-3 font-medium text-foreground">Controls</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-connector</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-border)</td><td class="p-3 text-muted-foreground">Connector line colour.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-connector-width</td><td class="p-3 font-mono text-xs text-muted-foreground">2px</td><td class="p-3 text-muted-foreground">Connector line thickness.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-node-gap</td><td class="p-3 font-mono text-xs text-muted-foreground">1.5rem</td><td class="p-3 text-muted-foreground">Space between siblings.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-level-gap</td><td class="p-3 font-mono text-xs text-muted-foreground">3rem</td><td class="p-3 text-muted-foreground">Space between a parent and its children.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-node-bg</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-card)</td><td class="p-3 text-muted-foreground">Default card and toggle background.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-node-fg</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-card-foreground)</td><td class="p-3 text-muted-foreground">Default card and toggle text.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-org-node-border</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-border)</td><td class="p-3 text-muted-foreground">Default card and toggle border.</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The chart is a <code class="font-mono text-[13px]">tree</code>; every card is a <code class="font-mono text-[13px]">treeitem</code> with level, position, set size and (for parents) <code class="font-mono text-[13px]">aria-expanded</code>. One card is in the tab order.</li>
+        <li>Top-down: <kbd>Down</kbd> goes to the first child, <kbd>Up</kbd> to the parent, <kbd>Left</kbd> / <kbd>Right</kbd> to the previous / next sibling. Left-to-right swaps the axes: <kbd>Right</kbd> / <kbd>Left</kbd> for child / parent, <kbd>Up</kbd> / <kbd>Down</kbd> for siblings.</li>
+        <li><kbd>Home</kbd> / <kbd>End</kbd> jump to the first / last sibling. <kbd>Enter</kbd> / <kbd>Space</kbd> collapse or expand the focused node when <code class="font-mono text-[13px]">Collapsible</code> is on.</li>
+        <li>The toggle buttons are for pointer users and are named by the localised "Expand" / "Collapse" (or <code class="font-mono text-[13px]">ExpandLabel</code> / <code class="font-mono text-[13px]">CollapseLabel</code>).</li>
+        <li>Wide charts scroll horizontally inside the component. Arrow-key navigation is not mirrored for right-to-left layouts.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">OrgChart&lt;TItem&gt;</Heading>
+            <PropsTable Slug="org-chart" />
+        </Stack>
+        <Stack Gap="3">
+            <Heading Level="3">OrgNode&lt;TItem&gt;</Heading>
+            <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+                <table class="w-full min-w-[600px] text-sm">
+                    <thead>
+                        <tr class="border-b border-border/40 bg-muted/40">
+                            <th class="text-left p-3 font-medium text-foreground">Member</th>
+                            <th class="text-left p-3 font-medium text-foreground">Type</th>
+                            <th class="text-left p-3 font-medium text-foreground">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border/40">
+                        <tr><td class="p-3 font-mono text-xs text-primary">Data</td><td class="p-3 font-mono text-xs text-muted-foreground">TItem</td><td class="p-3 text-muted-foreground">The item shown on the node's card.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Children</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;OrgNode&lt;TItem&gt;&gt;?</td><td class="p-3 text-muted-foreground">Child nodes; null or empty for a leaf.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">IsCollapsed</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">Whether the children are hidden. The chart updates it when the node is toggled.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">HasChildren</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">True when there is at least one child.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Build(root, childrenSelector)</td><td class="p-3 font-mono text-xs text-muted-foreground">static OrgNode&lt;TItem&gt;</td><td class="p-3 text-muted-foreground">Builds a node tree from your own data; a reference-type item reappearing below itself is skipped.</td></tr>
+                    </tbody>
+                </table>
+            </Stack>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/tree-view" class="text-primary hover:underline">TreeView</a> — Indented tree with selection, checkboxes and search.</li>
+        <li><a href="/components/flow-canvas" class="text-primary hover:underline">FlowCanvas</a> — Free-form node-and-edge diagrams.</li>
+        <li><a href="/components/timeline" class="text-primary hover:underline">Timeline</a> — Vertical event timeline.</li>
+    </ul>
+</div>
+
+@code {
+    public record Person(string Name, string Role)
+    {
+        // The default card shows ToString(), so a record gets a readable one.
+        public override string ToString() => $"{Name}, {Role}";
+    }
+    public record Dept(string Name, List<Dept>? Teams = null)
+    {
+        public override string ToString() => Name;
+    }
+
+    private string? _lastToggle;
+    private OrgNode<Person> _org = default!;
+    private OrgNode<Person> _small = default!;
+    private OrgNode<Dept> _deptRoot = default!;
+
+    protected override void OnInitialized()
+    {
+        _org = new OrgNode<Person>(new("Noor Haddad", "Studio lead"), new[]
+        {
+            new OrgNode<Person>(new("Ilse Brandt", "Design"), new[]
+            {
+                new OrgNode<Person>(new("Tomas Vega", "Brand")),
+                new OrgNode<Person>(new("Aiko Mori", "Product")),
+            }),
+            new OrgNode<Person>(new("Kofi Mensah", "Engineering"), new[]
+            {
+                new OrgNode<Person>(new("Lena Fischer", "Web")),
+                new OrgNode<Person>(new("Ravi Patel", "Platform")),
+                new OrgNode<Person>(new("Sofia Rossi", "Quality")),
+            }),
+            new OrgNode<Person>(new("Mara Jensen", "Operations")),
+        });
+
+        _small = new OrgNode<Person>(new("Noor Haddad", "Studio lead"), new[]
+        {
+            new OrgNode<Person>(new("Ilse Brandt", "Design")),
+            new OrgNode<Person>(new("Kofi Mensah", "Engineering")),
+        });
+
+        var depts = new Dept("Company", new()
+        {
+            new("Product", new() { new("Discovery"), new("Delivery") }),
+            new("Growth", new() { new("Marketing"), new("Sales"), new("Support") }),
+        });
+        _deptRoot = OrgNode<Dept>.Build(depts, d => d.Teams);
+    }
+
+    private readonly string _codeDefault = @"<OrgChart TItem=""Person"" Root=""_org"" Collapsible=""true""
+          AriaLabel=""Studio structure""
+          OnToggle=""n => Log(n.Data.Name)"" />
+
+@code {
+    record Person(string Name, string Role);
+
+    OrgNode<Person> _org = new(new(""Noor Haddad"", ""Studio lead""), new[]
+    {
+        new OrgNode<Person>(new(""Ilse Brandt"", ""Design""), new[]
+        {
+            new OrgNode<Person>(new(""Tomas Vega"", ""Brand"")),
+        }),
+        new OrgNode<Person>(new(""Kofi Mensah"", ""Engineering"")),
+    });
+}";
+
+    private readonly string _codeHorizontal = @"<OrgChart TItem=""Person"" Root=""_org""
+          Orientation=""Orientation.Horizontal"" />";
+
+    private readonly string _codeTemplate = @"<OrgChart TItem=""Person"" Root=""_org"" Collapsible=""true"">
+    <ItemTemplate Context=""p"">
+        <div class=""font-medium"">@p.Name</div>
+        <div class=""text-xs text-muted-foreground"">@p.Role</div>
+    </ItemTemplate>
+</OrgChart>";
+
+    private readonly string _codeStyle = @"<OrgChart TItem=""Person"" Root=""_org""
+          ConnectorColor=""var(--color-primary)"" ConnectorWidth=""3""
+          NodeSpacing=""40"" LevelSpacing=""64"" />
+
+<OrgChart TItem=""Person"" Root=""_org""
+          style=""--lumeo-org-connector: var(--color-destructive); --lumeo-org-node-bg: var(--color-muted)"" />";
+
+    private readonly string _codeBuild = @"<OrgChart TItem=""Dept"" Root=""_root"" />
+
+@code {
+    record Dept(string Name, List<Dept>? Teams = null)
+    {
+        public override string ToString() => Name;
+    }
+
+    OrgNode<Dept> _root = OrgNode<Dept>.Build(company, d => d.Teams);
+}";
+}

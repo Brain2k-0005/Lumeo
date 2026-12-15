@@ -184,6 +184,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Image"] = "Data Display",
     ["ImageCompare"] = "Data Display",
     ["TreeView"] = "Data Display",
+    ["OrgChart"] = "Data Display",
     ["TreeSelect"] = "Forms",
     ["QRCode"] = "Data Display",
     ["Watermark"] = "Data Display",
@@ -487,6 +488,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["Transfer"] = "Dual-list transfer picker — left/right with arrows.",
     ["TreeSelect"] = "Select input with a hierarchical tree dropdown.",
     ["TreeView"] = "Hierarchical tree with expand/collapse and selection.",
+    ["OrgChart"] = "Org chart: a hierarchy of cards joined by pure-CSS connector lines, top-down or left-to-right, with optional collapsible branches and keyboard tree navigation.",
     ["Watermark"] = "Repeating diagonal watermark overlay.",
 };
 
@@ -610,7 +612,7 @@ var e2eCorpus = Directory.Exists(e2eDir)
 // Components the universal contract test cannot smoke-render (generics) or silently
 // skips (registry-name != class name) — mirrors ComponentContractTests' own lists.
 var contractExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    { "Form", "PickList", "Sortable", "TreeView", "DataGrid", "DataTable" };
+    { "Form", "PickList", "Sortable", "TreeView", "DataGrid", "DataTable", "OrgChart" };
 var contractSkipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     { "Resizable", "Overlay", "Sidebar", "Filter", "Progress" };
 

@@ -3210,3 +3210,72 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 .lumeo-cc-value { font-size: 4cqw; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lumeo-cc-name { overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.05em; }
 /* ===== CreditCard (#625) — end ===== */
+
+/* ===== OrgChart (#635) — pure CSS tree: nested lists, connectors drawn with background lines.
+   Every colour and gap is a --lumeo-org-* custom property whose default is a theme token, so a
+   theme switch, an app stylesheet or a per-instance style="--lumeo-org-connector: …" can retune it. */
+[data-slot="org-canvas"] { display: flex; justify-content: safe center; width: max-content; min-width: 100%; padding: 0.5rem; box-sizing: border-box; }
+[data-slot="org-tree"], [data-slot="org-children"] { display: flex; margin: 0; padding: 0; list-style: none; }
+[data-slot="org-item"] { position: relative; display: flex; align-items: center; }
+[data-slot="org-node"] { position: relative; border-radius: 0.5rem; outline: none; }
+[data-slot="org-node"]:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+[data-slot="org-card"] {
+  min-width: 8rem; max-width: 16rem; padding: 0.625rem 1rem; text-align: center; font-size: 0.875rem;
+  border: 1px solid var(--lumeo-org-node-border, var(--color-border)); border-radius: inherit;
+  background: var(--lumeo-org-node-bg, var(--color-card)); color: var(--lumeo-org-node-fg, var(--color-card-foreground));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+[data-slot="org-toggle"] {
+  position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center;
+  width: 1.25rem; height: 1.25rem; padding: 0; cursor: pointer; border-radius: 9999px;
+  border: 1px solid var(--lumeo-org-node-border, var(--color-border));
+  background: var(--lumeo-org-node-bg, var(--color-card)); color: var(--lumeo-org-node-fg, var(--color-card-foreground));
+}
+[data-slot="org-toggle"]:hover { background: var(--color-accent); color: var(--color-accent-foreground); }
+[data-slot="org-toggle"]:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+
+/* Top-down: children sit in a row under the parent. */
+[data-orientation="vertical"] [data-slot="org-item"] { flex-direction: column; padding: 0 calc(var(--lumeo-org-node-gap, 1.5rem) / 2); }
+[data-orientation="vertical"] [data-slot="org-tree"] > [data-slot="org-item"] { padding: 0; }
+[data-orientation="vertical"] [data-slot="org-toggle"] { left: 50%; bottom: 0; transform: translate(-50%, 50%); }
+[data-orientation="vertical"] [data-slot="org-children"] {
+  align-items: flex-start; padding-top: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 50% 0 / var(--lumeo-org-connector-width, 2px) calc(var(--lumeo-org-level-gap, 3rem) / 2) no-repeat;
+}
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"] {
+  padding-top: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 50% 0 / var(--lumeo-org-connector-width, 2px) calc(var(--lumeo-org-level-gap, 3rem) / 2) no-repeat;
+}
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::before,
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::after {
+  content: ""; position: absolute; top: 0; height: var(--lumeo-org-connector-width, 2px); width: 50%;
+  background: var(--lumeo-org-connector, var(--color-border));
+}
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::before { left: 0; }
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]::after { left: 50%; }
+/* The outer ends of the bar are cut off, so a lone child just hangs off the parent's line. */
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]:first-child::before,
+[data-orientation="vertical"] [data-slot="org-children"] > [data-slot="org-item"]:last-child::after { display: none; }
+
+/* Left-to-right: children stack in a column beside the parent. */
+[data-orientation="horizontal"] [data-slot="org-item"] { flex-direction: row; padding: calc(var(--lumeo-org-node-gap, 1.5rem) / 2) 0; }
+[data-orientation="horizontal"] [data-slot="org-tree"] > [data-slot="org-item"] { padding: 0; }
+[data-orientation="horizontal"] [data-slot="org-toggle"] { top: 50%; right: 0; transform: translate(50%, -50%); }
+[data-orientation="horizontal"] [data-slot="org-children"] {
+  flex-direction: column; align-items: flex-start; padding-left: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 0 50% / calc(var(--lumeo-org-level-gap, 3rem) / 2) var(--lumeo-org-connector-width, 2px) no-repeat;
+}
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"] {
+  padding-left: calc(var(--lumeo-org-level-gap, 3rem) / 2);
+  background: linear-gradient(var(--lumeo-org-connector, var(--color-border)), var(--lumeo-org-connector, var(--color-border))) 0 50% / calc(var(--lumeo-org-level-gap, 3rem) / 2) var(--lumeo-org-connector-width, 2px) no-repeat;
+}
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::before,
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::after {
+  content: ""; position: absolute; left: 0; width: var(--lumeo-org-connector-width, 2px); height: 50%;
+  background: var(--lumeo-org-connector, var(--color-border));
+}
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::before { top: 0; }
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]::after { top: 50%; }
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]:first-child::before,
+[data-orientation="horizontal"] [data-slot="org-children"] > [data-slot="org-item"]:last-child::after { display: none; }
+/* ===== OrgChart (#635) — end ===== */
