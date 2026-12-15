@@ -1,6 +1,6 @@
 # Lumeo component catalog
 
-All 181 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
+All 195 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
 
 > This is the **offline fallback**. When the `lumeo-mcp` server is connected, prefer `lumeo_search` / `lumeo_get_component` / `lumeo_get_example` — they give the live, complete per-parameter API.
 
@@ -31,6 +31,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Card** — Flexible container with header, content, and footer slots. _(sub-components: CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle)_
 - **Chart** **[Charts]** — Declarative chart wrapper over ECharts — 30+ types supported. _(sub-components: AreaChart, BarChart, BoxPlotChart, CalendarHeatmapChart, CandlestickChart, ChartReferenceZone, ChartSkeleton, ChartThreshold, ChartTooltip, DonutChart, EffectScatterChart, FunnelChart, GaugeChart, GeoMapChart, GraphChart, HeatmapChart, LineChart, LiquidFillChart, MixedChart, NightingaleChart, ParallelChart, PictorialBarChart, PieChart, PolarBarChart, RadarChart, RadialChart, SankeyChart, ScatterChart, SunburstChart, ThemeRiverChart, TreeChart, TreemapChart, WaterfallChart, WordCloudChart)_
 - **Chip** — Compact removable tag, optionally toggleable. _(sub-components: ChipGroup)_
+- **Countdown** — Counts down to a date and time in whole seconds: boxes, inline or flip appearance, selectable units that roll into the next, localized labels, a completion callback and an accessible timer name.
 - **DataGrid** **[DataGrid]** — Enterprise grid: sort, filter, inline edit, multi-level group (client + server), pin, virtualize, export. _(sub-components: DataGridBody, DataGridCell, DataGridColumnDef, DataGridColumnFilter, DataGridColumnGroup, DataGridColumnVisibility, DataGridDetailRow, DataGridFooter, DataGridGroupRow, DataGridHeader, DataGridHeaderCell, DataGridPagination, DataGridRow, DataGridToolbar, DataGridToolbarColumns, DataGridToolbarCopySelected, DataGridToolbarExport, DataGridToolbarFullscreen, DataGridToolbarLayouts, ToolbarContent)_
 - **DataTable** **[DataGrid]** — Table with sorting, pagination, and row selection built in. _(sub-components: DataTableSortableHeader)_
 - **Descriptions** — Key-value pair list for read-only entity details. _(sub-components: DescriptionsItem)_
@@ -46,12 +47,14 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Identicon** — Deterministic symmetric pattern drawn from a string (name, e-mail, ID) as inline SVG; theme palette, size scale, currentColor mode, and Avatar last-fallback.
 - **Image** — Image with lazy-loading, loading skeleton, and error fallback. _(sub-components: ImageGallery)_
 - **ImageCompare** — Before/after slider comparison for two images.
-- **VideoEmbed** — Responsive video player: YouTube and Vimeo links become embeds (youtube-nocookie), direct files play in a video element, other hosts only via an AllowedEmbedHosts opt-in (sandboxed), http(s) only.
 - **List** — Ordered/unordered list with Lumeo typographic styling. _(sub-components: ListItem)_
+- **LogViewer** — Scrollable, filterable log: timestamps, colour-coded levels, search with highlighting, level filters, auto-scroll, expandable exception and property detail, virtualization and an items provider.
 - **Map** **[Maps]** — Interactive geographic map powered by MapLibre GL — markers, polylines, polygons, circles, arcs, heatmaps, legend overlays, and popups; CARTO vector basemaps, no API key required. _(sub-components: MapArc, MapCircle, MapHeatmap, MapLegend, MapLegendItem, MapMarker, MapPolygon, MapPolyline, MapPopup)_
+- **OrgChart** — Org chart: a hierarchy of cards joined by pure-CSS connector lines, top-down or left-to-right, with optional collapsible branches and keyboard tree navigation.
 - **PdfViewer** **[PdfViewer]** — Inline PDF document viewer powered by pdf.js — page navigation, zoom controls, optional text search, and download.
 - **PivotGrid** — Cross-tab / pivot table that summarizes flat data into rows x columns x aggregated measures.
 - **QRCode** — Renders a QR code SVG for a string payload.
+- **RelativeTime** — A <time> element worded relative to now ("3 minutes ago", "in 2 hours") that stays current; localized with plural forms, Jalali dates under fa, absolute dates past a threshold and a full-date tooltip.
 - **Ribbon** — Wraps content and lays a diagonal corner band with a short uppercase label (new, sale, beta); four corners, theme variants, clipped to the wrapper radius.
 - **Scheduler** **[Scheduler]** — Calendar and agenda scheduler with month, week, day, N-day, agenda, resource and resource-timeline views. _(sub-components: SchedulerAgendaView, SchedulerMonthView, SchedulerResourceView, SchedulerTimeGridView, SchedulerTimelineView, SchedulerToolbar)_
 - **Sparkline** — Inline SVG trend chart primitive — line, area, or bars for tables and KPI strips.
@@ -62,6 +65,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Timeline** — Vertical event timeline with icons and connectors. _(sub-components: TimelineItem)_
 - **TreeView** — Hierarchical tree with expand/collapse and selection. _(sub-components: TreeViewNode)_
 - **UptimeCard** — Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.
+- **VideoEmbed** — Responsive video player: YouTube and Vimeo links become embeds (youtube-nocookie), direct files play in a video element, other hosts only via an AllowedEmbedHosts opt-in (sandboxed), http(s) only.
 - **Watermark** — Repeating diagonal watermark overlay.
 
 ## Drag & Drop
@@ -93,6 +97,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **CreditCard** — Payment card form: number, expiry, CVV and cardholder name with live formatting, card-type detection and a card picture that follows the fields. UI only; real payments need a PCI-compliant provider.
 - **DatePicker** — Calendar popover for picking a single date or range. _(sub-components: DateRangePicker, DateWheelPicker)_
 - **DateTimePicker** — Combined date + time picker with timezone awareness.
+- **EmojiPicker** — Emoji picker: search over English names and keywords, category tabs, a frequently used list, an optional skin tone and keyboard navigation through the grid.
 - **FileUpload** — Drag-and-drop file dropzone with progress and validation.
 - **Form** — EditForm wrapper with styled validation, field groups, and submit state. _(sub-components: FormDescription, FormField, FormItem, FormLabel, FormMessage)_
 - **IconPicker** — Popover with a searchable, virtualized icon grid — pack-agnostic, works with any Lumeo.Icons.* pack.
@@ -108,6 +113,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **QueryBuilder** — Visual AND/OR predicate-tree builder; serializes to JSON or a LINQ predicate. _(sub-components: QueryBuilderGroup)_
 - **RadioGroup** — Grouped radio buttons with horizontal or vertical layout. _(sub-components: RadioGroupCard, RadioGroupItem)_
 - **Rating** — Star rating input with half-star support.
+- **Reactions** — Emoji reactions on a message: a hover/focus bar of quick reactions, count chips that toggle, and a smile that opens the full emoji panel. The app owns the counts.
 - **RichTextEditor** **[Editor]** — WYSIWYG editor wrapping TipTap with Lumeo styling. _(sub-components: AiActionMenu, BubbleMenu, EditorToolbar, TriggerDropdown)_
 - **Segmented** — Pill-shaped tab-like single-select control. _(sub-components: SegmentedItem)_
 - **Select** — Native-feeling styled dropdown with search and groups. _(sub-components: SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger)_
@@ -123,6 +129,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 
 ## Layout
 
+- **AppShell** — The frame around every page of an app: header, sidebar, main area, optional aside and footer on one grid, with page or main scrolling, four variants, a skip link and a no-JavaScript aside drawer. The sidebar slot is the existing Sidebar. _(sub-components: AppAside, AppBrand, AppFooter, AppHeader, AppMain, AsideToggle)_
 - **AspectRatio** — Constrains child content to a fixed width-to-height ratio.
 - **Center** — Flexbox helper that centers its children on both axes.
 - **Container** — Responsive max-width wrapper with consistent page padding.
@@ -177,7 +184,9 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **NavigationMenu** — Top-level site nav with animated dropdown panels. _(sub-components: NavigationMenuContent, NavigationMenuHamburger, NavigationMenuIndicator, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuMobile, NavigationMenuTrigger, NavigationMenuViewport)_
 - **Pagination** — Page number bar with prev/next and configurable ranges. _(sub-components: PaginationContent, PaginationEllipsis, PaginationItem, PaginationNext, PaginationPrevious)_
 - **Scrollspy** — Highlights the nav item matching the current scroll section. _(sub-components: ScrollspyLink, ScrollspySection)_
+- **SelectionBar** — Bar that shows how many items are selected, hosts the bulk actions and a deselect button; hidden at zero, sticky or fixed, optional More menu for overflowing actions. _(sub-components: SelectionBarAction)_
 - **Sidebar** — Collapsible app sidebar with groups, menu, and trigger. _(sub-components: SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInput, SidebarInset, SidebarMenu, SidebarMenuAction, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarMenuSkeleton, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarRail, SidebarSeparator, SidebarTrigger)_
+- **SlashMenu** — The "/" menu of note and document editors: a focus-less listbox the host drives with a query and forwarded keys, with groups, shortcuts, emoji glyphs and an empty state.
 - **SpeedDial** — Floating action button that fans out sub-actions.
 - **Splitter** — Resizable split pane for horizontal/vertical layouts. _(sub-components: SplitterDivider, SplitterPane)_
 - **Stepper** — Stateful multi-step wizard with navigation, validation gating, and header indicators. _(sub-components: StepperStep)_
@@ -207,6 +216,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Heading** — Semantic h1-h6 heading with Lumeo typographic scale.
 - **Highlighter** — Wraps occurrences of one or more search terms in the text with highlight marks.
 - **Link** — Styled anchor with underline + color variants.
+- **Terminal** — Terminal output viewer: styled lines, safe ANSI colours, command blocks with state, line numbers, auto-scroll and copy.
 - **Text** — Paragraph text with size, color, weight props.
 
 ## Utility
