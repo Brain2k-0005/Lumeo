@@ -385,6 +385,31 @@ internal static partial class LumeoDefaultStrings
         // ── Dock ────────────────────────────────────────────────────
         ["Dock.ApplicationDock"] = "Application Dock",
 
+        // LogViewer
+        ["LogViewer.SearchPlaceholder"] = "Search logs...",
+        ["LogViewer.SearchLabel"] = "Search logs",
+        ["LogViewer.NoEntries"] = "No log entries",
+        ["LogViewer.EntriesLabel"] = "Log entries",
+        ["LogViewer.ShowDetails"] = "Show details",
+        ["LogViewer.HideDetails"] = "Hide details",
+        ["LogViewer.CloseDetails"] = "Close details",
+        ["LogViewer.SearchButton"] = "Search",
+        ["LogViewer.MinimumLevelLabel"] = "Minimum level",
+        ["LogViewer.LevelsLabel"] = "Log levels",
+        ["LogViewer.AtLeast.All"] = "All levels",
+        ["LogViewer.AtLeast.Above"] = "{0} and above",
+        ["LogViewer.AtLeast.Only"] = "{0} only",
+        ["LogViewer.ShowOlder"] = "Show older lines",
+        ["LogViewer.LoadingOlder"] = "Loading older lines",
+        ["LogViewer.Exception"] = "Exception",
+        ["LogViewer.Properties"] = "Properties",
+        ["LogViewer.Level.Trace"] = "Trace",
+        ["LogViewer.Level.Debug"] = "Debug",
+        ["LogViewer.Level.Info"] = "Info",
+        ["LogViewer.Level.Warning"] = "Warning",
+        ["LogViewer.Level.Error"] = "Error",
+        ["LogViewer.Level.Fatal"] = "Fatal",
+
         // ── QueryBuilder ────────────────────────────────────────────
         ["QueryBuilder.QueryGroup"] = "Query group",
         ["QueryBuilder.NestedQueryGroup"] = "Nested query group",
@@ -1236,6 +1261,31 @@ internal static partial class LumeoDefaultStrings
 
         // ── Dock ────────────────────────────────────────────────────
         ["Dock.ApplicationDock"] = "Anwendungs-Dock",
+
+        // LogViewer
+        ["LogViewer.SearchPlaceholder"] = "Logs durchsuchen...",
+        ["LogViewer.SearchLabel"] = "Logs durchsuchen",
+        ["LogViewer.NoEntries"] = "Keine Logeinträge",
+        ["LogViewer.EntriesLabel"] = "Logeinträge",
+        ["LogViewer.ShowDetails"] = "Details anzeigen",
+        ["LogViewer.HideDetails"] = "Details ausblenden",
+        ["LogViewer.CloseDetails"] = "Details schließen",
+        ["LogViewer.SearchButton"] = "Suchen",
+        ["LogViewer.MinimumLevelLabel"] = "Mindestlevel",
+        ["LogViewer.LevelsLabel"] = "Log-Level",
+        ["LogViewer.AtLeast.All"] = "Alle Level",
+        ["LogViewer.AtLeast.Above"] = "{0} und höher",
+        ["LogViewer.AtLeast.Only"] = "Nur {0}",
+        ["LogViewer.ShowOlder"] = "Ältere Zeilen anzeigen",
+        ["LogViewer.LoadingOlder"] = "Ältere Zeilen werden geladen",
+        ["LogViewer.Exception"] = "Ausnahme",
+        ["LogViewer.Properties"] = "Eigenschaften",
+        ["LogViewer.Level.Trace"] = "Trace",
+        ["LogViewer.Level.Debug"] = "Debug",
+        ["LogViewer.Level.Info"] = "Info",
+        ["LogViewer.Level.Warning"] = "Warnung",
+        ["LogViewer.Level.Error"] = "Fehler",
+        ["LogViewer.Level.Fatal"] = "Fatal",
 
         // ── QueryBuilder ────────────────────────────────────────────
         ["QueryBuilder.QueryGroup"] = "Abfragegruppe",

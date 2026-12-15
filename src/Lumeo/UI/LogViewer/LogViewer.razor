@@ -1,0 +1,976 @@
+@namespace Lumeo
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@implements IAsyncDisposable
+@inject Lumeo.Services.IComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject IServiceProvider Services
+
+<div data-slot="log-viewer" class="@RootClass" @attributes="AdditionalAttributes">
+    @if (ShowSearch || ShowLevelFilter)
+    {
+        <div data-slot="log-toolbar" class="flex flex-wrap items-center gap-2 border-b border-border p-2">
+            @if (ShowSearch)
+            {
+                <div data-slot="log-search" class="flex min-w-40 flex-1 items-center gap-1">
+                    <div class="min-w-0 flex-1">
+                        <Input Value="@_draft"
+                               ValueChanged="OnDraftChanged"
+                               Variant="Input.InputVariant.Search"
+                               Size="Lumeo.Size.Sm"
+                               Clearable="true"
+                               aria-label="@Word(Text?.SearchLabel, "LogViewer.SearchLabel")"
+                               placeholder="@Word(Text?.SearchPlaceholder, "LogViewer.SearchPlaceholder")"
+                               onkeydown="@_searchKeyDown" />
+                    </div>
+                    @if (SearchMode == LogSearchMode.OnSubmit)
+                    {
+                        <Button Variant="Button.ButtonVariant.Outline"
+                                Size="Button.ButtonSize.Icon"
+                                OnClick="OnSearchButton"
+                                aria-label="@Word(Text?.SearchButton, "LogViewer.SearchButton")"
+                                title="@Word(Text?.SearchButton, "LogViewer.SearchButton")">
+                            <SvgGlyph Svg="@(LumeoIcons.Search)" class="h-4 w-4" />
+                        </Button>
+                    }
+                </div>
+            }
+            @if (ShowLevelFilter && LevelFilter == LogLevelFilter.Toggles)
+            {
+                <div role="group" data-slot="log-levels" aria-label="@Word(Text?.LevelsLabel, "LogViewer.LevelsLabel")" class="flex flex-wrap items-center gap-1">
+                    @foreach (var level in AllLevels)
+                    {
+                        var lv = level;
+                        <Toggle Pressed="@IsLevelOn(lv)"
+                                PressedChanged="@(on => SetLevelAsync(lv, on))"
+                                Variant="Toggle.ToggleVariant.Outline"
+                                Size="Lumeo.Size.Xs">
+                            <span data-slot="log-level-dot" data-level="@LevelKey(lv)" aria-hidden="true"></span>
+                            @LevelName(lv)
+                        </Toggle>
+                    }
+                </div>
+            }
+            @if (ShowLevelFilter && LevelFilter == LogLevelFilter.AtLeast)
+            {
+                <select data-slot="log-min-level"
+                        aria-label="@Word(Text?.MinimumLevelLabel, "LogViewer.MinimumLevelLabel")"
+                        class="h-8 rounded-lg border border-input bg-transparent px-2 text-xs focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring"
+                        @onchange="OnMinLevelChanged">
+                    @foreach (var level in AllLevels)
+                    {
+                        <option value="@level" selected="@(level == _min)">@AtLeastText(level)</option>
+                    }
+                </select>
+            }
+        </div>
+    }
+
+    <div id="@_scrollId"
+         @ref="_scrollEl"
+         data-slot="log-scroll"
+         role="@(Tabbable ? "region" : null)"
+         aria-label="@(Tabbable ? Word(Text?.EntriesLabel, "LogViewer.EntriesLabel") : null)"
+         tabindex="@(Tabbable ? "0" : null)"
+         class="@ScrollClass"
+         style="@($"max-height:{MaxHeight}")">
+        @if (HasOlder && Order == LogOrder.OldestFirst)
+        {
+            @OlderButton
+        }
+        <div role="list" data-slot="log-list" aria-label="@(Tabbable ? null : Word(Text?.EntriesLabel, "LogViewer.EntriesLabel"))">
+            @if (ItemsProvider is not null)
+            {
+                <Virtualize @ref="_virtualize" TItem="Row" ItemsProvider="LoadRowsAsync" ItemSize="VirtualRowHeight" Context="row">
+                    @RowTemplate(row)
+                </Virtualize>
+            }
+            else if (Virtualize)
+            {
+                <Virtualize TItem="Row" Items="_display" ItemSize="VirtualRowHeight" Context="row">
+                    @RowTemplate(row)
+                </Virtualize>
+            }
+            else
+            {
+                @foreach (var row in _display)
+                {
+                    @RowTemplate(row)
+                }
+            }
+        </div>
+        @if (IsEmpty)
+        {
+            <div role="status" data-slot="log-empty" class="px-3 py-6 text-center text-sm text-muted-foreground">@Word(Text?.NoEntries, "LogViewer.NoEntries")</div>
+        }
+        @if (HasOlder && Order == LogOrder.NewestFirst)
+        {
+            @OlderButton
+        }
+    </div>
+
+    @if (UsePane && _paneEntry is not null)
+    {
+        <div id="@PaneId"
+             data-slot="log-detail-pane"
+             role="region"
+             aria-label="@PaneLabel(_paneEntry)"
+             class="relative overflow-auto border-t border-border bg-muted/30 p-2 pe-9"
+             style="@($"max-height:{MaxHeight}")">
+            <button type="button"
+                    data-slot="log-detail-close"
+                    class="@CloseButtonClass"
+                    aria-label="@Word(Text?.CloseDetails, "LogViewer.CloseDetails")"
+                    title="@Word(Text?.CloseDetails, "LogViewer.CloseDetails")"
+                    @onclick="CloseDetail">
+                <SvgGlyph Svg="@(LumeoIcons.X)" class="h-3.5 w-3.5" />
+            </button>
+            @DetailBody(_paneEntry)
+        </div>
+    }
+</div>
+
+@code {
+    // ─── Types ────────────────────────────────────────────────────────
+
+    /// <summary>Severity of a log entry. Nested so it never clashes with <c>Microsoft.Extensions.Logging.LogLevel</c>.</summary>
+    public enum LogLevel { Trace, Debug, Info, Warning, Error, Fatal }
+
+    /// <summary>Which end of the list holds the newest line.</summary>
+    public enum LogOrder
+    {
+        /// <summary>The newest line is at the bottom.</summary>
+        OldestFirst,
+        /// <summary>The newest line is at the top.</summary>
+        NewestFirst
+    }
+
+    /// <summary>When the search text is applied.</summary>
+    public enum LogSearchMode
+    {
+        /// <summary>Searches as the reader types, after <see cref="SearchDebounce"/> if set.</summary>
+        Live,
+        /// <summary>Searches when the reader presses Enter or the search button.</summary>
+        OnSubmit
+    }
+
+    /// <summary>How the reader filters by level.</summary>
+    public enum LogLevelFilter
+    {
+        /// <summary>A toggle button per level.</summary>
+        Toggles,
+        /// <summary>One list holding the lowest level shown.</summary>
+        AtLeast
+    }
+
+    /// <summary>One line of a log.</summary>
+    public sealed class LogEntry
+    {
+        /// <summary>Creates an empty entry; set the properties with an object initializer.</summary>
+        public LogEntry() { }
+
+        /// <summary>Creates an entry.</summary>
+        public LogEntry(DateTime timestamp, LogLevel level, string message, string? source = null)
+        {
+            Timestamp = timestamp;
+            Level = level;
+            Message = message;
+            Source = source;
+        }
+
+        /// <summary>When the entry was logged.</summary>
+        public DateTime Timestamp { get; init; }
+
+        /// <summary>Severity.</summary>
+        public LogLevel Level { get; init; }
+
+        /// <summary>The message text.</summary>
+        public string Message { get; init; } = string.Empty;
+
+        /// <summary>Optional source or category name.</summary>
+        public string? Source { get; init; }
+
+        /// <summary>The exception logged with the entry as text, usually <c>exception.ToString()</c>.</summary>
+        public string? Exception { get; init; }
+
+        /// <summary>The entry's named values, shown in the order given.</summary>
+        public IReadOnlyCollection<KeyValuePair<string, string>>? Properties { get; init; }
+
+        /// <summary>
+        /// Identifies the entry (a sequence number, the ID the log store gave it). It is the row's <c>@key</c>,
+        /// so the row keeps its open state and focus while entries come and go. <c>null</c> keys the row by its
+        /// timestamp, level, source and message.
+        /// </summary>
+        public object? Key { get; init; }
+
+        /// <summary>Whether the entry has an <see cref="Exception"/> or <see cref="Properties"/>, so its row can be opened.</summary>
+        public bool HasDetail => !string.IsNullOrEmpty(Exception) || Properties is { Count: > 0 };
+    }
+
+    /// <summary>
+    /// Every word the viewer shows or says. A <c>null</c> property falls back to Lumeo's localisation
+    /// (the current UI culture), so only set what you want to override.
+    /// <see cref="English"/> holds the English defaults to start a <c>with</c> expression from.
+    /// </summary>
+    public sealed record LogViewerText
+    {
+        /// <summary>Placeholder of the search box.</summary>
+        public string? SearchPlaceholder { get; init; }
+        /// <summary>Names the search box for screen readers.</summary>
+        public string? SearchLabel { get; init; }
+        /// <summary>The empty state.</summary>
+        public string? NoEntries { get; init; }
+        /// <summary>Names the list, which is a tab stop under <c>Virtualize</c>.</summary>
+        public string? EntriesLabel { get; init; }
+        /// <summary>The button that opens a row.</summary>
+        public string? ShowDetails { get; init; }
+        /// <summary>The same button once the row is open.</summary>
+        public string? HideDetails { get; init; }
+        /// <summary>The detail pane's close button.</summary>
+        public string? CloseDetails { get; init; }
+        /// <summary>Names the search button under <c>OnSubmit</c> and its tooltip.</summary>
+        public string? SearchButton { get; init; }
+        /// <summary>Names the level list under <c>AtLeast</c>.</summary>
+        public string? MinimumLevelLabel { get; init; }
+        /// <summary>Names the group of level toggles.</summary>
+        public string? LevelsLabel { get; init; }
+        /// <summary>Each choice in the level list, given the lowest level it shows.</summary>
+        public Func<LogLevel, string>? AtLeast { get; init; }
+        /// <summary>The button <c>HasOlder</c> shows.</summary>
+        public string? ShowOlder { get; init; }
+        /// <summary>Said to screen readers while older lines load.</summary>
+        public string? LoadingOlder { get; init; }
+        /// <summary>Heading of the exception block in an opened row.</summary>
+        public string? ExceptionLabel { get; init; }
+        /// <summary>Heading of the properties block in an opened row.</summary>
+        public string? PropertiesLabel { get; init; }
+        /// <summary>The word for each level, in badges and toggles.</summary>
+        public Func<LogLevel, string>? LevelName { get; init; }
+
+        /// <summary>The English defaults.</summary>
+        public static LogViewerText English { get; } = new()
+        {
+            SearchPlaceholder = "Search logs...",
+            SearchLabel = "Search logs",
+            NoEntries = "No log entries",
+            EntriesLabel = "Log entries",
+            ShowDetails = "Show details",
+            HideDetails = "Hide details",
+            CloseDetails = "Close details",
+            SearchButton = "Search",
+            MinimumLevelLabel = "Minimum level",
+            LevelsLabel = "Log levels",
+            AtLeast = level => level switch
+            {
+                LogLevel.Trace => "All levels",
+                LogLevel.Fatal => "Fatal only",
+                _ => $"{level} and above"
+            },
+            ShowOlder = "Show older lines",
+            LoadingOlder = "Loading older lines",
+            ExceptionLabel = "Exception",
+            PropertiesLabel = "Properties",
+            LevelName = level => level.ToString(),
+        };
+    }
+
+    private sealed record Row(LogEntry Entry, object Key, int Seq);
+
+    private static readonly LogLevel[] AllLevels = (LogLevel[])Enum.GetValues(typeof(LogLevel));
+
+    // ─── Parameters ───────────────────────────────────────────────────
+
+    /// <summary>Log entries to display, oldest first. Set this or <see cref="ItemsProvider"/>.</summary>
+    [Parameter] public IReadOnlyList<LogEntry>? Entries { get; set; }
+
+    /// <summary>
+    /// Loads the entries in view on demand, already in <see cref="Order"/>. Set this or <see cref="Entries"/>.
+    /// Rows are virtualized whatever <see cref="Virtualize"/> says. The viewer does not filter provider rows:
+    /// react to <see cref="SearchTextChanged"/>, <see cref="LevelsChanged"/> and <see cref="MinimumLevelChanged"/>,
+    /// filter at the source and call <see cref="RefreshDataAsync"/>.
+    /// </summary>
+    [Parameter] public ItemsProviderDelegate<LogEntry>? ItemsProvider { get; set; }
+
+    /// <summary>
+    /// Keeps the newest entries and drops the oldest. <c>null</c> means 500, except under <see cref="Virtualize"/>
+    /// and once <see cref="OnLoadOlder"/> has a listener, where <c>null</c> keeps every entry. A number always applies.
+    /// </summary>
+    [Parameter] public int? MaxEntries { get; set; }
+
+    /// <summary>Draws only the rows in view through Blazor's <c>Virtualize</c>, each one line tall.</summary>
+    [Parameter] public bool Virtualize { get; set; }
+
+    /// <summary>Each row's height in pixels under <see cref="Virtualize"/>. Exact: rows are drawn and placed at it.</summary>
+    [Parameter] public float VirtualRowHeight { get; set; } = 24;
+
+    /// <summary><c>OldestFirst</c> puts the newest line at the bottom; <c>NewestFirst</c> puts it at the top.</summary>
+    [Parameter] public LogOrder Order { get; set; } = LogOrder.OldestFirst;
+
+    /// <summary>Shows a "Show older lines" button at the old end of the list, which raises <see cref="OnLoadOlder"/>.</summary>
+    [Parameter] public bool HasOlder { get; set; }
+
+    /// <summary>Raised by the older-lines button. The button is busy until the handler completes.</summary>
+    [Parameter] public EventCallback OnLoadOlder { get; set; }
+
+    /// <summary>The text searched for. Bind it with <c>@bind-SearchText</c>.</summary>
+    [Parameter] public string? SearchText { get; set; }
+
+    /// <summary>Raised with the text searched for whenever it changes: after the pause under <see cref="SearchDebounce"/>, when sent under <c>OnSubmit</c>, never with text still being typed.</summary>
+    [Parameter] public EventCallback<string> SearchTextChanged { get; set; }
+
+    /// <summary><c>Live</c> searches as the reader types; <c>OnSubmit</c> searches when they press Enter or the search button.</summary>
+    [Parameter] public LogSearchMode SearchMode { get; set; } = LogSearchMode.Live;
+
+    /// <summary>Under <c>Live</c>, how long typing has to pause before the search runs. <c>null</c> searches on every key.</summary>
+    [Parameter] public TimeSpan? SearchDebounce { get; set; }
+
+    /// <summary>The levels shown under <c>Toggles</c>; every level when <c>null</c>. Bind it with <c>@bind-Levels</c>.</summary>
+    [Parameter] public IReadOnlySet<LogLevel>? Levels { get; set; }
+
+    /// <summary>Raised with a new set of the levels shown whenever a level is turned on or off.</summary>
+    [Parameter] public EventCallback<IReadOnlySet<LogLevel>> LevelsChanged { get; set; }
+
+    /// <summary><c>Toggles</c> is a button per level; <c>AtLeast</c> is one list of the lowest level shown.</summary>
+    [Parameter] public LogLevelFilter LevelFilter { get; set; } = LogLevelFilter.Toggles;
+
+    /// <summary>The lowest level shown under <c>AtLeast</c>. Bind it with <c>@bind-MinimumLevel</c>.</summary>
+    [Parameter] public LogLevel MinimumLevel { get; set; } = LogLevel.Trace;
+
+    /// <summary>Raised with the lowest level the reader picks under <c>AtLeast</c>.</summary>
+    [Parameter] public EventCallback<LogLevel> MinimumLevelChanged { get; set; }
+
+    /// <summary>A .NET date format for the timestamps, in the current culture. <c>null</c> writes <c>HH:mm:ss.fff</c>.</summary>
+    [Parameter] public string? TimestampFormat { get; set; }
+
+    /// <summary>Writes each timestamp, given the time in <see cref="TimeZone"/>. Wins over <see cref="TimestampFormat"/> and <see cref="Hour12"/>.</summary>
+    [Parameter] public Func<DateTime, string>? TimestampFormatter { get; set; }
+
+    /// <summary>A 12-hour clock. <c>null</c> follows <see cref="TimestampFormat"/>'s hours, and the 24-hour clock without one. Applies to custom format strings.</summary>
+    [Parameter] public bool? Hour12 { get; set; }
+
+    /// <summary>The zone timestamps are written in. <c>null</c> writes them as the entries hold them.</summary>
+    [Parameter] public TimeZoneInfo? TimeZone { get; set; }
+
+    /// <summary>Draws an opened row's detail in place of its exception and properties.</summary>
+    [Parameter] public RenderFragment<LogEntry>? DetailTemplate { get; set; }
+
+    /// <summary>Every word the viewer shows or says. <c>null</c> (or a <c>null</c> property) uses Lumeo's localisation.</summary>
+    [Parameter] public LogViewerText? Text { get; set; }
+
+    /// <summary>Shows the timestamp column.</summary>
+    [Parameter] public bool ShowTimestamp { get; set; } = true;
+
+    /// <summary>Shows the log level badge.</summary>
+    [Parameter] public bool ShowLevel { get; set; } = true;
+
+    /// <summary>Shows the search bar.</summary>
+    [Parameter] public bool ShowSearch { get; set; } = true;
+
+    /// <summary>Shows the level filter, buttons or a list as <see cref="LevelFilter"/> says.</summary>
+    [Parameter] public bool ShowLevelFilter { get; set; } = true;
+
+    /// <summary>Keeps the newest entry in view while the list is at its newest end (under <c>OldestFirst</c>).</summary>
+    [Parameter] public bool AutoScroll { get; set; } = true;
+
+    /// <summary>Draws messages, timestamps and sources in the mono font.</summary>
+    [Parameter] public bool MonoFont { get; set; } = true;
+
+    /// <summary>Maximum height before scrolling, any CSS length. The detail pane under <see cref="Virtualize"/> takes the same cap.</summary>
+    [Parameter] public string MaxHeight { get; set; } = "400px";
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional attributes applied to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // ─── State ────────────────────────────────────────────────────────
+
+    private readonly string _id = "lumeo-log-" + Guid.NewGuid().ToString("N")[..10];
+    private string _scrollId => _id + "-scroll";
+    private string PaneId => _id + "-pane";
+    private ElementReference _scrollEl;
+    private Virtualize<Row>? _virtualize;
+    private List<Row> _display = new();
+    private HashSet<LogLevel> _levels = new(AllLevels);
+    private LogLevel _min;
+    private string _search = "";
+    private string _draft = "";
+    private string? _lastSearchParam;
+    private IReadOnlySet<LogLevel>? _lastLevelsParam;
+    private LogLevel _lastMinParam;
+    private bool _paramsSeen;
+    private readonly HashSet<object> _open = new();
+    private object? _paneKey;
+    private LogEntry? _paneEntry;
+    private bool _loadingOlder;
+    private bool _observing;
+    private bool _disposed;
+    private int? _providerTotal;
+    private CancellationTokenSource? _debounce;
+    private TimeProvider? _clock;
+    private double _pendingShift;
+    private int _filterVersion;
+    private int _shiftVersion;
+    private int _lastDisplayCount;
+    private readonly EventCallback<KeyboardEventArgs> _searchKeyDown;
+
+    private TimeProvider Clock => _clock ??= Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+    public LogViewer()
+    {
+        _searchKeyDown = EventCallback.Factory.Create<KeyboardEventArgs>(this, OnSearchKeyDown);
+    }
+
+    private bool UsePane => Virtualize || ItemsProvider is not null;
+    private bool Tabbable => UsePane || !_display.Any(r => r.Entry.HasDetail);
+    private bool IsEmpty => ItemsProvider is not null ? _providerTotal == 0 : _display.Count == 0;
+    private bool IsVirtual => UsePane;
+
+    // ─── Lifecycle ────────────────────────────────────────────────────
+
+    protected override void OnInitialized()
+    {
+        _min = MinimumLevel;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Adopt the two-way parameters only when the parent actually changed them, so the viewer's
+        // own interaction state survives unrelated re-renders of the parent.
+        if (!ReferenceEquals(Levels, _lastLevelsParam) || !_paramsSeen)
+        {
+            _lastLevelsParam = Levels;
+            _levels = Levels is null ? new HashSet<LogLevel>(AllLevels) : new HashSet<LogLevel>(Levels);
+        }
+        if (MinimumLevel != _lastMinParam || !_paramsSeen)
+        {
+            _lastMinParam = MinimumLevel;
+            _min = MinimumLevel;
+        }
+        if (SearchText != _lastSearchParam || !_paramsSeen)
+        {
+            _lastSearchParam = SearchText;
+            _search = SearchText ?? "";
+            _draft = _search;
+        }
+        _paramsSeen = true;
+
+        var before = _lastDisplayCount;
+        Recompute();
+
+        // NewestFirst under Virtualize: rows that arrived at the top must not shove a reader who has
+        // scrolled further down. Measure before the render, shift after it.
+        if (ItemsProvider is null && Virtualize && Order == LogOrder.NewestFirst
+            && _filterVersion == _shiftVersion && _display.Count > before && before > 0)
+        {
+            try
+            {
+                var top = await Interop.WheelScrollTop(_scrollEl);
+                if (top > 0) _pendingShift = (_display.Count - before) * (double)VirtualRowHeight + top;
+            }
+            catch (JSDisconnectedException) { }
+        }
+        _shiftVersion = _filterVersion;
+        _lastDisplayCount = _display.Count;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (_pendingShift > 0)
+            {
+                var to = _pendingShift;
+                _pendingShift = 0;
+                await Interop.WheelScrollTo(_scrollEl, to);
+            }
+
+            var wantObserver = AutoScroll && Order == LogOrder.OldestFirst;
+            if (wantObserver && !_observing)
+            {
+                _observing = true;
+                await Interop.AiObserveAutoScroll(_scrollId);
+            }
+            else if (!wantObserver && _observing)
+            {
+                _observing = false;
+                await Interop.AiDisposeAutoScroll(_scrollId);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    // ─── Data ─────────────────────────────────────────────────────────
+
+    private int? EffectiveMaxEntries => MaxEntries ?? (Virtualize || OnLoadOlder.HasDelegate ? null : 500);
+
+    private void Recompute()
+    {
+        if (ItemsProvider is not null || Entries is null)
+        {
+            _display = new List<Row>();
+            return;
+        }
+
+        IEnumerable<LogEntry> source = Entries;
+        if (EffectiveMaxEntries is { } cap && cap >= 0 && Entries.Count > cap)
+        {
+            source = Entries.Skip(Entries.Count - cap);
+        }
+
+        var search = _search;
+        var filtered = new List<LogEntry>();
+        foreach (var e in source)
+        {
+            if (LevelFilter == LogLevelFilter.Toggles ? !_levels.Contains(e.Level) : e.Level < _min) continue;
+            if (!string.IsNullOrEmpty(search)
+                && e.Message?.Contains(search, StringComparison.OrdinalIgnoreCase) != true
+                && e.Source?.Contains(search, StringComparison.OrdinalIgnoreCase) != true) continue;
+            filtered.Add(e);
+        }
+        if (Order == LogOrder.NewestFirst) filtered.Reverse();
+        _display = BuildRows(filtered, 0);
+    }
+
+    // Row keys: the entry's own Key, else its content. Identical content would give two rows the same
+    // @key (which Blazor rejects), so repeats get an occurrence number.
+    private static List<Row> BuildRows(IEnumerable<LogEntry> entries, int startSeq)
+    {
+        var rows = new List<Row>();
+        var seen = new Dictionary<object, int>();
+        var seq = startSeq;
+        foreach (var e in entries)
+        {
+            object baseKey = e.Key ?? (e.Timestamp, e.Level, e.Source, e.Message);
+            var n = seen.TryGetValue(baseKey, out var c) ? c + 1 : 0;
+            seen[baseKey] = n;
+            rows.Add(new Row(e, n == 0 ? baseKey : (baseKey, n), seq++));
+        }
+        return rows;
+    }
+
+    private async ValueTask<ItemsProviderResult<Row>> LoadRowsAsync(ItemsProviderRequest request)
+    {
+        var result = await ItemsProvider!(request);
+        var rows = BuildRows(result.Items, request.StartIndex);
+        var wasEmpty = _providerTotal == 0;
+        _providerTotal = result.TotalItemCount;
+        if (wasEmpty != (_providerTotal == 0) && !_disposed)
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        return new ItemsProviderResult<Row>(rows, result.TotalItemCount);
+    }
+
+    /// <summary>
+    /// Asks <see cref="ItemsProvider"/> for the rows in view again and draws them. Call it on the renderer's thread
+    /// when the log behind the provider changes. Under <c>NewestFirst</c>, rows counted beyond the last answer are
+    /// new ones at the top, and a reader further down keeps their place. With <see cref="Entries"/> it re-reads the list.
+    /// </summary>
+    public async Task RefreshDataAsync()
+    {
+        if (ItemsProvider is null || _virtualize is null)
+        {
+            Recompute();
+            _lastDisplayCount = _display.Count;
+            StateHasChanged();
+            return;
+        }
+
+        var before = _providerTotal;
+        double top = 0;
+        var shift = Order == LogOrder.NewestFirst;
+        try
+        {
+            if (shift) top = await Interop.WheelScrollTop(_scrollEl);
+            await _virtualize.RefreshDataAsync();
+            // Virtualize leaves the draw to the caller after a refresh.
+            StateHasChanged();
+            if (shift && top > 0 && before is int b && _providerTotal is int a && a > b)
+            {
+                await Interop.WheelScrollTo(_scrollEl, top + (a - b) * (double)VirtualRowHeight);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    // ─── Search ───────────────────────────────────────────────────────
+
+    private async Task OnDraftChanged(string? value)
+    {
+        _draft = value ?? "";
+        if (SearchMode != LogSearchMode.Live) return;
+
+        CancelDebounce();
+        if (SearchDebounce is { } wait && wait > TimeSpan.Zero)
+        {
+            var cts = _debounce = new CancellationTokenSource();
+            SafeAsyncDispatcher.FireAndForget(InvokeAsync, () => DebouncedCommitAsync(wait, cts), "LogViewer.Debounce");
+        }
+        else
+        {
+            await CommitSearchAsync(_draft);
+        }
+    }
+
+    private async Task DebouncedCommitAsync(TimeSpan wait, CancellationTokenSource cts)
+    {
+        try { await Task.Delay(wait, Clock, cts.Token); }
+        catch (OperationCanceledException) { return; }
+        if (cts.IsCancellationRequested || _disposed) return;
+        await CommitSearchAsync(_draft);
+    }
+
+    private void CancelDebounce()
+    {
+        var old = _debounce;
+        _debounce = null;
+        if (old is null) return;
+        try { old.Cancel(); } catch (ObjectDisposedException) { }
+    }
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (SearchMode == LogSearchMode.OnSubmit && e.Key == "Enter")
+        {
+            await CommitSearchAsync(_draft);
+        }
+    }
+
+    private Task OnSearchButton() => CommitSearchAsync(_draft);
+
+    private async Task CommitSearchAsync(string text)
+    {
+        if (string.Equals(text, _search, StringComparison.Ordinal)) return;
+        _search = text;
+        _lastSearchParam = text;
+        _filterVersion++;
+        Recompute();
+        _lastDisplayCount = _display.Count;
+        _open.Clear();
+        await SearchTextChanged.InvokeAsync(text);
+        StateHasChanged();
+    }
+
+    // ─── Level filter ─────────────────────────────────────────────────
+
+    private bool IsLevelOn(LogLevel level) => _levels.Contains(level);
+
+    private async Task SetLevelAsync(LogLevel level, bool on)
+    {
+        var next = new HashSet<LogLevel>(_levels);
+        if (on) next.Add(level); else next.Remove(level);
+        _levels = next;
+        _lastLevelsParam = next;
+        _filterVersion++;
+        Recompute();
+        _lastDisplayCount = _display.Count;
+        await LevelsChanged.InvokeAsync(next);
+    }
+
+    private async Task OnMinLevelChanged(ChangeEventArgs e)
+    {
+        if (!Enum.TryParse<LogLevel>(e.Value?.ToString(), out var level)) return;
+        _min = level;
+        _lastMinParam = level;
+        _filterVersion++;
+        Recompute();
+        _lastDisplayCount = _display.Count;
+        await MinimumLevelChanged.InvokeAsync(level);
+    }
+
+    // ─── Detail / older ───────────────────────────────────────────────
+
+    private void ToggleDetail(Row row)
+    {
+        if (UsePane)
+        {
+            if (Equals(_paneKey, row.Key)) { CloseDetail(); return; }
+            _paneKey = row.Key;
+            _paneEntry = row.Entry;
+        }
+        else if (!_open.Remove(row.Key))
+        {
+            _open.Add(row.Key);
+        }
+    }
+
+    private void CloseDetail()
+    {
+        _paneKey = null;
+        _paneEntry = null;
+    }
+
+    private bool IsOpen(Row row) => UsePane ? Equals(_paneKey, row.Key) : _open.Contains(row.Key);
+
+    private async Task LoadOlderAsync()
+    {
+        // The flag is set before the first await, or a second click on a Blazor Server circuit
+        // would start a second load while the first is still in flight.
+        if (_loadingOlder) return;
+        _loadingOlder = true;
+        StateHasChanged();
+        try
+        {
+            await OnLoadOlder.InvokeAsync();
+        }
+        finally
+        {
+            _loadingOlder = false;
+            if (!_disposed) StateHasChanged();
+        }
+    }
+
+    // ─── Text ─────────────────────────────────────────────────────────
+
+    private string Word(string? custom, string key) => custom ?? L[key];
+
+    private static string LevelKey(LogLevel level) => level.ToString().ToLowerInvariant();
+
+    private string LevelName(LogLevel level) => Text?.LevelName?.Invoke(level) ?? L["LogViewer.Level." + level];
+
+    private string AtLeastText(LogLevel level)
+    {
+        if (Text?.AtLeast is { } custom) return custom(level);
+        return level switch
+        {
+            LogLevel.Trace => L["LogViewer.AtLeast.All"],
+            LogLevel.Fatal => L["LogViewer.AtLeast.Only", LevelName(level)],
+            _ => L["LogViewer.AtLeast.Above", LevelName(level)],
+        };
+    }
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+
+    private string PaneLabel(LogEntry entry) => Truncate(entry.Message ?? "", 60);
+
+    // ─── Timestamps ───────────────────────────────────────────────────
+
+    private string FormatTimestamp(DateTime ts)
+    {
+        var t = TimeZone is null ? ts : TimeZoneInfo.ConvertTime(ts, TimeZone);
+        if (TimestampFormatter is { } f) return f(t);
+        var format = TimestampFormat ?? "HH:mm:ss.fff";
+        if (Hour12 is { } h12) format = ApplyHourCycle(format, h12);
+        return t.ToString(format, CultureInfo.CurrentCulture);
+    }
+
+    // Rewrites the hour (and AM/PM) specifiers of a custom format; quoted text and escaped characters are
+    // left alone. A single-character standard format is returned unchanged.
+    internal static string ApplyHourCycle(string format, bool hour12)
+    {
+        if (format.Length == 1) return format;
+        var sb = new System.Text.StringBuilder(format.Length + 3);
+        var hasDesignator = false;
+        for (var i = 0; i < format.Length; i++)
+        {
+            var c = format[i];
+            if (c == '\\' && i + 1 < format.Length) { sb.Append(c).Append(format[++i]); continue; }
+            if (c == '\'' || c == '"')
+            {
+                var end = format.IndexOf(c, i + 1);
+                if (end < 0) end = format.Length - 1;
+                sb.Append(format, i, end - i + 1);
+                i = end;
+                continue;
+            }
+            if (c == 'H' || c == 'h')
+            {
+                var run = 1;
+                while (i + run < format.Length && format[i + run] == c) run++;
+                sb.Append(hour12 ? 'h' : 'H', Math.Min(run, 2));
+                i += run - 1;
+                continue;
+            }
+            if (c == 't')
+            {
+                var run = 1;
+                while (i + run < format.Length && format[i + run] == 't') run++;
+                hasDesignator = true;
+                if (hour12) sb.Append('t', Math.Min(run, 2));
+                i += run - 1;
+                continue;
+            }
+            sb.Append(c);
+        }
+        var result = sb.ToString();
+        if (hour12 && !hasDesignator) result += " tt";
+        if (!hour12) result = result.Trim();
+        return result;
+    }
+
+    // ─── Presentation ─────────────────────────────────────────────────
+
+    private string RootClass => Cx.Merge("flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground text-xs", Class);
+
+    private string ScrollClass => Cx.Merge("min-h-0 overflow-y-auto overflow-x-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset");
+
+    private string CloseButtonClass => "absolute end-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+    private string MonoClass => MonoFont ? "font-mono" : "";
+
+    private string RowStyle => IsVirtual
+        ? $"height:{VirtualRowHeight.ToString("0.###", CultureInfo.InvariantCulture)}px"
+        : "";
+
+    private RenderFragment OlderButton => __builder => RenderOlderButton(__builder);
+
+    private void RenderOlderButton(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder)
+    {
+        <div data-slot="log-older" class="flex justify-center p-1.5">
+            <Button Variant="Button.ButtonVariant.Ghost"
+                    Size="Button.ButtonSize.Sm"
+                    IsLoading="_loadingOlder"
+                    OnClick="LoadOlderClick">
+                @Word(Text?.ShowOlder, "LogViewer.ShowOlder")
+            </Button>
+            @if (_loadingOlder)
+            {
+                <span role="status" data-slot="log-older-status" class="sr-only">@Word(Text?.LoadingOlder, "LogViewer.LoadingOlder")</span>
+            }
+        </div>
+    }
+
+    private Task LoadOlderClick(MouseEventArgs _) => LoadOlderAsync();
+
+    private RenderFragment<string?> Highlight => text => __builder => RenderHighlight(__builder, text);
+
+    private void RenderHighlight(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder, string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var q = _search;
+        if (string.IsNullOrEmpty(q) || text.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            <text>@text</text>
+            return;
+        }
+        var pos = 0;
+        while (pos < text.Length)
+        {
+            var i = text.IndexOf(q, pos, StringComparison.OrdinalIgnoreCase);
+            if (i < 0)
+            {
+                <text>@text.Substring(pos)</text>
+                break;
+            }
+            if (i > pos)
+            {
+                <text>@text.Substring(pos, i - pos)</text>
+            }
+            <mark data-slot="log-match">@text.Substring(i, q.Length)</mark>
+            pos = i + q.Length;
+        }
+    }
+
+    private RenderFragment<LogEntry> DetailBody => entry => __builder => RenderDetailBody(__builder, entry);
+
+    private void RenderDetailBody(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder, LogEntry entry)
+    {
+        <div data-slot="log-detail" class="@Cx.Merge("min-w-0 space-y-2 text-xs", MonoClass)">
+            @if (DetailTemplate is not null)
+            {
+                @DetailTemplate(entry)
+            }
+            else
+            {
+                @if (!string.IsNullOrEmpty(entry.Exception))
+                {
+                    <div>
+                        <div class="mb-0.5 font-sans font-medium text-muted-foreground">@Word(Text?.ExceptionLabel, "LogViewer.Exception")</div>
+                        <pre data-slot="log-exception" class="m-0 overflow-x-auto whitespace-pre-wrap break-words">@entry.Exception</pre>
+                    </div>
+                }
+                @if (entry.Properties is { Count: > 0 })
+                {
+                    <div>
+                        <div class="mb-0.5 font-sans font-medium text-muted-foreground">@Word(Text?.PropertiesLabel, "LogViewer.Properties")</div>
+                        <dl data-slot="log-properties" class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                            @foreach (var p in entry.Properties)
+                            {
+                                <dt class="text-muted-foreground">@p.Key</dt>
+                                <dd class="m-0 min-w-0 break-words">@p.Value</dd>
+                            }
+                        </dl>
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    private RenderFragment<Row> RowTemplate => row => __builder => RenderRow(__builder, row);
+
+    private void RenderRow(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder, Row row)
+    {
+        var entry = row.Entry;
+        var open = IsOpen(row);
+        var detailId = $"{_id}-d{row.Seq}";
+        var anyDetail = IsVirtual || _display.Any(r => r.Entry.HasDetail);
+        <div @key="row.Key"
+             role="listitem"
+             data-slot="log-row"
+             data-level="@LevelKey(entry.Level)"
+             data-open="@(open ? "true" : null)"
+             class="@(IsVirtual ? "overflow-hidden" : null)">
+            <div data-slot="log-line"
+                 class="@Cx.Merge("flex gap-2 px-2 leading-5 hover:bg-muted/40", IsVirtual ? "items-center" : "items-start py-px", MonoClass)"
+                 style="@(IsVirtual ? RowStyle : null)">
+                @if (anyDetail)
+                {
+                    @if (entry.HasDetail)
+                    {
+                        <button type="button"
+                                data-slot="log-expand"
+                                class="@Cx.Merge("inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")"
+                                aria-expanded="@(open ? "true" : "false")"
+                                aria-controls="@(open ? (UsePane ? PaneId : detailId) : null)"
+                                aria-label="@(open ? Word(Text?.HideDetails, "LogViewer.HideDetails") : Word(Text?.ShowDetails, "LogViewer.ShowDetails"))"
+                                @onclick="() => ToggleDetail(row)">
+                            <SvgGlyph Svg="@(LumeoIcons.ChevronRight)" class="@(open ? "h-3.5 w-3.5 rotate-90 transition-transform motion-reduce:transition-none" : "h-3.5 w-3.5 transition-transform motion-reduce:transition-none")" />
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="inline-block h-5 w-5 shrink-0" aria-hidden="true"></span>
+                    }
+                }
+                @if (ShowTimestamp)
+                {
+                    <time data-slot="log-time" datetime="@entry.Timestamp.ToString("o", CultureInfo.InvariantCulture)" class="shrink-0 tabular-nums text-muted-foreground">@FormatTimestamp(entry.Timestamp)</time>
+                }
+                @if (ShowLevel)
+                {
+                    <span data-slot="log-level" data-level="@LevelKey(entry.Level)" class="inline-flex min-w-14 shrink-0 items-center justify-center rounded px-1.5 text-[10px] font-semibold uppercase leading-4 tracking-wide">@LevelName(entry.Level)</span>
+                }
+                @if (!string.IsNullOrEmpty(entry.Source))
+                {
+                    <span data-slot="log-source" class="@Cx.Merge("shrink-0 text-muted-foreground", IsVirtual ? "max-w-[30%] truncate" : null)">@Highlight(entry.Source)</span>
+                }
+                <span data-slot="log-message" class="@Cx.Merge("min-w-0 flex-1", IsVirtual ? "truncate" : "whitespace-pre-wrap break-words")">@Highlight(entry.Message)</span>
+            </div>
+            @if (open && !UsePane)
+            {
+                <div id="@detailId" role="region" aria-label="@PaneLabel(entry)" data-slot="log-detail-inline" class="mx-2 mb-1 ms-9 rounded-md border border-border bg-muted/30 p-2">
+                    @DetailBody(entry)
+                </div>
+            }
+        </div>
+    }
+
+    // ─── Dispose ──────────────────────────────────────────────────────
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        CancelDebounce();
+        if (_observing)
+        {
+            _observing = false;
+            try { await Interop.AiDisposeAutoScroll(_scrollId); }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+    }
+}

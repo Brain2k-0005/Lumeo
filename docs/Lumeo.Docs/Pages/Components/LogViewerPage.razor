@@ -1,0 +1,498 @@
+@page "/components/log-viewer"
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<PageTitle>LogViewer — Lumeo</PageTitle>
+
+<PageHeader Title="LogViewer" Description="A scrollable, filterable log: timestamps, colour-coded levels, search with match highlighting, level filters, auto-scroll, expandable exception and property detail, virtualization for very long logs, and an items provider for logs that live on a server." />
+
+<InstallUsage Component="LogViewer" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Showing application or job output inside your own admin UI, with structured entries instead of a raw text blob.</li>
+        <li>A live tail: append entries and the viewer keeps the newest line in view until the reader scrolls away.</li>
+        <li>Very long logs: turn on <code class="font-mono text-[13px]">Virtualize</code>, or hand the viewer an <code class="font-mono text-[13px]">ItemsProvider</code> and it asks for the rows in view only.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Entries with level badges, search and level toggles" Code="@_codeBasic">
+        <div class="w-full min-w-0">
+            <LogViewer Entries="@_entries" MaxHeight="18rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Live tail with auto-scroll (append a line, scroll up to stop following)" Code="@_codeTail">
+        <div class="w-full min-w-0 space-y-3">
+            <div class="flex gap-2">
+                <Button Size="Button.ButtonSize.Sm" OnClick="@AppendLine">Append a line</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@AppendBurst">Append 25 lines</Button>
+            </div>
+            <LogViewer Entries="@_live" MaxEntries="200" MaxHeight="14rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Newest line first" Code="@_codeNewest">
+        <div class="w-full min-w-0">
+            <LogViewer Entries="@_entries" Order="LogViewer.LogOrder.NewestFirst" MaxHeight="14rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Level list, search on Enter, and a debounced search" Code="@_codeAtLeast">
+        <div class="w-full min-w-0 space-y-4">
+            <LogViewer Entries="@_entries"
+                       LevelFilter="LogViewer.LogLevelFilter.AtLeast"
+                       @bind-MinimumLevel="@_min"
+                       SearchMode="LogViewer.LogSearchMode.OnSubmit"
+                       @bind-SearchText="@_submitted"
+                       MaxHeight="12rem" />
+            <Lumeo.Text Size="sm" Color="muted">Minimum level: <code class="font-mono text-[13px]">@_min</code> · searched for: <code class="font-mono text-[13px]">@(string.IsNullOrEmpty(_submitted) ? "(nothing)" : _submitted)</code></Lumeo.Text>
+            <LogViewer Entries="@_entries" SearchDebounce="TimeSpan.FromMilliseconds(300)" ShowLevelFilter="false" MaxHeight="10rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Bound level toggles" Code="@_codeLevels">
+        <div class="w-full min-w-0 space-y-3">
+            <LogViewer Entries="@_entries" @bind-Levels="@_levels" MaxHeight="12rem" />
+            <Lumeo.Text Size="sm" Color="muted">Showing: <code class="font-mono text-[13px]">@string.Join(", ", _levels.OrderBy(l => l))</code></Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Detail: exception, properties, or your own template" Code="@_codeDetail">
+        <div class="w-full min-w-0 space-y-4">
+            <LogViewer Entries="@_withDetail" MaxHeight="16rem" />
+            <LogViewer Entries="@_withDetail" ShowSearch="false" ShowLevelFilter="false" MaxHeight="12rem">
+                <DetailTemplate Context="entry">
+                    <div class="space-y-1">
+                        <div class="font-sans font-medium">@entry.Source: @entry.Message</div>
+                        @foreach (var p in entry.Properties ?? Array.Empty<KeyValuePair<string, string>>())
+                        {
+                            <Badge Variant="Badge.BadgeVariant.Secondary" Class="me-1">@p.Key=@p.Value</Badge>
+                        }
+                    </div>
+                </DetailTemplate>
+            </LogViewer>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Virtualize: 50 000 fixed-height rows, detail opens in a pane below" Code="@_codeVirtual">
+        <div class="w-full min-w-0">
+            <LogViewer Entries="@_big" Virtualize="true" VirtualRowHeight="24" MaxHeight="16rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="ItemsProvider: rows are requested as they scroll in" Code="@_codeProvider">
+        <div class="w-full min-w-0 space-y-3">
+            <div class="flex items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" OnClick="@GrowServerLog">Add 5 lines to the server log</Button>
+                <Lumeo.Text Size="sm" Color="muted">@_serverCount lines on the server · @_providerCalls provider calls</Lumeo.Text>
+            </div>
+            <LogViewer @ref="_providerViewer" ItemsProvider="@ServerProvider" Order="LogViewer.LogOrder.NewestFirst" ShowSearch="false" ShowLevelFilter="false" MaxHeight="14rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Older lines on demand" Code="@_codeOlder">
+        <div class="w-full min-w-0">
+            <LogViewer Entries="@_paged" HasOlder="@(_pagedOlder > 0)" OnLoadOlder="@LoadOlder" MaxHeight="14rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Timestamps: 12-hour clock and a time zone" Code="@_codeTime">
+        <div class="w-full min-w-0 space-y-4">
+            <LogViewer Entries="@_entries" Hour12="true" ShowSearch="false" ShowLevelFilter="false" MaxHeight="8rem" />
+            <LogViewer Entries="@_entries" TimeZone="@_tokyo" TimestampFormat="yyyy-MM-dd HH:mm:ss" ShowSearch="false" ShowLevelFilter="false" MaxHeight="8rem" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Custom level colours (per instance) and your own words" Code="@_codeColors">
+        <div class="w-full min-w-0">
+            <LogViewer Entries="@_entries" MaxHeight="12rem" Text="@_german"
+                       style="--lumeo-log-info-fg: var(--color-success-text); --lumeo-log-info-bg: color-mix(in oklab, var(--color-success) 16%, transparent); --lumeo-log-error-bg: var(--color-destructive); --lumeo-log-error-fg: var(--color-destructive-foreground);" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour of the level badges, the level toggles' dots and the search highlight comes from these custom properties. The defaults are theme tokens, so switching theme recolours the viewer.
+        Override them globally (<code class="font-mono text-[13px]">:root { --lumeo-log-error-bg: ...; }</code> in your own CSS), on any ancestor, or on one instance with
+        <code class="font-mono text-[13px]">style="--lumeo-log-error-bg: ..."</code>.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var (name, def, what) in _cssVars)
+                {
+                    <tr class="border-t border-border/60">
+                        <td class="px-3 py-2 font-mono text-[13px]">@name</td>
+                        <td class="px-3 py-2 font-mono text-[13px] text-muted-foreground">@def</td>
+                        <td class="px-3 py-2 text-muted-foreground">@what</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="rows-keep-their-place" Level="2" Class="scroll-mt-20">Rows keep their place</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Each row is keyed. Give an entry a <code class="font-mono text-[13px]">Key</code> (a sequence number, or the ID your log store assigned) and its row keeps its open detail and its focus while entries are added around it, dropped by
+        <code class="font-mono text-[13px]">MaxEntries</code>, filtered or re-fetched, even if the text of the entry changes. Without a key the row is keyed by timestamp, level, source and message; two lines identical in all four are told apart by their order.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="entries-and-providers" Level="2" Class="scroll-mt-20">Entries or ItemsProvider</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><code class="font-mono text-[13px]">Entries</code> is the whole log, oldest first, whatever <code class="font-mono text-[13px]">Order</code> says. The viewer applies <code class="font-mono text-[13px]">MaxEntries</code>, the level filter and the search to it.</li>
+        <li><code class="font-mono text-[13px]">ItemsProvider</code> is Blazor's <code class="font-mono text-[13px]">ItemsProviderDelegate&lt;LogViewer.LogEntry&gt;</code>: it returns the requested window, already in display order, and the total count. The rows are virtualized and the viewer does <strong>not</strong> filter them: the log lives elsewhere, so filter at the source. Listen to <code class="font-mono text-[13px]">SearchTextChanged</code>, <code class="font-mono text-[13px]">LevelsChanged</code> and <code class="font-mono text-[13px]">MinimumLevelChanged</code>, then call <code class="font-mono text-[13px]">RefreshDataAsync()</code>. Matches in the search text are still highlighted.</li>
+        <li><code class="font-mono text-[13px]">RefreshDataAsync()</code> asks the provider for the rows in view again. Call it on the renderer's thread (<code class="font-mono text-[13px]">await InvokeAsync(viewer.RefreshDataAsync)</code> from a background task). Under <code class="font-mono text-[13px]">NewestFirst</code>, rows counted beyond the last answer are new ones at the top, and a reader who has scrolled down keeps their place.</li>
+        <li><code class="font-mono text-[13px]">MaxEntries</code> is 500 when unset. Under <code class="font-mono text-[13px]">Virtualize</code>, and once <code class="font-mono text-[13px]">OnLoadOlder</code> has a listener, an unset <code class="font-mono text-[13px]">MaxEntries</code> keeps every entry; a number you set always applies.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The entries are a labelled list (<code class="font-mono text-[13px]">Text.EntriesLabel</code>). When there is nothing inside to tab to, and always under <code class="font-mono text-[13px]">Virtualize</code> or <code class="font-mono text-[13px]">ItemsProvider</code>, the scrolling region is a tab stop labelled the same, so the arrow keys, Page Up/Down, Home and End scroll it.</li>
+        <li>A row with an exception or properties has a disclosure button with <code class="font-mono text-[13px]">aria-expanded</code> and <code class="font-mono text-[13px]">aria-controls</code>. Under <code class="font-mono text-[13px]">Virtualize</code> rows are exactly one line tall, so the detail opens in a pane below the list with a close button instead.</li>
+        <li>The level is written as a word in every row, not only coloured, so severity never relies on colour alone. Search matches are wrapped in <code class="font-mono text-[13px]">&lt;mark&gt;</code>.</li>
+        <li>The search box and the level list have accessible names; the older-lines button announces "Loading older lines" while it is busy. Motion is switched off under <code class="font-mono text-[13px]">prefers-reduced-motion</code>.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="notes" Level="2" Class="scroll-mt-20">Notes</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Timestamps: <code class="font-mono text-[13px]">TimeZone</code> converts through <code class="font-mono text-[13px]">TimeZoneInfo.ConvertTime</code>, so <code class="font-mono text-[13px]">DateTimeKind.Utc</code> entries convert exactly and unspecified ones count as local time. <code class="font-mono text-[13px]">Hour12</code> rewrites the hour and AM/PM specifiers of a custom format (quoted text is left alone) and does not touch single-letter standard formats like <code class="font-mono text-[13px]">"t"</code>. <code class="font-mono text-[13px]">TimestampFormatter</code> overrides all of it.</li>
+        <li><code class="font-mono text-[13px]">LogViewer.LogLevel</code> is nested so it never clashes with <code class="font-mono text-[13px]">Microsoft.Extensions.Logging.LogLevel</code>. Lumeo does not reference that package; map with a small switch in your logging sink.</li>
+        <li>Words come from Lumeo's localisation in every shipped language. Set <code class="font-mono text-[13px]">Text</code> to override some (<code class="font-mono text-[13px]">new LogViewer.LogViewerText { ShowOlder = "More" }</code>); properties you leave <code class="font-mono text-[13px]">null</code> stay localised. <code class="font-mono text-[13px]">LogViewerText.English</code> holds the English words to start a <code class="font-mono text-[13px]">with</code> expression from.</li>
+        <li>There are no spacing or radius parameters: use <code class="font-mono text-[13px]">Class</code> (for example <code class="font-mono text-[13px]">Class="my-4 rounded-none"</code>); an inline <code class="font-mono text-[13px]">style</code> attribute passes straight through to the root element.</li>
+        <li>Search matches the message and the source, ignoring case. The level list under <code class="font-mono text-[13px]">AtLeast</code> is a native <code class="font-mono text-[13px]">&lt;select&gt;</code>, so it behaves well on touch devices.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">LogViewer</Heading>
+        <PropsTable Slug="log-viewer" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">LogViewer.LogEntry</Heading>
+        <div class="overflow-x-auto rounded-lg border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr><th class="px-3 py-2 font-medium">Member</th><th class="px-3 py-2 font-medium">Type</th><th class="px-3 py-2 font-medium">Description</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var (name, type, what) in _entryApi)
+                    {
+                        <tr class="border-t border-border/60">
+                            <td class="px-3 py-2 font-mono text-[13px]">@name</td>
+                            <td class="px-3 py-2 font-mono text-[13px]">@type</td>
+                            <td class="px-3 py-2 text-muted-foreground">@what</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">LogViewer.LogViewerText</Heading>
+        <div class="overflow-x-auto rounded-lg border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr><th class="px-3 py-2 font-medium">Property</th><th class="px-3 py-2 font-medium">English default</th><th class="px-3 py-2 font-medium">Where</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var (name, def, what) in _textApi)
+                    {
+                        <tr class="border-t border-border/60">
+                            <td class="px-3 py-2 font-mono text-[13px]">@name</td>
+                            <td class="px-3 py-2 text-muted-foreground">@def</td>
+                            <td class="px-3 py-2 text-muted-foreground">@what</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Enums</Heading>
+        <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+            <li><code class="font-mono text-[13px]">LogViewer.LogLevel</code>: Trace, Debug, Info, Warning, Error, Fatal.</li>
+            <li><code class="font-mono text-[13px]">LogViewer.LogOrder</code>: OldestFirst, NewestFirst.</li>
+            <li><code class="font-mono text-[13px]">LogViewer.LogSearchMode</code>: Live, OnSubmit.</li>
+            <li><code class="font-mono text-[13px]">LogViewer.LogLevelFilter</code>: Toggles, AtLeast.</li>
+        </ul>
+    </Stack>
+</Stack>
+
+@code {
+    private static readonly DateTime _t0 = new(2026, 3, 14, 9, 30, 0, DateTimeKind.Utc);
+
+    private static LogViewer.LogEntry E(int i, LogViewer.LogLevel level, string message, string? source = null) =>
+        new(_t0.AddSeconds(i * 3).AddMilliseconds(i * 37 % 1000), level, message, source) { Key = i };
+
+    private readonly List<LogViewer.LogEntry> _entries = new()
+    {
+        E(0, LogViewer.LogLevel.Info, "Service started on port 8080", "host"),
+        E(1, LogViewer.LogLevel.Debug, "Loaded 14 routes from the manifest", "router"),
+        E(2, LogViewer.LogLevel.Trace, "Opening connection pool (min 2, max 20)", "db"),
+        E(3, LogViewer.LogLevel.Info, "Connected to the primary database", "db"),
+        E(4, LogViewer.LogLevel.Warning, "Cache miss ratio is 62 percent, above the 40 percent target", "cache"),
+        E(5, LogViewer.LogLevel.Info, "GET /orders/4711 completed with 200 in 41 ms", "http"),
+        E(6, LogViewer.LogLevel.Error, "Payment provider timed out after 5000 ms", "payments"),
+        E(7, LogViewer.LogLevel.Info, "Retrying payment for order 4711 (attempt 2 of 3)", "payments"),
+        E(8, LogViewer.LogLevel.Fatal, "Out of disk space on /var/data, shutting down", "host"),
+    };
+
+    private readonly List<LogViewer.LogEntry> _withDetail = new()
+    {
+        E(0, LogViewer.LogLevel.Info, "Order accepted", "orders"),
+        new(_t0.AddSeconds(4), LogViewer.LogLevel.Error, "Charge failed for order 4711", "payments")
+        {
+            Key = 1,
+            Exception = "System.TimeoutException: The operation has timed out.\n   at Shop.Payments.Gateway.ChargeAsync(Order order) in Gateway.cs:line 88\n   at Shop.Orders.Checkout.RunAsync(Order order) in Checkout.cs:line 41",
+            Properties = new[]
+            {
+                new KeyValuePair<string, string>("OrderId", "4711"),
+                new KeyValuePair<string, string>("Amount", "129.90 EUR"),
+                new KeyValuePair<string, string>("Provider", "primary"),
+            },
+        },
+        new(_t0.AddSeconds(9), LogViewer.LogLevel.Warning, "Falling back to the secondary provider", "payments")
+        {
+            Key = 2,
+            Properties = new[] { new KeyValuePair<string, string>("Provider", "secondary"), new KeyValuePair<string, string>("Region", "eu-west") },
+        },
+    };
+
+    // Live tail
+    private readonly List<LogViewer.LogEntry> _live = new() { E(0, LogViewer.LogLevel.Info, "Tail started", "demo") };
+    private int _liveSeq = 1;
+    private static readonly LogViewer.LogLevel[] _cycle = { LogViewer.LogLevel.Info, LogViewer.LogLevel.Info, LogViewer.LogLevel.Debug, LogViewer.LogLevel.Warning, LogViewer.LogLevel.Info, LogViewer.LogLevel.Error };
+
+    private void AppendLine()
+    {
+        var n = _liveSeq++;
+        _live.Add(E(n, _cycle[n % _cycle.Length], $"Heartbeat {n}", "demo"));
+    }
+
+    private void AppendBurst() { for (var i = 0; i < 25; i++) AppendLine(); }
+
+    // Filters
+    private LogViewer.LogLevel _min = LogViewer.LogLevel.Info;
+    private string? _submitted;
+    private IReadOnlySet<LogViewer.LogLevel> _levels = new HashSet<LogViewer.LogLevel> { LogViewer.LogLevel.Warning, LogViewer.LogLevel.Error, LogViewer.LogLevel.Fatal };
+
+    // Virtualize
+    private readonly List<LogViewer.LogEntry> _big = Enumerable.Range(0, 50_000).Select(i =>
+        new LogViewer.LogEntry(_t0.AddSeconds(i), (LogViewer.LogLevel)(i % 7 == 0 ? 3 : i % 53 == 0 ? 4 : 2), $"Processed batch {i} ({i % 91} records)", i % 2 == 0 ? "worker-1" : "worker-2")
+        {
+            Key = i,
+            Properties = i % 5 == 0 ? new[] { new KeyValuePair<string, string>("Batch", i.ToString()), new KeyValuePair<string, string>("Records", (i % 91).ToString()) } : null,
+        }).ToList();
+
+    // ItemsProvider
+    private LogViewer? _providerViewer;
+    private int _serverCount = 40_000;
+    private int _providerCalls;
+
+    private ValueTask<ItemsProviderResult<LogViewer.LogEntry>> ServerProvider(ItemsProviderRequest request)
+    {
+        _providerCalls++;
+        // Display order is newest first: row 0 is the last line on the "server".
+        var count = Math.Min(request.Count, Math.Max(0, _serverCount - request.StartIndex));
+        var items = Enumerable.Range(request.StartIndex, count).Select(i =>
+        {
+            var seq = _serverCount - 1 - i;
+            return new LogViewer.LogEntry(_t0.AddSeconds(seq), seq % 41 == 0 ? LogViewer.LogLevel.Warning : LogViewer.LogLevel.Info, $"Server line {seq}", "server") { Key = seq };
+        }).ToList();
+        return ValueTask.FromResult(new ItemsProviderResult<LogViewer.LogEntry>(items, _serverCount));
+    }
+
+    private async Task GrowServerLog()
+    {
+        _serverCount += 5;
+        if (_providerViewer is not null) await _providerViewer.RefreshDataAsync();
+    }
+
+    // Older lines
+    private int _pagedOlder = 3;
+    private readonly List<LogViewer.LogEntry> _paged = Enumerable.Range(60, 20).Select(i => E(i, LogViewer.LogLevel.Info, $"Line {i}", "pager")).ToList();
+
+    private async Task LoadOlder()
+    {
+        await Task.Delay(700); // pretend to ask a server
+        var first = _paged[0].Key is int k ? k : 60;
+        var older = Enumerable.Range(first - 20, 20).Select(i => E(i, LogViewer.LogLevel.Info, $"Line {i}", "pager"));
+        _paged.InsertRange(0, older);
+        _pagedOlder--;
+    }
+
+    private readonly TimeZoneInfo _tokyo = TimeZoneInfo.CreateCustomTimeZone("jst", TimeSpan.FromHours(9), "Tokyo", "Tokyo");
+
+    private readonly LogViewer.LogViewerText _german = new()
+    {
+        SearchPlaceholder = "Protokoll durchsuchen...",
+        SearchLabel = "Protokoll durchsuchen",
+        EntriesLabel = "Protokolleinträge",
+        LevelName = l => l switch
+        {
+            LogViewer.LogLevel.Warning => "Warnung",
+            LogViewer.LogLevel.Error => "Fehler",
+            _ => l.ToString(),
+        },
+    };
+
+    private static readonly (string, string, string)[] _cssVars =
+    {
+        ("--lumeo-log-trace-fg", "var(--color-muted-foreground)", "Trace badge text."),
+        ("--lumeo-log-trace-bg", "var(--color-muted)", "Trace badge background."),
+        ("--lumeo-log-debug-fg", "var(--color-foreground)", "Debug badge text."),
+        ("--lumeo-log-debug-bg", "var(--color-muted)", "Debug badge background."),
+        ("--lumeo-log-info-fg", "var(--color-info-text)", "Info badge text."),
+        ("--lumeo-log-info-bg", "color-mix(in oklab, var(--color-info) 14%, transparent)", "Info badge background."),
+        ("--lumeo-log-warning-fg", "var(--color-warning-text)", "Warning badge text."),
+        ("--lumeo-log-warning-bg", "color-mix(in oklab, var(--color-warning) 18%, transparent)", "Warning badge background."),
+        ("--lumeo-log-error-fg", "var(--color-destructive-text)", "Error badge text."),
+        ("--lumeo-log-error-bg", "color-mix(in oklab, var(--color-destructive) 14%, transparent)", "Error badge background."),
+        ("--lumeo-log-fatal-fg", "var(--color-destructive-foreground)", "Fatal badge text."),
+        ("--lumeo-log-fatal-bg", "var(--color-destructive)", "Fatal badge background."),
+    };
+
+    private static readonly (string, string, string)[] _entryApi =
+    {
+        ("Timestamp", "DateTime", "When the entry was logged."),
+        ("Level", "LogViewer.LogLevel", "Severity: Trace, Debug, Info, Warning, Error, Fatal."),
+        ("Message", "string", "Log message text."),
+        ("Source", "string?", "Optional source or category name."),
+        ("Exception", "string?", "Init only. The exception logged with the entry as text, usually exception.ToString()."),
+        ("Properties", "IReadOnlyCollection<KeyValuePair<string, string>>?", "Init only. The entry's named values, shown in the order given."),
+        ("Key", "object?", "Init only. Identifies the entry, such as its sequence number or the ID the log store gave it. Its row's @key; null keys the row by its timestamp, level, source and message."),
+        ("HasDetail", "bool", "Whether the entry has an Exception or Properties, so its row can be opened."),
+    };
+
+    private static readonly (string, string, string)[] _textApi =
+    {
+        ("SearchPlaceholder", "Search logs...", "The search box."),
+        ("SearchLabel", "Search logs", "Names the search box for screen readers."),
+        ("NoEntries", "No log entries", "The empty state."),
+        ("EntriesLabel", "Log entries", "Names the list, which is a tab stop under Virtualize."),
+        ("ShowDetails", "Show details", "The button that opens a row."),
+        ("HideDetails", "Hide details", "The same button once the row is open."),
+        ("CloseDetails", "Close details", "The detail pane's close button."),
+        ("SearchButton", "Search", "Names the search button under OnSubmit and its tooltip."),
+        ("MinimumLevelLabel", "Minimum level", "Names the level list under AtLeast."),
+        ("LevelsLabel", "Log levels", "Names the group of level toggles."),
+        ("AtLeast", "All levels, Debug and above ... Fatal only", "A Func<LogLevel, string>: each choice in the level list, given the lowest level it shows."),
+        ("ShowOlder", "Show older lines", "The button HasOlder shows."),
+        ("LoadingOlder", "Loading older lines", "Said to screen readers while older lines load."),
+        ("ExceptionLabel", "Exception", "Heading of the exception block in an opened row."),
+        ("PropertiesLabel", "Properties", "Heading of the properties block in an opened row."),
+        ("LevelName", "Trace, Debug, Info, Warning, Error, Fatal", "A Func<LogLevel, string>: the word for each level in badges and toggles."),
+    };
+
+    private readonly string _codeBasic = @"<LogViewer Entries=""@_entries"" MaxHeight=""18rem"" />
+
+@code {
+    private readonly List<LogViewer.LogEntry> _entries = new()
+    {
+        new(DateTime.UtcNow, LogViewer.LogLevel.Info, ""Service started on port 8080"", ""host""),
+        new(DateTime.UtcNow, LogViewer.LogLevel.Error, ""Payment provider timed out"", ""payments""),
+    };
+}";
+
+    private readonly string _codeTail = @"<LogViewer Entries=""@_lines"" MaxEntries=""200"" MaxHeight=""14rem"" />
+
+@code {
+    private readonly List<LogViewer.LogEntry> _lines = new();
+
+    private void Append(string message) =>
+        _lines.Add(new LogViewer.LogEntry(DateTime.UtcNow, LogViewer.LogLevel.Info, message, ""demo""));
+}";
+
+    private readonly string _codeNewest = @"<LogViewer Entries=""@_entries"" Order=""LogViewer.LogOrder.NewestFirst"" />";
+
+    private readonly string _codeAtLeast = @"<LogViewer Entries=""@_entries""
+           LevelFilter=""LogViewer.LogLevelFilter.AtLeast""
+           @bind-MinimumLevel=""_min""
+           SearchMode=""LogViewer.LogSearchMode.OnSubmit""
+           @bind-SearchText=""_submitted"" />
+
+<LogViewer Entries=""@_entries"" SearchDebounce=""TimeSpan.FromMilliseconds(300)"" />";
+
+    private readonly string _codeLevels = @"<LogViewer Entries=""@_entries"" @bind-Levels=""_levels"" />
+
+@code {
+    private IReadOnlySet<LogViewer.LogLevel> _levels = new HashSet<LogViewer.LogLevel>
+    {
+        LogViewer.LogLevel.Warning, LogViewer.LogLevel.Error, LogViewer.LogLevel.Fatal
+    };
+}";
+
+    private readonly string _codeDetail = @"new LogViewer.LogEntry(time, LogViewer.LogLevel.Error, ""Charge failed"", ""payments"")
+{
+    Key = 17,
+    Exception = ex.ToString(),
+    Properties = new[] { new KeyValuePair<string, string>(""OrderId"", ""4711"") },
+};
+
+<LogViewer Entries=""@_entries"" />
+
+<LogViewer Entries=""@_entries"">
+    <DetailTemplate Context=""entry"">
+        <MyEntryPanel Entry=""entry"" />
+    </DetailTemplate>
+</LogViewer>";
+
+    private readonly string _codeVirtual = @"<LogViewer Entries=""@_fiftyThousand"" Virtualize=""true"" VirtualRowHeight=""24"" MaxHeight=""16rem"" />";
+
+    private readonly string _codeProvider = @"<LogViewer @ref=""_viewer"" ItemsProvider=""Load"" Order=""LogViewer.LogOrder.NewestFirst"" />
+
+@code {
+    private LogViewer? _viewer;
+
+    // Rows come back in display order (newest first here) with the total count.
+    private async ValueTask<ItemsProviderResult<LogViewer.LogEntry>> Load(ItemsProviderRequest request)
+    {
+        var page = await Api.GetLinesAsync(request.StartIndex, request.Count, request.CancellationToken);
+        return new(page.Items, page.Total);
+    }
+
+    // When the log behind the provider changes:
+    private Task OnNewLines() => InvokeAsync(() => _viewer!.RefreshDataAsync());
+}";
+
+    private readonly string _codeOlder = @"<LogViewer Entries=""@_lines"" HasOlder=""@_hasOlder"" OnLoadOlder=""LoadOlder"" />
+
+@code {
+    private async Task LoadOlder()
+    {
+        var older = await Api.GetOlderAsync(_lines[0]);   // the button is busy until this completes
+        _lines.InsertRange(0, older);
+    }
+}";
+
+    private readonly string _codeTime = @"<LogViewer Entries=""@_entries"" Hour12=""true"" />
+
+<LogViewer Entries=""@_entries""
+           TimeZone=""TimeZoneInfo.FindSystemTimeZoneById(""Asia/Tokyo"")""
+           TimestampFormat=""yyyy-MM-dd HH:mm:ss"" />";
+
+    private readonly string _codeColors = @"<LogViewer Entries=""@_entries""
+           Text=""@_german""
+           style=""--lumeo-log-info-fg: var(--color-success-text);
+                  --lumeo-log-info-bg: color-mix(in oklab, var(--color-success) 16%, transparent);"" />
+
+/* or globally, in your own CSS */
+:root { --lumeo-log-error-bg: var(--color-destructive); --lumeo-log-error-fg: var(--color-destructive-foreground); }";
+}
