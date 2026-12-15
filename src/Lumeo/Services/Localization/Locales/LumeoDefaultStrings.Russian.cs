@@ -643,5 +643,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "Выберите поле…",
         ["QueryBuilder.SelectPlaceholder"] = "Выбрать…",
+
+        // Terminal
+        ["Terminal.Title"] = "Терминал",
+        ["Terminal.Copy"] = "Копировать",
+        ["Terminal.Copied"] = "Скопировано",
+        ["Terminal.Edit"] = "Изменить",
+        ["Terminal.RunAgain"] = "Запустить снова",
+        ["Terminal.Running"] = "Выполняется",
+        ["Terminal.Succeeded"] = "Выполнено",
+        ["Terminal.Failed"] = "Ошибка выполнения",
+        ["Terminal.KindError"] = "Ошибка",
+        ["Terminal.KindWarning"] = "Предупреждение",
+        ["Terminal.ExitCode"] = "Код выхода {0}",
     };
 }

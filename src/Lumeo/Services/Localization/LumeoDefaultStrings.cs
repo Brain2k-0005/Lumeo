@@ -813,6 +813,19 @@ internal static partial class LumeoDefaultStrings
         ["Filters.Op.is_on_or_after"] = "is on or after",
         ["Filters.Op.empty"] = "is empty",
         ["Filters.Op.not_empty"] = "is not empty",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Copy",
+        ["Terminal.Copied"] = "Copied",
+        ["Terminal.Edit"] = "Edit",
+        ["Terminal.RunAgain"] = "Run again",
+        ["Terminal.Running"] = "Running",
+        ["Terminal.Succeeded"] = "Succeeded",
+        ["Terminal.Failed"] = "Failed",
+        ["Terminal.KindError"] = "Error",
+        ["Terminal.KindWarning"] = "Warning",
+        ["Terminal.ExitCode"] = "Exit code {0}",
     };
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
@@ -1592,6 +1605,19 @@ internal static partial class LumeoDefaultStrings
         ["Filters.Op.is_on_or_after"] = "liegt am oder nach",
         ["Filters.Op.empty"] = "ist leer",
         ["Filters.Op.not_empty"] = "ist nicht leer",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Kopieren",
+        ["Terminal.Copied"] = "Kopiert",
+        ["Terminal.Edit"] = "Bearbeiten",
+        ["Terminal.RunAgain"] = "Erneut ausführen",
+        ["Terminal.Running"] = "Läuft",
+        ["Terminal.Succeeded"] = "Erfolgreich",
+        ["Terminal.Failed"] = "Fehlgeschlagen",
+        ["Terminal.KindError"] = "Fehler",
+        ["Terminal.KindWarning"] = "Warnung",
+        ["Terminal.ExitCode"] = "Exit-Code {0}",
     };
 
     internal static void ApplyDefaults(LumeoLocalizationOptions options)

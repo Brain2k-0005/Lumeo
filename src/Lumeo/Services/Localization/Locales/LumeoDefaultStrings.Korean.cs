@@ -638,5 +638,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "필드 선택…",
         ["QueryBuilder.SelectPlaceholder"] = "선택…",
+
+        // Terminal
+        ["Terminal.Title"] = "터미널",
+        ["Terminal.Copy"] = "복사",
+        ["Terminal.Copied"] = "복사됨",
+        ["Terminal.Edit"] = "편집",
+        ["Terminal.RunAgain"] = "다시 실행",
+        ["Terminal.Running"] = "실행 중",
+        ["Terminal.Succeeded"] = "성공",
+        ["Terminal.Failed"] = "실패",
+        ["Terminal.KindError"] = "오류",
+        ["Terminal.KindWarning"] = "경고",
+        ["Terminal.ExitCode"] = "종료 코드 {0}",
     };
 }

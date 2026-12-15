@@ -135,6 +135,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Heading"] = "Typography",
     ["Link"] = "Typography",
     ["Code"] = "Typography",
+    ["Terminal"] = "Typography",
     // Forms
     ["Input"] = "Forms",
     ["Select"] = "Forms",
@@ -361,6 +362,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["Checkbox"] = "Binary input with indeterminate state and accessible label.",
     ["Chip"] = "Compact removable tag, optionally toggleable.",
     ["Code"] = "Inline or block monospace code snippet with optional copy button.",
+    ["Terminal"] = "Terminal output viewer: styled lines, safe ANSI colours, command blocks with state, line numbers, auto-scroll and copy.",
     ["Collapsible"] = "Single expandable region with animated height transition.",
     ["ColorPicker"] = "Hue + saturation/value picker with hex input.",
     ["Combobox"] = "Searchable select with filtering, custom values, and grouping.",

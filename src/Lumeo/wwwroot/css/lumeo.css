@@ -2864,6 +2864,156 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   [data-slot="uptime-cell"]:has(+ [data-slot="uptime-cell"]:hover) > [data-slot="uptime-day"] { transform: none; }
 }
 
+/* ===== Terminal (#634) =====
+   Every colour is a --lumeo-terminal-* custom property. Defaults sit on a zero-specificity
+   :where() rule so an app rule or an inline style="--lumeo-terminal-bg: ..." always wins.
+   The surface follows the theme (light page, light terminal); the 16 ANSI colours are the
+   semantic tokens pulled toward --color-foreground, so they keep contrast on either surface.
+   Plain rules only, so nothing depends on the Tailwind extractor. */
+:where([data-slot="terminal"]) {
+  --lumeo-terminal-bg: var(--color-card);
+  --lumeo-terminal-fg: var(--color-card-foreground);
+  --lumeo-terminal-border: var(--color-border);
+  --lumeo-terminal-header-bg: var(--color-muted);
+  --lumeo-terminal-header-fg: var(--color-muted-foreground);
+  --lumeo-terminal-dots: color-mix(in oklab, var(--color-muted-foreground) 45%, transparent);
+  --lumeo-terminal-muted: var(--color-muted-foreground);
+  --lumeo-terminal-gutter: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent);
+  --lumeo-terminal-prompt: color-mix(in oklab, var(--color-success) 60%, var(--color-foreground));
+  --lumeo-terminal-info: color-mix(in oklab, var(--color-info) 72%, var(--color-foreground));
+  --lumeo-terminal-success: color-mix(in oklab, var(--color-success) 62%, var(--color-foreground));
+  --lumeo-terminal-warning: color-mix(in oklab, var(--color-warning) 50%, var(--color-foreground));
+  --lumeo-terminal-error: color-mix(in oklab, var(--color-destructive) 72%, var(--color-foreground));
+  --lumeo-terminal-action-fg: var(--color-muted-foreground);
+  --lumeo-terminal-action-hover-bg: var(--color-accent);
+  --lumeo-terminal-action-hover-fg: var(--color-accent-foreground);
+  --lumeo-terminal-focus: var(--color-ring);
+  --lumeo-terminal-block-bg: color-mix(in oklab, var(--color-muted) 45%, transparent);
+  --lumeo-terminal-ansi-0: color-mix(in oklab, var(--color-foreground) 65%, var(--color-background));
+  --lumeo-terminal-ansi-1: var(--lumeo-terminal-error);
+  --lumeo-terminal-ansi-2: var(--lumeo-terminal-success);
+  --lumeo-terminal-ansi-3: var(--lumeo-terminal-warning);
+  --lumeo-terminal-ansi-4: var(--lumeo-terminal-info);
+  --lumeo-terminal-ansi-5: color-mix(in oklab, var(--color-chart-5) 70%, var(--color-foreground));
+  --lumeo-terminal-ansi-6: color-mix(in oklab, var(--color-chart-2) 55%, var(--color-foreground));
+  --lumeo-terminal-ansi-7: color-mix(in oklab, var(--color-foreground) 80%, var(--color-background));
+  --lumeo-terminal-ansi-8: color-mix(in oklab, var(--color-foreground) 52%, var(--color-background));
+  --lumeo-terminal-ansi-9: color-mix(in oklab, var(--color-destructive) 88%, var(--color-foreground));
+  --lumeo-terminal-ansi-10: color-mix(in oklab, var(--color-success) 80%, var(--color-foreground));
+  --lumeo-terminal-ansi-11: color-mix(in oklab, var(--color-warning) 72%, var(--color-foreground));
+  --lumeo-terminal-ansi-12: color-mix(in oklab, var(--color-info) 86%, var(--color-foreground));
+  --lumeo-terminal-ansi-13: color-mix(in oklab, var(--color-chart-5) 86%, var(--color-foreground));
+  --lumeo-terminal-ansi-14: color-mix(in oklab, var(--color-chart-2) 75%, var(--color-foreground));
+  --lumeo-terminal-ansi-15: var(--color-foreground);
+}
+[data-slot="terminal"] {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid var(--lumeo-terminal-border); border-radius: var(--radius-lg);
+  background: var(--lumeo-terminal-bg); color: var(--lumeo-terminal-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.8125rem; line-height: 1.55;
+}
+[data-slot="terminal-header"] {
+  display: flex; align-items: center; gap: 0.75rem; flex: none; padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--lumeo-terminal-border);
+  background: var(--lumeo-terminal-header-bg); color: var(--lumeo-terminal-header-fg);
+}
+[data-slot="terminal-dots"] { display: inline-flex; gap: 0.375rem; flex: none; }
+[data-slot="terminal-dots"] > span { width: 0.625rem; height: 0.625rem; border-radius: 9999px; background: var(--lumeo-terminal-dots); }
+[data-slot="terminal-title"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+[data-slot="terminal-body"] {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0.625rem 0;
+  max-height: var(--lumeo-terminal-max-height);
+}
+[data-slot="terminal-body"]:focus-visible { outline: 2px solid var(--lumeo-terminal-focus); outline-offset: -2px; }
+[data-slot="terminal-content"] { padding: 0 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+[data-slot="terminal-line"] { display: flex; align-items: flex-start; gap: 0.625rem; min-height: 1.55em; padding: 0 0.875rem; }
+[data-slot="terminal-text"] { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-slot="terminal-line-prefix"] { flex: none; user-select: none; color: var(--lumeo-terminal-prompt); }
+[data-slot="terminal-gutter"] {
+  flex: none; min-width: 2ch; text-align: end; user-select: none;
+  color: var(--lumeo-terminal-gutter); font-variant-numeric: tabular-nums;
+}
+[data-slot="terminal-line"][data-kind="input"] [data-slot="terminal-line-prefix"] { color: var(--lumeo-terminal-prompt); }
+[data-slot="terminal-line"][data-kind="muted"] { color: var(--lumeo-terminal-muted); }
+[data-slot="terminal-line"][data-kind="info"] { color: var(--lumeo-terminal-info); }
+[data-slot="terminal-line"][data-kind="success"] { color: var(--lumeo-terminal-success); }
+[data-slot="terminal-line"][data-kind="warning"] { color: var(--lumeo-terminal-warning); }
+[data-slot="terminal-line"][data-kind="error"] { color: var(--lumeo-terminal-error); }
+
+/* Command blocks */
+[data-slot="terminal-command"] + [data-slot="terminal-command"] { margin-top: 0.375rem; }
+[data-slot="terminal-command-head"] {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.625rem; padding: 0.25rem 0.875rem;
+  background: var(--lumeo-terminal-block-bg);
+}
+[data-slot="terminal-prompt"] { flex: none; user-select: none; color: var(--lumeo-terminal-prompt); }
+[data-slot="terminal-command-text"] { flex: 1 1 8rem; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
+[data-slot="terminal-command-meta"] { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; color: var(--lumeo-terminal-muted); font-size: 0.75rem; }
+[data-slot="terminal-state"] { display: inline-flex; align-items: center; }
+[data-slot="terminal-state"][data-state="running"] { color: var(--lumeo-terminal-info); }
+[data-slot="terminal-state"][data-state="succeeded"] { color: var(--lumeo-terminal-success); }
+[data-slot="terminal-state"][data-state="failed"] { color: var(--lumeo-terminal-error); }
+[data-slot="terminal-actions"] { display: inline-flex; align-items: center; gap: 0.125rem; flex: none; }
+[data-slot="terminal-command-output"] { padding-top: 0.25rem; }
+
+.lumeo-terminal-action {
+  display: inline-flex; align-items: center; gap: 0.375rem; flex: none; padding: 0.2rem 0.5rem;
+  border: 0; border-radius: calc(var(--radius-lg) - 4px); background: transparent; color: var(--lumeo-terminal-action-fg);
+  font: inherit; font-size: 0.75rem; line-height: 1.25; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.lumeo-terminal-action:hover { background: var(--lumeo-terminal-action-hover-bg); color: var(--lumeo-terminal-action-hover-fg); }
+.lumeo-terminal-action:focus-visible { outline: 2px solid var(--lumeo-terminal-focus); outline-offset: 1px; }
+[data-slot="terminal-header"] > .lumeo-terminal-action { margin-inline-start: auto; }
+
+/* ANSI runs: palette slots 0-15 are variables, 256/true colour arrive as inline style. */
+[data-slot="terminal-ansi"][data-fg="0"] { color: var(--lumeo-terminal-ansi-0); }
+[data-slot="terminal-ansi"][data-fg="1"] { color: var(--lumeo-terminal-ansi-1); }
+[data-slot="terminal-ansi"][data-fg="2"] { color: var(--lumeo-terminal-ansi-2); }
+[data-slot="terminal-ansi"][data-fg="3"] { color: var(--lumeo-terminal-ansi-3); }
+[data-slot="terminal-ansi"][data-fg="4"] { color: var(--lumeo-terminal-ansi-4); }
+[data-slot="terminal-ansi"][data-fg="5"] { color: var(--lumeo-terminal-ansi-5); }
+[data-slot="terminal-ansi"][data-fg="6"] { color: var(--lumeo-terminal-ansi-6); }
+[data-slot="terminal-ansi"][data-fg="7"] { color: var(--lumeo-terminal-ansi-7); }
+[data-slot="terminal-ansi"][data-fg="8"] { color: var(--lumeo-terminal-ansi-8); }
+[data-slot="terminal-ansi"][data-fg="9"] { color: var(--lumeo-terminal-ansi-9); }
+[data-slot="terminal-ansi"][data-fg="10"] { color: var(--lumeo-terminal-ansi-10); }
+[data-slot="terminal-ansi"][data-fg="11"] { color: var(--lumeo-terminal-ansi-11); }
+[data-slot="terminal-ansi"][data-fg="12"] { color: var(--lumeo-terminal-ansi-12); }
+[data-slot="terminal-ansi"][data-fg="13"] { color: var(--lumeo-terminal-ansi-13); }
+[data-slot="terminal-ansi"][data-fg="14"] { color: var(--lumeo-terminal-ansi-14); }
+[data-slot="terminal-ansi"][data-fg="15"] { color: var(--lumeo-terminal-ansi-15); }
+[data-slot="terminal-ansi"][data-bg="0"] { background-color: var(--lumeo-terminal-ansi-0); }
+[data-slot="terminal-ansi"][data-bg="1"] { background-color: var(--lumeo-terminal-ansi-1); }
+[data-slot="terminal-ansi"][data-bg="2"] { background-color: var(--lumeo-terminal-ansi-2); }
+[data-slot="terminal-ansi"][data-bg="3"] { background-color: var(--lumeo-terminal-ansi-3); }
+[data-slot="terminal-ansi"][data-bg="4"] { background-color: var(--lumeo-terminal-ansi-4); }
+[data-slot="terminal-ansi"][data-bg="5"] { background-color: var(--lumeo-terminal-ansi-5); }
+[data-slot="terminal-ansi"][data-bg="6"] { background-color: var(--lumeo-terminal-ansi-6); }
+[data-slot="terminal-ansi"][data-bg="7"] { background-color: var(--lumeo-terminal-ansi-7); }
+[data-slot="terminal-ansi"][data-bg="8"] { background-color: var(--lumeo-terminal-ansi-8); }
+[data-slot="terminal-ansi"][data-bg="9"] { background-color: var(--lumeo-terminal-ansi-9); }
+[data-slot="terminal-ansi"][data-bg="10"] { background-color: var(--lumeo-terminal-ansi-10); }
+[data-slot="terminal-ansi"][data-bg="11"] { background-color: var(--lumeo-terminal-ansi-11); }
+[data-slot="terminal-ansi"][data-bg="12"] { background-color: var(--lumeo-terminal-ansi-12); }
+[data-slot="terminal-ansi"][data-bg="13"] { background-color: var(--lumeo-terminal-ansi-13); }
+[data-slot="terminal-ansi"][data-bg="14"] { background-color: var(--lumeo-terminal-ansi-14); }
+[data-slot="terminal-ansi"][data-bg="15"] { background-color: var(--lumeo-terminal-ansi-15); }
+/* A coloured background needs a readable foreground: the surface colour. */
+[data-slot="terminal-ansi"][data-bg]:not([data-fg]) { color: var(--lumeo-terminal-bg); }
+[data-slot="terminal-ansi"][data-bold] { font-weight: 700; }
+[data-slot="terminal-ansi"][data-dim] { opacity: 0.65; }
+[data-slot="terminal-ansi"][data-italic] { font-style: italic; }
+[data-slot="terminal-ansi"][data-underline] { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-terminal-action { transition: none; }
+  [data-slot="terminal"] [data-slot="spinner"] svg, [data-slot="terminal"] [data-slot="spinner"] div { animation: none; }
+}
+/* ===== Terminal (#634) — end ===== */
+
 /* ======================================================================== *
  * MarkingMenu (#607) — radial menu. Geometry + gesture live in motion.js;   *
  * these rules only paint. Plain CSS (no utilities) so nothing depends on   *

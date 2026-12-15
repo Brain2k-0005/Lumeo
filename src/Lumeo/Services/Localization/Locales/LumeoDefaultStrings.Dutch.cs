@@ -766,5 +766,18 @@ internal static partial class LumeoDefaultStrings
         ["Theme.Light"] = "Licht",
         ["Theme.System"] = "Systeem",
         ["Theme.Toggle"] = "Thema wisselen",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Kopiëren",
+        ["Terminal.Copied"] = "Gekopieerd",
+        ["Terminal.Edit"] = "Bewerken",
+        ["Terminal.RunAgain"] = "Opnieuw uitvoeren",
+        ["Terminal.Running"] = "Wordt uitgevoerd",
+        ["Terminal.Succeeded"] = "Geslaagd",
+        ["Terminal.Failed"] = "Mislukt",
+        ["Terminal.KindError"] = "Fout",
+        ["Terminal.KindWarning"] = "Waarschuwing",
+        ["Terminal.ExitCode"] = "Afsluitcode {0}",
     };
 }

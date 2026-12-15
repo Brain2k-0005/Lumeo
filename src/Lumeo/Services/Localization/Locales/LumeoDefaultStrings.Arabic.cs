@@ -645,5 +645,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "اختر الحقل…",
         ["QueryBuilder.SelectPlaceholder"] = "اختر…",
+
+        // Terminal
+        ["Terminal.Title"] = "الطرفية",
+        ["Terminal.Copy"] = "نسخ",
+        ["Terminal.Copied"] = "تم النسخ",
+        ["Terminal.Edit"] = "تعديل",
+        ["Terminal.RunAgain"] = "تشغيل مرة أخرى",
+        ["Terminal.Running"] = "قيد التشغيل",
+        ["Terminal.Succeeded"] = "نجح",
+        ["Terminal.Failed"] = "فشل",
+        ["Terminal.KindError"] = "خطأ",
+        ["Terminal.KindWarning"] = "تحذير",
+        ["Terminal.ExitCode"] = "رمز الخروج {0}",
     };
 }

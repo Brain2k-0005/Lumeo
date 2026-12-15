@@ -572,5 +572,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "フィールドを選択…",
         ["QueryBuilder.SelectPlaceholder"] = "選択…",
+
+        // Terminal
+        ["Terminal.Title"] = "ターミナル",
+        ["Terminal.Copy"] = "コピー",
+        ["Terminal.Copied"] = "コピーしました",
+        ["Terminal.Edit"] = "編集",
+        ["Terminal.RunAgain"] = "再実行",
+        ["Terminal.Running"] = "実行中",
+        ["Terminal.Succeeded"] = "成功",
+        ["Terminal.Failed"] = "失敗",
+        ["Terminal.KindError"] = "エラー",
+        ["Terminal.KindWarning"] = "警告",
+        ["Terminal.ExitCode"] = "終了コード {0}",
     };
 }

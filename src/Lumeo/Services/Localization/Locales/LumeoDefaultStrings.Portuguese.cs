@@ -572,5 +572,18 @@ internal static partial class LumeoDefaultStrings
         // QueryBuilder
         ["QueryBuilder.SelectField"] = "Selecionar campo…",
         ["QueryBuilder.SelectPlaceholder"] = "Selecionar…",
+
+        // Terminal
+        ["Terminal.Title"] = "Terminal",
+        ["Terminal.Copy"] = "Copiar",
+        ["Terminal.Copied"] = "Copiado",
+        ["Terminal.Edit"] = "Editar",
+        ["Terminal.RunAgain"] = "Executar novamente",
+        ["Terminal.Running"] = "Em execução",
+        ["Terminal.Succeeded"] = "Concluído",
+        ["Terminal.Failed"] = "Falhou",
+        ["Terminal.KindError"] = "Erro",
+        ["Terminal.KindWarning"] = "Aviso",
+        ["Terminal.ExitCode"] = "Código de saída {0}",
     };
 }

@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Terminal`: a console-style output area. Pass `Lines` (`Terminal.TerminalLine`: text, `Kind` Output/Input/Info/Success/Warning/Error/Muted, optional `Prefix`), `Commands` (`Terminal.TerminalCommand` blocks with a Running/Succeeded/Failed state, exit code, duration and Copy / Edit / Run again buttons; Edit and Run again only show with a handler and once the command has ended) or free-form `ChildContent`; commands win over lines, lines over content. `Ansi` decodes SGR colours and styles (16, 256 and true colour, validated numbers only) and strips every other escape sequence; output is text nodes, never markup. Header with title and copy button (copies the visible text, never line numbers), `ShowLineNumbers`, `MaxHeight`, `AutoScroll` that only follows while the reader is at the bottom, and a polite `role="log"` region. Colours come from `--lumeo-terminal-*` variables, labels from parameters or localisation (14 locales). (#634)
+
 ## [5.19.0] - 2026-12-14
 
 ### Added

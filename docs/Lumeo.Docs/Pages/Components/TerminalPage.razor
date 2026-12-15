@@ -1,0 +1,347 @@
+@page "/components/terminal"
+
+<PageTitle>Terminal — Lumeo</PageTitle>
+
+<PageHeader Title="Terminal" Description="A console-style output area: styled lines, safe ANSI colours, command blocks with their state and actions, line numbers, auto-scroll and copy." />
+
+<InstallUsage Component="Terminal" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Show build, deploy, test or install output that your app already has as text or structured lines.</li>
+        <li>Draw a session as <strong>command blocks</strong>: the command, whether it is running, succeeded or failed, its output, and Copy / Edit / Run again.</li>
+        <li>Show a code sample you want people to copy: use <a href="/components/code" class="text-primary hover:underline">Code</a>. Terminal is for output that grows and has meaning per line.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="modes" Level="3" Class="scroll-mt-20 text-sm">Three modes, one wins</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        Give the terminal <code class="font-mono text-[13px]">Commands</code>, <code class="font-mono text-[13px]">Lines</code> or free-form
+        <code class="font-mono text-[13px]">ChildContent</code>. If more than one is set, commands win over lines and lines win over child content; an
+        empty list does not claim the mode. The header Copy button copies the visible text (ANSI codes removed, prefixes kept, line numbers never) and
+        needs <code class="font-mono text-[13px]">CopyText</code> when you use child content, because arbitrary markup has no text model.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        There are no <code class="font-mono text-[13px]">Rounding</code>, <code class="font-mono text-[13px]">Margin</code> or <code class="font-mono text-[13px]">Padding</code>
+        parameters and no <code class="font-mono text-[13px]">Style</code> parameter: use <code class="font-mono text-[13px]">Class</code> (<code class="font-mono text-[13px]">rounded-xl my-4</code>)
+        and a plain <code class="font-mono text-[13px]">style="..."</code> attribute.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Lines" Code="@_linesCode">
+        <Terminal Class="w-full" Title="Install" Lines="@_installLines" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Line numbers, scrolling and auto-scroll" Code="@_scrollCode">
+        <div class="w-full space-y-3">
+            <Terminal Class="w-full" Title="worker.log" ShowLineNumbers="true" MaxHeight="12rem" Lines="@_logLines" />
+            <div class="flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" OnClick="AddLogLine">Add a line</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="AddLogBurst">Add 10 lines</Button>
+                <Lumeo.Text Size="xs" Color="muted">The view follows new output only while you are at the bottom. Scroll up to read; scroll back down to follow again.</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="ANSI colours" Code="@_ansiCode">
+        <Terminal Class="w-full" Title="test run" Ansi="true" Lines="@_ansiLines" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Command blocks" Code="@_commandsCode">
+        <div class="w-full space-y-3">
+            <Terminal Class="w-full"
+                      Title="deploy session"
+                      Commands="@_commands"
+                      OnEdit="@(c => _note = $"Edit: {c.Command}")"
+                      OnRunAgain="RunAgainAsync" />
+            <Lumeo.Text Size="sm" Color="muted">Last action: @(_note ?? "none yet"). Edit and Run again only appear once a command has ended.</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own words and state names" Code="@_labelsCode">
+        <Terminal Class="w-full"
+                  Title="Sitzung"
+                  CopyLabel="Kopieren"
+                  CopiedLabel="Kopiert"
+                  EditLabel="Ändern"
+                  RunAgainLabel="Nochmal"
+                  StateLabel="@(s => s switch { Terminal.TerminalCommandState.Running => "läuft", Terminal.TerminalCommandState.Succeeded => "fertig", _ => "fehlgeschlagen" })"
+                  OnEdit="@(_ => { })"
+                  OnRunAgain="@(_ => { })"
+                  Commands="@_germanCommands" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Always dark, no header" Code="@_darkCode">
+        <Terminal Class="w-full"
+                  ShowHeader="false"
+                  Ansi="true"
+                  Lines="@_ansiLines"
+                  style="--lumeo-terminal-bg: oklch(0.2 0.01 270); --lumeo-terminal-fg: oklch(0.92 0.01 270); --lumeo-terminal-border: oklch(0.32 0.02 270); --lumeo-terminal-ansi-1: oklch(0.72 0.17 25); --lumeo-terminal-ansi-2: oklch(0.78 0.15 150); --lumeo-terminal-ansi-3: oklch(0.82 0.14 85); --lumeo-terminal-ansi-4: oklch(0.74 0.12 250); --lumeo-terminal-ansi-8: oklch(0.65 0.01 270); --lumeo-terminal-muted: oklch(0.7 0.01 270); --lumeo-terminal-gutter: oklch(0.55 0.01 270)" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Free-form content" Code="@_childCode">
+        <Terminal Class="w-full" Title="notes" CopyText="Run the tests before pushing." MaxHeight="10rem">
+            <p>Run the tests before pushing.</p>
+            <p><span style="color: var(--lumeo-terminal-muted)">Anything you put here is drawn as is, in the terminal font.</span></p>
+        </Terminal>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="ansi" Level="2" Class="scroll-mt-20">ANSI decoding</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        With <code class="font-mono text-[13px]">Ansi="true"</code> each line's text is decoded by a small built-in parser. Every line is decoded on its own, so a style does not carry over
+        to the next line. Output is written as Blazor text nodes, never as markup, so a process cannot inject HTML.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Sequence</th><th class="px-3 py-2 font-medium">Result</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">30-37, 90-97 / 40-47, 100-107</td><td class="px-3 py-2">The 16 colours, taken from <code class="font-mono text-[13px]">--lumeo-terminal-ansi-0..15</code></td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">1, 2, 3, 4</td><td class="px-3 py-2">Bold, dim, italic, underline</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">0, 22, 23, 24, 39, 49</td><td class="px-3 py-2">Reset all, or one attribute, or a colour</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">38;5;n, 48;5;n</td><td class="px-3 py-2">256 colours: 0-15 use the theme palette, the rest become a fixed colour</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">38;2;r;g;b, 48;2;r;g;b</td><td class="px-3 py-2">True colour. Only whole numbers 0-255 are accepted; anything else is ignored</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">cursor moves, erase, OSC, hyperlinks</td><td class="px-3 py-2">Removed. A hyperlink keeps its visible text and loses its target</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">carriage return</td><td class="px-3 py-2">Rewinds the line, so progress output shows its last state</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The terminal follows the theme: a light surface in light mode, a dark one in dark mode, with the 16 ANSI colours derived from the semantic colours so they stay readable on
+        either. Every colour is a custom property with a theme token as its default, so you can restyle all terminals in your own CSS
+        (<code class="font-mono text-[13px]">[data-slot="terminal"] { --lumeo-terminal-bg: ... }</code>) or one instance with
+        <code class="font-mono text-[13px]">style="--lumeo-terminal-bg: ..."</code>; there is no colour parameter. The "Always dark" demo above does exactly that.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var (name, def, what) in _vars)
+                {
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">@name</td><td class="px-3 py-2 font-mono text-[13px]">@def</td><td class="px-3 py-2">@what</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="accessibility" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The output is a <code class="font-mono text-[13px]">role="log"</code> region named by the title. It is focusable, so the keyboard can scroll it. New lines are announced politely; past 500 rows the region stops announcing, so a long build does not flood a screen reader, but it stays readable by navigation.</li>
+        <li>Error and warning lines carry a visually hidden "Error:" / "Warning:" so colour is not the only signal. Line numbers, prefixes and the window dots are hidden from assistive technology.</li>
+        <li>A running command shows the Lumeo spinner, other states a labelled icon; <code class="font-mono text-[13px]">StateLabel</code> renames them. The spinner stops for <code class="font-mono text-[13px]">prefers-reduced-motion</code>.</li>
+        <li>Auto-scroll follows only while the reader is already at the bottom, so reading earlier output is never interrupted.</li>
+        <li>Very long outputs are not virtualised. Trim the list you pass (keep the last few thousand lines) for the smoothest result.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Terminal</Heading>
+        <PropsTable Slug="terminal" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Types</Heading>
+        <div class="overflow-x-auto rounded-lg border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr><th class="px-3 py-2 font-medium">Type</th><th class="px-3 py-2 font-medium">Members</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">Terminal.TerminalLine</td><td class="px-3 py-2"><code class="font-mono text-[13px]">Text</code>, <code class="font-mono text-[13px]">Kind</code> (TerminalLineKind, default Output), <code class="font-mono text-[13px]">Prefix</code> (optional, such as <code class="font-mono text-[13px]">$</code>)</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">Terminal.TerminalLineKind</td><td class="px-3 py-2">Output, Input, Info, Success, Warning, Error, Muted</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">Terminal.TerminalCommand</td><td class="px-3 py-2"><code class="font-mono text-[13px]">Command</code>, <code class="font-mono text-[13px]">Output</code> (lines), <code class="font-mono text-[13px]">State</code>, <code class="font-mono text-[13px]">ExitCode</code>, <code class="font-mono text-[13px]">Duration</code>, <code class="font-mono text-[13px]">Key</code> (stable identity when the list changes)</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">Terminal.TerminalCommandState</td><td class="px-3 py-2">Running, Succeeded, Failed</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/code" class="text-primary hover:underline">Code</a> — Inline or block code with a copy button.</li>
+        <li><a href="/components/tool-call-card" class="text-primary hover:underline">ToolCallCard</a> — A tool call and its result inside an agent conversation.</li>
+        <li><a href="/components/diff-viewer" class="text-primary hover:underline">Diff Viewer</a> — Compare two texts line by line.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _note;
+
+    private static readonly IReadOnlyList<(string, string, string)> _vars = new[]
+    {
+        ("--lumeo-terminal-bg", "var(--color-card)", "Surface"),
+        ("--lumeo-terminal-fg", "var(--color-card-foreground)", "Default text"),
+        ("--lumeo-terminal-border", "var(--color-border)", "Outer and header border"),
+        ("--lumeo-terminal-header-bg", "var(--color-muted)", "Header background"),
+        ("--lumeo-terminal-header-fg", "var(--color-muted-foreground)", "Title colour"),
+        ("--lumeo-terminal-dots", "muted-foreground, 45%", "The three window dots"),
+        ("--lumeo-terminal-muted", "var(--color-muted-foreground)", "Muted lines, meta text"),
+        ("--lumeo-terminal-gutter", "muted-foreground, 70%", "Line numbers"),
+        ("--lumeo-terminal-prompt", "success mixed with foreground", "Prompt and line prefixes"),
+        ("--lumeo-terminal-info / -success / -warning / -error", "semantic colour mixed with foreground", "Line kinds and command state"),
+        ("--lumeo-terminal-block-bg", "muted, 45%", "Command block header"),
+        ("--lumeo-terminal-action-fg / -hover-bg / -hover-fg", "muted-foreground / accent / accent-foreground", "Copy, Edit and Run again buttons"),
+        ("--lumeo-terminal-focus", "var(--color-ring)", "Focus ring"),
+        ("--lumeo-terminal-ansi-0 ... -15", "derived from the semantic colours", "The 16 ANSI colours (foreground and background)"),
+    };
+
+    // ----- Lines -----
+    private static readonly IReadOnlyList<Terminal.TerminalLine> _installLines = new[]
+    {
+        new Terminal.TerminalLine("dotnet add package Lumeo", Terminal.TerminalLineKind.Input, "$"),
+        new Terminal.TerminalLine("Determining projects to restore...", Terminal.TerminalLineKind.Muted),
+        new Terminal.TerminalLine("Writing /tmp/tmpA1b2.tmp", Terminal.TerminalLineKind.Output),
+        new Terminal.TerminalLine("info : Adding PackageReference for package 'Lumeo'", Terminal.TerminalLineKind.Info),
+        new Terminal.TerminalLine("warn : Package 'Lumeo' has a newer minor version available", Terminal.TerminalLineKind.Warning),
+        new Terminal.TerminalLine("error : Unable to reach the offline mirror, retrying on nuget.org", Terminal.TerminalLineKind.Error),
+        new Terminal.TerminalLine("Package 'Lumeo' was installed.", Terminal.TerminalLineKind.Success),
+    };
+
+    // ----- Scrolling log -----
+    private readonly List<Terminal.TerminalLine> _logLines = Enumerable.Range(1, 18)
+        .Select(i => new Terminal.TerminalLine($"job {i:000} picked up by worker-{i % 3 + 1}", i % 7 == 0 ? Terminal.TerminalLineKind.Warning : Terminal.TerminalLineKind.Output))
+        .ToList();
+    private int _logCounter = 19;
+
+    private void AddLogLine() => _logLines.Add(new Terminal.TerminalLine($"job {_logCounter++:000} finished in {Random.Shared.Next(40, 900)} ms", Terminal.TerminalLineKind.Success));
+
+    private void AddLogBurst()
+    {
+        for (var i = 0; i < 10; i++) AddLogLine();
+    }
+
+    // ----- ANSI -----
+    private static readonly IReadOnlyList<Terminal.TerminalLine> _ansiLines = new[]
+    {
+        new Terminal.TerminalLine("\u001b[1mRunning 4 tests\u001b[0m"),
+        new Terminal.TerminalLine("\u001b[32m PASS \u001b[0m parser handles empty input"),
+        new Terminal.TerminalLine("\u001b[32m PASS \u001b[0m \u001b[2mrenderer keeps whitespace\u001b[0m"),
+        new Terminal.TerminalLine("\u001b[31m FAIL \u001b[0m \u001b[4mexport writes a trailing newline\u001b[0m"),
+        new Terminal.TerminalLine("\u001b[90m   expected \u001b[0m\u001b[33m\"done\\n\"\u001b[0m\u001b[90m, got \u001b[0m\u001b[33m\"done\"\u001b[0m"),
+        new Terminal.TerminalLine("\u001b[38;5;208mcache warm-up\u001b[0m \u001b[38;2;120;200;255mtrue colour\u001b[0m \u001b[3mitalic\u001b[0m"),
+        new Terminal.TerminalLine("\u001b[1;37;44m 3 passed \u001b[0m \u001b[1;37;41m 1 failed \u001b[0m \u001b]8;;https://example.com\u001b\\docs link\u001b]8;;\u001b\\ \u001b[2J"),
+    };
+
+    // ----- Commands -----
+    private IReadOnlyList<Terminal.TerminalCommand> _commands = new[]
+    {
+        new Terminal.TerminalCommand("dotnet build", new[]
+        {
+            new Terminal.TerminalLine("Restore complete (0.4s)"),
+            new Terminal.TerminalLine("Lumeo -> bin/Release/net10.0/Lumeo.dll", Terminal.TerminalLineKind.Success),
+        }, Terminal.TerminalCommandState.Succeeded, 0, TimeSpan.FromSeconds(4.2), "build"),
+        new Terminal.TerminalCommand("dotnet test", new[]
+        {
+            new Terminal.TerminalLine("Failed ExportTests.Writes_Trailing_Newline [12 ms]", Terminal.TerminalLineKind.Error),
+            new Terminal.TerminalLine("Passed: 117, Failed: 1", Terminal.TerminalLineKind.Warning),
+        }, Terminal.TerminalCommandState.Failed, 1, TimeSpan.FromSeconds(9.8), "test"),
+        new Terminal.TerminalCommand("dotnet publish -c Release", new[]
+        {
+            new Terminal.TerminalLine("Publishing to ./out ..."),
+        }, Terminal.TerminalCommandState.Running, Key: "publish"),
+    };
+
+    private async Task RunAgainAsync(Terminal.TerminalCommand command)
+    {
+        _note = $"Run again: {command.Command}";
+        _commands = _commands.Select(c => c.Key == command.Key
+            ? c with { State = Terminal.TerminalCommandState.Running, ExitCode = null, Duration = null, Output = new[] { new Terminal.TerminalLine("Starting ...", Terminal.TerminalLineKind.Muted) } }
+            : c).ToList();
+        StateHasChanged();
+        await Task.Delay(1500);
+        _commands = _commands.Select(c => c.Key == command.Key
+            ? c with { State = Terminal.TerminalCommandState.Succeeded, ExitCode = 0, Duration = TimeSpan.FromSeconds(1.5), Output = new[] { new Terminal.TerminalLine("Done.", Terminal.TerminalLineKind.Success) } }
+            : c).ToList();
+    }
+
+    private static readonly IReadOnlyList<Terminal.TerminalCommand> _germanCommands = new[]
+    {
+        new Terminal.TerminalCommand("git pull", new[] { new Terminal.TerminalLine("Bereits aktuell.") }, Terminal.TerminalCommandState.Succeeded, 0, TimeSpan.FromMilliseconds(640), "pull"),
+        new Terminal.TerminalCommand("git push", new[] { new Terminal.TerminalLine("Zugriff verweigert", Terminal.TerminalLineKind.Error) }, Terminal.TerminalCommandState.Failed, 128, null, "push"),
+    };
+
+    // ----- Code snippets -----
+    private string _linesCode = @"<Terminal Title=""Install"" Lines=""@_lines"" />
+
+@code {
+    private readonly IReadOnlyList<Terminal.TerminalLine> _lines = new[]
+    {
+        new Terminal.TerminalLine(""dotnet add package Lumeo"", Terminal.TerminalLineKind.Input, ""$""),
+        new Terminal.TerminalLine(""Determining projects to restore..."", Terminal.TerminalLineKind.Muted),
+        new Terminal.TerminalLine(""warn : a newer version is available"", Terminal.TerminalLineKind.Warning),
+        new Terminal.TerminalLine(""Package 'Lumeo' was installed."", Terminal.TerminalLineKind.Success),
+    };
+}";
+
+    private string _scrollCode = @"<Terminal Title=""worker.log"" ShowLineNumbers=""true"" MaxHeight=""12rem"" Lines=""@_log"" />
+<Button OnClick=""AddLine"">Add a line</Button>
+
+@code {
+    private readonly List<Terminal.TerminalLine> _log = new();
+
+    private void AddLine() => _log.Add(new Terminal.TerminalLine($""job finished in {Random.Shared.Next(900)} ms""));
+}";
+
+    private string _ansiCode = @"<Terminal Title=""test run"" Ansi=""true"" Lines=""@_lines"" />
+
+@code {
+    private readonly IReadOnlyList<Terminal.TerminalLine> _lines = new[]
+    {
+        new Terminal.TerminalLine(""\u001b[1mRunning 4 tests\u001b[0m""),
+        new Terminal.TerminalLine(""\u001b[32m PASS \u001b[0m parser handles empty input""),
+        new Terminal.TerminalLine(""\u001b[31m FAIL \u001b[0m \u001b[4mexport writes a trailing newline\u001b[0m""),
+        new Terminal.TerminalLine(""\u001b[38;2;120;200;255mtrue colour\u001b[0m""),
+    };
+}";
+
+    private string _commandsCode = @"<Terminal Commands=""@_commands""
+          OnEdit=""c => _draft = c.Command""
+          OnRunAgain=""RunAgainAsync"" />
+
+@code {
+    private IReadOnlyList<Terminal.TerminalCommand> _commands = new[]
+    {
+        new Terminal.TerminalCommand(""dotnet build"",
+            new[] { new Terminal.TerminalLine(""Restore complete (0.4s)"") },
+            Terminal.TerminalCommandState.Succeeded, ExitCode: 0, Duration: TimeSpan.FromSeconds(4.2), Key: ""build""),
+        new Terminal.TerminalCommand(""dotnet publish"", null, Terminal.TerminalCommandState.Running, Key: ""publish""),
+    };
+
+    // Edit and Run again only show once a command is no longer Running.
+    private async Task RunAgainAsync(Terminal.TerminalCommand command) { /* start it, then replace the record with a new State */ }
+}";
+
+    private string _labelsCode = @"<Terminal Title=""Sitzung""
+          CopyLabel=""Kopieren"" CopiedLabel=""Kopiert"" EditLabel=""Ändern"" RunAgainLabel=""Nochmal""
+          StateLabel=""@(s => s switch { Terminal.TerminalCommandState.Running => ""läuft"", Terminal.TerminalCommandState.Succeeded => ""fertig"", _ => ""fehlgeschlagen"" })""
+          OnEdit=""@(_ => { })"" OnRunAgain=""@(_ => { })""
+          Commands=""@_commands"" />";
+
+    private string _darkCode = @"<Terminal ShowHeader=""false"" Ansi=""true"" Lines=""@_lines""
+          style=""--lumeo-terminal-bg: oklch(0.2 0.01 270);
+                 --lumeo-terminal-fg: oklch(0.92 0.01 270);
+                 --lumeo-terminal-border: oklch(0.32 0.02 270);
+                 --lumeo-terminal-ansi-1: oklch(0.72 0.17 25);
+                 --lumeo-terminal-ansi-2: oklch(0.78 0.15 150)"" />";
+
+    private string _childCode = @"<Terminal Title=""notes"" CopyText=""Run the tests before pushing."" MaxHeight=""10rem"">
+    <p>Run the tests before pushing.</p>
+</Terminal>";
+}
