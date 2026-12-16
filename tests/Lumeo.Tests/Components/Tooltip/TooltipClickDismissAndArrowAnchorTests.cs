@@ -98,21 +98,27 @@ public class TooltipClickDismissAndArrowAnchorTests : IAsyncLifetime
     }
 
     [Fact]
-    public void After_A_Mouse_Click_The_Tooltip_Stays_Closed_Until_The_Pointer_ReEnters()
+    public async Task After_A_Mouse_Click_The_Tooltip_Stays_Closed_Until_The_Pointer_ReEnters()
     {
         var cut = RenderTooltip();
-        cut.Find("div").MouseEnter(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        cut.Find("div").TriggerEvent("onpointerdown", Pointer("mouse"));
-        cut.Find("div").Click();
+        await cut.Find("div").MouseEnterAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await cut.Find("div").TriggerEventAsync("onpointerdown", Pointer("mouse"));
+        await cut.Find("div").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         // Wait out the zoom-out exit window so the dismissal is fully settled before
         // testing the re-enter path.
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='tooltip']")), timeout: TimeSpan.FromSeconds(5));
 
         // Cursor resting on the trigger: no new mouseenter fires, so nothing reopens it.
         // Only an actual leave + re-enter shows the hint again (hover still works).
-        cut.Find("div").MouseLeave(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        cut.Find("div").MouseEnter(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        Assert.NotEmpty(cut.FindAll("[role='tooltip']"));
+        //
+        // Awaited, and the final check polls: the exit timer above finishes through
+        // InvokeAsync from a timer thread, so its render can still hold the renderer when
+        // the test resumes. The sync MouseLeave()/MouseEnter() helpers discard the dispatch
+        // task, and on a busy CI runner the immediate assert then ran before the re-enter
+        // had rendered (failed on master CI and twice on #657).
+        await cut.Find("div").MouseLeaveAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await cut.Find("div").MouseEnterAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role='tooltip']")), timeout: TimeSpan.FromSeconds(5));
     }
 
     [Fact]

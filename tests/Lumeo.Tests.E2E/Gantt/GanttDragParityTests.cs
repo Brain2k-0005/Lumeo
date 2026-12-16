@@ -553,7 +553,26 @@ public class GanttDragParityTests : GanttParityTestBase
         // matching GanttParityTests' own v3 call site below.
         var expected = GanttDayModeMath.ArrowPath((fe1X, fe1W, 1), (fe2X, fe2W, 2), includeHeaderHeight: false);
 
-        var d = await Page.Locator($"{V3Root} path.lumeo-gantt-v3-arrow[data-arrow-from='fe1'][data-arrow-to='fe2']").GetAttributeAsync("d");
+        // Polled: the taskupdate sink and the rerouted arrow arrive in separate render
+        // batches, so reading `d` once right after the sink changed could still see the
+        // pre-drag path on a busy CI runner. Wait (bounded) until the path matches, then
+        // run the exact per-point assertions below on that final value.
+        var arrow = Page.Locator($"{V3Root} path.lumeo-gantt-v3-arrow[data-arrow-from='fe1'][data-arrow-to='fe2']");
+        string? d = null;
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (true)
+        {
+            d = await arrow.GetAttributeAsync("d");
+            if (d is not null)
+            {
+                var pts = GanttDayModeMath.ParsePathD(d);
+                if (pts.Length >= expected.Length
+                    && expected.Select((e, i) => Math.Abs(e.X - pts[i].X) <= 1.0 && Math.Abs(e.Y - pts[i].Y) <= 1.0).All(ok => ok))
+                    break;
+            }
+            if (DateTime.UtcNow > deadline) break;
+            await Task.Delay(50);
+        }
         Assert.NotNull(d);
         var actual = GanttDayModeMath.ParsePathD(d!);
 
@@ -659,7 +678,11 @@ public class GanttDragParityTests : GanttParityTestBase
         Assert.True(string.IsNullOrEmpty(await ReadSinkRawAsync("event-sink-datechange")));
         // The predicate really was invoked (proves this isn't passing merely
         // because CanDrop was never called at all).
-        Assert.NotEqual("0", await ReadSinkRawAsync("candrop-call-count"));
+        //
+        // Polled, not read once: the page's StateHasChanged only QUEUES the sink's render,
+        // and the rejected interop call (which paints the ghost invalid) can reach the
+        // browser before that render batch does — a single read then saw "0" on CI.
+        await Assertions.Expect(Sink("candrop-call-count")).Not.ToHaveTextAsync("0", new() { Timeout = 5000 });
     }
 
     [Fact]
