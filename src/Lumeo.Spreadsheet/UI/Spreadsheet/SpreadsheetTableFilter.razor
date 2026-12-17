@@ -1,0 +1,107 @@
+@namespace Lumeo
+@using System.ComponentModel
+@using Lumeo.SpreadsheetEngine
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    The content of a table filter popover: sort the column (within the table's data rows), the conditions (a ColumnFilterEditor),
+    and the column's values with a checkbox each. Nothing is applied until Apply: it builds one command, so one Ctrl+Z puts the
+    rows back. The component is created each time the popover opens, so the draft starts from the filter as it is now.
+*@
+
+<div class="ss-tf" data-slot="spreadsheet-table-filter">
+    <div class="ss-tf-title">@L["Spreadsheet.FilterTitle", _heading]</div>
+
+    <div class="ss-tf-section">
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-tf-item" Disabled="@Owner.ReadOnly"
+                OnClick="() => Owner.SortTableAsync(Table, Offset, true)">@L["Spreadsheet.SortAscending"]</Button>
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-tf-item" Disabled="@Owner.ReadOnly"
+                OnClick="() => Owner.SortTableAsync(Table, Offset, false)">@L["Spreadsheet.SortDescending"]</Button>
+    </div>
+
+    @if (Owner.ShowFilterConditions)
+    {
+        <div class="ss-tf-section">
+            <div class="ss-tf-label">@L["Spreadsheet.FilterConditions"]</div>
+            <ColumnFilterEditor Filter="_condition" FilterChanged="c => _condition = c" Operators="_operators" Numeric="_numeric" />
+        </div>
+    }
+
+    @if (Owner.ShowFilterValues)
+    {
+        <div class="ss-tf-section">
+            <div class="ss-tf-label">@L["Spreadsheet.FilterValues"]</div>
+            <Checkbox Checked="@AllChecked" IsIndeterminate="@SomeChecked" CheckedChanged="SetAll" Label="@L["Spreadsheet.SelectAllValues"]" />
+            <div class="ss-tf-values" role="group" aria-label="@L["Spreadsheet.FilterValues"]">
+                @foreach (var value in _values)
+                {
+                    var text = value.Text;
+                    <Checkbox Checked="@_keep.Contains(text)" CheckedChanged="@(on => Toggle(text, on))"
+                              Label="@(text.Length == 0 ? L["Spreadsheet.Blanks"] : text + (value.Count > 1 ? " (" + value.Count + ")" : ""))" />
+                }
+            </div>
+        </div>
+    }
+
+    <div class="ss-tf-actions">
+        <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="ClearAsync">@L["Filter.Clear"]</Button>
+        <Button Size="Button.ButtonSize.Sm" Disabled="@Owner.ReadOnly" OnClick="ApplyAsync">@L["Filter.Apply"]</Button>
+    </div>
+</div>
+
+@code {
+    /// <summary>The spreadsheet the table belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    /// <summary>The table being filtered.</summary>
+    [Parameter, EditorRequired] public SheetTable Table { get; set; } = default!;
+
+    /// <summary>The 0-based column offset within the table.</summary>
+    [Parameter, EditorRequired] public int Offset { get; set; }
+
+    private string _heading = "";
+    private ColumnFilter? _condition;
+    private IReadOnlyList<FilterOperator> _operators = Spreadsheet.TextOperators;
+    private bool _numeric;
+    private List<TableEdits.FilterValue> _values = new();
+    private HashSet<string> _keep = new(StringComparer.OrdinalIgnoreCase);
+
+    protected override void OnInitialized()
+    {
+        _heading = Owner.TableHeading(Table, Offset);
+        _numeric = Owner.IsTableColumnNumeric(Table, Offset);
+        _operators = Owner.OperatorsForTableColumn(Table, Offset);
+        if (Table.Conditions.TryGetValue(Offset, out var c))
+            _condition = new ColumnFilter { Operator = c.Operator, Value = c.Value, Value2 = c.Value2 };
+        _values = Owner.ShowFilterValues ? Owner.TableColumnValues(Table, Offset) : new();
+        _keep = Table.Filters.TryGetValue(Offset, out var keep)
+            ? new HashSet<string>(keep, StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(_values.Select(v => v.Text), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private bool AllChecked => _values.Count > 0 && _values.All(v => _keep.Contains(v.Text));
+    private bool SomeChecked => !AllChecked && _values.Any(v => _keep.Contains(v.Text));
+
+    private void SetAll(bool on)
+    {
+        _keep = on ? new HashSet<string>(_values.Select(v => v.Text), StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void Toggle(string text, bool on)
+    {
+        if (on) _keep.Add(text); else _keep.Remove(text);
+    }
+
+    private Task ApplyAsync()
+    {
+        // a part that is switched off keeps what the table already has
+        ColumnFilter? condition = Owner.ShowFilterConditions ? _condition : (Table.Conditions.TryGetValue(Offset, out var existing) ? existing : null);
+        IEnumerable<string>? keep;
+        if (!Owner.ShowFilterValues) keep = Table.Filters.TryGetValue(Offset, out var current) ? current : null;
+        else keep = AllChecked ? null : _values.Where(v => _keep.Contains(v.Text)).Select(v => v.Text).ToList();
+        return Owner.ApplyTableFilterAsync(Table, Offset, condition, keep);
+    }
+
+    private Task ClearAsync() => Owner.ApplyTableFilterAsync(Table, Offset, null, null);
+}

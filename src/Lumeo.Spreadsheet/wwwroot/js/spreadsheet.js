@@ -81,13 +81,13 @@ export function attach(root, dotNet, options) {
 
     // ---- clipboard
     on(root, 'paste', e => {
-        if (e.target.closest && e.target.closest('.ss-editor')) return;
+        if (e.target.closest && e.target.closest('.ss-editor,[data-ss-popup]')) return;
         const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
         e.preventDefault();
         call(st, 'PasteText', text);
     });
     const copyish = (key) => e => {
-        if (e.target.closest && e.target.closest('.ss-editor')) return;
+        if (e.target.closest && e.target.closest('.ss-editor,[data-ss-popup]')) return;
         e.preventDefault();
         call(st, 'KeyDown', key, true, false, false, null);
     };
@@ -297,6 +297,8 @@ export async function writeClipboard(text) {
 
 // The cell, heading or corner under an element: { r, c } with -1 for a heading axis.
 function hit(st, target) {
+    // a popup inside a cell (a table's filter) is not the cell: presses, double clicks and menus in it are its own
+    if (target && target.closest && target.closest('[data-ss-popup]')) return null;
     const el = target && target.closest ? target.closest('[data-c],[data-rh],.ss-corner') : null;
     if (!el || !st.grid.contains(el)) return null;
     const row = el.closest('[data-r]');

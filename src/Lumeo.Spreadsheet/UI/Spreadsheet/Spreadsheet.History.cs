@@ -109,6 +109,7 @@ public partial class Spreadsheet
     {
         EnsureWorkbook();
         Calc.Recalculate();
+        MarkTablesChanged();
         _layoutDirty = true;
         ClampSelectionToGrid();
         GridVersion++;

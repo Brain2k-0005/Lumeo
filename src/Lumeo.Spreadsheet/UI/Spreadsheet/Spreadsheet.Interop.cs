@@ -206,5 +206,7 @@ public partial class Spreadsheet
 /// <param name="OnConfirm">What the action button does.</param>
 /// <param name="Destructive">Whether the action is styled as destructive.</param>
 /// <param name="ReturnFocusId">The id of the element that gets focus back when the dialog closes.</param>
+/// <param name="Body">Controls shown between the message and the buttons (the "My table has headers" checkbox), or <c>null</c>.</param>
 internal sealed record SpreadsheetDialogModel(
-    string Title, string Message, string ConfirmLabel, string CancelLabel, Func<Task> OnConfirm, bool Destructive = false, string? ReturnFocusId = null);
+    string Title, string Message, string ConfirmLabel, string CancelLabel, Func<Task> OnConfirm, bool Destructive = false, string? ReturnFocusId = null,
+    Microsoft.AspNetCore.Components.RenderFragment? Body = null);

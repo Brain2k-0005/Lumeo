@@ -237,8 +237,9 @@ public partial class Spreadsheet
         var sheet = ActiveSheet;
         if (!WithinCap(Math.Min((long)(_r2 - _r1 + 1) * (_c2 - _c1 + 1), sheet.Cells.Count))) { await CompleteInteractionAsync(); return; }
         var cmd = new SetCellsCommand(Sheets, _active) { SelectDo = Selection, SelectUndo = Selection };
-        foreach (var (addr, _, _) in ExistingCellsIn(sheet, _r1, _c1, _r2, _c2))
+        foreach (var (addr, row, _) in ExistingCellsIn(sheet, _r1, _c1, _r2, _c2))
         {
+            if (IsRowHidden(row)) continue;   // as in Excel, rows a filter hides are left alone
             var data = CellData.From(sheet.Cells[addr]);
             if (!string.IsNullOrEmpty(data.Value)) cmd.Add(addr, data with { Value = null });
         }
@@ -288,7 +289,7 @@ public partial class Spreadsheet
         if (!WithinCap(area)) { await CompleteInteractionAsync(); return; }
         if (area <= MaxOperationCells)
         {
-            for (var r = _r1; r <= _r2; r++)
+            foreach (var r in VisibleRowsIn(_r1, _r2))   // rows a filter hides are left alone, as in Excel
                 for (var c = _c1; c <= _c2; c++)
                 {
                     var a = CellAddress.Format(r, c);
