@@ -70,6 +70,7 @@
 
         @for (var r = 0; r < fr; r++)
         {
+            if (o.IsRowHidden(r)) continue;
             @RowFor(r, true, win, sheet, rows, cols, r1, c1, r2, c2, colGap, colTail)
         }
         @if (rowGap > 0)
@@ -78,6 +79,7 @@
         }
         @for (var r = win.FirstRow; r <= win.LastRow; r++)
         {
+            if (o.IsRowHidden(r)) continue;
             @RowFor(r, false, win, sheet, rows, cols, r1, c1, r2, c2, colGap, colTail)
         }
         @if (rowTail > 0)
@@ -114,6 +116,8 @@
         __builder.AddAttribute(4, "aria-colindex", c + 2);
         __builder.AddAttribute(5, "style", style);
         __builder.AddContent(6, SpreadsheetColumnName(c));
+        foreach (var extra in Owner.ColumnHeaderExtras)
+            if (extra(c) is { } fragment) __builder.AddContent(7, fragment);
         __builder.CloseElement();
     };
 
@@ -140,6 +144,8 @@
         __builder.AddAttribute(10, "aria-rowindex", r + 2);
         __builder.AddAttribute(11, "style", "width:" + Spreadsheet.RowHeaderWidth + "px");
         __builder.AddContent(12, r + 1);
+        foreach (var extra in Owner.RowHeaderExtras)
+            if (extra(r) is { } fragment) __builder.AddContent(21, fragment);
         __builder.CloseElement();
 
         for (var c = 0; c < win.FrozenCols; c++) RenderCell(__builder, r, c, sheet, cols, r1, c1, r2, c2, true, frozenRow);
@@ -213,7 +219,10 @@
         var editing = o.IsEditing && active;
         b.OpenElement(0, "div");
         b.AddAttribute(1, "role", "gridcell");
-        b.AddAttribute(2, "class", CellClasses[flags] + (frozenCol ? " ss-fz" : ""));
+        var cellClass = CellClasses[flags] + (frozenCol ? " ss-fz" : "");
+        foreach (var contribute in o.CellClassContributors)
+            if (contribute(r, c) is { Length: > 0 } extraClass) cellClass += " " + extraClass;
+        b.AddAttribute(2, "class", cellClass);
         b.AddAttribute(3, "data-c", c);
         b.AddAttribute(4, "aria-colindex", c + 2);
         b.AddAttribute(5, "aria-selected", selected ? "true" : "false");
@@ -237,6 +246,9 @@
             var text = SheetFormatter.Format(value, cell?.Format ?? SheetNumberFormat.General, CultureInfo.CurrentCulture);
             if (text.Length > 0) b.AddContent(17, text);
         }
+        if (!editing)
+            foreach (var decorate in o.CellDecorators)
+                if (decorate(r, c) is { } fragment) b.AddContent(18, fragment);
         b.CloseElement();
     }
 }

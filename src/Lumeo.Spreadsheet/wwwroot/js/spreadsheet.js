@@ -225,6 +225,27 @@ function keydown(st, e) {
         return;
     }
 
+    // Keys the features add on top of the built-ins. .NET offers them to its key handlers; the options say which exist.
+    const opts = st.options;
+    if (opts.contextMenu || opts.extraKeys) {
+        if (k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) {
+            e.preventDefault();   // never the browser's own menu
+            if (opts.extraKeys) call(st, 'KeyDown', k, ctrl, e.shiftKey, e.altKey, null);
+            return;
+        }
+    }
+    if (opts.extraKeys) {
+        if (k === 'ArrowDown' && e.altKey && !ctrl) {
+            e.preventDefault();
+            call(st, 'KeyDown', k, false, e.shiftKey, true, null);
+            return;
+        }
+        if (k === 'Escape') {   // outside an edit; the browser still gets it
+            call(st, 'KeyDown', k, ctrl, e.shiftKey, e.altKey, null);
+            return;
+        }
+    }
+
     if (ctrl && !e.altKey) {
         const lower = k.toLowerCase();
         if (CTRL_KEYS.has(lower) || ARROWS.includes(k) || k === 'Home' || k === 'End' || k === ' ') {

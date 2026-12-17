@@ -105,8 +105,16 @@ public partial class Spreadsheet
     /// <param name="alt">Whether Alt was held.</param>
     /// <param name="editText">The cell editor's text when the key was pressed in it.</param>
     [JSInvokable("KeyDown")]
-    public async Task KeyDownAsync(string key, bool ctrl, bool shift, bool alt, string? editText = null)
+    public Task KeyDownAsync(string key, bool ctrl, bool shift, bool alt, string? editText = null) =>
+        KeyDownCoreAsync(new SpreadsheetKeyEvent(key, ctrl, shift, alt, false, _editing), editText);
+
+    /// <summary>Offers the key to the registered key handlers, then to the built-in handling.</summary>
+    internal async Task KeyDownCoreAsync(SpreadsheetKeyEvent e, string? editText = null)
     {
+        var (key, ctrl, shift, alt) = (e.Key, e.Ctrl, e.Shift, e.Alt);
+        if (KeyHandlers.Count > 0)
+            foreach (var handler in KeyHandlers.ToArray())
+                if (await handler(e)) return;
         if (_editing) await HandleEditKeyAsync(key, shift, editText);
         else await HandleGridKeyAsync(key, ctrl, shift, alt);
     }

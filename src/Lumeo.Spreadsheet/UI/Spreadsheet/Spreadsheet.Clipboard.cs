@@ -13,7 +13,11 @@ namespace Lumeo;
 public partial class Spreadsheet
 {
     /// <summary>What was copied: the cells as values, where they came from, and the text put on the clipboard.</summary>
-    internal sealed record ClipboardSnapshot(int Sheet, int R1, int C1, int R2, int C2, CellData[,] Cells, string Tsv, bool IsCut);
+    internal sealed record ClipboardSnapshot(int Sheet, int R1, int C1, int R2, int C2, CellData[,] Cells, string Tsv, bool IsCut)
+    {
+        /// <summary>The source row of each row of <see cref="Cells"/>: hidden rows are not copied, so the rows are not always R1..R2.</summary>
+        public int[] SourceRows { get; init; } = Array.Empty<int>();
+    }
 
     private ClipboardSnapshot? _clip;
 
@@ -32,21 +36,25 @@ public partial class Spreadsheet
         c2 = Math.Min(c2, Math.Max(usedCol, c1));
         if (!WithinCap((long)(r2 - r1 + 1) * (c2 - c1 + 1))) { await CompleteInteractionAsync(); return; }
         var sheet = ActiveSheet;
-        var cells = new CellData[r2 - r1 + 1, c2 - c1 + 1];
-        var text = new List<IReadOnlyList<string>>(r2 - r1 + 1);
+        // as in Excel, hidden (filtered) rows are not copied
+        var srcRows = VisibleRowsIn(r1, r2).ToArray();
+        if (srcRows.Length == 0) { await CompleteInteractionAsync(); return; }
+        var cells = new CellData[srcRows.Length, c2 - c1 + 1];
+        var text = new List<IReadOnlyList<string>>(srcRows.Length);
         var culture = CultureInfo.CurrentCulture;
-        for (var r = r1; r <= r2; r++)
+        for (var i = 0; i < srcRows.Length; i++)
         {
+            var r = srcRows[i];
             var line = new List<string>(c2 - c1 + 1);
             for (var c = c1; c <= c2; c++)
             {
-                cells[r - r1, c - c1] = CellData.From(sheet.Cells.GetValueOrDefault(CellAddress.Format(r, c)));
+                cells[i, c - c1] = CellData.From(sheet.Cells.GetValueOrDefault(CellAddress.Format(r, c)));
                 line.Add(Calc.GetDisplayText(_active, r, c, culture));
             }
             text.Add(line);
         }
         var tsv = SpreadsheetTsv.Build(text);
-        _clip = new ClipboardSnapshot(_active, r1, c1, r2, c2, cells, tsv, cut);
+        _clip = new ClipboardSnapshot(_active, r1, c1, r2, c2, cells, tsv, cut) { SourceRows = srcRows };
         var range = CellAddress.FormatRange(r1, c1, r2, c2);
         Announce(L[cut ? "Spreadsheet.Cut" : "Spreadsheet.Copied", range]);
         await Interop.WriteClipboardAsync(tsv);
@@ -74,7 +82,7 @@ public partial class Spreadsheet
 
     private async Task PasteInternalAsync(ClipboardSnapshot clip)
     {
-        var h = clip.R2 - clip.R1 + 1;
+        var h = clip.Cells.GetLength(0);
         var w = clip.C2 - clip.C1 + 1;
         var (r1, c1, r2, c2) = Selection;
         var selH = r2 - r1 + 1;
@@ -98,7 +106,7 @@ public partial class Spreadsheet
                         var data = clip.Cells[i, j];
                         // Copied formulas shift their relative references; cut cells keep theirs, as in Excel.
                         if (!clip.IsCut && data.Value is { Length: > 1 } v && v[0] == '=')
-                            data = data with { Value = FormulaRewriter.Relocate(v, tr - (clip.R1 + i), tc - (clip.C1 + j)) };
+                            data = data with { Value = FormulaRewriter.Relocate(v, tr - ClipSourceRow(clip, i), tc - (clip.C1 + j)) };
                         cmd.Add(CellAddress.Format(tr, tc), data);
                         sources.Add(destSheet + ":" + CellAddress.Format(tr, tc));
                     }
@@ -108,10 +116,10 @@ public partial class Spreadsheet
         {
             // Empty the source cells that the paste does not overwrite.
             var clear = new SetCellsCommand(Sheets, clip.Sheet);
-            for (var r = clip.R1; r <= clip.R2; r++)
+            for (var i = 0; i < h; i++)
                 for (var c = clip.C1; c <= clip.C2; c++)
                 {
-                    var a = CellAddress.Format(r, c);
+                    var a = CellAddress.Format(ClipSourceRow(clip, i), c);
                     if (sources.Contains(clip.Sheet + ":" + a)) continue;
                     if (Sheets[clip.Sheet].Cells.ContainsKey(a)) clear.Add(a, CellData.Empty);
                 }
@@ -122,6 +130,8 @@ public partial class Spreadsheet
         FinishPaste(r1, c1, Math.Min(RowCount - 1, r1 + tilesY * h - 1), Math.Min(ColCount - 1, c1 + tilesX * w - 1));
         await CompleteInteractionAsync();
     }
+
+    private static int ClipSourceRow(ClipboardSnapshot clip, int i) => clip.SourceRows.Length > i ? clip.SourceRows[i] : clip.R1 + i;
 
     private async Task PasteExternalAsync(string text)
     {

@@ -59,7 +59,14 @@ public partial class Spreadsheet
         var colOverrides = new List<KeyValuePair<int, int>>();
         foreach (var kv in sheet.ColumnWidths)
             if (CellAddress.TryParseColumn(kv.Key, out var col)) colOverrides.Add(new(col, Math.Clamp(kv.Value, 24, 1000)));
-        _rowAxis = new SpreadsheetAxis(RowCount, DefaultRowHeight, rowOverrides);
+        if (HiddenRowPredicates.Count > 0)
+        {
+            // a hidden row has no height; it stays in the axis so every index and the scrollbar keep their meaning
+            rowOverrides.RemoveAll(kv => IsRowHidden(kv.Key));
+            for (var r = 0; r < RowCount; r++)
+                if (IsRowHidden(r)) rowOverrides.Add(new(r, 0));
+        }
+        _rowAxis = new SpreadsheetAxis(RowCount, DefaultRowHeight, rowOverrides, allowZero: true);
         _colAxis = new SpreadsheetAxis(ColCount, Math.Clamp(ColumnWidth, 24, 1000), colOverrides);
         _layoutDirty = false;
     }
