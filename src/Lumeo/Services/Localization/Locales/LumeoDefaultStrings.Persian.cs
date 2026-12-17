@@ -85,6 +85,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "برگه به نامی نیاز دارد که خالی نباشد و برگه دیگری از آن استفاده نکند",
         ["Spreadsheet.LastSheet"] = "آخرین برگه را نمی‌توان حذف کرد",
         ["Spreadsheet.TooLarge"] = "این انتخاب برای این عمل بیش از حد بزرگ است (بیش از {0} سلول)",
+        ["Spreadsheet.CutDoesNotFit"] = "سلول‌های بریده‌شده اینجا جا نمی‌شوند، بنابراین جابه‌جا نشدند",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "کارهای سلول",
         ["Spreadsheet.MenuCut"] = "برش",

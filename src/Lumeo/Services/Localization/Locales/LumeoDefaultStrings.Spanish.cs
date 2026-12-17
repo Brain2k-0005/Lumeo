@@ -723,6 +723,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Una hoja necesita un nombre que no esté vacío ni lo use otra hoja",
         ["Spreadsheet.LastSheet"] = "No se puede eliminar la última hoja",
         ["Spreadsheet.TooLarge"] = "Esta selección es demasiado grande para esta acción (más de {0} celdas)",
+        ["Spreadsheet.CutDoesNotFit"] = "Las celdas cortadas no caben aquí, por lo que no se han movido",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Acciones de celda",
         ["Spreadsheet.MenuCut"] = "Cortar",

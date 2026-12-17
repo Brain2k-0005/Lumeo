@@ -789,6 +789,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "시트 이름은 비어 있지 않아야 하며 다른 시트와 같을 수 없습니다",
         ["Spreadsheet.LastSheet"] = "마지막 시트는 삭제할 수 없습니다",
         ["Spreadsheet.TooLarge"] = "이 선택 영역은 이 작업에 비해 너무 큽니다 ({0}개 셀 초과)",
+        ["Spreadsheet.CutDoesNotFit"] = "잘라 낸 셀이 여기에 들어가지 않아 이동하지 않았습니다",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "셀 작업",
         ["Spreadsheet.MenuCut"] = "잘라내기",

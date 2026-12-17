@@ -818,6 +818,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "يجب أن يكون للورقة اسم غير فارغ وغير مستخدم في ورقة أخرى",
         ["Spreadsheet.LastSheet"] = "لا يمكن حذف الورقة الأخيرة",
         ["Spreadsheet.TooLarge"] = "هذا التحديد كبير جدًا لهذا الإجراء (أكثر من {0} خلية)",
+        ["Spreadsheet.CutDoesNotFit"] = "لا تتسع الخلايا المقصوصة هنا، لذا لم يتم نقلها",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "إجراءات الخلية",
         ["Spreadsheet.MenuCut"] = "قص",

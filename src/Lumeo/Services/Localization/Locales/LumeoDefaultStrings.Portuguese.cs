@@ -723,6 +723,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Uma planilha precisa de um nome que não esteja vazio nem seja usado por outra planilha",
         ["Spreadsheet.LastSheet"] = "A última planilha não pode ser excluída",
         ["Spreadsheet.TooLarge"] = "Esta seleção é grande demais para esta ação (mais de {0} células)",
+        ["Spreadsheet.CutDoesNotFit"] = "As células recortadas não cabem aqui, por isso não foram movidas",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Ações da célula",
         ["Spreadsheet.MenuCut"] = "Recortar",

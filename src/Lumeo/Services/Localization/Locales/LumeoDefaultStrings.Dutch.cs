@@ -920,6 +920,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Een blad heeft een naam nodig die niet leeg is en niet door een ander blad wordt gebruikt",
         ["Spreadsheet.LastSheet"] = "Het laatste blad kan niet worden verwijderd",
         ["Spreadsheet.TooLarge"] = "Deze selectie is te groot voor deze actie (meer dan {0} cellen)",
+        ["Spreadsheet.CutDoesNotFit"] = "De geknipte cellen passen hier niet, dus ze zijn niet verplaatst",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Celacties",
         ["Spreadsheet.MenuCut"] = "Knippen",

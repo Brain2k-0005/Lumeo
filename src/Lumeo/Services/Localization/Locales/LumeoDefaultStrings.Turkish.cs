@@ -789,6 +789,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Bir sayfanın adı boş olmamalı ve başka bir sayfa tarafından kullanılmamalıdır",
         ["Spreadsheet.LastSheet"] = "Son sayfa silinemez",
         ["Spreadsheet.TooLarge"] = "Bu seçim bu işlem için çok büyük ({0} hücreden fazla)",
+        ["Spreadsheet.CutDoesNotFit"] = "Kesilen hücreler buraya sığmadığı için taşınmadı",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Hücre eylemleri",
         ["Spreadsheet.MenuCut"] = "Kes",

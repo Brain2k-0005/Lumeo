@@ -816,6 +816,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Имя листа не должно быть пустым или совпадать с именем другого листа",
         ["Spreadsheet.LastSheet"] = "Последний лист удалить нельзя",
         ["Spreadsheet.TooLarge"] = "Это выделение слишком велико для данного действия (более {0} ячеек)",
+        ["Spreadsheet.CutDoesNotFit"] = "Вырезанные ячейки здесь не помещаются, поэтому они не были перемещены",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Действия с ячейками",
         ["Spreadsheet.MenuCut"] = "Вырезать",

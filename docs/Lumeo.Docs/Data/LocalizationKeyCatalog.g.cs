@@ -780,6 +780,7 @@ public static class LocalizationKeyCatalog
         new("Spreadsheet.Copied", "Copied {0}", "{0} kopiert", 15),
         new("Spreadsheet.Count", "Count: {0}", "Anzahl: {0}", 15),
         new("Spreadsheet.Cut", "Cut {0}", "{0} ausgeschnitten", 15),
+        new("Spreadsheet.CutDoesNotFit", "The cut cells do not fit here, so they were not moved", "Die ausgeschnittenen Zellen passen hier nicht hin und wurden nicht verschoben", 15),
         new("Spreadsheet.Default", "Default", "Standard", 15),
         new("Spreadsheet.DeleteMessage", "{0} and everything on it will be deleted. You can undo this with Ctrl+Z.", "{0} und alles darauf wird gelöscht. Mit Strg+Z lässt sich das rückgängig machen.", 15),
         new("Spreadsheet.DeleteSheet", "Delete", "Löschen", 15),

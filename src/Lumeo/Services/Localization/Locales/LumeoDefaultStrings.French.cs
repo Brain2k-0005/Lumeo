@@ -723,6 +723,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Une feuille doit avoir un nom non vide qui n’est pas déjà utilisé par une autre feuille",
         ["Spreadsheet.LastSheet"] = "La dernière feuille ne peut pas être supprimée",
         ["Spreadsheet.TooLarge"] = "Cette sélection est trop grande pour cette action (plus de {0} cellules)",
+        ["Spreadsheet.CutDoesNotFit"] = "Les cellules coupées ne tiennent pas ici ; elles n’ont pas été déplacées",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Actions sur les cellules",
         ["Spreadsheet.MenuCut"] = "Couper",

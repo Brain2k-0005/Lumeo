@@ -789,6 +789,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "工作表名称不能为空，也不能与其他工作表重名",
         ["Spreadsheet.LastSheet"] = "无法删除最后一个工作表",
         ["Spreadsheet.TooLarge"] = "所选区域对此操作来说太大（超过 {0} 个单元格）",
+        ["Spreadsheet.CutDoesNotFit"] = "剪切的单元格无法放在此处，因此未移动",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "单元格操作",
         ["Spreadsheet.MenuCut"] = "剪切",

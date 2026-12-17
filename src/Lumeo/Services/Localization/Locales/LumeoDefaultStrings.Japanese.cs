@@ -723,6 +723,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "シート名は空にできず、ほかのシートと同じ名前も使えません",
         ["Spreadsheet.LastSheet"] = "最後のシートは削除できません",
         ["Spreadsheet.TooLarge"] = "この選択範囲はこの操作には大きすぎます ({0} セルを超えています)",
+        ["Spreadsheet.CutDoesNotFit"] = "切り取ったセルはここに収まらないため、移動されませんでした",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "セルの操作",
         ["Spreadsheet.MenuCut"] = "切り取り",

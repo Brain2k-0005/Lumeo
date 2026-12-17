@@ -750,6 +750,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.NameRefused"] = "Arkusz potrzebuje nazwy, która nie jest pusta i nie jest używana przez inny arkusz",
         ["Spreadsheet.LastSheet"] = "Nie można usunąć ostatniego arkusza",
         ["Spreadsheet.TooLarge"] = "To zaznaczenie jest zbyt duże dla tej czynności (ponad {0} komórek)",
+        ["Spreadsheet.CutDoesNotFit"] = "Wycięte komórki nie mieszczą się tutaj, więc nie zostały przeniesione",
         ["Spreadsheet.KeyCtrl"] = "Ctrl",
         ["Spreadsheet.ContextMenu"] = "Akcje komórki",
         ["Spreadsheet.MenuCut"] = "Wytnij",
