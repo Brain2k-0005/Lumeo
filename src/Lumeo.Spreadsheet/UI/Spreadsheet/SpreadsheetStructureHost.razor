@@ -1,0 +1,112 @@
+@namespace Lumeo
+@using System.ComponentModel
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@implements IAsyncDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetStructureHost: the context menu of a Spreadsheet, and the place where its structure module (resize handles,
+    right-click position) is attached once the grid exists. Internal to the component.
+
+    The menu is Lumeo's ContextMenuContent, driven by a context this component builds itself, because the position comes from
+    a right-click that JS reports, or from the active cell for Shift+F10 and the Menu key. It lists Owner.CollectMenuItems(), so
+    other features' entries are in it. Arrow keys, Home/End, type-ahead and Escape are the primitive's; closing returns focus
+    to the grid.
+*@
+
+@{
+    var context = new ContextMenu.ContextMenuContext(_open, _x, _y,
+        EventCallback.Factory.Create<bool>(this, SetOpenAsync),
+        EventCallback.Factory.Create<(double, double)>(this, (Func<(double, double), Task>)(_ => Task.CompletedTask)));
+    string? previous = null;
+}
+
+<CascadingValue Value="context" IsFixed="false">
+    <ContextMenuContent Class="ss-menu" aria-label="@L["Spreadsheet.ContextMenu"]">
+        @foreach (var item in _items)
+        {
+            if (previous is not null && previous != item.Group)
+            {
+                <ContextMenuSeparator />
+            }
+            previous = item.Group;
+            var current = item;
+            <ContextMenuItem Disabled="@current.Disabled" OnClick="() => RunAsync(current)">
+                @current.Label
+                @if (current.Shortcut is not null)
+                {
+                    <ContextMenuShortcut>@current.Shortcut</ContextMenuShortcut>
+                }
+            </ContextMenuItem>
+        }
+    </ContextMenuContent>
+</CascadingValue>
+
+@code {
+    /// <summary>The spreadsheet this menu belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private bool _open;
+    private double _x;
+    private double _y;
+    private bool _attached;
+    private bool _focusMenu;
+    private bool _disposed;
+    private IReadOnlyList<SpreadsheetMenuItem> _items = Array.Empty<SpreadsheetMenuItem>();
+
+    protected override void OnInitialized() => Owner.MenuHost = this;
+
+    // the entries are asked for again on every render, so what they offer follows the selection
+    protected override void OnParametersSet()
+    {
+        if (_open) _items = Owner.CollectMenuItems();
+    }
+
+    internal async Task OpenAtAsync(double x, double y)
+    {
+        _x = x;
+        _y = y;
+        _items = Owner.CollectMenuItems();
+        _open = _items.Count > 0;
+        _focusMenu = _open;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SetOpenAsync(bool open)
+    {
+        _open = open;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RunAsync(SpreadsheetMenuItem item)
+    {
+        if (item.Disabled) return;
+        await item.Invoke();
+        await Owner.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed || Owner._scroll.Id is null) return;
+        if (!_attached)
+        {
+            _attached = true;
+            await Owner.StructureInterop.AttachAsync(Owner._scroll, Owner.SelfReference, Owner.BridgeReference, new { });
+        }
+        if (_focusMenu)
+        {
+            _focusMenu = false;
+            await Owner.StructureInterop.FocusMenuAsync(Owner._scroll);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (ReferenceEquals(Owner.MenuHost, this)) Owner.MenuHost = null;
+        try { if (_attached && Owner._scroll.Id is not null) await Owner.StructureInterop.DetachAsync(Owner._scroll); }
+        catch (Exception) { }
+        await Owner.StructureInterop.DisposeAsync();
+        Owner.DisposeBridge();
+    }
+}

@@ -311,7 +311,7 @@ function editorOf(st) { return st.root.querySelector('.ss-editor'); }
 
 function pointerdown(st, e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target.closest && e.target.closest('.ss-editor')) return;
+    if (e.target.closest && e.target.closest('.ss-editor, .ss-rsz')) return;   // a resize handle belongs to spreadsheet-structure.js
     const h = hit(st, e.target);
     if (!h) return;
 

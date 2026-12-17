@@ -160,6 +160,8 @@ public class SpreadsheetExtensionPointTests : SpreadsheetTestBase
     public void Menu_And_Toolbar_Contributions_Are_Collected_In_Order()
     {
         var cut = Render();
+        cut.Instance.MenuItemSources.Clear();      // the features register their own entries; this test is about the order of the lists
+        cut.Instance.ToolbarItems.Clear();
         cut.Instance.MenuItemSources.Add(() => new[] { new SpreadsheetMenuItem("Second", () => Task.CompletedTask, Order: 20, Group: "b") });
         cut.Instance.MenuItemSources.Add(() => new[] { new SpreadsheetMenuItem("First", () => Task.CompletedTask, "Ctrl+X", Order: 10, Group: "a") });
         cut.Instance.ToolbarItems.Add(new SpreadsheetToolbarItem("view", 2, b => { }));
