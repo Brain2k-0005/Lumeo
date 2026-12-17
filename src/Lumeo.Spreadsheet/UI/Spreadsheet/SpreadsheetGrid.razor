@@ -1,0 +1,256 @@
+@namespace Lumeo
+@using System.ComponentModel
+@using System.Globalization
+@using Lumeo.SpreadsheetEngine
+@using Microsoft.AspNetCore.Components.Rendering
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetGrid: the scrolling grid of a Spreadsheet. Internal to the component (it only reads Owner's state).
+
+    It renders the ARIA grid pattern: one tab stop (the grid itself, tabindex=0) with aria-activedescendant naming the
+    active cell, columnheader / rowheader / gridcell elements with aria-colindex and aria-rowindex because rows and
+    columns outside the window are not in the DOM, and aria-selected on every cell.
+
+    Layout: the column headings are a sticky first row; each row starts with a sticky row heading; rows are flex rows of
+    fixed-size cells. Skipped rows and columns are spacers with the size of what they replace, so the scrollbars match the
+    whole sheet. Frozen rows and columns are always rendered first and stick below / beside the headings.
+*@
+
+@{
+    var o = Owner;
+    var sheet = o.ActiveSheet;
+    var win = o.ComputeWindow();
+    var rows = o.RowAxis;
+    var cols = o.ColAxis;
+    var (r1, c1, r2, c2) = o.Selection;
+    var totalW = Spreadsheet.RowHeaderWidth + cols.Total;
+    var fr = win.FrozenRows;
+    var fc = win.FrozenCols;
+    var colGap = win.FirstCol > fc ? cols.Offset(win.FirstCol) - cols.Offset(fc) : 0L;
+    var colTail = cols.Total - cols.Offset(win.LastCol + 1);
+    var rowGap = win.FirstRow > fr ? rows.Offset(win.FirstRow) - rows.Offset(fr) : 0L;
+    var rowTail = rows.Total - rows.Offset(win.LastRow + 1);
+    var activeInWindow = o.ActiveRow < fr || (o.ActiveRow >= win.FirstRow && o.ActiveRow <= win.LastRow);
+    activeInWindow &= o.ActiveColumn < fc || (o.ActiveColumn >= win.FirstCol && o.ActiveColumn <= win.LastCol);
+}
+
+<div class="ss-scroll" @ref="Owner._scroll" data-zoom="@o.CurrentZoom" style="@("height:" + o.SafeHeight)">
+    <div role="grid" id="@o.GridId" class="ss-grid" tabindex="0"
+         aria-label="@(o.AriaLabel ?? L["Spreadsheet.Label"])"
+         aria-describedby="@o.HintId"
+         aria-multiselectable="true"
+         aria-readonly="@(o.ReadOnly ? "true" : null)"
+         aria-rowcount="@(o.RowCount + 1)"
+         aria-colcount="@(o.ColCount + 1)"
+         aria-activedescendant="@(activeInWindow ? o.ActiveCellId : null)"
+         style="@("width:" + totalW + "px" + (o.CurrentZoom == 100 ? "" : ";zoom:" + o.ZoomFactor.ToString("0.####", CultureInfo.InvariantCulture)))">
+
+        @* column headings: sticky to the top *@
+        <div role="row" class="ss-row ss-hrow" aria-rowindex="1" style="@("height:" + Spreadsheet.HeaderHeight + "px")">
+            <div role="columnheader" class="ss-corner" aria-label="@L["Spreadsheet.SelectAll"]" style="@("width:" + Spreadsheet.RowHeaderWidth + "px")"></div>
+            @for (var c = 0; c < fc; c++)
+            {
+                @HeadingFor(c, c1, c2, true)
+            }
+            @if (colGap > 0)
+            {
+                <div class="ss-gap" aria-hidden="true" style="@("width:" + colGap + "px")"></div>
+            }
+            @for (var c = win.FirstCol; c <= win.LastCol; c++)
+            {
+                @HeadingFor(c, c1, c2, false)
+            }
+            @if (colTail > 0)
+            {
+                <div class="ss-gap" aria-hidden="true" style="@("width:" + colTail + "px")"></div>
+            }
+        </div>
+
+        @for (var r = 0; r < fr; r++)
+        {
+            if (o.IsRowHidden(r)) continue;
+            @RowFor(r, true, win, sheet, rows, cols, r1, c1, r2, c2, colGap, colTail)
+        }
+        @if (rowGap > 0)
+        {
+            <div class="ss-gap-row" aria-hidden="true" style="@("height:" + rowGap + "px")"></div>
+        }
+        @for (var r = win.FirstRow; r <= win.LastRow; r++)
+        {
+            if (o.IsRowHidden(r)) continue;
+            @RowFor(r, false, win, sheet, rows, cols, r1, c1, r2, c2, colGap, colTail)
+        }
+        @if (rowTail > 0)
+        {
+            <div class="ss-gap-row" aria-hidden="true" style="@("height:" + rowTail + "px")"></div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The spreadsheet this grid belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private int _renderedVersion = -1;
+
+    protected override bool ShouldRender()
+    {
+        if (_renderedVersion == Owner.GridVersion) return false;
+        _renderedVersion = Owner.GridVersion;
+        return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) => await Owner.RunEffectsAsync();
+
+    private RenderFragment HeadingFor(int c, int c1, int c2, bool frozen) => __builder =>
+    {
+        var selected = c >= c1 && c <= c2;
+        var width = Owner.ColAxis.Size(c);
+        var style = "width:" + width + "px" + (frozen ? ";position:sticky;inset-inline-start:" + (Spreadsheet.RowHeaderWidth + Owner.ColAxis.Offset(c)) + "px;z-index:5" : "");
+        __builder.OpenElement(0, "div");
+        __builder.AddAttribute(1, "role", "columnheader");
+        __builder.AddAttribute(2, "class", (selected ? "ss-ch ss-hsel" : "ss-ch") + (frozen && c == Math.Min(Owner.ActiveSheet.FrozenColumns, Owner.ColCount) - 1 ? " ss-fzl" : ""));
+        __builder.AddAttribute(3, "data-c", c);
+        __builder.AddAttribute(4, "aria-colindex", c + 2);
+        __builder.AddAttribute(5, "style", style);
+        __builder.AddContent(6, SpreadsheetColumnName(c));
+        foreach (var extra in Owner.ColumnHeaderExtras)
+            if (extra(c) is { } fragment) __builder.AddContent(7, fragment);
+        __builder.CloseElement();
+    };
+
+    private static string SpreadsheetColumnName(int c) => Lumeo.SpreadsheetEngine.CellAddress.ColumnName(c);
+
+    private RenderFragment RowFor(int r, bool frozenRow, Spreadsheet.RenderWindow win, Worksheet sheet, SpreadsheetAxis rows, SpreadsheetAxis cols,
+                                  int r1, int c1, int r2, int c2, long colGap, long colTail) => __builder =>
+    {
+        var h = rows.Size(r);
+        var rowSelected = r >= r1 && r <= r2;
+        var style = "height:" + h + "px" + (frozenRow ? ";position:sticky;top:" + (Spreadsheet.HeaderHeight + rows.Offset(r)) + "px;z-index:5" : "");   // above the row numbers (4) of the rows that scroll under it, below the column headings (6)
+        __builder.OpenElement(0, "div");
+        __builder.SetKey(r);
+        __builder.AddAttribute(1, "role", "row");
+        __builder.AddAttribute(2, "class", frozenRow && r == win.FrozenRows - 1 ? "ss-row ss-fzr" : "ss-row");
+        __builder.AddAttribute(3, "data-r", r);
+        __builder.AddAttribute(4, "aria-rowindex", r + 2);
+        __builder.AddAttribute(5, "style", style);
+
+        __builder.OpenElement(6, "div");
+        __builder.AddAttribute(7, "role", "rowheader");
+        __builder.AddAttribute(8, "class", rowSelected ? "ss-rh ss-hsel" : "ss-rh");
+        __builder.AddAttribute(9, "data-rh", "");
+        __builder.AddAttribute(10, "aria-rowindex", r + 2);
+        __builder.AddAttribute(11, "style", "width:" + Spreadsheet.RowHeaderWidth + "px");
+        __builder.AddContent(12, r + 1);
+        foreach (var extra in Owner.RowHeaderExtras)
+            if (extra(r) is { } fragment) __builder.AddContent(21, fragment);
+        __builder.CloseElement();
+
+        for (var c = 0; c < win.FrozenCols; c++) RenderCell(__builder, r, c, sheet, cols, r1, c1, r2, c2, true, frozenRow);
+        if (colGap > 0)
+        {
+            __builder.OpenElement(13, "div");
+            __builder.AddAttribute(14, "class", "ss-gap");
+            __builder.AddAttribute(15, "aria-hidden", "true");
+            __builder.AddAttribute(16, "style", "width:" + colGap + "px");
+            __builder.CloseElement();
+        }
+        for (var c = win.FirstCol; c <= win.LastCol; c++) RenderCell(__builder, r, c, sheet, cols, r1, c1, r2, c2, false, frozenRow);
+        if (colTail > 0)
+        {
+            __builder.OpenElement(17, "div");
+            __builder.AddAttribute(18, "class", "ss-gap");
+            __builder.AddAttribute(19, "aria-hidden", "true");
+            __builder.AddAttribute(20, "style", "width:" + colTail + "px");
+            __builder.CloseElement();
+        }
+        __builder.CloseElement();
+    };
+
+    // The classes of a cell come from a small table: bit 0 selected, 1 active, 2..5 the range's top, bottom, left and right edge.
+    private static readonly string[] CellClasses = BuildCellClasses();
+
+    private static string[] BuildCellClasses()
+    {
+        var t = new string[64];
+        for (var i = 0; i < t.Length; i++)
+        {
+            var s = "ss-cell";
+            if ((i & 1) != 0) s += " ss-sel";
+            if ((i & 2) != 0) s += " ss-active";
+            if ((i & 4) != 0) s += " ss-et";
+            if ((i & 8) != 0) s += " ss-eb";
+            if ((i & 16) != 0) s += " ss-el";
+            if ((i & 32) != 0) s += " ss-er";
+            t[i] = s;
+        }
+        return t;
+    }
+
+    private void RenderCell(RenderTreeBuilder b, int r, int c, Worksheet sheet, SpreadsheetAxis cols,
+                            int r1, int c1, int r2, int c2, bool frozenCol, bool frozenRow)
+    {
+        var o = Owner;
+        var addr = CellAddress.Format(r, c);
+        sheet.Cells.TryGetValue(addr, out var cell);
+        var value = o.Calc.GetValue(o.ActiveIndex, r, c);
+        var selected = r >= r1 && r <= r2 && c >= c1 && c <= c2;
+        var active = r == o.ActiveRow && c == o.ActiveColumn;
+        var flags = 0;
+        if (selected)
+        {
+            flags |= 1;
+            if (r == r1) flags |= 4;
+            if (r == r2) flags |= 8;
+            if (c == (o.IsRtl ? c2 : c1)) flags |= 16;
+            if (c == (o.IsRtl ? c1 : c2)) flags |= 32;
+        }
+        if (active) flags |= 2;
+
+        var isNumber = value.Kind == ValueKind.Number;
+        var centered = value.Kind is ValueKind.Bool or ValueKind.Error;
+        var style = "width:" + cols.Size(c) + "px";
+        var rowHeight = o.RowAxis.Size(r);
+        if (rowHeight != Spreadsheet.DefaultRowHeight) style += ";line-height:" + Math.Max(1, rowHeight - 1) + "px";   // text follows the row's height (larger text sizes, resized rows)
+        if (frozenCol) style += ";position:sticky;inset-inline-start:" + (Spreadsheet.RowHeaderWidth + cols.Offset(c)) + "px;z-index:" + (frozenRow ? 3 : 2);
+        var own = SpreadsheetStyles.CellStyle(cell, isNumber, centered);
+        if (own.Length > 0) style += ";" + own;
+
+        var editing = o.IsEditing && active;
+        b.OpenElement(0, "div");
+        b.AddAttribute(1, "role", "gridcell");
+        var cellClass = CellClasses[flags] + (frozenCol ? (c == Math.Min(sheet.FrozenColumns, o.ColCount) - 1 ? " ss-fz ss-fzl" : " ss-fz") : "");
+        foreach (var contribute in o.CellClassContributors)
+            if (contribute(r, c) is { Length: > 0 } extraClass) cellClass += " " + extraClass;
+        b.AddAttribute(2, "class", cellClass);
+        b.AddAttribute(3, "data-c", c);
+        b.AddAttribute(4, "aria-colindex", c + 2);
+        b.AddAttribute(5, "aria-selected", selected ? "true" : "false");
+        if (active) b.AddAttribute(6, "id", o.ActiveCellId);
+        b.AddAttribute(7, "style", style);
+        if (editing)
+        {
+            b.OpenElement(8, "input");
+            b.AddAttribute(9, "class", "ss-editor");
+            b.AddAttribute(10, "type", "text");
+            b.AddAttribute(11, "value", o.EditInit);
+            b.AddAttribute(12, "data-typing", o.EditStartedByTyping ? "1" : "0");
+            b.AddAttribute(13, "aria-label", L["Spreadsheet.CellContents"]);
+            b.AddAttribute(14, "spellcheck", "false");
+            b.AddAttribute(15, "autocomplete", "off");
+            b.AddAttribute(16, "autocapitalize", "off");
+            b.CloseElement();
+        }
+        else if (cell is not null || value.Kind != ValueKind.Blank)
+        {
+            var text = SheetFormatter.Format(value, cell?.Format ?? SheetNumberFormat.General, CultureInfo.CurrentCulture);
+            if (text.Length > 0) b.AddContent(17, text);
+        }
+        if (!editing)
+            foreach (var decorate in o.CellDecorators)
+                if (decorate(r, c) is { } fragment) b.AddContent(18, fragment);
+        b.CloseElement();
+    }
+}

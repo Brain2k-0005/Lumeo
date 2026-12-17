@@ -83,6 +83,7 @@ public static class SubcategoryInferrer
         ["TreeView"] = "Lists & Trees",
         ["OrgChart"] = "Lists & Trees",
         ["Scheduler"] = "Lists & Trees",
+        ["Spreadsheet"] = "Tables",
         ["Gantt"] = "Lists & Trees",
         ["GanttChart"] = "Lists & Trees",
 

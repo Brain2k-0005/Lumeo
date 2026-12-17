@@ -9,7 +9,7 @@
 | < 3.0   | ❌ Unsupported — please upgrade |
 
 All Lumeo packages (`Lumeo`, `Lumeo.Charts`, `Lumeo.DataGrid`, `Lumeo.Editor`,
-`Lumeo.Scheduler`, `Lumeo.Gantt`, `Lumeo.Motion`, `Lumeo.Maps`, `Lumeo.PdfViewer`,
+`Lumeo.Scheduler`, `Lumeo.Spreadsheet`, `Lumeo.Gantt`, `Lumeo.Motion`, `Lumeo.Maps`, `Lumeo.PdfViewer`,
 `Lumeo.FileViewer`, `Lumeo.CodeEditor`, `Lumeo.Cli`, `Lumeo.Templates`,
 `@lumeo-ui/mcp-server`) ship lockstep and are covered by this policy.
 

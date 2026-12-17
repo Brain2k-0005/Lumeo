@@ -1,0 +1,48 @@
+@namespace Lumeo
+@using System.ComponentModel
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    The filter button on a table heading, and the popover it opens. It sits inside the heading cell (SpreadsheetGrid renders it
+    through Spreadsheet.CellDecorators). data-ss-popup tells spreadsheet.js to leave presses, double clicks, paste and copy inside
+    it alone, so the grid does not take them for cell gestures.
+
+    A filtered column shows a filled funnel and says "filtered" in its accessible name. The button is not a Tab stop (the grid is
+    one, as the ARIA grid pattern asks); Alt + Arrow Down on the heading opens the same popover.
+*@
+
+@{
+    var open = Owner.IsTableFilterOpen(Table, Offset);
+    var filtered = Owner.IsTableColumnFiltered(Table, Offset);
+    var heading = Owner.TableHeading(Table, Offset);
+    var label = filtered ? L["Spreadsheet.FilterColumnFiltered", heading] : L["Spreadsheet.FilterColumn", heading];
+}
+
+<Popover Open="@open" OpenChanged="OnOpenChanged" Class="ss-tfwrap" data-ss-popup="">
+    <button type="button" class="@(filtered ? "ss-tfbtn ss-tfbtn-on" : "ss-tfbtn")" data-slot="spreadsheet-table-filter-button"
+            aria-label="@label" title="@label" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
+            data-filtered="@(filtered ? "true" : null)" tabindex="-1" disabled="@(Owner.ReadOnly)" @onclick="Toggle">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="@(filtered ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" />
+        </svg>
+    </button>
+    <PopoverContent Side="Lumeo.Side.Bottom" Align="Lumeo.Align.End" Class="ss-tpop">
+        <SpreadsheetTableFilter Owner="Owner" Table="Table" Offset="Offset" />
+    </PopoverContent>
+</Popover>
+
+@code {
+    /// <summary>The spreadsheet the table belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    /// <summary>The table whose column this button filters.</summary>
+    [Parameter, EditorRequired] public SheetTable Table { get; set; } = default!;
+
+    /// <summary>The 0-based column offset within the table.</summary>
+    [Parameter, EditorRequired] public int Offset { get; set; }
+
+    private void OnOpenChanged(bool value) => Owner.SetTableFilterOpen(Table, Offset, value);
+
+    private void Toggle() => Owner.SetTableFilterOpen(Table, Offset, !Owner.IsTableFilterOpen(Table, Offset));
+}

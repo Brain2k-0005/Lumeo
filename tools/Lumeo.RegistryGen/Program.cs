@@ -75,6 +75,8 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["RichTextEditor"] = "Lumeo.Editor",
     // Scheduler satellite
     ["Scheduler"] = "Lumeo.Scheduler",
+    // Spreadsheet satellite
+    ["Spreadsheet"] = "Lumeo.Spreadsheet",
     // Gantt satellite
     ["Gantt"] = "Lumeo.Gantt",
     ["GanttChart"] = "Lumeo.Gantt",
@@ -199,6 +201,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Watermark"] = "Data Display",
     ["List"] = "Data Display",
     ["Scheduler"] = "Data Display",
+    ["Spreadsheet"] = "Data Display",
     ["Sparkline"] = "Data Display",
     ["Gantt"] = "Data Display",
     ["GanttChart"] = "Data Display",
@@ -464,6 +467,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["RichTextEditor"] = "WYSIWYG editor wrapping TipTap with Lumeo styling.",
     ["CodeEditor"] = "Source-code editor wrapping CodeMirror 6 with on-demand language packs, dark/light/auto theming, and line numbers.",
     ["Scheduler"] = "Calendar and agenda scheduler with month, week, day, N-day, agenda, resource and resource-timeline views.",
+    ["Spreadsheet"] = "Spreadsheet with formulas, several sheets, cell formatting, keyboard and touch selection, clipboard, undo and redo, written in .NET with no other package.",
     ["ScrollArea"] = "Styled custom scrollbar container.",
     ["Scrollspy"] = "Highlights the nav item matching the current scroll section.",
     ["Segmented"] = "Pill-shaped tab-like single-select control.",
@@ -803,6 +807,20 @@ foreach (var dir in componentDirs)
         // platform-dependent order and tripped the registry-freshness CI gate.
         .OrderBy(p => p, StringComparer.Ordinal)
         .ToList();
+
+    // Spreadsheet's data model, formula engine and exporters live in Model/, Engine/ and Export/ beside UI/ (the
+    // component cannot compile without them), so they belong to its vendored file list.
+    if (string.Equals(name, "Spreadsheet", StringComparison.Ordinal))
+    {
+        foreach (var extra in new[] { "Model", "Engine", "Export" })
+        {
+            var extraDir = Path.Combine(packageSrcRoot, extra);
+            if (!Directory.Exists(extraDir)) continue;
+            files.AddRange(Directory.EnumerateFiles(extraDir, "*.cs", SearchOption.AllDirectories)
+                .Select(p => NormalizePath(Path.GetRelativePath(packageSrcRoot, p))));
+        }
+        files = files.OrderBy(p => p, StringComparer.Ordinal).ToList();
+    }
 
     // Scan for cssVars, dependencies, and package dependencies
     var cssVars = new HashSet<string>(StringComparer.Ordinal);
