@@ -244,7 +244,13 @@ internal static class FunctionTable
         try
         {
             if (digits > 28 || digits < -28) throw new OverflowException();
-            var m = (decimal)x;
+            // Through 15 significant digits, as Excel does, not the (decimal) cast: how many digits
+            // that cast keeps differs between runtimes and platforms (2.675 became 2.67499… on the
+            // Linux CI runner and rounded to 2.67).
+            var m = decimal.Parse(
+                x.ToString("G15", System.Globalization.CultureInfo.InvariantCulture),
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture);
             var scale = 1m;
             for (var i = 0; i < Math.Abs(digits); i++) scale *= 10m;
             var scaled = digits >= 0 ? m * scale : m / scale;

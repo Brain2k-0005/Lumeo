@@ -208,13 +208,17 @@ public static class SpreadsheetExport
 
     // ------------------------------------------------------------------ internals
 
+    // A fixed set rather than Path.GetInvalidFileNameChars(): on Linux that holds only '/' and '\0',
+    // but the browser that saves the file is usually on Windows, so Windows' rules apply wherever
+    // the export runs.
+    private const string InvalidFileNameChars = "<>:\"/\\|?*\u007f";
+
     internal static string SanitizeFileName(string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName)) return DefaultFileName;
-        var invalid = Path.GetInvalidFileNameChars();
         var sb = new StringBuilder(fileName.Length);
         foreach (var ch in fileName)
-            sb.Append(ch < ' ' || ch == '/' || ch == '\\' || ch == ':' || Array.IndexOf(invalid, ch) >= 0 ? '_' : ch);
+            sb.Append(ch < ' ' || InvalidFileNameChars.Contains(ch) ? '_' : ch);
         var s = sb.ToString().Trim().TrimEnd('.', ' ');
         return s.Length == 0 ? DefaultFileName : s;
     }
