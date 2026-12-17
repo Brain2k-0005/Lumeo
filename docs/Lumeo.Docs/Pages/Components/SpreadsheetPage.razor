@@ -87,7 +87,49 @@
         </div>
     </ComponentDemo>
     @* ===== structure: freeze, resize, insert, delete, sort (#659) · end ===== *@
+    @* ── Tables and filters (#659) ── *@
+    <ComponentDemo Title="Tables and filters" Code="@_codeTables"
+                   Description="Each heading of a table has a filter button; with the heading selected, Alt + Arrow Down opens it too. A filter sorts the column, offers conditions such as &quot;is greater than 100&quot;, and lists the column's values with a checkbox each. A filtered column shows a filled funnel, and the number of rows shown is announced. Everything can be undone with Ctrl + Z.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @ref="_tables" Sheets="@_orders" Height="20rem" AriaLabel="Orders" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@AddOrdersTable" data-testid="tables-add">Make F1:G5 a table</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@RemoveFirstTable" data-testid="tables-remove">Remove the first table</Button>
+                <Lumeo.Text Size="sm" Color="muted">The sheet has <span data-testid="tables-count">@(_orders[0].Tables.Count)</span> table(s).</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="ColumnFilterEditor" Code="@_codeFilterEditor"
+                   Description="The conditions part of a table filter is a component of its own. It edits one ColumnFilter: a comparison, a value, and a second value for &quot;between&quot;. Numeric picks number comparisons instead of text ones.">
+        <div class="w-full max-w-xs min-w-0 space-y-2">
+            <ColumnFilterEditor @bind-Filter="_editorFilter" Numeric="true" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Filter: <span data-testid="editor-filter">@(_editorFilter is null ? "none" : $"{_editorFilter.Operator} {_editorFilter.Value} {_editorFilter.Value2}".Trim())</span>
+            </Lumeo.Text>
+        </div>
+    </ComponentDemo>
 </Stack>
+
+@* ── Tables and filters (#659): the section ── *@
+<div class="mt-10 space-y-3">
+    <Heading Id="tables" Level="2" Class="scroll-mt-20">Tables and filters</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Select a range and press the table button on the toolbar, or choose <strong>Insert table</strong> from the context menu. The dialog shows the range and a
+        <strong>My table has headers</strong> box; without headers, a row named <code class="font-mono text-[13px]">Column1</code>, <code class="font-mono text-[13px]">Column2</code> and so on
+        is inserted above the data (formulas that refer to the data follow it), and the whole thing undoes in one step. With a single cell selected, the table takes the block of data around it.
+        From code, add a <code class="font-mono text-[13px]">SheetTable</code> to <code class="font-mono text-[13px]">Worksheet.Tables</code>, with <code class="font-mono text-[13px]">Conditions</code>
+        holding a <code class="font-mono text-[13px]">ColumnFilter</code> per column and <code class="font-mono text-[13px]">Filters</code> listing the values to keep, or call
+        <code class="font-mono text-[13px]">AddTableAsync</code> and <code class="font-mono text-[13px]">RemoveTable</code>.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        <code class="font-mono text-[13px]">FilterOperators</code> chooses the comparisons offered (<code class="font-mono text-[13px]">null</code> offers text or number comparisons to suit each column),
+        and <code class="font-mono text-[13px]">ShowFilterConditions</code> and <code class="font-mono text-[13px]">ShowFilterValues</code> turn either part off.
+        Filters stay live: they are worked out again after every change, so a cell edited until its row no longer passes makes the row disappear at once (Excel keeps such a row until you reapply the filter).
+        Rows a filter hides are left alone by Delete and by formatting a selection, are skipped by the arrow keys, and are not copied. Sorting a column sorts the data rows of the table only, and filters keep following the values.
+        In the Excel export a table is saved as its cells.
+    </Lumeo.Text>
+</div>
 
 <div class="mt-10 space-y-3">
     <Heading Id="formulas" Level="2" Class="scroll-mt-20">Formulas</Heading>
@@ -160,6 +202,8 @@
                 <tr><td class="p-3 font-mono text-xs text-primary">SetColumnWidth(column, width)</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">Sets the width of the column with these letters (such as <code class="font-mono text-[13px]">B</code>), kept between 24 and 1000 pixels. <code class="font-mono text-[13px]">false</code> for an unknown column. Undoable.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">SetRowHeight(row, height)</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">Sets the height of a row (numbered from 1), kept between 16 and 400 pixels. <code class="font-mono text-[13px]">false</code> for an unknown row. Undoable.</td></tr>
                 @* structure members (#659) · end *@
+                <tr><td class="p-3 font-mono text-xs text-primary">AddTableAsync(range, hasHeaders = true)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;SheetTable?&gt;</td><td class="p-3 text-muted-foreground">Turns a range of the sheet being shown into a table, with a heading row, banded rows and a filter on each column. Without headings a row is inserted above the range. Returns <code class="font-mono text-[13px]">null</code> if the range is invalid or overlaps another table.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">RemoveTable(table)</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">Turns a table back into plain cells, keeping their contents, and shows every row its filters hid. Can be undone.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">FocusAsync()</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Moves focus to the grid.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">Refresh()</td><td class="p-3 font-mono text-xs text-muted-foreground">void</td><td class="p-3 text-muted-foreground">Recalculates formulas and redraws after the cells or sheets were changed from code.</td></tr>
             </tbody>
@@ -206,6 +250,12 @@
                 <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-active-idle</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-muted-foreground)</td><td class="p-3 text-muted-foreground">The active cell's outline when focus is elsewhere.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-chrome-bg</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-card)</td><td class="p-3 text-muted-foreground">The formula bar and the sheet tabs.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-tab-active-bg</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-background)</td><td class="p-3 text-muted-foreground">The tab of the sheet being shown.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-table-header-bg</td><td class="p-3 font-mono text-xs text-muted-foreground">primary at 14% over muted</td><td class="p-3 text-muted-foreground">The heading row of a table.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-table-header-fg</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-foreground)</td><td class="p-3 text-muted-foreground">The text of a table's heading row.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-table-header-line</td><td class="p-3 font-mono text-xs text-muted-foreground">primary at 40% over the border</td><td class="p-3 text-muted-foreground">The line under a table's heading row.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-table-band-bg</td><td class="p-3 font-mono text-xs text-muted-foreground">muted at 55%</td><td class="p-3 text-muted-foreground">Every second visible row of a table.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-table-filter</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-muted-foreground)</td><td class="p-3 text-muted-foreground">The funnel on a table heading.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-table-filter-on</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-primary)</td><td class="p-3 text-muted-foreground">The filled funnel of a filtered column.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-spreadsheet-font-size</td><td class="p-3 font-mono text-xs text-muted-foreground">0.8125rem</td><td class="p-3 text-muted-foreground">Cell text size.</td></tr>
             </tbody>
         </table>
@@ -246,6 +296,7 @@
                 @* structure keys (#659) · begin *@
                 <tr><td class="p-3"><kbd>Shift</kbd>+<kbd>F10</kbd> / <kbd>Menu</kbd></td><td class="p-3 text-muted-foreground">Opens the context menu under the active cell: cut, copy, paste, insert and delete rows and columns, sort, clear, and widen, narrow or fit the column and row, which you can otherwise only do by dragging. Arrow keys move in it, <kbd>Enter</kbd> chooses, <kbd>Escape</kbd> closes it and focus returns to the grid.</td></tr>
                 @* structure keys (#659) · end *@
+                <tr><td class="p-3"><kbd>Alt</kbd>+<kbd>Arrow Down</kbd> on a table heading</td><td class="p-3 text-muted-foreground">Opens its filter, which sorts the column and chooses which values stay in view. <kbd>Escape</kbd> closes it. A filtered column shows a filled funnel and says &ldquo;filtered&rdquo; in its name.</td></tr>
                 <tr><td class="p-3">Sheet tabs: <kbd>Arrow</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td class="p-3 text-muted-foreground">Show the next or previous sheet, or the first or last. <kbd>F2</kbd> renames, and <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd> opens the sheet menu.</td></tr>
                 <tr><td class="p-3">Cell reference box: <kbd>Enter</kbd></td><td class="p-3 text-muted-foreground">Selects the cell or range typed, such as <code class="font-mono text-[13px]">B3</code> or <code class="font-mono text-[13px]">A1:C4</code>, and returns to the grid.</td></tr>
                 <tr><td class="p-3">Formula bar: <kbd>Enter</kbd> / <kbd>Escape</kbd></td><td class="p-3 text-muted-foreground">Keeps the change and returns to the grid, or throws it away.</td></tr>
@@ -336,6 +387,58 @@
     private List<Worksheet> _quarters = new();
     private List<Worksheet> _report = new();
     private List<Worksheet> _scriptedSheets = new();
+
+    // ── Tables and filters (#659) ──
+    private Spreadsheet? _tables;
+    private ColumnFilter? _editorFilter;
+    private List<Worksheet> _orders = BuildOrders();
+
+    private async Task AddOrdersTable()
+    {
+        if (_tables is null) return;
+        await _tables.AddTableAsync("F1:G5");
+        StateHasChanged();
+    }
+
+    private void RemoveFirstTable()
+    {
+        if (_tables is null || _orders[0].Tables.Count == 0) return;
+        _tables.RemoveTable(_orders[0].Tables[0]);
+        StateHasChanged();
+    }
+
+    private static List<Worksheet> BuildOrders()
+    {
+        var s = new Worksheet { Name = "Orders" };
+        s.ColumnWidths["B"] = 130;
+        var rows = new (string Id, string Customer, string Region, string Amount)[]
+        {
+            ("1001", "Northwind", "North", "1240"), ("1002", "Contoso", "South", "89"), ("1003", "Fabrikam", "North", "560"),
+            ("1004", "Northwind", "West", "2300"), ("1005", "Adventure Works", "South", "75"), ("1006", "Contoso", "East", "980"),
+            ("1007", "Tailspin", "West", "310"), ("1008", "Fabrikam", "East", "1675"),
+        };
+        string[] heading = { "Order", "Customer", "Region", "Amount" };
+        for (var c = 0; c < heading.Length; c++) s.Cells[((char)('A' + c)).ToString() + "1"] = new SheetCell { Value = heading[c] };
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var r = i + 2;
+            s.Cells["A" + r] = new SheetCell { Value = rows[i].Id };
+            s.Cells["B" + r] = new SheetCell { Value = rows[i].Customer };
+            s.Cells["C" + r] = new SheetCell { Value = rows[i].Region };
+            s.Cells["D" + r] = new SheetCell { Value = rows[i].Amount, Format = SheetNumberFormat.Number };
+        }
+        s.Tables.Add(new SheetTable { Range = "A1:D9" });
+        // plain data to turn into a second table
+        s.Cells["F1"] = new SheetCell { Value = "Item" };
+        s.Cells["G1"] = new SheetCell { Value = "Stock" };
+        (string, string)[] stock = { ("Pens", "120"), ("Paper", "40"), ("Staples", "8"), ("Tape", "22") };
+        for (var i = 0; i < stock.Length; i++)
+        {
+            s.Cells["F" + (i + 2)] = new SheetCell { Value = stock[i].Item1 };
+            s.Cells["G" + (i + 2)] = new SheetCell { Value = stock[i].Item2 };
+        }
+        return new List<Worksheet> { s };
+    }
 
     private string _scriptedTotal => _scripted?.GetDisplayText("B4") ?? "";
 
@@ -591,6 +694,37 @@
                 await _sheet.SelectAsync("B4");           // select and scroll into view
                 var total = _sheet.GetDisplayText("B4");  // what the cell shows
             }
+        }
+        """;
+
+    private const string _codeTables = """
+        <Spreadsheet @ref="_sheet" Sheets="_sheets" Height="20rem" AriaLabel="Orders" />
+
+        @code {
+            private Spreadsheet? _sheet;
+            private List<Worksheet> _sheets = new()
+            {
+                new Worksheet
+                {
+                    Name = "Orders",
+                    Cells = { ["A1"] = new SheetCell { Value = "Order" }, ["B1"] = new SheetCell { Value = "Amount" },
+                              ["A2"] = new SheetCell { Value = "1001" },  ["B2"] = new SheetCell { Value = "1240" } },
+                    // the first row is the heading; Filters lists values to keep, Conditions holds a ColumnFilter per column
+                    Tables = { new SheetTable { Range = "A1:B9",
+                                                Conditions = { [1] = new ColumnFilter { Operator = FilterOperator.GreaterThan, Value = "100" } } } },
+                },
+            };
+
+            private async Task Insert() => await _sheet!.AddTableAsync("F1:G5");                 // null if the range is invalid or overlaps
+            private void Remove() => _sheet!.RemoveTable(_sheets[0].Tables[0]);
+        }
+        """;
+
+    private const string _codeFilterEditor = """
+        <ColumnFilterEditor @bind-Filter="_filter" Numeric="true" />
+
+        @code {
+            private ColumnFilter? _filter;   // Operator, Value, and Value2 for "between"
         }
         """;
 }

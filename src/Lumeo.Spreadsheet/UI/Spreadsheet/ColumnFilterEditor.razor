@@ -1,0 +1,127 @@
+@namespace Lumeo
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    ColumnFilterEditor: edits one ColumnFilter (a comparison, the value to compare with, and a second value for "between").
+    It is the conditions part of a table's filter popover, and it can be used on its own. The operator list and the labels are
+    the ones of a DataGrid column filter (Lumeo.FilterOperator, the Filter.* strings).
+*@
+
+<div data-slot="column-filter-editor" class="@Cx.Merge("space-y-2", Class)" role="group" aria-label="@(AriaLabel ?? L["Spreadsheet.FilterConditions"])" @attributes="AdditionalAttributes">
+    <Select Value="@CurrentOperator.ToString()" ValueChanged="OnOperatorChanged" Disabled="Disabled">
+        <SelectTrigger Class="h-8 w-full" aria-label="@L["Filter.Operator"]">
+            <span class="truncate text-sm">@Label(CurrentOperator)</span>
+        </SelectTrigger>
+        <SelectContent>
+            @foreach (var op in Choices)
+            {
+                <SelectItem Value="@op.ToString()">@Label(op)</SelectItem>
+            }
+        </SelectContent>
+    </Select>
+
+    @if (NeedsValue)
+    {
+        <Input Size="Lumeo.Size.Sm" Disabled="Disabled" Value="@(_draft?.Value)" ValueChanged="OnValueChanged"
+               placeholder="@L["Filter.ValuePlaceholder"]" aria-label="@L["Filter.ValuePlaceholder"]" inputmode="@(Numeric ? "decimal" : null)" />
+        @if (CurrentOperator == FilterOperator.Between)
+        {
+            <Input Size="Lumeo.Size.Sm" Disabled="Disabled" Value="@(_draft?.Value2)" ValueChanged="OnValue2Changed"
+                   placeholder="@L["Filter.ToValuePlaceholder"]" aria-label="@L["Filter.ToValuePlaceholder"]" inputmode="@(Numeric ? "decimal" : null)" />
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Gets or sets the condition being edited, or <c>null</c> for none. Pair with <see cref="FilterChanged"/> for two-way binding.</summary>
+    [Parameter] public ColumnFilter? Filter { get; set; }
+
+    /// <summary>Gets or sets the callback invoked with the new condition whenever the comparison or a value changes.</summary>
+    [Parameter] public EventCallback<ColumnFilter?> FilterChanged { get; set; }
+
+    /// <summary>Gets or sets the comparisons offered, in the order listed. <c>null</c> (the default) offers comparisons suited to the column: see <see cref="Numeric"/>.</summary>
+    [Parameter] public IReadOnlyList<FilterOperator>? Operators { get; set; }
+
+    /// <summary>Gets or sets whether the column holds numbers. When <see cref="Operators"/> is <c>null</c>, number comparisons such as "is greater than" are offered instead of text comparisons such as "contains". Defaults to <c>false</c>.</summary>
+    [Parameter] public bool Numeric { get; set; }
+
+    /// <summary>Gets or sets whether the editor is disabled.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Gets or sets the accessible name of the editor. Defaults to the localized "Conditions".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures any unmatched attributes and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ColumnFilter? _draft;
+    private ColumnFilter? _seenParameter;
+    private bool _seeded;
+
+    private static readonly FilterOperator[] TextOperators =
+    {
+        FilterOperator.Contains, FilterOperator.NotContains, FilterOperator.Equals, FilterOperator.NotEquals,
+        FilterOperator.StartsWith, FilterOperator.EndsWith, FilterOperator.IsEmpty, FilterOperator.IsNotEmpty,
+    };
+
+    private static readonly FilterOperator[] NumberOperators =
+    {
+        FilterOperator.Equals, FilterOperator.NotEquals, FilterOperator.GreaterThan, FilterOperator.GreaterThanOrEqual,
+        FilterOperator.LessThan, FilterOperator.LessThanOrEqual, FilterOperator.Between, FilterOperator.IsEmpty, FilterOperator.IsNotEmpty,
+    };
+
+    private IReadOnlyList<FilterOperator> Available => Operators is { Count: > 0 } ? Operators : Numeric ? NumberOperators : TextOperators;
+
+    // With the default lists a filter that names another comparison (set from code) keeps showing it; a list the caller restricted is respected.
+    private FilterOperator CurrentOperator => _draft is { } d && (Operators is not { Count: > 0 } || Available.Contains(d.Operator)) ? d.Operator : Available[0];
+
+    private IReadOnlyList<FilterOperator> Choices => Available.Contains(CurrentOperator) ? Available : Available.Append(CurrentOperator).ToList();
+
+    private bool NeedsValue => CurrentOperator is not (FilterOperator.IsEmpty or FilterOperator.IsNotEmpty);
+
+    protected override void OnParametersSet()
+    {
+        // The parameter is the truth whenever the parent hands over a different filter; between those, what the person typed is.
+        if (!_seeded || !ReferenceEquals(Filter, _seenParameter))
+        {
+            _draft = Filter;
+            _seenParameter = Filter;
+            _seeded = true;
+        }
+    }
+
+    private Task OnOperatorChanged(string? value) =>
+        Enum.TryParse<FilterOperator>(value, out var op) ? Emit(op, _draft?.Value, _draft?.Value2) : Task.CompletedTask;
+
+    private Task OnValueChanged(string? value) => Emit(CurrentOperator, value, _draft?.Value2);
+
+    private Task OnValue2Changed(string? value) => Emit(CurrentOperator, _draft?.Value, value);
+
+    private async Task Emit(FilterOperator op, string? value, string? value2)
+    {
+        var next = new ColumnFilter { Operator = op, Value = value, Value2 = op == FilterOperator.Between ? value2 : null };
+        _draft = next;
+        await FilterChanged.InvokeAsync(next);
+    }
+
+    private string Label(FilterOperator op) => op switch
+    {
+        FilterOperator.Contains => L["Filter.Contains"],
+        FilterOperator.NotContains => L["Filter.DoesNotContain"],
+        FilterOperator.Equals => L["Filter.Equals"],
+        FilterOperator.NotEquals => L["Filter.NotEquals"],
+        FilterOperator.StartsWith => L["Filter.StartsWith"],
+        FilterOperator.EndsWith => L["Filter.EndsWith"],
+        FilterOperator.GreaterThan => L["Filter.GreaterThan"],
+        FilterOperator.GreaterThanOrEqual => L["Filter.GreaterThanOrEqual"],
+        FilterOperator.LessThan => L["Filter.LessThan"],
+        FilterOperator.LessThanOrEqual => L["Filter.LessThanOrEqual"],
+        FilterOperator.IsEmpty => L["Filter.IsEmpty"],
+        FilterOperator.IsNotEmpty => L["Filter.IsNotEmpty"],
+        FilterOperator.Between => L["Filter.Between"],
+        _ => op.ToString(),
+    };
+}

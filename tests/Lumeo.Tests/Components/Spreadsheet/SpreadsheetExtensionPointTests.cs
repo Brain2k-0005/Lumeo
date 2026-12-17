@@ -166,11 +166,12 @@ public class SpreadsheetExtensionPointTests : SpreadsheetTestBase
         cut.Instance.MenuItemSources.Add(() => new[] { new SpreadsheetMenuItem("First", () => Task.CompletedTask, "Ctrl+X", Order: 10, Group: "a") });
         cut.Instance.ToolbarItems.Add(new SpreadsheetToolbarItem("view", 2, b => { }));
 
-        var items = cut.Instance.CollectMenuItems();
+        // the features register their own entries too (tables add "Insert table"), so look at this test's groups only
+        var items = cut.Instance.CollectMenuItems().Where(i => i.Group is "a" or "b").ToList();
         Assert.Equal(new[] { "First", "Second" }, items.Select(i => i.Label).ToArray());
         Assert.Equal("Ctrl+X", items[0].Shortcut);
         Assert.False(items[0].Disabled);
-        Assert.Single(cut.Instance.ToolbarItems);
+        Assert.Single(cut.Instance.ToolbarItems, i => i.Group == "view");
     }
 
     [Fact]
