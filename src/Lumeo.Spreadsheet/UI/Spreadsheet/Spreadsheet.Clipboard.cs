@@ -26,13 +26,11 @@ public partial class Spreadsheet
         if (cut && ReadOnly) return;
         if (_editing) return;
         var (r1, c1, r2, c2) = Selection;
-        // a whole row, column or sheet copies only as far as there is data
-        if (FullRowSelection || FullColumnSelection)
-        {
-            var (mr, mc) = UsedBounds();
-            if (FullColumnSelection) r2 = Math.Max(r1, Math.Min(r2, mr));
-            if (FullRowSelection) c2 = Math.Max(c1, Math.Min(c2, mc));
-        }
+        // Whatever the selection, copy only as far as there is data: a selection of a million rows copies the used part.
+        var (usedRow, usedCol) = UsedBounds();
+        r2 = Math.Min(r2, Math.Max(usedRow, r1));
+        c2 = Math.Min(c2, Math.Max(usedCol, c1));
+        if (!WithinCap((long)(r2 - r1 + 1) * (c2 - c1 + 1))) { await CompleteInteractionAsync(); return; }
         var sheet = ActiveSheet;
         var cells = new CellData[r2 - r1 + 1, c2 - c1 + 1];
         var text = new List<IReadOnlyList<string>>(r2 - r1 + 1);
@@ -83,6 +81,7 @@ public partial class Spreadsheet
         var selW = c2 - c1 + 1;
         var tilesY = selH > h && selH % h == 0 ? selH / h : 1;
         var tilesX = selW > w && selW % w == 0 ? selW / w : 1;
+        if (!WithinCap((long)tilesY * h * tilesX * w)) { await CompleteInteractionAsync(); return; }
         var destSheet = _active;
         var pasted = (r1, c1, Math.Min(RowCount - 1, r1 + tilesY * h - 1), Math.Min(ColCount - 1, c1 + tilesX * w - 1));
         var cmd = new SetCellsCommand(Sheets, destSheet) { SelectDo = pasted, SelectUndo = pasted };
@@ -130,6 +129,8 @@ public partial class Spreadsheet
         if (rows.Count == 0) return;
         var width = rows.Max(r => r.Count);
         var (r1, c1, r2, c2) = Selection;
+        var fillsSelection = rows.Count == 1 && width == 1;
+        if (!WithinCap(fillsSelection ? (long)(r2 - r1 + 1) * (c2 - c1 + 1) : (long)rows.Count * width)) { await CompleteInteractionAsync(); return; }
         var cmd = new SetCellsCommand(Sheets, _active);
         var culture = CultureInfo.CurrentCulture;
         var sheet = ActiveSheet;

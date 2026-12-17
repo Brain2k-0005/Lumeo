@@ -591,6 +591,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.SheetMoved"] = "Sheet {0} moved to position {1}",
         ["Spreadsheet.NameRefused"] = "A sheet needs a name that is not empty and not used by another sheet",
         ["Spreadsheet.LastSheet"] = "The last sheet cannot be deleted",
+        ["Spreadsheet.TooLarge"] = "That selection is too large for this action (more than {0} cells)",
 
         // ── Gantt ───────────────────────────────────────────────────
         ["Gantt.Day"] = "Day",
@@ -1546,6 +1547,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.SheetMoved"] = "Blatt {0} an Position {1} verschoben",
         ["Spreadsheet.NameRefused"] = "Ein Blatt braucht einen Namen, der nicht leer und nicht schon vergeben ist",
         ["Spreadsheet.LastSheet"] = "Das letzte Blatt kann nicht gelöscht werden",
+        ["Spreadsheet.TooLarge"] = "Diese Auswahl ist für diese Aktion zu groß (mehr als {0} Zellen)",
 
         // ── Gantt ───────────────────────────────────────────────────
         ["Gantt.Day"] = "Tag",

@@ -60,6 +60,7 @@ public static class ShowcaseResolver
             ["Gantt"] = new[] { "Lumeo.Gantt.dll" },
             ["GanttChart"] = new[] { "Lumeo.Gantt.dll" },
             ["Scheduler"] = new[] { "Lumeo.Scheduler.dll" },
+            ["Spreadsheet"] = new[] { "Lumeo.Spreadsheet.dll" },
         };
 
     /// <summary>

@@ -20,6 +20,7 @@ public partial class Spreadsheet
     /// <summary>Applies a command, puts it on the undo stack, and reports the change. This is the one way to change the workbook.</summary>
     internal async Task ExecuteAsync(ISpreadsheetCommand command)
     {
+        if (ReadOnly) return;
         command.Do();
         ApplyEffects(command, undo: false);
         _undo.Add(command);
@@ -32,7 +33,7 @@ public partial class Spreadsheet
     /// <returns>A task that completes once the change has been undone.</returns>
     public async Task UndoAsync()
     {
-        if (_undo.Count == 0) return;
+        if (ReadOnly || _undo.Count == 0) return;
         CancelEditSilently();
         var command = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
@@ -48,7 +49,7 @@ public partial class Spreadsheet
     /// <returns>A task that completes once the change has been redone.</returns>
     public async Task RedoAsync()
     {
-        if (_redo.Count == 0) return;
+        if (ReadOnly || _redo.Count == 0) return;
         CancelEditSilently();
         var command = _redo[^1];
         _redo.RemoveAt(_redo.Count - 1);

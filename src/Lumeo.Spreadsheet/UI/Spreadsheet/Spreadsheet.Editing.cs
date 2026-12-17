@@ -227,6 +227,7 @@ public partial class Spreadsheet
     {
         if (ReadOnly) return;
         var sheet = ActiveSheet;
+        if (!WithinCap(Math.Min((long)(_r2 - _r1 + 1) * (_c2 - _c1 + 1), sheet.Cells.Count))) { await CompleteInteractionAsync(); return; }
         var cmd = new SetCellsCommand(Sheets, _active) { SelectDo = Selection, SelectUndo = Selection };
         foreach (var (addr, _, _) in ExistingCellsIn(sheet, _r1, _c1, _r2, _c2))
         {
@@ -237,6 +238,17 @@ public partial class Spreadsheet
         await ExecuteAsync(cmd);
         Announce(L["Spreadsheet.Cleared", SelectedRange]);
         await CompleteInteractionAsync();
+    }
+
+    /// <summary>The most cells one operation (fill, paste, clear, formatting, copy) works on. Past it the operation is refused and announced, so a huge selection cannot make the server do unbounded work.</summary>
+    internal const int MaxOperationCells = 100_000;
+
+    /// <summary>True when an operation over <paramref name="area"/> cells is allowed; otherwise announces the refusal.</summary>
+    internal bool WithinCap(long area)
+    {
+        if (area <= MaxOperationCells) return true;
+        Announce(L["Spreadsheet.TooLarge", MaxOperationCells.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)]);
+        return false;
     }
 
     internal enum FormatFlag { Bold, Italic, Underline }
@@ -265,7 +277,8 @@ public partial class Spreadsheet
         var sheet = ActiveSheet;
         var cmd = new SetCellsCommand(Sheets, _active) { SelectUndo = Selection };
         var area = (long)(_r2 - _r1 + 1) * (_c2 - _c1 + 1);
-        if (area <= 20_000)
+        if (!WithinCap(area)) { await CompleteInteractionAsync(); return; }
+        if (area <= MaxOperationCells)
         {
             for (var r = _r1; r <= _r2; r++)
                 for (var c = _c1; c <= _c2; c++)
@@ -273,11 +286,6 @@ public partial class Spreadsheet
                     var a = CellAddress.Format(r, c);
                     cmd.Add(a, change(CellData.From(sheet.Cells.GetValueOrDefault(a))));
                 }
-        }
-        else
-        {
-            foreach (var (a, _, _) in ExistingCellsIn(sheet, _r1, _c1, _r2, _c2))
-                cmd.Add(a, change(CellData.From(sheet.Cells[a])));
         }
         if (cmd.Count > 0) await ExecuteAsync(cmd);
         await CompleteInteractionAsync();
