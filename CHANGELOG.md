@@ -5,6 +5,11 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Lumeo.Spreadsheet`: a new satellite package, built up in waves. This part adds the data model (`Worksheet`, `SheetCell`, `SheetTable`, `ColumnFilter`, `SpreadsheetColor`, `ExportFile`, `SheetChangeEventArgs`, `SheetSelectionEventArgs`) and an internal formula engine written in .NET with no other package: A1 addressing, an Excel-precedence parser, Excel coercion rules, cross-sheet references, cycle detection (`#CIRC!`), 44 functions (SUM, IF, SUMIF, VLOOKUP, INDEX, MATCH, TEXTJOIN and others), incremental recalculation, number formatting per culture, and row/column insert and delete and sheet rename that rewrite formulas on every sheet and can be undone exactly. The model class is `Worksheet` because `Sheet` is already Lumeo's drawer component. (#659)
+
 ## [5.20.0] - 2026-12-16
 
 ### Added
