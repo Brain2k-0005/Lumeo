@@ -362,6 +362,31 @@ namespace Lumeo.Tests.Components.SpreadsheetUi
             await Task.CompletedTask;
         }
 
+        // ── frozen panes ─────────────────────────────────────────────────────────────────
+
+        [Fact]
+        public void The_Last_Frozen_Column_And_Row_Carry_The_Edge_Classes()
+        {
+            var sheet = Sheet();
+            sheet.FrozenRows = 1;
+            sheet.FrozenColumns = 2;
+            var cut = Render(Book(sheet));
+            Assert.NotEmpty(cut.FindAll("[role=row][data-r='3'] [role=gridcell][data-c='1'].ss-fzl"));
+            Assert.Empty(cut.FindAll("[role=row][data-r='3'] [role=gridcell][data-c='0'].ss-fzl"));
+            Assert.Empty(cut.FindAll("[role=row][data-r='3'] [role=gridcell][data-c='2'].ss-fzl"));
+            Assert.NotEmpty(cut.FindAll("[role=columnheader][data-c='1'].ss-fzl"));
+            Assert.NotEmpty(cut.FindAll("[role=row][data-r='0'].ss-fzr"));
+            Assert.Empty(cut.FindAll("[role=row][data-r='1'].ss-fzr"));
+        }
+
+        [Fact]
+        public void Without_Frozen_Panes_There_Is_No_Edge()
+        {
+            var cut = Render(Book(Sheet()));
+            Assert.Empty(cut.FindAll(".ss-fzl"));
+            Assert.Empty(cut.FindAll(".ss-fzr"));
+        }
+
         // ── formula bar during a grid edit ───────────────────────────────────────────────
 
         [Fact]

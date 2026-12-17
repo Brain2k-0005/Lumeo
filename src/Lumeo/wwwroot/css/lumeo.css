@@ -4171,7 +4171,7 @@ button[data-emoji], span[data-emoji] {
      --lumeo-spreadsheet-grid-line        lines between cells                   (--color-border)
      --lumeo-spreadsheet-border           outer border                          (--color-border)
      --lumeo-spreadsheet-header-bg        column and row headings               (--color-muted)
-     --lumeo-spreadsheet-header-fg        heading text                          (--color-muted-foreground)
+     --lumeo-spreadsheet-header-fg        heading text                          (muted foreground, 20% toward foreground: 4.5:1 on the heading fill)
      --lumeo-spreadsheet-header-active-bg headings of the selected cells        (mix of primary and muted)
      --lumeo-spreadsheet-header-active-fg heading text of the selected cells    (--color-foreground)
      --lumeo-spreadsheet-selection        tint of the selected range            (primary at 14%)
@@ -4181,6 +4181,7 @@ button[data-emoji], span[data-emoji] {
      --lumeo-spreadsheet-chrome-bg        formula bar and sheet tabs            (--color-card)
      --lumeo-spreadsheet-chrome-fg        text of formula bar and tabs          (--color-card-foreground)
      --lumeo-spreadsheet-tab-active-bg    the shown sheet's tab                 (--color-background)
+     --lumeo-spreadsheet-freeze-line      edge of the frozen rows and columns    (muted foreground over the grid line)
      --lumeo-spreadsheet-font-size        cell text size                        (0.8125rem)
      --lumeo-spreadsheet-text-1 .. -10    the default text colours of the toolbar (hex; the chosen one is saved in the cell)
      --lumeo-spreadsheet-fill-1 .. -9     the default fill colours of the toolbar (hex; the chosen one is saved in the cell)
@@ -4203,7 +4204,7 @@ button[data-emoji], span[data-emoji] {
 /* headings: sticky, so they stay in view while the sheet scrolls */
 [data-slot="spreadsheet"] .ss-corner, [data-slot="spreadsheet"] .ss-ch, [data-slot="spreadsheet"] .ss-rh {
   display: flex; align-items: center; justify-content: center; user-select: none; cursor: default;
-  background: var(--lumeo-spreadsheet-header-bg, var(--color-muted)); color: var(--lumeo-spreadsheet-header-fg, var(--color-muted-foreground));
+  background: var(--lumeo-spreadsheet-header-bg, var(--color-muted)); color: var(--lumeo-spreadsheet-header-fg, color-mix(in oklab, var(--color-muted-foreground) 80%, var(--color-foreground)));
   border-inline-end: 1px solid var(--lumeo-spreadsheet-grid-line, var(--color-border)); border-bottom: 1px solid var(--lumeo-spreadsheet-grid-line, var(--color-border));
   font-size: 0.75rem; font-weight: 500;
 }
@@ -4240,6 +4241,9 @@ button[data-emoji], span[data-emoji] {
 [data-slot="spreadsheet"] .ss-active { outline: 3px solid var(--lumeo-spreadsheet-active-idle, var(--color-muted-foreground)); outline-offset: -2px; z-index: 1; }
 [data-slot="spreadsheet"] .ss-grid:focus-within .ss-active { outline-color: var(--lumeo-spreadsheet-active, var(--color-primary)); }
 [data-slot="spreadsheet"] .ss-fz { z-index: 2; }
+/* the edge of the frozen panes: the last frozen column and the last frozen row get a heavier line, as in Excel */
+[data-slot="spreadsheet"] .ss-fzl { border-inline-end: 2px solid var(--lumeo-spreadsheet-freeze-line, color-mix(in oklab, var(--color-muted-foreground) 70%, var(--color-border))); }
+[data-slot="spreadsheet"] .ss-fzr > * { border-bottom: 2px solid var(--lumeo-spreadsheet-freeze-line, color-mix(in oklab, var(--color-muted-foreground) 70%, var(--color-border))); }
 [data-slot="spreadsheet"] .ss-editor {
   display: block; height: 100%; min-width: 0; margin: 0 -6px; padding: 0 6px; border: 0; outline: none; border-radius: 0;
   background: var(--lumeo-spreadsheet-bg, var(--color-background)); color: var(--lumeo-spreadsheet-fg, var(--color-foreground));
@@ -4263,7 +4267,7 @@ button[data-emoji], span[data-emoji] {
 [data-slot="spreadsheet"] .ss-name[aria-invalid="true"] { border-color: var(--color-destructive); }
 [data-slot="spreadsheet"] .ss-name:focus-visible, [data-slot="spreadsheet"] .ss-fx:focus-visible,
 [data-slot="spreadsheet"] .ss-tab-rename:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
-[data-slot="spreadsheet"] .ss-fx-label { flex: none; font-style: italic; font-size: 0.75rem; color: var(--lumeo-spreadsheet-header-fg, var(--color-muted-foreground)); }
+[data-slot="spreadsheet"] .ss-fx-label { flex: none; font-style: italic; font-size: 0.75rem; color: var(--lumeo-spreadsheet-header-fg, color-mix(in oklab, var(--color-muted-foreground) 80%, var(--color-foreground))); }
 
 /* sheet tabs */
 [data-slot="spreadsheet"] .ss-tabbar {
@@ -4369,7 +4373,7 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 }
 [data-slot="spreadsheet"] .ss-summary {
   display: flex; gap: 1rem; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap;
-  color: var(--lumeo-spreadsheet-header-fg, var(--color-muted-foreground));
+  color: var(--lumeo-spreadsheet-header-fg, color-mix(in oklab, var(--color-muted-foreground) 80%, var(--color-foreground)));
 }
 [data-slot="spreadsheet"] .ss-zoom { display: flex; align-items: center; flex: none; }
 [data-slot="spreadsheet"] .ss-zoom-level { min-width: 3.25rem; height: 1.75rem; padding: 0 0.25rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
@@ -4384,7 +4388,7 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
      --lumeo-spreadsheet-table-header-bg   heading row                 (primary at 14% over --color-muted)
      --lumeo-spreadsheet-table-header-fg   heading text                (--color-foreground)
      --lumeo-spreadsheet-table-header-line line under the heading row  (primary at 40% over --color-border)
-     --lumeo-spreadsheet-table-band-bg     every second visible row    (muted at 55%)
+     --lumeo-spreadsheet-table-band-bg     every second visible row    (muted at 80%)
      --lumeo-spreadsheet-table-filter      the funnel of a heading     (--color-muted-foreground)
      --lumeo-spreadsheet-table-filter-on   the funnel of a filtered column (--color-primary)
    The popover sits inside the heading cell, so it resets what the cell passes down (nowrap, line height, weight). */
@@ -4394,7 +4398,7 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   border-bottom-color: var(--lumeo-spreadsheet-table-header-line, color-mix(in oklab, var(--color-primary) 40%, var(--color-border)));
   font-weight: 600; padding-inline-end: 26px;
 }
-[data-slot="spreadsheet"] .ss-cell.ss-tband { background-color: var(--lumeo-spreadsheet-table-band-bg, color-mix(in oklab, var(--color-muted) 55%, var(--color-background))); }
+[data-slot="spreadsheet"] .ss-cell.ss-tband { background-color: var(--lumeo-spreadsheet-table-band-bg, color-mix(in oklab, var(--color-muted) 80%, var(--color-background))); }
 [data-slot="spreadsheet"] .ss-cell.ss-tfopen { z-index: 20; }
 [data-slot="spreadsheet"] .ss-tfwrap { position: absolute; inset-block: 0; inset-inline-end: 2px; display: flex; align-items: center; }
 [data-slot="spreadsheet"] .ss-tfbtn {

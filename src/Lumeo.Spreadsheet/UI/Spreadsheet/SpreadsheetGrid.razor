@@ -111,7 +111,7 @@
         var style = "width:" + width + "px" + (frozen ? ";position:sticky;inset-inline-start:" + (Spreadsheet.RowHeaderWidth + Owner.ColAxis.Offset(c)) + "px;z-index:5" : "");
         __builder.OpenElement(0, "div");
         __builder.AddAttribute(1, "role", "columnheader");
-        __builder.AddAttribute(2, "class", selected ? "ss-ch ss-hsel" : "ss-ch");
+        __builder.AddAttribute(2, "class", (selected ? "ss-ch ss-hsel" : "ss-ch") + (frozen && c == Math.Min(Owner.ActiveSheet.FrozenColumns, Owner.ColCount) - 1 ? " ss-fzl" : ""));
         __builder.AddAttribute(3, "data-c", c);
         __builder.AddAttribute(4, "aria-colindex", c + 2);
         __builder.AddAttribute(5, "style", style);
@@ -132,7 +132,7 @@
         __builder.OpenElement(0, "div");
         __builder.SetKey(r);
         __builder.AddAttribute(1, "role", "row");
-        __builder.AddAttribute(2, "class", "ss-row");
+        __builder.AddAttribute(2, "class", frozenRow && r == win.FrozenRows - 1 ? "ss-row ss-fzr" : "ss-row");
         __builder.AddAttribute(3, "data-r", r);
         __builder.AddAttribute(4, "aria-rowindex", r + 2);
         __builder.AddAttribute(5, "style", style);
@@ -221,7 +221,7 @@
         var editing = o.IsEditing && active;
         b.OpenElement(0, "div");
         b.AddAttribute(1, "role", "gridcell");
-        var cellClass = CellClasses[flags] + (frozenCol ? " ss-fz" : "");
+        var cellClass = CellClasses[flags] + (frozenCol ? (c == Math.Min(sheet.FrozenColumns, o.ColCount) - 1 ? " ss-fz ss-fzl" : " ss-fz") : "");
         foreach (var contribute in o.CellClassContributors)
             if (contribute(r, c) is { Length: > 0 } extraClass) cellClass += " " + extraClass;
         b.AddAttribute(2, "class", cellClass);

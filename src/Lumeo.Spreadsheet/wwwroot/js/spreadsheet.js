@@ -116,12 +116,18 @@ export function attach(root, dotNet, options) {
     on(root, 'keydown', e => keydown(st, e));
 
     // ---- clipboard
-    on(root, 'paste', e => {
-        if (e.target.closest && e.target.closest('.ss-editor,[data-ss-popup]')) return;
+    // The browser sends a paste to the focused element only when that element is editable; with focus on the grid (a div) the event
+    // goes to <body>, so a listener on the spreadsheet never sees it. It is heard on the document, and taken when this grid has focus.
+    on(document, 'paste', e => {
+        if (e.defaultPrevented) return;
+        const t = e.target;
+        const inGrid = document.activeElement === st.grid || (t !== document.body && root.contains(t));
+        if (!inGrid) return;
+        if (t.closest && t.closest('.ss-editor,[data-ss-popup]')) return;
         const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
         e.preventDefault();
         call(st, 'PasteText', text);
-    });
+    }, true);
     const copyish = (key) => e => {
         if (e.target.closest && e.target.closest('.ss-editor,[data-ss-popup]')) return;
         e.preventDefault();
