@@ -52,6 +52,73 @@
         </div>
     </ComponentDemo>
 
+    <ComponentDemo Title="Formatting, fonts and colours" Code="@_codeFormatting"
+                   Description="Select cells and use the toolbar: bold, italic and underline, alignment, a number format, a font, a size, and a text or fill colour. Each change is one step for Ctrl + Z. A larger text size makes its row taller. When the toolbar does not fit, it scrolls sideways and the More tools button shows every control.">
+        <div class="w-full min-w-0">
+            <Spreadsheet Sheets="@_formatting" Height="16rem" AriaLabel="Formatting" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Freeze panes, resize, insert, delete and sort" Code="@_codeStructure"
+                   Description="Right-click the grid or press Shift + F10 for the menu. The snowflake button freezes the headings. Drag the edge of a column heading or a row number to resize it, and double-click the edge to fit it to its contents.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @ref="_structureSheet" Sheets="@_structure" Rows="60" Height="20rem" AriaLabel="Orders" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => FreezeStructure(1, 1))" data-testid="structure-freeze">Freeze the first row and column</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => FreezeStructure(0, 0))" data-testid="structure-unfreeze">Unfreeze</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@SortStructure" data-testid="structure-sort">Sort by Amount, largest first</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@InsertStructure" data-testid="structure-insert">Insert a row above row 3</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@UndoStructure" data-testid="structure-undo">Undo</Button>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Tables and filters" Code="@_codeTables"
+                   Description="Each heading of a table has a filter button; with the heading selected, Alt + Arrow Down opens it too. A filter sorts the column, offers conditions such as &quot;is greater than 100&quot;, and lists the column's values with a checkbox each. A filtered column shows a filled funnel, and the number of rows shown is announced. Everything can be undone with Ctrl + Z.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @ref="_tables" Sheets="@_orders" Height="20rem" AriaLabel="Orders" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@AddOrdersTable" data-testid="tables-add">Make F1:G5 a table</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@RemoveFirstTable" data-testid="tables-remove">Remove the first table</Button>
+                <Lumeo.Text Size="sm" Color="muted">The sheet has <span data-testid="tables-count">@(_orders[0].Tables.Count)</span> table(s).</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="ColumnFilterEditor" Code="@_codeFilterEditor"
+                   Description="The conditions part of a table filter is a component of its own. It edits one ColumnFilter: a comparison, a value, and a second value for &quot;between&quot;. Numeric picks number comparisons instead of text ones.">
+        <div class="w-full max-w-xs min-w-0 space-y-2">
+            <ColumnFilterEditor @bind-Filter="_editorFilter" Numeric="true" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Filter: <span data-testid="editor-filter">@(_editorFilter is null ? "none" : $"{_editorFilter.Operator} {_editorFilter.Value} {_editorFilter.Value2}".Trim())</span>
+            </Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Zoom, status bar and full screen" Code="@_codeZoom"
+                   Description="The status bar adds up the selected numbers and holds the zoom controls: minus and plus step from 50% to 200%, and the percentage resets to 100%. Zoom scales the grid only. The button at the end opens full screen, and Escape leaves it.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @bind-Zoom="_zoom" @bind-FullScreen="_fullScreen" Sheets="@_zoomSheets" Height="16rem" AriaLabel="Zoom and full screen" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _zoom = 150)" data-testid="zoom-150">Zoom to 150%</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _fullScreen = true)" data-testid="open-fullscreen">Open full screen</Button>
+                <Lumeo.Text Size="sm" Color="muted">Zoom <span data-testid="zoom-value">@_zoom</span>%, full screen <span data-testid="fullscreen-value">@(_fullScreen ? "on" : "off")</span>.</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Export" Code="@_codeExport"
+                   Description="ExportFormats adds an export menu to the toolbar. An Excel workbook holds every sheet with formulas, results and formatting; CSV holds the sheet being shown. ExportAsync does the same from your own button and returns the file.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @ref="_exporting" Sheets="@_exportSheets" Height="14rem" AriaLabel="Export"
+                         ExportFormats="@(new[] { SpreadsheetExportFormat.Excel, SpreadsheetExportFormat.Csv })" ExportFileName="budget" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@ExportNow" data-testid="export-button">Export Excel from code</Button>
+                <Lumeo.Text Size="sm" Color="muted">Last export: <span data-testid="export-result">@(_lastExport ?? "none yet")</span>.</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
     <ComponentDemo Title="Read only" Code="@_codeReadOnly"
                    Description="Cells stay readable, selectable and copyable, and the grid stays in the Tab order. Nothing can be changed, and sheets cannot be added, renamed or deleted.">
         <div class="w-full min-w-0">
@@ -71,100 +138,20 @@
             </div>
         </div>
     </ComponentDemo>
-
-    @* ===== structure: freeze, resize, insert, delete, sort (#659) · begin ===== *@
-    <ComponentDemo Title="Freeze panes, resize, insert, delete and sort" Code="@_codeStructure"
-                   Description="Right-click the grid or press Shift + F10 for the menu. The snowflake button freezes the headings. Drag the edge of a column heading or a row number to resize it, and double-click the edge to fit it to its contents.">
-        <div class="w-full min-w-0">
-            <Spreadsheet @ref="_structureSheet" Sheets="@_structure" Rows="60" Height="20rem" AriaLabel="Orders" />
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => FreezeStructure(1, 1))" data-testid="structure-freeze">Freeze the first row and column</Button>
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => FreezeStructure(0, 0))" data-testid="structure-unfreeze">Unfreeze</Button>
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@SortStructure" data-testid="structure-sort">Sort by Amount, largest first</Button>
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@InsertStructure" data-testid="structure-insert">Insert a row above row 3</Button>
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@UndoStructure" data-testid="structure-undo">Undo</Button>
-            </div>
-        </div>
-    </ComponentDemo>
-    @* ===== structure: freeze, resize, insert, delete, sort (#659) · end ===== *@
-    @* ── Tables and filters (#659) ── *@
-    <ComponentDemo Title="Tables and filters" Code="@_codeTables"
-                   Description="Each heading of a table has a filter button; with the heading selected, Alt + Arrow Down opens it too. A filter sorts the column, offers conditions such as &quot;is greater than 100&quot;, and lists the column's values with a checkbox each. A filtered column shows a filled funnel, and the number of rows shown is announced. Everything can be undone with Ctrl + Z.">
-        <div class="w-full min-w-0">
-            <Spreadsheet @ref="_tables" Sheets="@_orders" Height="20rem" AriaLabel="Orders" />
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@AddOrdersTable" data-testid="tables-add">Make F1:G5 a table</Button>
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@RemoveFirstTable" data-testid="tables-remove">Remove the first table</Button>
-                <Lumeo.Text Size="sm" Color="muted">The sheet has <span data-testid="tables-count">@(_orders[0].Tables.Count)</span> table(s).</Lumeo.Text>
-            </div>
-        </div>
-    </ComponentDemo>
-
-    @* ===== toolbar feature (#659): formatting, fonts and colours · zoom and status bar · full screen · export — begin ===== *@
-    <ComponentDemo Title="Formatting, fonts and colours" Code="@_codeFormatting"
-                   Description="Select cells and use the toolbar: bold, italic and underline, alignment, a number format, a font, a size, and a text or fill colour. Each change is one step for Ctrl + Z. A larger text size makes its row taller. When the toolbar does not fit, it scrolls sideways and the More tools button shows every control.">
-        <div class="w-full min-w-0">
-            <Spreadsheet Sheets="@_formatting" Height="16rem" AriaLabel="Formatting" />
-        </div>
-    </ComponentDemo>
-
-    <ComponentDemo Title="Zoom, status bar and full screen" Code="@_codeZoom"
-                   Description="The status bar adds up the selected numbers and holds the zoom controls: minus and plus step from 50% to 200%, and the percentage resets to 100%. Zoom scales the grid only. The button at the end opens full screen, and Escape leaves it.">
-        <div class="w-full min-w-0">
-            <Spreadsheet @bind-Zoom="_zoom" @bind-FullScreen="_fullScreen" Sheets="@_zoomSheets" Height="16rem" AriaLabel="Zoom and full screen" />
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _zoom = 150)" data-testid="zoom-150">Zoom to 150%</Button>
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _fullScreen = true)" data-testid="open-fullscreen">Open full screen</Button>
-                <Lumeo.Text Size="sm" Color="muted">Zoom <span data-testid="zoom-value">@_zoom</span>%, full screen <span data-testid="fullscreen-value">@(_fullScreen ? "on" : "off")</span>.</Lumeo.Text>
-            </div>
-        </div>
-    </ComponentDemo>
-
-    <ComponentDemo Title="ColumnFilterEditor" Code="@_codeFilterEditor"
-                   Description="The conditions part of a table filter is a component of its own. It edits one ColumnFilter: a comparison, a value, and a second value for &quot;between&quot;. Numeric picks number comparisons instead of text ones.">
-        <div class="w-full max-w-xs min-w-0 space-y-2">
-            <ColumnFilterEditor @bind-Filter="_editorFilter" Numeric="true" />
-            <Lumeo.Text Size="sm" Color="muted">
-                Filter: <span data-testid="editor-filter">@(_editorFilter is null ? "none" : $"{_editorFilter.Operator} {_editorFilter.Value} {_editorFilter.Value2}".Trim())</span>
-            </Lumeo.Text>
-        </div>
-    </ComponentDemo>
-
-    <ComponentDemo Title="Export" Code="@_codeExport"
-                   Description="ExportFormats adds an export menu to the toolbar. An Excel workbook holds every sheet with formulas, results and formatting; CSV holds the sheet being shown. ExportAsync does the same from your own button and returns the file.">
-        <div class="w-full min-w-0">
-            <Spreadsheet @ref="_exporting" Sheets="@_exportSheets" Height="14rem" AriaLabel="Export"
-                         ExportFormats="@(new[] { SpreadsheetExportFormat.Excel, SpreadsheetExportFormat.Csv })" ExportFileName="budget" />
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@ExportNow" data-testid="export-button">Export Excel from code</Button>
-                <Lumeo.Text Size="sm" Color="muted">Last export: <span data-testid="export-result">@(_lastExport ?? "none yet")</span>.</Lumeo.Text>
-            </div>
-        </div>
-    </ComponentDemo>
-    @* ===== toolbar feature (#659) — end ===== *@
 </Stack>
 
-@* ── Tables and filters (#659): the section ── *@
 <div class="mt-10 space-y-3">
-    <Heading Id="tables" Level="2" Class="scroll-mt-20">Tables and filters</Heading>
+    <Heading Id="formulas" Level="2" Class="scroll-mt-20">Formulas</Heading>
     <Lumeo.Text Size="sm" Color="muted">
-        Select a range and press the table button on the toolbar, or choose <strong>Insert table</strong> from the context menu. The dialog shows the range and a
-        <strong>My table has headers</strong> box; without headers, a row named <code class="font-mono text-[13px]">Column1</code>, <code class="font-mono text-[13px]">Column2</code> and so on
-        is inserted above the data (formulas that refer to the data follow it), and the whole thing undoes in one step. With a single cell selected, the table takes the block of data around it.
-        From code, add a <code class="font-mono text-[13px]">SheetTable</code> to <code class="font-mono text-[13px]">Worksheet.Tables</code>, with <code class="font-mono text-[13px]">Conditions</code>
-        holding a <code class="font-mono text-[13px]">ColumnFilter</code> per column and <code class="font-mono text-[13px]">Filters</code> listing the values to keep, or call
-        <code class="font-mono text-[13px]">AddTableAsync</code> and <code class="font-mono text-[13px]">RemoveTable</code>.
-    </Lumeo.Text>
-    <Lumeo.Text Size="sm" Color="muted">
-        <code class="font-mono text-[13px]">FilterOperators</code> chooses the comparisons offered (<code class="font-mono text-[13px]">null</code> offers text or number comparisons to suit each column),
-        and <code class="font-mono text-[13px]">ShowFilterConditions</code> and <code class="font-mono text-[13px]">ShowFilterValues</code> turn either part off.
-        Filters stay live: they are worked out again after every change, so a cell edited until its row no longer passes makes the row disappear at once (Excel keeps such a row until you reapply the filter).
-        Rows a filter hides are left alone by Delete and by formatting a selection, are skipped by the arrow keys, and are not copied. Sorting a column sorts the data rows of the table only, and filters keep following the values.
-        In the Excel export a table is saved as its cells.
+        Formulas use <code class="font-mono text-[13px]">+ - * / ^ &amp; %</code> and the comparisons <code class="font-mono text-[13px]">= &lt;&gt; &lt; &gt; &lt;= &gt;=</code>.
+        Refer to cells as <code class="font-mono text-[13px]">B3</code>, to ranges as <code class="font-mono text-[13px]">B3:B8</code>, fix a reference with <code class="font-mono text-[13px]">$</code> as in
+        <code class="font-mono text-[13px]">$B$1</code>, and to another sheet as <code class="font-mono text-[13px]">Q1!B5</code> (or <code class="font-mono text-[13px]">'Q1 sales'!B5</code>).
+        Arguments are separated by commas whatever the culture. While typing a formula, click a cell or drag across a range to put its reference in.
+        A problem shows as an error code such as <code class="font-mono text-[13px]">#DIV/0!</code>, or <code class="font-mono text-[13px]">#CIRC!</code> for a formula that depends on itself.
+        A formula that refers to a deleted sheet shows <code class="font-mono text-[13px]">#REF!</code> until the deletion is undone.
     </Lumeo.Text>
 </div>
 
-@* ===== toolbar feature (#659): sections — begin ===== *@
 <div class="mt-10 space-y-3">
     <Heading Id="formatting" Level="2" Class="scroll-mt-20">Formatting, fonts and colours</Heading>
     <Lumeo.Text Size="sm" Color="muted">
@@ -181,6 +168,46 @@
     </ul>
     <Lumeo.Text Size="sm" Color="muted">
         The toolbar stays on one line. When its controls do not fit, it scrolls sideways without a scrollbar and a <strong>More tools</strong> button appears at its end; it shows every control on as many lines as needed, with <code class="font-mono text-[13px]">aria-expanded</code> and <code class="font-mono text-[13px]">aria-controls</code>.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="structure" Level="2" Class="scroll-mt-20">Freeze panes, sizes, rows, columns and sorting</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The snowflake menu freezes the rows above and the columns before the active cell, or just the top row or the first column, so headings stay in view as the sheet scrolls; headings and frozen panes never cover the active cell.
+        Set <code class="font-mono text-[13px]">FrozenRows</code> and <code class="font-mono text-[13px]">FrozenColumns</code> on a <code class="font-mono text-[13px]">Worksheet</code>, or call <code class="font-mono text-[13px]">FreezePanes</code>.
+        Drag the edge of a column heading or the bottom edge of a row number to resize it, with the mouse or a finger (the edges are wider on a touch screen); one drag is one undo step, and dragging inside a selection of whole columns or rows sizes them all.
+        Double-click an edge to fit it to its contents. A column is fitted to its widest text, measured in the browser with the grid's own font; a row is fitted to its largest font size (an estimate: a row has no wrapped text).
+        Sizes are kept per sheet, in pixels, in <code class="font-mono text-[13px]">ColumnWidths</code> and <code class="font-mono text-[13px]">RowHeights</code>.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        Right-click the grid, or press <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd>, to open the context menu: cut, copy and paste; insert rows above or below and columns before or after the selection; delete the selected rows or columns;
+        sort A to Z or Z to A; clear contents; widen or narrow the column, increase or decrease the row height, and fit either to its contents. In a read-only spreadsheet the menu offers Copy only.
+        Paste from the menu needs the browser's permission to read the clipboard; where the browser does not give it, nothing is pasted and a hint to press <kbd>Ctrl</kbd>+<kbd>V</kbd> is announced.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        Formulas on every sheet follow the cells they refer to, and a formula that loses its cell shows <code class="font-mono text-[13px]">#REF!</code>. Sorting orders the rows of the selection by the column of the active cell.
+        With one cell selected it sorts the block of filled cells that starts at A1 and keeps a first row of headings in place (a row of text above data that is not text, or in bold above data that is not). Numbers sort before text, then logical values and errors, as in Excel; empty cells go last either way
+        (Z to A reverses the rest, as Excel does). Formulas move with their rows and their relative references shift as in a copy. All of it can be undone, and one operation is limited to 100,000 cells.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="tables" Level="2" Class="scroll-mt-20">Tables and filters</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Select a range and press the table button on the toolbar, or choose <strong>Insert table</strong> from the context menu. The dialog shows the range and a
+        <strong>My table has headers</strong> box; without headers, a row named <code class="font-mono text-[13px]">Column1</code>, <code class="font-mono text-[13px]">Column2</code> and so on
+        is inserted above the data (formulas that refer to the data follow it), and the whole thing undoes in one step. With a single cell selected, the table takes the block of data around it.
+        From code, add a <code class="font-mono text-[13px]">SheetTable</code> to <code class="font-mono text-[13px]">Worksheet.Tables</code>, with <code class="font-mono text-[13px]">Conditions</code>
+        holding a <code class="font-mono text-[13px]">ColumnFilter</code> per column and <code class="font-mono text-[13px]">Filters</code> listing the values to keep, or call
+        <code class="font-mono text-[13px]">AddTableAsync</code> and <code class="font-mono text-[13px]">RemoveTable</code>.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        <code class="font-mono text-[13px]">FilterOperators</code> chooses the comparisons offered (<code class="font-mono text-[13px]">null</code> offers text or number comparisons to suit each column),
+        and <code class="font-mono text-[13px]">ShowFilterConditions</code> and <code class="font-mono text-[13px]">ShowFilterValues</code> turn either part off.
+        Filters stay live: they are worked out again after every change, so a cell edited until its row no longer passes makes the row disappear at once (Excel keeps such a row until you reapply the filter).
+        Rows a filter hides are left alone by Delete and by formatting a selection, are skipped by the arrow keys, and are not copied. Sorting a column sorts the data rows of the table only, and filters keep following the values.
+        In the Excel export a table is saved as its cells.
     </Lumeo.Text>
 </div>
 
@@ -207,42 +234,6 @@
         <code class="font-mono text-[13px]">ExportAsync(format, fileName)</code> exports from your own button, has the browser save the file, announces it, and returns the <code class="font-mono text-[13px]">ExportFile</code>. Export works under <code class="font-mono text-[13px]">ReadOnly</code>.
     </Lumeo.Text>
 </div>
-@* ===== toolbar feature (#659): sections — end ===== *@
-
-<div class="mt-10 space-y-3">
-    <Heading Id="formulas" Level="2" Class="scroll-mt-20">Formulas</Heading>
-    <Lumeo.Text Size="sm" Color="muted">
-        Formulas use <code class="font-mono text-[13px]">+ - * / ^ &amp; %</code> and the comparisons <code class="font-mono text-[13px]">= &lt;&gt; &lt; &gt; &lt;= &gt;=</code>.
-        Refer to cells as <code class="font-mono text-[13px]">B3</code>, to ranges as <code class="font-mono text-[13px]">B3:B8</code>, fix a reference with <code class="font-mono text-[13px]">$</code> as in
-        <code class="font-mono text-[13px]">$B$1</code>, and to another sheet as <code class="font-mono text-[13px]">Q1!B5</code> (or <code class="font-mono text-[13px]">'Q1 sales'!B5</code>).
-        Arguments are separated by commas whatever the culture. While typing a formula, click a cell or drag across a range to put its reference in.
-        A problem shows as an error code such as <code class="font-mono text-[13px]">#DIV/0!</code>, or <code class="font-mono text-[13px]">#CIRC!</code> for a formula that depends on itself.
-        A formula that refers to a deleted sheet shows <code class="font-mono text-[13px]">#REF!</code> until the deletion is undone.
-    </Lumeo.Text>
-</div>
-
-@* ===== structure section (#659) · begin ===== *@
-<div class="mt-10 space-y-3">
-    <Heading Id="structure" Level="2" Class="scroll-mt-20">Freeze panes, sizes, rows, columns and sorting</Heading>
-    <Lumeo.Text Size="sm" Color="muted">
-        The snowflake menu freezes the rows above and the columns before the active cell, or just the top row or the first column, so headings stay in view as the sheet scrolls; headings and frozen panes never cover the active cell.
-        Set <code class="font-mono text-[13px]">FrozenRows</code> and <code class="font-mono text-[13px]">FrozenColumns</code> on a <code class="font-mono text-[13px]">Worksheet</code>, or call <code class="font-mono text-[13px]">FreezePanes</code>.
-        Drag the edge of a column heading or the bottom edge of a row number to resize it, with the mouse or a finger (the edges are wider on a touch screen); one drag is one undo step, and dragging inside a selection of whole columns or rows sizes them all.
-        Double-click an edge to fit it to its contents. A column is fitted to its widest text, measured in the browser with the grid's own font; a row is fitted to its largest font size (an estimate: a row has no wrapped text).
-        Sizes are kept per sheet, in pixels, in <code class="font-mono text-[13px]">ColumnWidths</code> and <code class="font-mono text-[13px]">RowHeights</code>.
-    </Lumeo.Text>
-    <Lumeo.Text Size="sm" Color="muted">
-        Right-click the grid, or press <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd>, to open the context menu: cut, copy and paste; insert rows above or below and columns before or after the selection; delete the selected rows or columns;
-        sort A to Z or Z to A; clear contents; widen or narrow the column, increase or decrease the row height, and fit either to its contents. In a read-only spreadsheet the menu offers Copy only.
-        Paste from the menu needs the browser's permission to read the clipboard; where the browser does not give it, nothing is pasted and a hint to press <kbd>Ctrl</kbd>+<kbd>V</kbd> is announced.
-    </Lumeo.Text>
-    <Lumeo.Text Size="sm" Color="muted">
-        Formulas on every sheet follow the cells they refer to, and a formula that loses its cell shows <code class="font-mono text-[13px]">#REF!</code>. Sorting orders the rows of the selection by the column of the active cell.
-        With one cell selected it sorts the block of filled cells that starts at A1 and keeps a first row of headings in place (a row of text above data that is not text, or in bold above data that is not). Numbers sort before text, then logical values and errors, as in Excel; empty cells go last either way
-        (Z to A reverses the rest, as Excel does). Formulas move with their rows and their relative references shift as in a copy. All of it can be undone, and one operation is limited to 100,000 cells.
-    </Lumeo.Text>
-</div>
-@* ===== structure section (#659) · end ===== *@
 
 <div class="mt-10 space-y-3">
     <Heading Id="methods" Level="2" Class="scroll-mt-20">Members you can use</Heading>
@@ -377,6 +368,7 @@
                 <tr><td class="p-3"><kbd>Alt</kbd>+<kbd>Arrow Down</kbd> on a table heading</td><td class="p-3 text-muted-foreground">Opens its filter, which sorts the column and chooses which values stay in view. <kbd>Escape</kbd> closes it. A filtered column shows a filled funnel and says &ldquo;filtered&rdquo; in its name.</td></tr>
                 <tr><td class="p-3"><kbd>Escape</kbd> in full-screen mode</td><td class="p-3 text-muted-foreground">Leaves full-screen mode, when nothing is being edited and no more than one cell is selected.</td></tr>
                 <tr><td class="p-3"><kbd>Enter</kbd> / <kbd>Space</kbd> on <strong>More tools</strong> (<kbd>...</kbd>)</td><td class="p-3 text-muted-foreground">Shows every toolbar control on several lines, or puts them back on one line. The button is shown when the controls do not fit.</td></tr>
+                <tr><td class="p-3"><kbd>Tab</kbd> / <kbd>Escape</kbd> in a dialog</td><td class="p-3 text-muted-foreground">Moves between the dialog's controls, or closes it without doing anything. Dialogs start on the safe choice, such as the confirmation before a sheet is deleted or a table is inserted.</td></tr>
                 <tr><td class="p-3">Sheet tabs: <kbd>Arrow</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td class="p-3 text-muted-foreground">Show the next or previous sheet, or the first or last. <kbd>F2</kbd> renames, and <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd> opens the sheet menu.</td></tr>
                 <tr><td class="p-3">Cell reference box: <kbd>Enter</kbd></td><td class="p-3 text-muted-foreground">Selects the cell or range typed, such as <code class="font-mono text-[13px]">B3</code> or <code class="font-mono text-[13px]">A1:C4</code>, and returns to the grid.</td></tr>
                 <tr><td class="p-3">Formula bar: <kbd>Enter</kbd> / <kbd>Escape</kbd></td><td class="p-3 text-muted-foreground">Keeps the change and returns to the grid, or throws it away.</td></tr>

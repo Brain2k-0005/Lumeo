@@ -212,7 +212,7 @@ public partial class Spreadsheet
         var comparer = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
         var (fr, fc, lr, lc) = (r1, c1, r2, c2);
         var cmd = new StructureEditCommand(sheets, index,
-            () => StructuralEdits.SortRows(sheets, Calc, index, fr, lr, fc, lc, key, descending, comparer),
+            () => StructuralEdits.SortRows(sheets, Calc, index, fr, lr, fc, lc, key, descending, comparer, IsRowHidden),
             (r, c) => r >= fr && r <= lr && c >= fc && c <= lc);
         await ExecuteAsync(cmd);
         Announce(L[descending ? "Spreadsheet.SortedDescending" : "Spreadsheet.SortedAscending", CellAddress.FormatRange(r1, c1, r2, c2), CellAddress.ColumnName(key)]);

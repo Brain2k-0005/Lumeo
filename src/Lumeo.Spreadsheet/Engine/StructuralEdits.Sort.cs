@@ -14,45 +14,67 @@ internal static partial class StructuralEdits
     /// </para>
     /// </summary>
     public static EditUndo SortRows(IReadOnlyList<Worksheet> sheets, WorkbookCalculator calc, int sheetIndex,
-        int row1, int row2, int col1, int col2, int keyColumn, bool descending, StringComparer? textComparer = null)
+        int row1, int row2, int col1, int col2, int keyColumn, bool descending, StringComparer? textComparer = null,
+        Func<int, bool>? isHidden = null)
     {
         var noop = new EditUndo(() => { });
         if (sheetIndex < 0 || sheetIndex >= sheets.Count) return noop;
         if (row1 < 0 || col1 < 0 || row2 < row1 || col2 < col1 || keyColumn < col1 || keyColumn > col2) return noop;
         if (row2 >= CellAddress.MaxRows || col2 >= CellAddress.MaxColumns) return noop;
-        textComparer ??= StringComparer.CurrentCultureIgnoreCase;
-        var sheet = sheets[sheetIndex];
 
-        // the new order: order[i] is the source row that ends up in row1 + i
-        var count = row2 - row1 + 1;
-        var keys = new CellValue[count];
-        for (var i = 0; i < count; i++) keys[i] = calc.GetValue(sheetIndex, row1 + i, keyColumn);
-        var order = Enumerable.Range(0, count).ToArray();
+        // Excel: rows hidden by a filter stay where they are, only the visible rows are reordered among themselves
+        var positions = new List<int>(row2 - row1 + 1);
+        for (var r = row1; r <= row2; r++)
+            if (isHidden is null || !isHidden(r)) positions.Add(r);
+        var sources = OrderRows(positions, r => calc.GetValue(sheetIndex, r, keyColumn), descending, textComparer);
+        return MoveRows(sheets, sheetIndex, positions, sources, col1, col2);
+    }
+
+    /// <summary>
+    /// The one sort order: <c>result[i]</c> is the row (one of <paramref name="rows"/>) whose content goes to <c>rows[i]</c>. Ascending: numbers, text,
+    /// logical values, errors; empty cells always last; descending reverses everything but the empty cells. Stable.
+    /// </summary>
+    public static int[] OrderRows(IReadOnlyList<int> rows, Func<int, CellValue> key, bool descending, StringComparer? textComparer = null)
+    {
+        textComparer ??= StringComparer.CurrentCultureIgnoreCase;
+        var keys = new CellValue[rows.Count];
+        for (var i = 0; i < keys.Length; i++) keys[i] = key(rows[i]);
+        var order = Enumerable.Range(0, rows.Count).ToArray();
         Array.Sort(order, (a, b) =>
         {
             var c = CompareKeys(keys[a], keys[b], descending, textComparer);
             return c != 0 ? c : a.CompareTo(b);
         });
+        return order.Select(i => rows[i]).ToArray();
+    }
+
+    /// <summary>
+    /// Moves whole rows within the columns <paramref name="col1"/>..<paramref name="col2"/>: the cells of <c>sources[i]</c> go to
+    /// <c>targets[i]</c> (formulas shift their relative references by the rows they moved). Nothing moves when every row stays.
+    /// </summary>
+    public static EditUndo MoveRows(IReadOnlyList<Worksheet> sheets, int sheetIndex, IReadOnlyList<int> targets, IReadOnlyList<int> sources, int col1, int col2)
+    {
+        var noop = new EditUndo(() => { });
+        var sheet = sheets[sheetIndex];
         var identity = true;
-        for (var i = 0; i < count; i++) if (order[i] != i) { identity = false; break; }
+        for (var i = 0; i < targets.Count; i++) if (targets[i] != sources[i]) { identity = false; break; }
         if (identity) return noop;
 
-        // snapshot the cells of the block
+        var destOf = new Dictionary<int, int>();
+        for (var i = 0; i < targets.Count; i++) destOf[sources[i]] = targets[i];
+
+        // snapshot the cells of the affected rows
         var inBlock = new List<(int Row, int Col, string Address, SheetCell Cell, string? Value)>();
         foreach (var kv in sheet.Cells)
         {
             if (kv.Value is null || !CellAddress.TryParse(kv.Key, out var r, out var c)) continue;
-            if (r < row1 || r > row2 || c < col1 || c > col2) continue;
+            if (c < col1 || c > col2 || !destOf.ContainsKey(r)) continue;
             inBlock.Add((r, c, kv.Key, kv.Value, kv.Value.Value));
         }
         foreach (var e in inBlock) sheet.Cells.Remove(e.Address);
-
-        // where each source row goes
-        var destOf = new int[count];
-        for (var i = 0; i < count; i++) destOf[order[i]] = row1 + i;
         foreach (var e in inBlock)
         {
-            var dest = destOf[e.Row - row1];
+            var dest = destOf[e.Row];
             if (IsFormula(e.Cell) && dest != e.Row) e.Cell.Value = FormulaRewriter.Relocate(e.Cell.Value!, dest - e.Row, 0);
             sheet.Cells[CellAddress.Format(dest, e.Col)] = e.Cell;
         }
@@ -63,7 +85,7 @@ internal static partial class StructuralEdits
             foreach (var kv in sheet.Cells)
             {
                 if (!CellAddress.TryParse(kv.Key, out var r, out var c)) continue;
-                if (r >= row1 && r <= row2 && c >= col1 && c <= col2) current.Add(kv.Key);
+                if (c >= col1 && c <= col2 && destOf.ContainsKey(r)) current.Add(kv.Key);
             }
             foreach (var a in current) sheet.Cells.Remove(a);
             foreach (var e in inBlock)
@@ -84,7 +106,7 @@ internal static partial class StructuralEdits
     };
 
     /// <summary>Compares two sort keys; empty cells are greater than everything in both directions.</summary>
-    private static int CompareKeys(CellValue a, CellValue b, bool descending, StringComparer text)
+    internal static int CompareKeys(CellValue a, CellValue b, bool descending, StringComparer text)
     {
         if (a.IsBlank || b.IsBlank) return a.IsBlank == b.IsBlank ? 0 : a.IsBlank ? 1 : -1;
         var ra = Rank(a);

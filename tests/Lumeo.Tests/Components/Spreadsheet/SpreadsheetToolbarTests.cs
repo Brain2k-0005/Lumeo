@@ -321,6 +321,7 @@ public class SpreadsheetToolbarTests : SpreadsheetTestBase
     public async Task Contributed_Items_Are_Grouped_And_Rendered_In_Order()
     {
         var cut = Render();
+        cut.Instance.ToolbarItems.Clear();      // the other features contribute their own items; this test is about grouping and order
         cut.Instance.ToolbarItems.Add(new SpreadsheetToolbarItem("table", 20, b => { b.OpenElement(0, "span"); b.AddAttribute(1, "id", "t2"); b.CloseElement(); }));
         cut.Instance.ToolbarItems.Add(new SpreadsheetToolbarItem("freeze", 5, b => { b.OpenElement(0, "span"); b.AddAttribute(1, "id", "f1"); b.CloseElement(); }));
         cut.Instance.ToolbarItems.Add(new SpreadsheetToolbarItem("table", 10, b => { b.OpenElement(0, "span"); b.AddAttribute(1, "id", "t1"); b.CloseElement(); }));

@@ -269,7 +269,7 @@ public class SpreadsheetTableTests : SpreadsheetTestBase
         var ro = Render(Book(Data(table: false)), p => p.Add(s => s.ReadOnly, true));
         var roHost = Ctx.Render(ro.Instance.ToolbarItems.First(i => i.Group == "insert").Content);
         Assert.True(roHost.Find("button").HasAttribute("disabled"));
-        Assert.True(ro.Instance.CollectMenuItems().First(i => i.Label == "Insert table").Disabled);
+        Assert.DoesNotContain(ro.Instance.CollectMenuItems(), i => i.Label == "Insert table");     // read only: the menu offers Copy only
     }
 
     // ── removing ─────────────────────────────────────────────────────────────────────────
