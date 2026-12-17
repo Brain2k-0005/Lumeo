@@ -67,7 +67,7 @@ internal static class XlsxWriter
             Add(zip, "_rels/.rels", RootRels());
             Add(zip, "docProps/core.xml", CoreProps(wb));
             Add(zip, "docProps/app.xml", AppProps(names));
-            Add(zip, "xl/workbook.xml", Workbook(names));
+            Add(zip, "xl/workbook.xml", Workbook(names, wb.FullCalcOnLoad));
             Add(zip, "xl/_rels/workbook.xml.rels", WorkbookRels(sheets.Count));
             Add(zip, "xl/styles.xml", styles.ToXml());
             Add(zip, "xl/sharedStrings.xml", strings.ToXml());
@@ -217,7 +217,7 @@ internal static class XlsxWriter
         w.WriteEndElement();
     };
 
-    private static Action<XmlWriter> Workbook(string[] names) => w =>
+    private static Action<XmlWriter> Workbook(string[] names, bool fullCalcOnLoad) => w =>
     {
         w.WriteStartElement("workbook", MainNs);
         w.WriteAttributeString("xmlns", "r", null, RelNs);
@@ -238,6 +238,7 @@ internal static class XlsxWriter
         w.WriteEndElement();
         w.WriteStartElement("calcPr");
         w.WriteAttributeString("calcId", "191029");
+        if (fullCalcOnLoad) w.WriteAttributeString("fullCalcOnLoad", "1");
         w.WriteEndElement();
         w.WriteEndElement();
     };
