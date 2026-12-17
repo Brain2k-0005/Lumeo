@@ -221,6 +221,26 @@ public class SpreadsheetExportTests
     }
 
     [Fact]
+    public void Excel_writes_an_unparsable_formula_as_its_error_value_only()
+    {
+        var s = Ws("S", ("A1", "5"), ("B1", "=SUM(A1"), ("C1", "=A1+*2"), ("D1", "=A1*2"));
+        var bytes = SpreadsheetExport.ToExcel(new[] { s }, Us);
+        using var wb = Read(bytes);
+        var ws = wb.Worksheet(1);
+        foreach (var a in new[] { "B1", "C1" })
+        {
+            Assert.False(ws.Cell(a).HasFormula);
+            Assert.True(ws.Cell(a).Value.IsError);
+            Assert.Equal(XLError.NameNotRecognized, ws.Cell(a).Value.GetError());
+        }
+        var sheet = Entry(bytes, "xl/worksheets/sheet1.xml");
+        Assert.Equal(1, sheet.Descendants().Count(e => e.Name.LocalName == "f"));
+        Assert.Equal(5, ws.Cell("A1").GetDouble());
+        Assert.Equal("A1*2", ws.Cell("D1").FormulaA1);
+        Assert.Equal(10, ws.Cell("D1").CachedValue.GetNumber());
+    }
+
+    [Fact]
     public void Excel_with_no_sheets_still_opens()
     {
         using var wb = Read(SpreadsheetExport.ToExcel(Array.Empty<Worksheet>(), Us));
@@ -365,6 +385,52 @@ public class SpreadsheetExportTests
         var sheets = new[] { a, b };
         Assert.Equal("20\r\n", Csv(SpreadsheetExport.ToCsv(sheets, 1, Us)));
         Assert.Equal("10\r\n", Csv(SpreadsheetExport.ToCsv(sheets, 0, Us)));
+    }
+
+    [Fact]
+    public void Csv_refuses_a_huge_used_range_fast_and_without_allocating_much()
+    {
+        var s = Ws("S", ("A1", "x"), ("XFD1048576", "y"));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var ex = Assert.Throws<InvalidOperationException>(() => SpreadsheetExport.ToCsv(s, Us));
+        sw.Stop();
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Contains("too large for CSV", ex.Message);
+        Assert.True(sw.ElapsedMilliseconds < 100, $"took {sw.ElapsedMilliseconds} ms");
+        Assert.True(allocated < 5_000_000, $"allocated {allocated} bytes");
+        Assert.Throws<InvalidOperationException>(() =>
+            SpreadsheetExport.Export(new[] { s }, SpreadsheetExportFormat.Csv, null, 0, Us));
+    }
+
+    [Fact]
+    public void Csv_limit_is_ten_million_cells()
+    {
+        // 10,000 rows x 1,000 columns = exactly 10,000,000 is allowed; one more row is not.
+        var ok = Ws("S", ("A1", "x"), ("ALL10000", "y"));
+        Assert.True(SpreadsheetExport.ToCsv(ok, Us).Length > 10_000_000);
+        var tooMany = Ws("S", ("A1", "x"), ("ALL10001", "y"));
+        Assert.Throws<InvalidOperationException>(() => SpreadsheetExport.ToCsv(tooMany, Us));
+    }
+
+    [Fact]
+    public void Csv_sparse_sheet_with_empty_rows_and_gaps_keeps_every_separator()
+    {
+        var s = Ws("S", ("C1", "a"), ("A4", "b"), ("E4", "c"), ("$B$4", "d"));
+        Assert.Equal(",,a,,\r\n,,,,\r\n,,,,\r\nb,d,,,c\r\n", Csv(SpreadsheetExport.ToCsv(s, Us)));
+    }
+
+    [Fact]
+    public void Excel_with_a_far_away_cell_does_not_walk_the_dense_range()
+    {
+        var s = Ws("S", ("A1", "x"), ("XFD1048576", "y"));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var bytes = SpreadsheetExport.ToExcel(new[] { s }, Us);
+        sw.Stop();
+        Assert.True(sw.ElapsedMilliseconds < 1000, $"took {sw.ElapsedMilliseconds} ms");
+        Assert.True(bytes.Length < 20_000);
+        using var wb = Read(bytes);
+        Assert.Equal("y", wb.Worksheet(1).Cell("XFD1048576").GetText());
     }
 
     [Fact]

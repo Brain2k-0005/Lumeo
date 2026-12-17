@@ -16,6 +16,9 @@ public static class SpreadsheetExport
     private const string CsvContentType = "text/csv";
     private const string DefaultFileName = "workbook";
 
+    /// <summary>The most cells (rows times columns of the used range) a CSV export will write.</summary>
+    private const long MaxCsvCells = 10_000_000;
+
     /// <summary>
     /// Writes every sheet to an Excel workbook (.xlsx): values, formulas with their worked-out results,
     /// number formats, fonts, text and fill colors, alignment, frozen panes, column widths and row heights.
@@ -70,6 +73,7 @@ public static class SpreadsheetExport
     /// <returns>UTF-8 bytes starting with a byte order mark.</returns>
     /// <remarks>See <see cref="ToCsv(IReadOnlyList{Worksheet}, int, CultureInfo?)"/> for the format.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="sheet"/> is <c>null</c>.</exception>
+    /// <exception cref="InvalidOperationException">The used range is too large for CSV (more than 10,000,000 cells).</exception>
     public static byte[] ToCsv(Worksheet sheet, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(sheet);
@@ -99,9 +103,14 @@ public static class SpreadsheetExport
     /// carriage return is written with a leading single quote, so a spreadsheet program shows it as text instead
     /// of running it. Real numbers (also negative ones) are never prefixed.
     /// </para>
+    /// <para>
+    /// The used range is limited to 10,000,000 cells (rows times columns). A sheet with a single cell far from A1,
+    /// such as <c>XFD1048576</c>, would need billions of empty fields, so it is refused instead.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="sheets"/> is <c>null</c>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheetIndex"/> is not a valid index into <paramref name="sheets"/>.</exception>
+    /// <exception cref="InvalidOperationException">The used range is too large for CSV (more than 10,000,000 cells).</exception>
     public static byte[] ToCsv(IReadOnlyList<Worksheet> sheets, int sheetIndex, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(sheets);
@@ -109,32 +118,51 @@ public static class SpreadsheetExport
             throw new ArgumentOutOfRangeException(nameof(sheetIndex), sheetIndex, "There is no sheet at this index.");
         culture ??= CultureInfo.CurrentCulture;
 
-        var calc = new WorkbookCalculator(sheets);
-        calc.Recalculate();
-
+        // Collect the populated cells first: the cost below follows the number of cells that hold something,
+        // never the size of the used range, and a range that is too large is refused before any output is built.
+        var rows = new SortedDictionary<int, List<int>>();
         var maxRow = -1;
         var maxCol = -1;
         foreach (var kv in sheets[sheetIndex].Cells)
         {
             if (kv.Value is null || string.IsNullOrEmpty(kv.Value.Value)) continue;
             if (!CellAddress.TryParse(kv.Key, out var r, out var c)) continue;
+            if (!rows.TryGetValue(r, out var cols)) rows[r] = cols = new List<int>();
+            cols.Add(c);
             if (r > maxRow) maxRow = r;
             if (c > maxCol) maxCol = c;
         }
+        if ((long)(maxRow + 1) * (maxCol + 1) > MaxCsvCells)
+            throw new InvalidOperationException(
+                $"The used range ({maxRow + 1:N0} rows by {maxCol + 1:N0} columns) is too large for CSV; the limit is {MaxCsvCells:N0} cells.");
+
+        var calc = new WorkbookCalculator(sheets);
+        calc.Recalculate();
 
         var sb = new StringBuilder();
-        for (var r = 0; r <= maxRow; r++)
+        var emptyRow = maxCol > 0 ? new string(',', maxCol) : "";
+        var nextRow = 0;
+        foreach (var (r, cols) in rows)
         {
-            for (var c = 0; c <= maxCol; c++)
+            for (; nextRow < r; nextRow++) sb.Append(emptyRow).Append("\r\n");
+            cols.Sort();
+            var commas = 0;
+            var last = -1;
+            foreach (var c in cols)
             {
-                if (c > 0) sb.Append(',');
+                if (c == last) continue;
+                last = c;
+                sb.Append(',', c - commas);
+                commas = c;
                 var value = calc.GetValue(sheetIndex, r, c);
                 if (value.IsBlank) continue;
                 var text = calc.GetDisplayText(sheetIndex, r, c, culture);
                 if (!value.IsNumber && text.Length > 0 && IsFormulaTrigger(text[0])) text = "'" + text;
                 AppendField(sb, text);
             }
+            sb.Append(',', maxCol - commas);
             sb.Append("\r\n");
+            nextRow = r + 1;
         }
 
         var preamble = Encoding.UTF8.GetPreamble();
@@ -157,6 +185,7 @@ public static class SpreadsheetExport
     /// <returns>An <see cref="ExportFile"/> with a <c>.xlsx</c> or <c>.csv</c> name and the media type <c>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</c> or <c>text/csv</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="sheets"/> is <c>null</c>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is unknown, or <paramref name="sheetIndex"/> is not valid for CSV.</exception>
+    /// <exception cref="InvalidOperationException">For CSV, the used range is too large (more than 10,000,000 cells).</exception>
     public static ExportFile Export(
         IReadOnlyList<Worksheet> sheets,
         SpreadsheetExportFormat format,
@@ -247,7 +276,13 @@ public static class SpreadsheetExport
             var raw = cell.Value;
             var isFormula = !string.IsNullOrEmpty(raw) && raw.Length > 1 && raw[0] == '=';
             var xc = new XlsxCell { Style = style, Value = ToXlsxValue(calc.GetValue(sheetIndex, row, col)) };
-            if (isFormula) xc.Formula = RewriteFormula(raw!, names, indexByName)[1..];
+            if (isFormula && !FormulaParser.TryParse(raw!, out _))
+            {
+                // Excel treats an <f> it cannot read as a corrupt file, so a formula that does not parse is
+                // written as its cached error only.
+                xc.Value = xc.Value.Kind == XlsxValueKind.Error ? xc.Value : XlsxValue.FromError("#NAME?");
+            }
+            else if (isFormula) xc.Formula = RewriteFormula(raw!, names, indexByName)[1..];
             else if (xc.Value.Kind == XlsxValueKind.Blank && style == XlsxStyle.Default) continue;
             xs.Set(row, col, xc);
         }
