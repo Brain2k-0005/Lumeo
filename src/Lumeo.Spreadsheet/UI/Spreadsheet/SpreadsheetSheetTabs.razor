@@ -58,11 +58,11 @@
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent Side="Lumeo.Side.Top" Align="Lumeo.Align.Start" Class="min-w-44">
-                <DropdownMenuItem OnClick="() => BeginRename(_menuIndex)">@L["Spreadsheet.RenameSheet"]</DropdownMenuItem>
-                <DropdownMenuItem Disabled="@(_menuIndex <= 0)" OnClick="() => Owner.MoveSheetAsync(_menuIndex, _menuIndex - 1)">@L["Spreadsheet.MoveLeft"]</DropdownMenuItem>
-                <DropdownMenuItem Disabled="@(_menuIndex >= Owner.Sheets.Count - 1)" OnClick="() => Owner.MoveSheetAsync(_menuIndex, _menuIndex + 1)">@L["Spreadsheet.MoveRight"]</DropdownMenuItem>
+                <DropdownMenuItem OnClick="() => MenuAsync(() => { BeginRename(_menuIndex); return Task.CompletedTask; })">@L["Spreadsheet.RenameSheet"]</DropdownMenuItem>
+                <DropdownMenuItem Disabled="@(_menuIndex <= 0)" OnClick="() => MenuAsync(() => Owner.MoveSheetAsync(_menuIndex, _menuIndex - 1))">@L["Spreadsheet.MoveLeft"]</DropdownMenuItem>
+                <DropdownMenuItem Disabled="@(_menuIndex >= Owner.Sheets.Count - 1)" OnClick="() => MenuAsync(() => Owner.MoveSheetAsync(_menuIndex, _menuIndex + 1))">@L["Spreadsheet.MoveRight"]</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem Variant="MenuItemVariant.Destructive" OnClick="() => Owner.RequestDeleteSheetAsync(_menuIndex)">@L["Spreadsheet.DeleteSheet"]</DropdownMenuItem>
+                <DropdownMenuItem Variant="MenuItemVariant.Destructive" OnClick="() => MenuAsync(() => Owner.RequestDeleteSheetAsync(_menuIndex))">@L["Spreadsheet.DeleteSheet"]</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     }
@@ -136,6 +136,14 @@
         _menuIndex = index;
         _menuOpen = true;
         _local++;
+    }
+
+    // Closes the menu, then does what the item says, so the menu is gone before a dialog opens.
+    private async Task MenuAsync(Func<Task> action)
+    {
+        _menuOpen = false;
+        _local++;
+        await action();
     }
 
     private void OnMenuOpenChanged(bool open)

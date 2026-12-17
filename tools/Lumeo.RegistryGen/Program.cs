@@ -808,6 +808,20 @@ foreach (var dir in componentDirs)
         .OrderBy(p => p, StringComparer.Ordinal)
         .ToList();
 
+    // Spreadsheet's data model, formula engine and exporters live in Model/, Engine/ and Export/ beside UI/ (the
+    // component cannot compile without them), so they belong to its vendored file list.
+    if (string.Equals(name, "Spreadsheet", StringComparison.Ordinal))
+    {
+        foreach (var extra in new[] { "Model", "Engine", "Export" })
+        {
+            var extraDir = Path.Combine(packageSrcRoot, extra);
+            if (!Directory.Exists(extraDir)) continue;
+            files.AddRange(Directory.EnumerateFiles(extraDir, "*.cs", SearchOption.AllDirectories)
+                .Select(p => NormalizePath(Path.GetRelativePath(packageSrcRoot, p))));
+        }
+        files = files.OrderBy(p => p, StringComparer.Ordinal).ToList();
+    }
+
     // Scan for cssVars, dependencies, and package dependencies
     var cssVars = new HashSet<string>(StringComparer.Ordinal);
     var deps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

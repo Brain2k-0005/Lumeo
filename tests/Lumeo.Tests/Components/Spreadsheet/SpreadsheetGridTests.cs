@@ -36,7 +36,7 @@ public class SpreadsheetGridTests : SpreadsheetTestBase
         var cut = Render(configure: p => p.Add(s => s.Height, "30rem"));
         Assert.Contains("height:30rem", cut.Find(".ss-scroll").GetAttribute("style"));
         Assert.Contains("ss-hrow", cut.Find("[role=row][aria-rowindex='1']").ClassName);
-        Assert.Equal(1, cut.FindAll(".ss-corner").Count);
+        Assert.Single(cut.FindAll(".ss-corner"));
     }
 
     [Theory]
@@ -327,13 +327,13 @@ public class SpreadsheetGridTests : SpreadsheetTestBase
     }
 
     [Fact]
-    public void Refresh_Recalculates_After_The_Model_Is_Changed_From_Code()
+    public async Task Refresh_Recalculates_After_The_Model_Is_Changed_From_Code()
     {
         var sheets = Book(Sheet("Sheet1", ("A1", "1"), ("A2", "=A1+1")));
         var cut = Render(sheets);
         Assert.Equal("2", Text(cut, "A2"));
         sheets[0].Cells["A1"].Value = "10";
-        cut.InvokeAsync(() => cut.Instance.Refresh()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => cut.Instance.Refresh());
         Assert.Equal("11", Text(cut, "A2"));
     }
 }
