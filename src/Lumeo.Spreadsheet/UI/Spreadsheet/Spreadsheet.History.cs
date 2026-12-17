@@ -134,6 +134,8 @@ internal sealed class CompositeCommand : SpreadsheetCommand
     public override bool Structural => _children.Any(c => c.Structural) || _children.Select(c => c.SheetIndex).Distinct().Count() > 1;
     public override IReadOnlyList<string> Touched => _children.SelectMany(c => c.Touched).ToList();
     public override int SheetIndex => _children.Count > 0 ? _children[0].SheetIndex : -1;
+    public override int SheetAfterDo => _children.Select(c => c.SheetAfterDo).FirstOrDefault(i => i >= 0, -1);
+    public override int SheetAfterUndo => _children.Select(c => c.SheetAfterUndo).FirstOrDefault(i => i >= 0, -1);
     public override (int R1, int C1, int R2, int C2)? SelectionAfterDo => _children.Select(c => c.SelectionAfterDo).FirstOrDefault(s => s is not null);
     public override (int R1, int C1, int R2, int C2)? SelectionAfterUndo => _children.Select(c => c.SelectionAfterUndo).FirstOrDefault(s => s is not null);
 }

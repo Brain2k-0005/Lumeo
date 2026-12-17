@@ -167,7 +167,6 @@ public class SpreadsheetInputTests
     }
 
     [Theory]
-    [InlineData("1.5", "de-DE")]       // would read as 15 without the group check
     [InlineData("12,34,5", "en-US")]
     [InlineData("hello", "en-US")]
     [InlineData("12abc", "en-US")]
@@ -176,6 +175,18 @@ public class SpreadsheetInputTests
     [InlineData("1/2", "en-US")]
     public void Anything_That_Is_Not_A_Number_Stays_Text(string typed, string culture) =>
         Assert.Equal(typed, Stored(typed, culture, out _));
+
+    [Theory]
+    [InlineData("1.5", "de-DE")]       // would read as 15 without the group check, and as 1.5 once stored: neither is what Excel does (a date)
+    [InlineData("3.14", "de-DE")]
+    [InlineData("1.5", "fr-FR")]
+    [InlineData("1,5", "en-US")]       // not a number in English either, and the engine would not read it as one: plain text
+    public void Text_That_The_Engine_Would_Read_As_An_Invariant_Number_Is_Marked_As_Text(string typed, string culture)
+    {
+        var stored = Stored(typed, culture, out _);
+        if (typed == "1,5") Assert.Equal(typed, stored);
+        else Assert.Equal("'" + typed, stored);
+    }
 
     [Fact]
     public void A_Formula_Is_Stored_As_Typed()

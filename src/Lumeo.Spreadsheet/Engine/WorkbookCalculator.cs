@@ -228,6 +228,8 @@ internal sealed class WorkbookCalculator
     internal static CellValue ParseLiteral(string? raw)
     {
         if (string.IsNullOrEmpty(raw)) return CellValue.Blank;
+        // A leading apostrophe marks text that would otherwise read as a number or a boolean (as in Excel); it is not part of the text.
+        if (raw[0] == '\'') return CellValue.Of(raw[1..]);
         var t = raw.Trim();
         if (t.Length > 0)
         {

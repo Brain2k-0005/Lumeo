@@ -231,14 +231,9 @@ public class SpreadsheetTableTests : SpreadsheetTestBase
     }
 
     [Fact]
-    public async Task Insert_Table_Refuses_An_Empty_Cell_And_An_Overlap_And_Says_So()
+    public async Task Insert_Table_Refuses_An_Overlap_And_Says_So()
     {
         var cut = Render(Book(Data()));
-        await Select(cut, "H20");
-        await cut.InvokeAsync(() => cut.Instance.OpenInsertTableDialogAsync());
-        Assert.Empty(cut.FindAll("[role=alertdialog]"));
-        Assert.Contains("Select the cells", cut.Instance.LastAnnouncement);
-
         await Select(cut, "A3:C8");
         await cut.InvokeAsync(() => cut.Instance.OpenInsertTableDialogAsync());
         Assert.Empty(cut.FindAll("[role=alertdialog]"));

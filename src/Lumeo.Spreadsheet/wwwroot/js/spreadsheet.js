@@ -2,7 +2,8 @@
 //
 // What lives here is only what the browser must do synchronously or cannot be done from .NET at all:
 //   - deciding, in the keydown handler, which keys the spreadsheet handles (so Tab is never trapped)
-//   - holding typed characters until the cell's input exists (BeginTyping)
+//   - holding typed characters until the cell's input exists (BeginTyping), including an IME composition that starts there
+//   - mirroring the cell editor and the formula bar's content field into each other while a cell is edited (no .NET round trip)
 //   - pointer gestures: press, drag with auto-scroll, touch rules, double-click, context menu
 //   - the clipboard (paste event, writing text on copy)
 //   - reporting the scroll position when it leaves the rendered window (virtualization)
@@ -115,12 +116,18 @@ export function attach(root, dotNet, options) {
     on(root, 'keydown', e => keydown(st, e));
 
     // ---- clipboard
-    on(root, 'paste', e => {
-        if (e.target.closest && e.target.closest('.ss-editor,[data-ss-popup]')) return;
+    // The browser sends a paste to the focused element only when that element is editable; with focus on the grid (a div) the event
+    // goes to <body>, so a listener on the spreadsheet never sees it. It is heard on the document, and taken when this grid has focus.
+    on(document, 'paste', e => {
+        if (e.defaultPrevented) return;
+        const t = e.target;
+        const inGrid = document.activeElement === st.grid || (t !== document.body && root.contains(t));
+        if (!inGrid) return;
+        if (t.closest && t.closest('.ss-editor,[data-ss-popup]')) return;
         const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
         e.preventDefault();
         call(st, 'PasteText', text);
-    });
+    }, true);
     const copyish = (key) => e => {
         if (e.target.closest && e.target.closest('.ss-editor,[data-ss-popup]')) return;
         e.preventDefault();
@@ -128,6 +135,22 @@ export function attach(root, dotNet, options) {
     };
     on(root, 'copy', copyish('c'));
     on(root, 'cut', copyish('x'));
+
+    // ---- the cell editor and the formula bar's content field show the same text while a cell is edited: copied here, per keystroke
+    on(root, 'input', e => {
+        const t = e.target;
+        if (t.classList && t.classList.contains('ss-editor')) mirrorToBar(root, t);
+    });
+    if (host) {
+        on(host, 'input', e => {
+            const t = e.target;
+            if (!(t.classList && t.classList.contains('ss-fx'))) return;
+            const ed = editorOf(st);
+            if (!ed) return;
+            ed.value = t.value;
+            try { ed.setSelectionRange(t.selectionStart, t.selectionEnd); } catch { /* not selectable */ }
+        });
+    }
 
     // ---- pointer
     on(root, 'pointerdown', e => pointerdown(st, e));
@@ -166,6 +189,7 @@ export function detach(root) {
     setFullScreen(root, false);
     if (st.raf) cancelAnimationFrame(st.raf);
     if (st.timer) clearInterval(st.timer);
+    if (st.ime && st.ime.parentNode) st.ime.parentNode.removeChild(st.ime);
     instances.delete(root);
 }
 
@@ -205,7 +229,7 @@ export function focusId(id, select) {
 // ── typing ───────────────────────────────────────────────────────────────────────────────────
 
 function beginTyping(st, ch) {
-    st.typing = { buf: ch };
+    st.typing = { buf: ch, composing: false };
     call(st, 'BeginTyping');
 }
 
@@ -214,18 +238,39 @@ export function endTyping(root) {
     if (st) st.typing = null;
 }
 
+function fxOf(root) {
+    const host = root.closest('[data-slot="spreadsheet"]');
+    return host ? host.querySelector('.ss-fx') : null;
+}
+
+// Copies the cell editor's text to the formula bar's content field (the field is uncontrolled, so .NET is not involved).
+function mirrorToBar(root, ed) {
+    const fx = fxOf(root);
+    if (fx && fx.value !== ed.value) fx.value = ed.value;
+}
+
+// The text in the cell editor, for .NET when the formula bar ends the edit.
+export function readEditor(root) {
+    const ed = root.querySelector('.ss-editor');
+    return ed ? ed.value : null;
+}
+
 // Called by .NET after it rendered the cell input: puts the typed characters in it and focuses it.
 export function focusEditor(root) {
     const st = instances.get(root);
     const ed = root.querySelector('.ss-editor');
-    if (!ed) { if (st) st.typing = null; return; }
+    if (!ed) { if (st && !(st.typing && st.typing.composing)) st.typing = null; return; }
     if (st && st.typing) {
         ed.value = st.typing.buf;
+        mirrorToBar(root, ed);
+        // an IME composition that started on the grid goes on in its own field; the editor takes over when it ends
+        if (st.typing.composing) return;
         st.typing = null;
     }
     ed.focus({ preventScroll: true });
     const n = ed.value.length;
     ed.setSelectionRange(n, n);
+    mirrorToBar(root, ed);
 }
 
 export function setEditor(root, text, caret) {
@@ -234,6 +279,78 @@ export function setEditor(root, text, caret) {
     ed.value = text;
     ed.setSelectionRange(caret, caret);
     ed.focus({ preventScroll: true });
+    mirrorToBar(root, ed);
+}
+
+// ── IME composition ───────────────────────────────────────────────────────────────────────────
+//
+// A focused <div role="grid"> is not an editing host, so an input method cannot compose into it. When the grid sees the first
+// key of a composition (key "Process" or keyCode 229), focus moves to a hidden field over the active cell, which the input
+// method can compose into. The composition's text is buffered the way typed characters are: compositionstart begins the edit,
+// compositionupdate shows the text so far in the cell editor once it exists, compositionend hands the final text over.
+// A composition that ends empty (the person cancelled it) cancels the edit.
+
+function imeField(st) {
+    if (st.ime) return st.ime;
+    const f = document.createElement('input');
+    f.type = 'text';
+    f.className = 'ss-ime';
+    f.tabIndex = -1;
+    f.autocomplete = 'off';
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;opacity:0;width:8px;height:8px;margin:0;padding:0;border:0;pointer-events:none;left:0;top:0';
+    f.addEventListener('compositionstart', () => {
+        st.typing = { buf: '', composing: true };
+        call(st, 'BeginTyping');
+    });
+    f.addEventListener('compositionupdate', e => {
+        if (!st.typing) return;
+        st.typing.buf = e.data || '';
+        const ed = editorOf(st);
+        if (ed) { ed.value = st.typing.buf; mirrorToBar(st.root, ed); }
+    });
+    f.addEventListener('compositionend', e => {
+        const text = e.data || '';
+        f.value = '';
+        const t = st.typing;
+        if (!t) { st.grid.focus({ preventScroll: true }); return; }
+        t.composing = false;
+        if (text === '') {   // cancelled: nothing was typed, so the edit that began is dropped
+            st.typing = null;
+            call(st, 'KeyDown', 'Escape', false, false, false, null);
+            return;
+        }
+        t.buf = text;
+        const ed = editorOf(st);
+        if (ed) {
+            st.typing = null;
+            ed.value = text;
+            ed.focus({ preventScroll: true });
+            ed.setSelectionRange(text.length, text.length);
+            mirrorToBar(st.root, ed);
+        }
+        // else the editor is not rendered yet: focusEditor puts the text in and focuses it
+    });
+    document.body.appendChild(f);
+    st.ime = f;
+    return f;
+}
+
+function startIme(st) {
+    const host = st.root.closest('[data-slot="spreadsheet"]');
+    if (host && host.dataset.readonly === 'true') return;
+    const f = imeField(st);
+    const id = st.grid.getAttribute('aria-activedescendant');
+    const cell = id ? document.getElementById(id) : null;
+    if (cell) {
+        const r = cell.getBoundingClientRect();
+        f.style.left = r.left + 'px';
+        f.style.top = r.top + 'px';
+        f.style.width = Math.max(8, r.width) + 'px';
+        f.style.height = Math.max(8, r.height) + 'px';
+    }
+    f.value = '';
+    f.focus({ preventScroll: true });
 }
 
 // ── keyboard ─────────────────────────────────────────────────────────────────────────────────
@@ -242,7 +359,10 @@ function keydown(st, e) {
     const t = e.target;
     const inEditor = t.classList && t.classList.contains('ss-editor');
     if (!inEditor && t !== st.grid) return;
-    if (e.isComposing || e.key === 'Process') return;
+    // the first key of an IME composition on the grid: the composition needs a field to go on in
+    if (!inEditor && !st.typing && (e.key === 'Process' || e.keyCode === 229) && !e.ctrlKey && !e.metaKey && !e.altKey) { startIme(st); return; }
+    // keys that belong to a composition are the input method's (the Enter that commits the text must not commit the cell)
+    if (e.isComposing || e.key === 'Process' || e.keyCode === 229) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key;
 

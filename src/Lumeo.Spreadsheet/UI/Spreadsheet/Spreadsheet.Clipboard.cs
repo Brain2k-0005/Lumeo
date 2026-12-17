@@ -82,6 +82,11 @@ public partial class Spreadsheet
 
     private async Task PasteInternalAsync(ClipboardSnapshot clip)
     {
+        if (clip.IsCut && clip.Sheet >= 0 && clip.Sheet < Sheets.Count && IsContiguous(clip))
+        {
+            await PasteMovedAsync(clip);
+            return;
+        }
         var h = clip.Cells.GetLength(0);
         var w = clip.C2 - clip.C1 + 1;
         var (r1, c1, r2, c2) = Selection;
@@ -128,6 +133,39 @@ public partial class Spreadsheet
         }
         if (cmd.Count > 0 || command != cmd) await ExecuteAsync(command);
         FinishPaste(r1, c1, Math.Min(RowCount - 1, r1 + tilesY * h - 1), Math.Min(ColCount - 1, c1 + tilesX * w - 1));
+        await CompleteInteractionAsync();
+    }
+
+    private static bool IsContiguous(ClipboardSnapshot clip)
+    {
+        for (var i = 0; i < clip.SourceRows.Length; i++)
+            if (clip.SourceRows[i] != clip.R1 + i) return false;
+        return clip.SourceRows.Length == clip.R2 - clip.R1 + 1 || clip.SourceRows.Length == 0;
+    }
+
+    /// <summary>
+    /// Pastes cut cells as a move: the cells go to the active cell (once, a cut is not tiled), and the formulas that referred to them,
+    /// on every sheet, follow them. One undo step puts everything back.
+    /// </summary>
+    private async Task PasteMovedAsync(ClipboardSnapshot clip)
+    {
+        var (r1, c1, _, _) = Selection;
+        var h = clip.R2 - clip.R1 + 1;
+        var w = clip.C2 - clip.C1 + 1;
+        if (r1 + h > RowCount || c1 + w > ColCount)
+        {
+            Announce(L["Spreadsheet.CutDoesNotFit"]);
+            await CompleteInteractionAsync();
+            return;
+        }
+        var destSheet = _active;
+        var move = new MoveCellsCommand(Sheets, clip.Sheet, clip.R1, clip.C1, clip.R2, clip.C2, destSheet, r1, c1);
+        ISpreadsheetCommand command = move;
+        if (clip.Sheet != destSheet || clip.R1 != r1 || clip.C1 != c1)
+            command = new CompositeCommand(new ISpreadsheetCommand[] { move, new TouchedOnlyCommand(clip.Sheet, () => move.SourceTouched) });
+        _clip = null;
+        if (clip.Sheet != destSheet || clip.R1 != r1 || clip.C1 != c1) await ExecuteAsync(command);
+        FinishPaste(r1, c1, r1 + h - 1, c1 + w - 1);
         await CompleteInteractionAsync();
     }
 
