@@ -271,7 +271,18 @@ internal sealed class WorkbookCalculator
                 }
                 case UnaryNode u: Walk(u.Operand); break;
                 case PercentNode p: Walk(p.Operand); break;
-                case BinaryNode b: Walk(b.Left); Walk(b.Right); break;
+                case BinaryNode b:
+                {
+                    // Walk the left spine in a loop: a long a+b+c+... chain is as deep as it has terms.
+                    var cur = b;
+                    while (true)
+                    {
+                        Walk(cur.Right);
+                        if (cur.Left is BinaryNode lb) cur = lb;
+                        else { Walk(cur.Left); break; }
+                    }
+                    break;
+                }
                 case FuncNode f: foreach (var a in f.Args) Walk(a); break;
             }
         }

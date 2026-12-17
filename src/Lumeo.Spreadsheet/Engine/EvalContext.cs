@@ -12,6 +12,9 @@ internal sealed class EvalContext
 
     public EvalContext(WorkbookCalculator calc) { Calc = calc; }
 
+    /// <summary>Excel's limit for the text in one cell. Text built by a formula is refused past it, before it is allocated.</summary>
+    public const int MaxTextLength = 32767;
+
     public static readonly DateTime SerialEpoch = new(1899, 12, 30);
 
     // ------------------------------------------------------------------ scalar evaluation
@@ -57,16 +60,35 @@ internal sealed class EvalContext
         return Calc.ReadCell(si, d.Row1, d.Col1);
     }
 
-    private CellValue EvalBinary(BinaryNode b)
+    /// <summary>
+    /// Evaluates a chain of binary operators. The left spine is walked in a loop, so a formula such as
+    /// <c>=1+1+1+...</c> with thousands of terms does not need a stack frame per term.
+    /// </summary>
+    private CellValue EvalBinary(BinaryNode top)
     {
-        var l = Eval(b.Left);
-        var r = Eval(b.Right);
-        switch (b.Op)
+        if (top.Left is not BinaryNode) return Apply(top.Op, Eval(top.Left), Eval(top.Right));
+        var spine = new List<BinaryNode>();
+        Node cur = top;
+        while (cur is BinaryNode b) { spine.Add(b); cur = b.Left; }
+        var acc = Eval(cur);
+        for (var i = spine.Count - 1; i >= 0; i--)
+            acc = Apply(spine[i].Op, acc, Eval(spine[i].Right));
+        return acc;
+    }
+
+    private static CellValue Apply(BinOp op, CellValue l, CellValue r)
+    {
+        switch (op)
         {
             case BinOp.Concat:
+            {
                 if (l.IsError) return l;
                 if (r.IsError) return r;
-                return CellValue.Of(l.ToDisplayInvariant() + r.ToDisplayInvariant());
+                var ls = l.ToDisplayInvariant();
+                var rs = r.ToDisplayInvariant();
+                if ((long)ls.Length + rs.Length > MaxTextLength) return CellValue.ValueError;
+                return CellValue.Of(ls + rs);
+            }
             case BinOp.Eq:
             case BinOp.Ne:
             case BinOp.Lt:
@@ -75,7 +97,7 @@ internal sealed class EvalContext
             case BinOp.Ge:
             {
                 if (!TryCompare(l, r, out var cmp, out var err)) return err;
-                return CellValue.Of(b.Op switch
+                return CellValue.Of(op switch
                 {
                     BinOp.Eq => cmp == 0,
                     BinOp.Ne => cmp != 0,
@@ -88,7 +110,7 @@ internal sealed class EvalContext
         }
         if (!ToNumber(l, out var x, out var e1)) return e1;
         if (!ToNumber(r, out var y, out var e2)) return e2;
-        switch (b.Op)
+        switch (op)
         {
             case BinOp.Add: return Number(x + y);
             case BinOp.Sub: return Number(x - y);

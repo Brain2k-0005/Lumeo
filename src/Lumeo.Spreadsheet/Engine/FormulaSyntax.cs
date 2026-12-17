@@ -269,6 +269,9 @@ internal sealed class FuncNode : Node
 internal sealed class FormulaParser
 {
     private const int MaxDepth = 256;
+
+    /// <summary>Excel's formula length limit. Longer text is refused before it is tokenized.</summary>
+    public const int MaxFormulaLength = 8192;
     private readonly List<Token> _t;
     private int _p;
     private int _depth;
@@ -278,6 +281,7 @@ internal sealed class FormulaParser
     /// <summary>Parses a formula (with or without the leading <c>=</c>). Throws <see cref="FormulaSyntaxException"/>.</summary>
     public static Node Parse(string formula)
     {
+        if (formula.Length > MaxFormulaLength) throw new FormulaSyntaxException("Formula too long");
         var p = new FormulaParser(FormulaLexer.Tokenize(formula));
         var node = p.ParseComparison();
         if (p.Cur.Kind != TokenKind.End) throw new FormulaSyntaxException("Unexpected token");
@@ -376,9 +380,11 @@ internal sealed class FormulaParser
     private Node ParsePostfix()
     {
         var node = ParsePrimary();
+        var count = 0;
         while (Cur.Kind == TokenKind.Percent)
         {
             _p++;
+            if (++count > MaxDepth) throw new FormulaSyntaxException("Too many %");
             node = new PercentNode(node);
         }
         return node;

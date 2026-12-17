@@ -435,13 +435,17 @@ internal static class FunctionTable
                 foreach (var v in c.Cells(r))
                 {
                     if (v.IsError) return v;
-                    sb.Append(v.ToDisplayInvariant());
+                    var piece = v.ToDisplayInvariant();
+                    if (sb.Length + (long)piece.Length > EvalContext.MaxTextLength) return CellValue.ValueError;
+                    sb.Append(piece);
                 }
                 continue;
             }
             var val = c.Eval(arg);
             if (val.IsError) return val;
-            sb.Append(val.ToDisplayInvariant());
+            var text = val.ToDisplayInvariant();
+            if (sb.Length + (long)text.Length > EvalContext.MaxTextLength) return CellValue.ValueError;
+            sb.Append(text);
         }
         return CellValue.Of(sb.ToString());
     }
@@ -452,10 +456,18 @@ internal static class FunctionTable
         if (!c.Str(a[0], out var delim, out var err)) return err;
         if (!c.Bool(a[1], out var ignoreEmpty, out err)) return err;
         var parts = new List<string>();
+        long total = 0;
+        CellValue? Add(string part)
+        {
+            total += part.Length + (parts.Count > 0 ? delim.Length : 0);
+            if (total > EvalContext.MaxTextLength) return CellValue.ValueError;
+            parts.Add(part);
+            return null;
+        }
         for (var i = 2; i < a.Length; i++)
         {
             var arg = a[i];
-            if (arg is MissingNode) { if (!ignoreEmpty) parts.Add(""); continue; }
+            if (arg is MissingNode) { if (!ignoreEmpty && Add("") is { } m) return m; continue; }
             if (arg is RefNode)
             {
                 if (!c.TryGetRange(arg, out var r, out err)) return err;
@@ -465,7 +477,7 @@ internal static class FunctionTable
                     if (v.IsError) return v;
                     var t = v.ToDisplayInvariant();
                     if (ignoreEmpty && t.Length == 0) continue;
-                    parts.Add(t);
+                    if (Add(t) is { } tooLong) return tooLong;
                 }
                 continue;
             }
@@ -473,7 +485,7 @@ internal static class FunctionTable
             if (val.IsError) return val;
             var s = val.ToDisplayInvariant();
             if (ignoreEmpty && s.Length == 0) continue;
-            parts.Add(s);
+            if (Add(s) is { } over) return over;
         }
         return CellValue.Of(string.Join(delim, parts));
     }
@@ -683,29 +695,40 @@ internal sealed class Criterion
     {
         if (pattern.IndexOfAny(new[] { '*', '?', '~' }) < 0)
             return string.Equals(pattern, text, StringComparison.OrdinalIgnoreCase);
-        return Match(pattern, 0, text, 0);
+        return Match(pattern, text);
     }
 
-    private static bool Match(string p, int pi, string t, int ti)
+    /// <summary>Linear greedy matching: remember the last <c>*</c> and fall back only to it, so the cost is O(text x pattern), never exponential.</summary>
+    private static bool Match(string p, string t)
     {
-        while (pi < p.Length)
+        int pi = 0, ti = 0, starPi = -1, starTi = 0;
+        while (ti < t.Length)
         {
-            var pc = p[pi];
-            if (pc == '*')
+            if (pi < p.Length && p[pi] == '*')
             {
-                while (pi < p.Length && p[pi] == '*') pi++;
-                if (pi == p.Length) return true;
-                for (var k = ti; k <= t.Length; k++)
-                    if (Match(p, pi, t, k)) return true;
-                return false;
+                starPi = pi++;
+                starTi = ti;
+                continue;
             }
-            if (ti >= t.Length) return false;
-            if (pc == '?') { pi++; ti++; continue; }
-            if (pc == '~' && pi + 1 < p.Length) { pi++; pc = p[pi]; }
-            if (char.ToUpperInvariant(pc) != char.ToUpperInvariant(t[ti])) return false;
-            pi++; ti++;
+            if (pi < p.Length)
+            {
+                var pc = p[pi];
+                var step = 1;
+                var literal = false;
+                if (pc == '~' && pi + 1 < p.Length) { pc = p[pi + 1]; step = 2; literal = true; }
+                if ((!literal && pc == '?') || char.ToUpperInvariant(pc) == char.ToUpperInvariant(t[ti]))
+                {
+                    pi += step;
+                    ti++;
+                    continue;
+                }
+            }
+            if (starPi < 0) return false;
+            pi = starPi + 1;
+            ti = ++starTi;
         }
-        return ti == t.Length;
+        while (pi < p.Length && p[pi] == '*') pi++;
+        return pi == p.Length;
     }
 }
 
