@@ -124,7 +124,7 @@ public partial class Spreadsheet
                 case "c": await CopySelectionAsync(cut: false); return;
                 case "x": await CopySelectionAsync(cut: true); return;
                 case " ": SetSelection(_ar, _ac, 0, _c1, RowCount - 1, _c2); await CompleteInteractionAsync(true); return;
-                case "Home": MoveTo(0, 0, shift); await CompleteInteractionAsync(true); return;
+                case "Home": MoveTo(FirstVisibleRow(), 0, shift); await CompleteInteractionAsync(true); return;
                 case "End": { var (mr, mc) = UsedBounds(); MoveTo(Math.Max(0, mr), Math.Max(0, mc), shift); await CompleteInteractionAsync(true); return; }
                 case "ArrowUp": MoveEdge(-1, 0, shift); await CompleteInteractionAsync(true); return;
                 case "ArrowDown": MoveEdge(1, 0, shift); await CompleteInteractionAsync(true); return;
@@ -170,10 +170,11 @@ public partial class Spreadsheet
 
     private void Step(int dr, int dc, bool extend)
     {
-        if (extend) ExtendTo(MovingRow(true) + dr, MovingCol(true) + dc);
+        // arrows and PgUp/PgDn count visible rows: a hidden row is passed over
+        if (extend) ExtendTo(MoveVisibleRows(MovingRow(true), dr), MovingCol(true) + dc);
         else
         {
-            var r = Math.Clamp(_ar + dr, 0, RowCount - 1);
+            var r = MoveVisibleRows(_ar, dr);
             var c = Math.Clamp(_ac + dc, 0, ColCount - 1);
             SelectCell(r, c);
         }
@@ -205,7 +206,7 @@ public partial class Spreadsheet
     {
         var r = MovingRow(extend);
         var c = MovingCol(extend);
-        var nr = r + dr;
+        var nr = dr != 0 ? NextVisibleRow(r, dr) : r;       // hidden rows are not stops
         var nc = c + dc;
         if (nr < 0 || nr >= RowCount || nc < 0 || nc >= ColCount) return;
         if (HasValue(r, c) && HasValue(nr, nc))
@@ -213,7 +214,7 @@ public partial class Spreadsheet
             r = nr; c = nc;
             while (true)
             {
-                var pr = r + dr; var pc = c + dc;
+                var pr = dr != 0 ? NextVisibleRow(r, dr) : r; var pc = c + dc;
                 if (pr < 0 || pr >= RowCount || pc < 0 || pc >= ColCount || !HasValue(pr, pc)) break;
                 r = pr; c = pc;
             }
@@ -223,7 +224,7 @@ public partial class Spreadsheet
             r = nr; c = nc;
             while (!HasValue(r, c))
             {
-                var pr = r + dr; var pc = c + dc;
+                var pr = dr != 0 ? NextVisibleRow(r, dr) : r; var pc = c + dc;
                 if (pr < 0 || pr >= RowCount || pc < 0 || pc >= ColCount) break;
                 r = pr; c = pc;
             }
@@ -257,7 +258,7 @@ public partial class Spreadsheet
         if (dr == 0 && dc == 0) return;
         if (!IsMultiCell)
         {
-            SelectCell(_ar + dr, _ac + dc);
+            SelectCell(dr != 0 ? MoveVisibleRows(_ar, dr) : _ar, _ac + dc);
             return;
         }
         var r = _ar + dr;
@@ -274,7 +275,16 @@ public partial class Spreadsheet
             else if (c < _c1) { c = _c2; r = _ar - 1; }
             if (r > _r2) r = _r1; else if (r < _r1) r = _r2;
         }
+        if (IsRowHidden(r)) r = NextVisibleRowWithin(r, dr >= 0 ? 1 : -1, _r1, _r2);
         SetSelection(r, c, _r1, _c1, _r2, _c2);
         ScrollCellIntoView(r, c);
+    }
+
+    // the nearest visible row from r (inclusive) in the direction, then the other one, inside the selection; r itself when none
+    private int NextVisibleRowWithin(int r, int dir, int lo, int hi)
+    {
+        for (var i = r; i >= lo && i <= hi; i += dir) if (!IsRowHidden(i)) return i;
+        for (var i = r; i >= lo && i <= hi; i -= dir) if (!IsRowHidden(i)) return i;
+        return r;
     }
 }

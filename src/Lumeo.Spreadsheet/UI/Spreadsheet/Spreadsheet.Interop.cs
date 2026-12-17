@@ -65,7 +65,7 @@ public partial class Spreadsheet
             if (!_attached)
             {
                 _attached = true;
-                await Interop.AttachAsync(_scroll, _self!, new { contextMenu = false });
+                await Interop.AttachAsync(_scroll, _self!, new { contextMenu = MenuItemSources.Count > 0, extraKeys = KeyHandlers.Count > 0 });
             }
             var win = ComputeWindow();
             var key = win.ToString() + "|" + RowAxis.Total + "|" + ColAxis.Total;

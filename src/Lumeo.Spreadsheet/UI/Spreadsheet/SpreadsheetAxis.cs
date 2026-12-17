@@ -13,12 +13,13 @@ internal sealed class SpreadsheetAxis
     private readonly int[] _size;      // their sizes
     private readonly long[] _extra;    // _extra[k] = sum over overrides 0..k-1 of (size - default)
 
-    public SpreadsheetAxis(int count, int defaultSize, IEnumerable<KeyValuePair<int, int>>? overrides = null)
+    /// <param name="allowZero">Whether an override of 0 is kept (a hidden row) instead of being ignored.</param>
+    public SpreadsheetAxis(int count, int defaultSize, IEnumerable<KeyValuePair<int, int>>? overrides = null, bool allowZero = false)
     {
         _count = Math.Max(0, count);
         _default = Math.Max(1, defaultSize);
         var list = (overrides ?? Array.Empty<KeyValuePair<int, int>>())
-            .Where(kv => kv.Key >= 0 && kv.Key < _count && kv.Value > 0 && kv.Value != _default)
+            .Where(kv => kv.Key >= 0 && kv.Key < _count && (kv.Value > 0 || (allowZero && kv.Value == 0)) && kv.Value != _default)
             .GroupBy(kv => kv.Key).Select(g => g.Last())
             .OrderBy(kv => kv.Key).ToArray();
         _index = new int[list.Length];

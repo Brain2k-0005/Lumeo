@@ -101,6 +101,7 @@ public partial class Spreadsheet
             }
         }
         await FlushActiveSheetAsync();
+        await RunAfterCommandHandlersAsync(command);
     }
 
     /// <summary>Recalculates every formula and redraws, after the workbook was changed from code.</summary>
