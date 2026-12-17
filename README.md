@@ -58,7 +58,7 @@
 | **Layout** | Stack, Flex, Grid, Container, AppShell, Center, Spacer, AspectRatio, Resizable, ScrollArea, Separator, Splitter |
 | **Typography** | Text, Heading, Link, Code, Terminal |
 | **Forms** | Input, Select, Combobox, DatePicker, DateRangePicker, DateTimePicker, TimePicker, NumberInput, PasswordInput, InputMask, CreditCard, EmojiPicker, Reactions, Checkbox, Switch, RadioGroup, Slider, Toggle, ToggleGroup, FileUpload, OtpInput, TagInput, ColorPicker, Textarea, Form, Mention, MentionText, Cascader, PickList, RichTextEditor |
-| **Data Display** | Table, DataTable, DataGrid, Card, Badge, Ribbon, Chip, Avatar, Calendar, Scheduler, Gantt, Descriptions, DiffViewer, LogViewer, Identicon, Statistic, StatusDot, Countdown, RelativeTime, UptimeCard, Timeline, Steps, Rating, Image, ImageCompare, VideoEmbed, TreeView, OrgChart, QRCode, Watermark, Sparkline |
+| **Data Display** | Table, DataTable, DataGrid, Spreadsheet, Card, Badge, Ribbon, Chip, Avatar, Calendar, Scheduler, Gantt, Descriptions, DiffViewer, LogViewer, Identicon, Statistic, StatusDot, Countdown, RelativeTime, UptimeCard, Timeline, Steps, Rating, Image, ImageCompare, VideoEmbed, TreeView, OrgChart, QRCode, Watermark, Sparkline |
 | **Feedback** | Toast, Alert, Progress, Spinner, Skeleton, EmptyState, Result |
 | **Overlay** | Dialog, Sheet, Drawer, AlertDialog, Popover, Tooltip, HoverCard, ContextMenu, DropdownMenu, Command, PopConfirm, Tour |
 | **Navigation** | Tabs, Breadcrumb, Pagination, Sidebar, BottomNav, Menubar, NavigationMenu, MegaMenu, Accordion, Collapsible, Scrollspy, BackToTop, Affix, SpeedDial, SelectionBar, SlashMenu |
@@ -80,6 +80,7 @@ dotnet add package Lumeo
 # Add satellites only for the components you use:
 dotnet add package Lumeo.Charts      # Chart and 30+ subtypes
 dotnet add package Lumeo.DataGrid    # DataGrid, DataTable, Filter
+dotnet add package Lumeo.Spreadsheet # Spreadsheet (formulas, sheets, .xlsx / CSV export)
 dotnet add package Lumeo.Editor      # RichTextEditor
 dotnet add package Lumeo.Scheduler   # Scheduler
 dotnet add package Lumeo.Gantt       # Gantt
@@ -100,6 +101,7 @@ Or reference them in your `.csproj`. All packages share one version (lockstep) â
   <PackageReference Include="Lumeo.Charts"    Version="5.20.0" />
   <PackageReference Include="Lumeo.DataGrid"  Version="5.20.0" />
   <PackageReference Include="Lumeo.DataGrid.Export" Version="5.20.0" /> <!-- Excel / PDF export; CSV is built in -->
+  <PackageReference Include="Lumeo.Spreadsheet" Version="5.20.0" />
   <PackageReference Include="Lumeo.Editor"    Version="5.20.0" />
   <PackageReference Include="Lumeo.Scheduler" Version="5.20.0" />
   <PackageReference Include="Lumeo.Gantt"     Version="5.20.0" />

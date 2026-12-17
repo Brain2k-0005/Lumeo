@@ -89,6 +89,16 @@ export const PACKAGE_SETUP: Record<string, PackageSetup> = {
     hostIncludes: [],
     notes: [],
   },
+  "Lumeo.Spreadsheet": {
+    package: "Lumeo.Spreadsheet",
+    dotnetAdd: "dotnet add package Lumeo.Spreadsheet --prerelease",
+    lumeoAddNote: "`lumeo add spreadsheet`.",
+    usings: ["@using Lumeo"],
+    // There is no AddLumeoSpreadsheet(); the Spreadsheet resolves its strings through the core localizer.
+    di: ["builder.Services.AddLumeo();"],
+    hostIncludes: [],
+    notes: [],
+  },
   "Lumeo.Gantt": {
     package: "Lumeo.Gantt",
     dotnetAdd: "dotnet add package Lumeo.Gantt --prerelease",

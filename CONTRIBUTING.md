@@ -48,6 +48,7 @@ dotnet build src/Lumeo.Charts/Lumeo.Charts.csproj
 dotnet build src/Lumeo.DataGrid/Lumeo.DataGrid.csproj
 dotnet build src/Lumeo.Editor/Lumeo.Editor.csproj
 dotnet build src/Lumeo.Scheduler/Lumeo.Scheduler.csproj
+dotnet build src/Lumeo.Spreadsheet/Lumeo.Spreadsheet.csproj
 dotnet build src/Lumeo.Gantt/Lumeo.Gantt.csproj
 
 # Pack all packages (lockstep — all share one version from Directory.Build.props)
@@ -58,6 +59,7 @@ dotnet pack src/Lumeo.DataGrid/Lumeo.DataGrid.csproj -o ./nupkg
 dotnet pack src/Lumeo.Editor/Lumeo.Editor.csproj -o ./nupkg
 dotnet pack src/Lumeo.FileViewer/Lumeo.FileViewer.csproj -o ./nupkg
 dotnet pack src/Lumeo.Scheduler/Lumeo.Scheduler.csproj -o ./nupkg
+dotnet pack src/Lumeo.Spreadsheet/Lumeo.Spreadsheet.csproj -o ./nupkg
 dotnet pack src/Lumeo.Gantt/Lumeo.Gantt.csproj -o ./nupkg
 dotnet pack src/Lumeo.Motion/Lumeo.Motion.csproj -o ./nupkg
 dotnet pack src/Lumeo.PdfViewer/Lumeo.PdfViewer.csproj -o ./nupkg
@@ -68,7 +70,7 @@ dotnet run --project docs/Lumeo.Docs/Lumeo.Docs.csproj
 ```
 
 > **Release model:** All NuGet packages (`Lumeo`, `Lumeo.Charts`, `Lumeo.CodeEditor`,
-> `Lumeo.DataGrid`, `Lumeo.Editor`, `Lumeo.FileViewer`, `Lumeo.Scheduler`, `Lumeo.Gantt`,
+> `Lumeo.DataGrid`, `Lumeo.Editor`, `Lumeo.FileViewer`, `Lumeo.Scheduler`, `Lumeo.Spreadsheet`, `Lumeo.Gantt`,
 > `Lumeo.Motion`, `Lumeo.PdfViewer`, `Lumeo.Maps`) plus the `Lumeo.Cli` / `Lumeo.Templates`
 > tooling and the `@lumeo-ui/mcp-server` npm package are versioned and released in lockstep —
 > the canonical version lives in `Directory.Build.props`. The CI publish workflow packs and
@@ -202,7 +204,7 @@ supported convention — `Lumeo.RegistryGen` extracts it automatically.
 
 Every shipped library package (`Lumeo`, `Lumeo.Charts`, `Lumeo.CodeEditor`,
 `Lumeo.DataGrid`, `Lumeo.Editor`, `Lumeo.FileViewer`, `Lumeo.Scheduler`,
-`Lumeo.Gantt`, `Lumeo.Motion`, `Lumeo.PdfViewer`, `Lumeo.Maps`) carries a
+`Lumeo.Spreadsheet`, `Lumeo.Gantt`, `Lumeo.Motion`, `Lumeo.PdfViewer`, `Lumeo.Maps`) carries a
 `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` pair, enforced by
 [`Microsoft.CodeAnalysis.PublicApiAnalyzers`](https://github.com/dotnet/roslyn-analyzers/blob/main/src/PublicApiAnalyzers/PublicApiAnalyzers.Help.md)
 (wired in `Directory.Build.targets` for every `/src/` project where
