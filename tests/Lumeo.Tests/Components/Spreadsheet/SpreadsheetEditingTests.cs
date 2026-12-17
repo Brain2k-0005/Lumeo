@@ -102,9 +102,9 @@ public class SpreadsheetEditingTests : SpreadsheetTestBase
             Assert.Equal("1,5", Text(cut, "A1"));              // shown in the culture
             await Type(cut, "1.234,5");
             Assert.Equal("1234.5", Raw(cut, "A2"));
-            await Type(cut, "1.5");                            // not a German number: kept as typed, which the engine reads as the invariant 1.5
-            Assert.Equal("1.5", Raw(cut, "A3"));
-            Assert.Equal("1,5", Text(cut, "A3"));
+            await Type(cut, "1.5");                            // not a German number (Excel reads a date): kept as text, marked so the engine does not read 1.5
+            Assert.Equal("'1.5", Raw(cut, "A3"));
+            Assert.Equal("1.5", Text(cut, "A3"));
         }
         finally { CultureInfo.CurrentCulture = original; }
     }

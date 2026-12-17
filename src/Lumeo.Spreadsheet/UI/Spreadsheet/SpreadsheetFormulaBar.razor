@@ -19,7 +19,7 @@
            value="@Owner.ActiveCell"
            @oninput="OnNameInput" @onkeydown="OnNameKey" @onblur="OnNameBlur" />
     <span class="ss-fx-label" aria-hidden="true">fx</span>
-    <input @key="@("fx-" + _fxEpoch)" class="ss-fx" type="text" autocomplete="off" spellcheck="false"
+    <input @key="@("fx-" + _fxEpoch + "-" + Owner.EditEpoch)" class="ss-fx" type="text" autocomplete="off" spellcheck="false"
            aria-label="@L["Spreadsheet.CellContents"]"
            readonly="@Owner.ReadOnly"
            value="@_raw"
@@ -82,8 +82,11 @@
     private void OnNameInput(ChangeEventArgs e) { _nameText = e.Value?.ToString() ?? ""; _nameInvalid = false; }
     private void OnFxInput(ChangeEventArgs e)
     {
-        if (!_fxDirty) _fxTarget = (Owner.ActiveIndex, Owner.ActiveRow, Owner.ActiveColumn);
         _fxText = e.Value?.ToString() ?? "";
+        // While a cell is being edited in the grid this field is that edit: the browser copies each keystroke between the two
+        // (spreadsheet.js), and Enter or Escape below end the grid edit. Nothing is kept here.
+        if (Owner.IsEditing) return;
+        if (!_fxDirty) _fxTarget = (Owner.ActiveIndex, Owner.ActiveRow, Owner.ActiveColumn);
         _fxDirty = true;
     }
 
@@ -122,6 +125,12 @@
     private async Task OnFxKey(KeyboardEventArgs e)
     {
         if (Owner.ReadOnly) return;
+        if (Owner.IsEditing)
+        {
+            if (e.Key == "Enter") { await Owner.CommitEditFromBarAsync(); await Owner.FocusAsync(); }
+            else if (e.Key == "Escape") { await Owner.CancelEditFromBarAsync(); await Owner.FocusAsync(); }
+            return;
+        }
         if (e.Key == "Enter")
         {
             await CommitAsync();

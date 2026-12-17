@@ -29,6 +29,27 @@ public partial class Spreadsheet
     internal int EditRow => _editRow;
     internal int EditColumn => _editCol;
 
+    /// <summary>Counts finished edits. The formula bar's content field is mirrored from the cell editor in the browser, so it is replaced (keyed on this) when an edit ends and shows the cell's own contents again.</summary>
+    internal int EditEpoch { get; private set; }
+
+    /// <summary>Enter in the formula bar while a cell is being edited in the grid: keeps the text and stays on the cell.</summary>
+    internal async Task CommitEditFromBarAsync()
+    {
+        if (!_editing) return;
+        var text = _scroll.Id is not null ? await Interop.ReadEditorAsync(_scroll) : null;
+        await CommitEditAsync(text ?? _editText);
+        await CompleteInteractionAsync();
+    }
+
+    /// <summary>Escape in the formula bar while a cell is being edited in the grid: throws the text away.</summary>
+    internal async Task CancelEditFromBarAsync()
+    {
+        if (!_editing) return;
+        CancelEditSilently();
+        _focusGrid = true;
+        await CompleteInteractionAsync();
+    }
+
     /// <summary>The raw contents of the active cell: what the formula bar shows.</summary>
     internal string ActiveRaw => RawValue(_ar, _ac);
 
@@ -164,6 +185,8 @@ public partial class Spreadsheet
         _refAnchor = null;
         _focusGrid = true;
         GridVersion++;
+        EditEpoch++;
+        BarVersion++;
         if (!ReadOnly) await SetTypedValueAsync(_active, row, col, text ?? "");
     }
 
@@ -175,6 +198,8 @@ public partial class Spreadsheet
         _refSpan = null;
         _refAnchor = null;
         GridVersion++;
+        EditEpoch++;
+        BarVersion++;
     }
 
     // ── Setting values ───────────────────────────────────────────────────────────────────

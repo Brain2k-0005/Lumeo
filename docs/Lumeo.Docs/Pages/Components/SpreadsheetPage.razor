@@ -1,4 +1,5 @@
 @page "/components/spreadsheet"
+@implements IDisposable
 
 <PageTitle>Spreadsheet — Lumeo</PageTitle>
 
@@ -27,6 +28,10 @@
         The spreadsheet edits the list and its cells in place and reports each change through <code class="font-mono text-[13px]">OnCellsChange</code>,
         so the workbook can be saved as it changes. What a cell shows follows the current culture, so
         <code class="font-mono text-[13px]">1234.5</code> reads <code class="font-mono text-[13px]">1.234,50</code> in German.
+        Typing follows it too: in German <code class="font-mono text-[13px]">1,5</code> and <code class="font-mono text-[13px]">1.234,5</code> are numbers,
+        while <code class="font-mono text-[13px]">1.5</code> is not (Excel would read it as a date, which this spreadsheet does not have) and stays text.
+        Formulas always use the invariant syntax, with a comma between arguments and a dot as the decimal mark.
+        This docs site runs without culture data, so the demos set an English culture with a dollar sign; the component never chooses a currency, it uses the culture of your app.
     </Lumeo.Text>
 </div>
 
@@ -586,8 +591,30 @@
         _lastExport = $"{file.FileName}, {file.Content.Length:N0} bytes";
     }
 
+    // The docs site runs without ICU data (InvariantGlobalization, to keep the download small), so every culture it can build
+    // formats like the invariant one, whose currency sign is the placeholder "¤". The demos therefore run in a culture built
+    // by hand: English with a "$" sign. An app with real globalization data just uses the culture of the user. The component
+    // itself never picks a currency: it formats with whatever CultureInfo.CurrentCulture says.
+    private System.Globalization.CultureInfo? _previousCulture;
+
+    private static System.Globalization.CultureInfo DemoCulture()
+    {
+        var culture = (System.Globalization.CultureInfo)new System.Globalization.CultureInfo("en-US").Clone();
+        culture.NumberFormat.CurrencySymbol = "$";
+        culture.NumberFormat.CurrencyPositivePattern = 0;   // $n
+        culture.NumberFormat.CurrencyNegativePattern = 1;   // -$n
+        return culture;
+    }
+
+    public void Dispose()
+    {
+        if (_previousCulture is not null) System.Globalization.CultureInfo.CurrentCulture = _previousCulture;
+    }
+
     protected override void OnInitialized()
     {
+        _previousCulture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = DemoCulture();
         _budget = BuildBudget();
         _quarters = BuildQuarters();
         _report = BuildReport();

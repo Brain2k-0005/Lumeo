@@ -9,7 +9,8 @@ internal static class SpreadsheetInput
     /// <summary>
     /// Interprets text typed into a cell. A formula (<c>=</c>) and plain text are stored as typed; a number typed in
     /// <paramref name="culture"/> (<c>1,5</c> in German, <c>1.5</c> in English) is stored invariant (<c>1.5</c>); a
-    /// number followed by <c>%</c> is stored as the fraction and asks for the Percent format.
+    /// number followed by <c>%</c> is stored as the fraction and asks for the Percent format. Text that is not a number in
+    /// <paramref name="culture"/> but would read as an invariant one (<c>1.5</c> in German) is stored with a leading apostrophe so it stays text.
     /// </summary>
     public static string? ToStored(string? typed, CultureInfo culture, out bool percent)
     {
@@ -23,7 +24,20 @@ internal static class SpreadsheetInput
             percent = true;
             return Invariant(pct / 100.0);
         }
-        return TryParseNumber(t, culture, out var d) ? Invariant(d) : typed;
+        if (TryParseNumber(t, culture, out var d)) return Invariant(d);
+        // Not a number in this culture, but the engine reads stored text with a dot as an invariant number ("1.5" typed in German
+        // would silently become 1.5). Excel reads such an entry as a date, and a spreadsheet without dates keeps it as text:
+        // the leading apostrophe is Excel's own marker for "this is text", and is not shown.
+        return LooksInvariantNumber(t) ? "'" + typed : typed;
+    }
+
+    /// <summary>True when the engine would read the stored text as an invariant number.</summary>
+    internal static bool LooksInvariantNumber(string t)
+    {
+        if (t.Length == 0) return false;
+        var c = t[0];
+        if (!(char.IsAsciiDigit(c) || c == '.' || c == '-' || c == '+')) return false;
+        return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && double.IsFinite(d);
     }
 
     private static string Invariant(double d) => d.ToString(CultureInfo.InvariantCulture);

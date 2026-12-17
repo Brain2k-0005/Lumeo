@@ -42,6 +42,16 @@ internal sealed partial class SpreadsheetInterop : IAsyncDisposable
         catch (Exception e) when (IsIgnorable(e)) { }
     }
 
+    private async ValueTask<T?> Value<T>(string method, params object?[] args)
+    {
+        var m = await ModuleAsync();
+        if (m is null) return default;
+        try { return await m.InvokeAsync<T>(method, args); }
+        catch (Exception e) when (IsIgnorable(e)) { return default; }
+    }
+
+    /// <summary>The text in the cell editor right now (the browser holds it while the person types), or <c>null</c> when there is no editor.</summary>
+    public ValueTask<string?> ReadEditorAsync(Microsoft.AspNetCore.Components.ElementReference root) => Value<string?>("readEditor", root);
     public ValueTask AttachAsync(Microsoft.AspNetCore.Components.ElementReference root, object dotNetRef, object options) => Void("attach", root, dotNetRef, options);
     public ValueTask DetachAsync(Microsoft.AspNetCore.Components.ElementReference root) => Void("detach", root);
     public ValueTask SetWindowAsync(Microsoft.AspNetCore.Components.ElementReference root, object window) => Void("setWindow", root, window);

@@ -367,7 +367,9 @@ public partial class Spreadsheet
     {
         if (ReadOnly) return;
         var range = RangeForNewTable();
-        if (range is null || !TableBounds.TryParse(range, out var b) || (b.R1 == b.R2 && b.C1 == b.C2 && string.IsNullOrEmpty(ActiveSheet.Cells.GetValueOrDefault(range)?.Value)))
+        // As in Excel the dialog opens for any range, an empty single cell included (it is a table of one cell, and without headers
+        // gets a Column1 heading above it). Only a range that cannot be read is refused.
+        if (range is null || !TableBounds.TryParse(range, out var b))
         {
             Announce(L["Spreadsheet.TableNeedsRange"]);
             await RefreshAsync();
@@ -379,7 +381,11 @@ public partial class Spreadsheet
             await RefreshAsync();
             return;
         }
-        var state = new TableInsertState { Range = range };
+        // Excel ticks "My table has headers" only when the first row holds something.
+        var firstRowFilled = false;
+        for (var c = b.C1; c <= b.C2 && !firstRowFilled; c++)
+            firstRowFilled = !string.IsNullOrWhiteSpace(ActiveSheet.Cells.GetValueOrDefault(CellAddress.Format(b.R1, c))?.Value);
+        var state = new TableInsertState { Range = range, HasHeaders = firstRowFilled };
         await OpenDialogAsync(new SpreadsheetDialogModel(
             L["Spreadsheet.InsertTable"],
             L["Spreadsheet.InsertTableMessage", range],
