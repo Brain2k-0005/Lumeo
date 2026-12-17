@@ -163,30 +163,16 @@ internal static class TableEdits
     /// goes to data position <c>i</c>. Numbers sort before text, text before logical values, those before errors; blanks are always last.
     /// The sort is stable.
     /// </summary>
-    public static int[] SortOrder(TableBounds bounds, int offset, bool ascending, Func<int, int, CellValue> value)
+    public static int[] SortOrder(TableBounds bounds, int offset, bool ascending, Func<int, int, CellValue> value, Func<int, bool>? isHidden = null)
     {
         var col = bounds.C1 + offset;
+        // one sort engine for sheet ranges and tables; rows hidden by a filter keep their place
         var rows = Enumerable.Range(bounds.FirstDataRow, bounds.DataRows).ToArray();
-        var keys = rows.ToDictionary(r => r, r => value(r, col));
-        int Rank(CellValue v) => v.Kind switch { ValueKind.Number => 0, ValueKind.Text => 1, ValueKind.Bool => 2, ValueKind.Error => 3, _ => 4 };
-        int Compare(int x, int y)
-        {
-            var a = keys[x]; var b = keys[y];
-            var ra = Rank(a); var rb = Rank(b);
-            if (ra == 4 || rb == 4) return ra == rb ? 0 : ra == 4 ? 1 : -1;   // blanks last in both directions
-            int result;
-            if (ra != rb) result = ra.CompareTo(rb);
-            else result = a.Kind switch
-            {
-                ValueKind.Number => a.Number.CompareTo(b.Number),
-                ValueKind.Text => string.Compare(a.Text, b.Text, StringComparison.InvariantCultureIgnoreCase),
-                ValueKind.Bool => a.Bool.CompareTo(b.Bool),
-                _ => ((int)a.Error).CompareTo((int)b.Error),
-            };
-            return ascending ? result : -result;
-        }
-        // OrderBy is stable; compare through a comparer that keeps the blanks rule out of the direction flip
-        return rows.OrderBy(r => r, Comparer<int>.Create(Compare)).ToArray();
+        var visible = rows.Where(r => isHidden is null || !isHidden(r)).ToList();
+        var sorted = StructuralEdits.OrderRows(visible, r => value(r, col), !ascending);
+        var result = (int[])rows.Clone();
+        for (var i = 0; i < visible.Count; i++) result[visible[i] - bounds.FirstDataRow] = sorted[i];
+        return result;
     }
 
     /// <summary>True when sorting would move nothing.</summary>
@@ -203,45 +189,8 @@ internal static class TableEdits
     /// </summary>
     public static EditUndo SortRows(IReadOnlyList<Worksheet> sheets, int sheetIndex, TableBounds bounds, int[] order)
     {
-        var sheet = sheets[sheetIndex];
-        var snapshot = new List<(string Address, SheetCell? Cell, string? Value)>();
-        for (var i = 0; i < order.Length; i++)
-            for (var c = bounds.C1; c <= bounds.C2; c++)
-            {
-                var a = CellAddress.Format(bounds.FirstDataRow + i, c);
-                sheet.Cells.TryGetValue(a, out var cell);
-                snapshot.Add((a, cell, cell?.Value));
-            }
-        var width = bounds.Columns;
-
-        // pick the source cells before writing anything: rows move onto each other
-        var moved = new List<(string Address, SheetCell? Cell, string? Original, int Delta)>();
-        for (var i = 0; i < order.Length; i++)
-        {
-            var from = order[i];
-            var to = bounds.FirstDataRow + i;
-            for (var c = bounds.C1; c <= bounds.C2; c++)
-            {
-                var src = snapshot[(from - bounds.FirstDataRow) * width + (c - bounds.C1)];
-                moved.Add((CellAddress.Format(to, c), src.Cell, src.Value, to - from));
-            }
-        }
-        foreach (var (address, cell, original, delta) in moved)
-        {
-            if (cell is null) { sheet.Cells.Remove(address); continue; }
-            if (delta != 0 && original is { Length: > 0 } f && f[0] == '=') cell.Value = FormulaRewriter.Relocate(f, delta, 0);
-            sheet.Cells[address] = cell;
-        }
-
-        return new EditUndo(() =>
-        {
-            foreach (var (address, cell, value) in snapshot)
-            {
-                if (cell is null) { sheet.Cells.Remove(address); continue; }
-                cell.Value = value;
-                sheet.Cells[address] = cell;
-            }
-        });
+        var targets = Enumerable.Range(bounds.FirstDataRow, order.Length).ToArray();
+        return StructuralEdits.MoveRows(sheets, sheetIndex, targets, order, bounds.C1, bounds.C2);
     }
 
     // ── Insert table ──────────────────────────────────────────────────────────────────────

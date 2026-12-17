@@ -283,7 +283,7 @@ public partial class Spreadsheet
         }
         if (!WithinCap((long)(b.R2 - b.R1 + 1) * b.Columns)) { await RefreshAsync(); return; }
         var index = _active;
-        var order = TableEdits.SortOrder(b, offset, ascending, (r, c) => Calc.GetValue(index, r, c));
+        var order = TableEdits.SortOrder(b, offset, ascending, (r, c) => Calc.GetValue(index, r, c), IsRowHidden);
         if (!TableEdits.IsIdentity(b, order))
             await ExecuteAsync(new EditUndoCommand(index, () => TableEdits.SortRows(Sheets, index, b, order)));
         Announce(L[ascending ? "Spreadsheet.TableSortedAscending" : "Spreadsheet.TableSortedDescending", TableHeading(table, offset)]);
@@ -329,13 +329,14 @@ public partial class Spreadsheet
 
     private IEnumerable<SpreadsheetMenuItem> TableMenuItems()
     {
-        yield return new SpreadsheetMenuItem(L["Spreadsheet.InsertTable"], OpenInsertTableDialogAsync, Disabled: ReadOnly, Group: "table", Order: 700);
+        if (ReadOnly) yield break;      // read only: the menu offers Copy only (the table button of the toolbar is disabled)
+        yield return new SpreadsheetMenuItem(L["Spreadsheet.InsertTable"], OpenInsertTableDialogAsync, Group: "table", Order: 700);
         if (TryTableAt(_ar, _ac, out var v))
         {
             var table = v.Table;
             if (TableEdits.HasAnyFilter(table))
-                yield return new SpreadsheetMenuItem(L["Spreadsheet.ClearTableFilters"], () => ClearTableFiltersAsync(table), Disabled: ReadOnly, Group: "table", Order: 701);
-            yield return new SpreadsheetMenuItem(L["Spreadsheet.RemoveTable"], () => { RemoveTable(table); return Task.CompletedTask; }, Disabled: ReadOnly, Group: "table", Order: 702);
+                yield return new SpreadsheetMenuItem(L["Spreadsheet.ClearTableFilters"], () => ClearTableFiltersAsync(table), Group: "table", Order: 701);
+            yield return new SpreadsheetMenuItem(L["Spreadsheet.RemoveTable"], () => { RemoveTable(table); return Task.CompletedTask; }, Group: "table", Order: 702);
         }
     }
 

@@ -19,6 +19,28 @@ public class SortRowsTests
         Enumerable.Range(1, rows).Select(r => s.Text(col + r)).ToArray();
 
     [Fact]
+    public void Rows_hidden_by_a_filter_stay_in_place_and_only_the_visible_rows_are_reordered()
+    {
+        var s = Ws(("A1", "5"), ("B1", "e"), ("A2", "9"), ("B2", "hidden"), ("A3", "1"), ("B3", "a"), ("A4", "3"), ("B4", "c"));
+        var calc = Calc(s);
+        var undo = StructuralEdits.SortRows(new[] { s }, calc, 0, 0, 3, 0, 1, 0, false, StringComparer.OrdinalIgnoreCase, r => r == 1);
+        Assert.Equal(new[] { "1", "9", "3", "5" }, Column(s, "A", 4));       // row 2 (hidden) did not move
+        Assert.Equal(new[] { "a", "hidden", "c", "e" }, Column(s, "B", 4));  // the cells moved with their rows
+        undo.Undo();
+        Assert.Equal(new[] { "5", "9", "1", "3" }, Column(s, "A", 4));
+    }
+
+    [Fact]
+    public void Table_sort_shares_the_engine_and_keeps_hidden_rows_in_place()
+    {
+        var s = Ws(("A1", "H"), ("A2", "3"), ("A3", "9"), ("A4", "1"), ("A5", "2"));
+        TableBounds.TryParse("A1:A5", out var b);
+        var calc = Calc(s);
+        var order = TableEdits.SortOrder(b, 0, true, (r, c) => calc.GetValue(0, r, c), r => r == 2);
+        Assert.Equal(new[] { 3, 2, 4, 1 }.Select(x => x).ToArray(), order);
+    }
+
+    [Fact]
     public void Sorts_numbers_ascending_and_descending()
     {
         var s = Ws(("A1", "3"), ("A2", "1"), ("A3", "2"));

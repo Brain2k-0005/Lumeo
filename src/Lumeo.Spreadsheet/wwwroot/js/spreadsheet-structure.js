@@ -86,9 +86,12 @@ function beginResize(st, e, handle) {
     if (Number.isNaN(index)) return;
 
     const rect = head.getBoundingClientRect();
-    // the grid may be scaled (zoom): sizes are in layout pixels, the pointer in screen pixels
-    const scale = isCol ? (head.offsetWidth ? rect.width / head.offsetWidth : 1) : (head.offsetHeight ? rect.height / head.offsetHeight : 1);
-    const start = isCol ? head.offsetWidth : head.offsetHeight;
+    // The grid may be zoomed (data-zoom on .ss-scroll, in percent): sizes are in layout pixels, the pointer and the rects in screen
+    // pixels. The factor comes from the attribute, not from rect/offset sizes, whose zoom semantics differ between browsers.
+    const zoomed = head.closest('.ss-scroll');
+    const zoomPct = zoomed ? parseFloat(zoomed.dataset.zoom) : NaN;
+    const scale = zoomPct > 0 ? zoomPct / 100 : 1;
+    const start = Math.round((isCol ? rect.width : rect.height) / scale);
     const rtl = isCol && isRtl(st.root);
     const guide = document.createElement('div');
     guide.className = 'ss-resize-guide ' + (isCol ? 'ss-resize-guide-c' : 'ss-resize-guide-r');

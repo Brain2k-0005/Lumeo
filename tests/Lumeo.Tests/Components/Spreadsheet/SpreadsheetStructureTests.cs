@@ -110,8 +110,8 @@ public class SpreadsheetStructureTests : SpreadsheetTestBase
     {
         var cut = Render(Sales());
         var ran = false;
-        cut.Instance.MenuItemSources.Add(() => new[] { new SpreadsheetMenuItem("Insert table", () => { ran = true; return Task.CompletedTask; }, null, false, "tables", 700) });
-        await Choose(cut, "Insert table");
+        cut.Instance.MenuItemSources.Add(() => new[] { new SpreadsheetMenuItem("Other feature entry", () => { ran = true; return Task.CompletedTask; }, null, false, "other", 700) });
+        await Choose(cut, "Other feature entry");
         Assert.True(ran);
     }
 
@@ -131,6 +131,16 @@ public class SpreadsheetStructureTests : SpreadsheetTestBase
         var items = MenuItems(cut);
         Assert.Single(items);
         Assert.Contains("Copy", items[0].TextContent);
+    }
+
+    [Fact]
+    public async Task Under_ReadOnly_No_Feature_Contributes_A_Menu_Entry_Or_An_Enabled_Toolbar_Control()
+    {
+        var cut = Render(Sales(), p => p.Add(s => s.ReadOnly, true));
+        Assert.All(cut.Instance.MenuItemSources, src => Assert.All(src(), i => Assert.Contains(i.Label, new[] { "Copy" })));
+        await cut.InvokeAsync(() => cut.Instance.RefreshAsync());
+        foreach (var b in cut.FindAll("[role=toolbar] [data-group=panes] button, [role=toolbar] [data-group=insert] button"))
+            Assert.True(b.HasAttribute("disabled"), b.OuterHtml);
     }
 
     [Fact]
@@ -505,7 +515,7 @@ public class SpreadsheetStructureTests : SpreadsheetTestBase
     {
         var s = Sales();
         var cut = Render(s);
-        var item = Assert.Single(cut.Instance.ToolbarItems);
+        var item = Assert.Single(cut.Instance.ToolbarItems, i => i.Group == "panes");     // the table button is contributed too
         Assert.Equal("panes", item.Group);
         var host = Ctx.Render<SpreadsheetFreezeMenu>(p => p.Add(m => m.Owner, cut.Instance));
         var trigger = host.Find("button[aria-haspopup=menu]");
