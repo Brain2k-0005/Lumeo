@@ -89,4 +89,10 @@ internal sealed class XlsxWorkbook
     /// <summary>Written to docProps/core.xml. Fixed default keeps output deterministic; pass a real date if you want one.</summary>
     public DateTime CreatedUtc { get; set; } = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     public string Creator { get; set; } = "Lumeo.Spreadsheet";
+    /// <summary>
+    /// Writes <c>fullCalcOnLoad="1"</c> into the workbook's calculation settings so Excel works every formula out
+    /// again when the file opens (the cached results then only matter to readers that do not calculate).
+    /// Default false.
+    /// </summary>
+    public bool FullCalcOnLoad { get; set; }
 }
