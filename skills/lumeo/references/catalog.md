@@ -1,6 +1,6 @@
 # Lumeo component catalog
 
-All 195 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
+All 196 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
 
 > This is the **offline fallback**. When the `lumeo-mcp` server is connected, prefer `lumeo_search` / `lumeo_get_component` / `lumeo_get_example` — they give the live, complete per-parameter API.
 
@@ -58,6 +58,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Ribbon** — Wraps content and lays a diagonal corner band with a short uppercase label (new, sale, beta); four corners, theme variants, clipped to the wrapper radius.
 - **Scheduler** **[Scheduler]** — Calendar and agenda scheduler with month, week, day, N-day, agenda, resource and resource-timeline views. _(sub-components: SchedulerAgendaView, SchedulerMonthView, SchedulerResourceView, SchedulerTimeGridView, SchedulerTimelineView, SchedulerToolbar)_
 - **Sparkline** — Inline SVG trend chart primitive — line, area, or bars for tables and KPI strips.
+- **Spreadsheet** **[Spreadsheet]** — Spreadsheet with formulas, several sheets, cell formatting, keyboard and touch selection, clipboard, undo and redo, written in .NET with no other package. _(sub-components: ColumnFilterEditor, SpreadsheetDialog, SpreadsheetFormulaBar, SpreadsheetFreezeMenu, SpreadsheetGrid, SpreadsheetSheetTabs, SpreadsheetStatusBar, SpreadsheetStructureHost, SpreadsheetTableFilter, SpreadsheetTableFilterButton, SpreadsheetTableInsertBody, SpreadsheetTableToolbarButton, SpreadsheetToolbar)_
 - **Statistic** — Big-number statistic display with label and unit.
 - **StatusDot** — Inline coloured status dot with an optional label: theme variants, soft glow, pulse (reduced-motion safe), uppercase micro-label and live-region mode.
 - **Steps** — Numbered step indicator for wizards and progress flows. _(sub-components: StepsItem)_
