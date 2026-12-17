@@ -40,6 +40,10 @@
                     <Checkbox Checked="@_keep.Contains(text)" CheckedChanged="@(on => Toggle(text, on))"
                               Label="@(text.Length == 0 ? L["Spreadsheet.Blanks"] : text + (value.Count > 1 ? " (" + value.Count + ")" : ""))" />
                 }
+                @if (_more > 0)
+                {
+                    <div class="ss-tf-more" role="note">@L["Spreadsheet.MoreValues", _more]</div>
+                }
             </div>
         </div>
     }
@@ -64,7 +68,9 @@
     private ColumnFilter? _condition;
     private IReadOnlyList<FilterOperator> _operators = Spreadsheet.TextOperators;
     private bool _numeric;
-    private List<TableEdits.FilterValue> _values = new();
+    private List<TableEdits.FilterValue> _all = new();      // every value of the column
+    private List<TableEdits.FilterValue> _values = new();   // the ones listed (at most Spreadsheet.MaxFilterValues)
+    private int _more;
     private HashSet<string> _keep = new(StringComparer.OrdinalIgnoreCase);
 
     protected override void OnInitialized()
@@ -74,18 +80,21 @@
         _operators = Owner.OperatorsForTableColumn(Table, Offset);
         if (Table.Conditions.TryGetValue(Offset, out var c))
             _condition = new ColumnFilter { Operator = c.Operator, Value = c.Value, Value2 = c.Value2 };
-        _values = Owner.ShowFilterValues ? Owner.TableColumnValues(Table, Offset) : new();
+        _all = Owner.ShowFilterValues ? Owner.TableColumnValues(Table, Offset) : new();
+        _values = _all.Count > Spreadsheet.MaxFilterValues ? _all.Take(Spreadsheet.MaxFilterValues).ToList() : _all;
+        _more = _all.Count - _values.Count;
         _keep = Table.Filters.TryGetValue(Offset, out var keep)
             ? new HashSet<string>(keep, StringComparer.OrdinalIgnoreCase)
-            : new HashSet<string>(_values.Select(v => v.Text), StringComparer.OrdinalIgnoreCase);
+            : new HashSet<string>(_all.Select(v => v.Text), StringComparer.OrdinalIgnoreCase);
     }
 
-    private bool AllChecked => _values.Count > 0 && _values.All(v => _keep.Contains(v.Text));
-    private bool SomeChecked => !AllChecked && _values.Any(v => _keep.Contains(v.Text));
+    // the values past the list count too: select all and Apply keep them
+    private bool AllChecked => _all.Count > 0 && _all.All(v => _keep.Contains(v.Text));
+    private bool SomeChecked => !AllChecked && _all.Any(v => _keep.Contains(v.Text));
 
     private void SetAll(bool on)
     {
-        _keep = on ? new HashSet<string>(_values.Select(v => v.Text), StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        _keep = on ? new HashSet<string>(_all.Select(v => v.Text), StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
     private void Toggle(string text, bool on)
@@ -99,7 +108,7 @@
         ColumnFilter? condition = Owner.ShowFilterConditions ? _condition : (Table.Conditions.TryGetValue(Offset, out var existing) ? existing : null);
         IEnumerable<string>? keep;
         if (!Owner.ShowFilterValues) keep = Table.Filters.TryGetValue(Offset, out var current) ? current : null;
-        else keep = AllChecked ? null : _values.Where(v => _keep.Contains(v.Text)).Select(v => v.Text).ToList();
+        else keep = AllChecked ? null : _all.Where(v => _keep.Contains(v.Text)).Select(v => v.Text).ToList();
         return Owner.ApplyTableFilterAsync(Table, Offset, condition, keep);
     }
 

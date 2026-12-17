@@ -63,13 +63,31 @@ public partial class Spreadsheet
     private HashSet<int>? _thLastApplied;
     private Worksheet? _thLastAppliedSheet;
 
+    /// <summary>
+    /// A table's range read from the model, kept inside the grid (<see cref="Rows"/> x <see cref="Columns"/>): stored data can declare
+    /// <c>A1:XFD1048576</c>, and everything the filters do loops over the table. False when the table starts outside the grid.
+    /// </summary>
+    internal bool TryTableBounds(SheetTable table, out TableBounds bounds)
+    {
+        bounds = default;
+        if (!TableBounds.TryParse(table.Range, out var b) || b.R1 >= RowCount || b.C1 >= ColCount) return false;
+        bounds = b with { R2 = Math.Min(b.R2, RowCount - 1), C2 = Math.Min(b.C2, ColCount - 1) };
+        return true;
+    }
+
+    /// <summary>Whether the table's (clamped) area is small enough for filtering, sorting and listing values (<see cref="MaxOperationCells"/>).</summary>
+    private static bool TableWithinCap(TableBounds b) => (long)(b.R2 - b.R1 + 1) * b.Columns <= MaxOperationCells;
+
+    /// <summary>The most values a filter popover lists; the rest are counted, not rendered.</summary>
+    internal const int MaxFilterValues = 1000;
+
     private List<TableView> TablesOfSheet()
     {
         var sheet = ActiveSheet;
         if (ReferenceEquals(_tvSheet, sheet) && _tvVersion == GridVersion) return _tvTables;
         var list = new List<TableView>(sheet.Tables.Count);
         foreach (var t in sheet.Tables)
-            if (TableBounds.TryParse(t.Range, out var b)) list.Add(new TableView(t, b));
+            if (TryTableBounds(t, out var b)) list.Add(new TableView(t, b));
         _tvSheet = sheet;
         _tvVersion = GridVersion;
         _tvTables = list;
@@ -92,6 +110,7 @@ public partial class Spreadsheet
         var culture = CultureInfo.CurrentCulture;
         foreach (var (table, b) in TablesOfSheet())
         {
+            if (!TableWithinCap(b)) continue;   // too large to filter: shown as it is, and refused when someone tries
             var rows = TableEdits.HiddenRows(table, b, (r, c) => Calc.GetValue(_active, r, c), (r, c) => Calc.GetDisplayText(_active, r, c, culture));
             hidden.UnionWith(rows);
             // banding follows what is on screen: the second visible data row is the first banded one
@@ -182,7 +201,7 @@ public partial class Spreadsheet
     /// <summary>The text of a table's heading cell for a column offset, or "Column N" when it is blank.</summary>
     internal string TableHeading(SheetTable table, int offset)
     {
-        if (!TableBounds.TryParse(table.Range, out var b)) return "";
+        if (!TryTableBounds(table, out var b)) return "";
         var text = Calc.GetDisplayText(_active, b.R1, b.C1 + offset, CultureInfo.CurrentCulture);
         return string.IsNullOrWhiteSpace(text) ? L["Spreadsheet.ColumnN", offset + 1] : text;
     }
@@ -192,13 +211,13 @@ public partial class Spreadsheet
     /// <summary>The distinct values of a column of a table, for the filter's checkbox list.</summary>
     internal List<TableEdits.FilterValue> TableColumnValues(SheetTable table, int offset)
     {
-        if (!TableBounds.TryParse(table.Range, out var b) || offset < 0 || offset >= b.Columns) return new();
+        if (!TryTableBounds(table, out var b) || offset < 0 || offset >= b.Columns || !TableWithinCap(b)) return new();
         var culture = CultureInfo.CurrentCulture;
         return TableEdits.DistinctValues(b, offset, (r, c) => Calc.GetValue(_active, r, c), (r, c) => Calc.GetDisplayText(_active, r, c, culture));
     }
 
     internal bool IsTableColumnNumeric(SheetTable table, int offset) =>
-        TableBounds.TryParse(table.Range, out var b) && offset >= 0 && offset < b.Columns
+        TryTableBounds(table, out var b) && offset >= 0 && offset < b.Columns && TableWithinCap(b)
         && TableEdits.IsNumericColumn(b, offset, (r, c) => Calc.GetValue(_active, r, c));
 
     /// <summary>The comparisons a table filter offers for a column: the <see cref="FilterOperators"/> when set, otherwise text or number comparisons to suit the column.</summary>
@@ -227,6 +246,7 @@ public partial class Spreadsheet
         if (ReadOnly) { await RefreshAsync(); return; }
         var index = _active;
         if (!ActiveSheet.Tables.Contains(table)) { await RefreshAsync(); return; }
+        if (!TryTableBounds(table, out var area) || !WithinCap((long)(area.R2 - area.R1 + 1) * area.Columns)) { await RefreshAsync(); return; }
         var command = TableFilterCommand.ForColumn(index, table, offset, condition, keep);
         await ExecuteAsync(command);
         AnnounceRowsShown(table);
@@ -246,7 +266,7 @@ public partial class Spreadsheet
 
     private void AnnounceRowsShown(SheetTable table)
     {
-        if (!TableBounds.TryParse(table.Range, out var b)) return;
+        if (!TryTableBounds(table, out var b)) return;
         var culture = CultureInfo.CurrentCulture;
         var hidden = TableEdits.HiddenRows(table, b, (r, c) => Calc.GetValue(_active, r, c), (r, c) => Calc.GetDisplayText(_active, r, c, culture)).Count;
         Announce(L["Spreadsheet.RowsShown", b.DataRows - hidden, b.DataRows]);
@@ -256,11 +276,12 @@ public partial class Spreadsheet
     internal async Task SortTableAsync(SheetTable table, int offset, bool ascending)
     {
         SetTableFilterOpen(table, offset, false);
-        if (ReadOnly || !ActiveSheet.Tables.Contains(table) || !TableBounds.TryParse(table.Range, out var b) || offset < 0 || offset >= b.Columns)
+        if (ReadOnly || !ActiveSheet.Tables.Contains(table) || !TryTableBounds(table, out var b) || offset < 0 || offset >= b.Columns)
         {
             await RefreshAsync();
             return;
         }
+        if (!WithinCap((long)(b.R2 - b.R1 + 1) * b.Columns)) { await RefreshAsync(); return; }
         var index = _active;
         var order = TableEdits.SortOrder(b, offset, ascending, (r, c) => Calc.GetValue(index, r, c));
         if (!TableEdits.IsIdentity(b, order))
@@ -385,7 +406,7 @@ public partial class Spreadsheet
     {
         EnsureWorkbook();
         if (ReadOnly || !TableBounds.TryParse(range, out var b) || b.R2 >= RowCount || b.C2 >= ColCount) return null;
-        if (ActiveSheet.Tables.Any(t => TableBounds.TryParse(t.Range, out var o) && o.Overlaps(b))) return null;
+        if (ActiveSheet.Tables.Any(t => TryTableBounds(t, out var o) && o.Overlaps(b))) return null;
         CancelEditSilently();
         var command = new AddTableCommand(Sheets, _active, b, insertHeading: !hasHeaders);
         await ExecuteAsync(command);

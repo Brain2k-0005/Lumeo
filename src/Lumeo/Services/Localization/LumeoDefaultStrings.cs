@@ -616,6 +616,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.SortedAscending"] = "Sorted {0} from A to Z",
         ["Spreadsheet.SortedDescending"] = "Sorted {0} from Z to A",
         ["Spreadsheet.RowsShown"] = "{0} of {1} rows shown",
+        ["Spreadsheet.MoreValues"] = "{0} more values not shown",
 
         // ── Gantt ───────────────────────────────────────────────────
         ["Gantt.Day"] = "Day",
@@ -1596,6 +1597,7 @@ internal static partial class LumeoDefaultStrings
         ["Spreadsheet.SortedAscending"] = "{0} von A bis Z sortiert",
         ["Spreadsheet.SortedDescending"] = "{0} von Z bis A sortiert",
         ["Spreadsheet.RowsShown"] = "{0} von {1} Zeilen angezeigt",
+        ["Spreadsheet.MoreValues"] = "{0} weitere Werte werden nicht angezeigt",
 
         // ── Gantt ───────────────────────────────────────────────────
         ["Gantt.Day"] = "Tag",

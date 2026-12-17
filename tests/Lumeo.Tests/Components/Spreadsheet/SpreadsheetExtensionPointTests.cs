@@ -169,7 +169,7 @@ public class SpreadsheetExtensionPointTests : SpreadsheetTestBase
         Assert.Equal(new[] { "First", "Second" }, items.Select(i => i.Label).ToArray());
         Assert.Equal("Ctrl+X", items[0].Shortcut);
         Assert.False(items[0].Disabled);
-        Assert.Single(cut.Instance.ToolbarItems.Where(i => i.Group == "view"));
+        Assert.Single(cut.Instance.ToolbarItems, i => i.Group == "view");
     }
 
     [Fact]

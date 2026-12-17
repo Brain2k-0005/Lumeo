@@ -761,6 +761,7 @@ public static class LocalizationKeyCatalog
         new("Spreadsheet.InvalidReference", "{0} is not a cell or range of this sheet", "{0} ist keine Zelle oder kein Bereich dieses Blatts", 2),
         new("Spreadsheet.Label", "Spreadsheet", "Tabelle", 2),
         new("Spreadsheet.LastSheet", "The last sheet cannot be deleted", "Das letzte Blatt kann nicht gelöscht werden", 2),
+        new("Spreadsheet.MoreValues", "{0} more values not shown", "{0} weitere Werte werden nicht angezeigt", 2),
         new("Spreadsheet.MoveLeft", "Move left", "Nach links verschieben", 2),
         new("Spreadsheet.MoveRight", "Move right", "Nach rechts verschieben", 2),
         new("Spreadsheet.NameRefused", "A sheet needs a name that is not empty and not used by another sheet", "Ein Blatt braucht einen Namen, der nicht leer und nicht schon vergeben ist", 2),
