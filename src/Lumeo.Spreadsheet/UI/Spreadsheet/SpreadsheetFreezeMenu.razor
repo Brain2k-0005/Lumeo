@@ -1,0 +1,39 @@
+@namespace Lumeo
+@using System.ComponentModel
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetFreezeMenu: the snowflake button of the toolbar. It freezes the rows above and the columns before the active
+    cell, only the top row, only the first column, or unfreezes. The button is a menu button (aria-haspopup, aria-expanded and
+    aria-controls come from the dropdown trigger) and is disabled while the spreadsheet is read-only.
+*@
+
+@{
+    var sheet = Owner.ActiveSheet;
+    var frozen = sheet.FrozenRows > 0 || sheet.FrozenColumns > 0;
+}
+
+<DropdownMenu>
+    <DropdownMenuTrigger AsChild>
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tabbtn" Disabled="@Owner.ReadOnly"
+                aria-label="@L["Spreadsheet.Freeze"]" title="@L["Spreadsheet.Freeze"]" data-frozen="@(frozen ? "true" : null)">
+            <SvgGlyph Svg="@Snowflake" class="h-4 w-4" />
+        </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent Side="Lumeo.Side.Bottom" Align="Lumeo.Align.Start" Class="min-w-44">
+        <DropdownMenuItem OnClick="() => Owner.FreezePanesAsync(Owner.ActiveRow, Owner.ActiveColumn)">@L["Spreadsheet.FreezeAtCell"]</DropdownMenuItem>
+        <DropdownMenuItem OnClick="() => Owner.FreezePanesAsync(1, 0)">@L["Spreadsheet.FreezeTopRow"]</DropdownMenuItem>
+        <DropdownMenuItem OnClick="() => Owner.FreezePanesAsync(0, 1)">@L["Spreadsheet.FreezeFirstColumn"]</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem Disabled="@(!frozen)" OnClick="() => Owner.FreezePanesAsync(0, 0)">@L["Spreadsheet.Unfreeze"]</DropdownMenuItem>
+    </DropdownMenuContent>
+</DropdownMenu>
+
+@code {
+    /// <summary>The spreadsheet this menu belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    // Lucide "snowflake" (ISC license), the same drawing as in the Lumeo.Icons.Lucide pack.
+    private static readonly IconSource Snowflake = IconSource.Stroke("<path d=\"m10 20-1.25-2.5L6 18\" /><path d=\"M10 4 8.75 6.5 6 6\" /><path d=\"m14 20 1.25-2.5L18 18\" /><path d=\"m14 4 1.25 2.5L18 6\" /><path d=\"m17 21-3-6h-4\" /><path d=\"m17 3-3 6 1.5 3\" /><path d=\"M2 12h6.5L10 9\" /><path d=\"m20 10-1.5 2 1.5 2\" /><path d=\"M22 12h-6.5L14 15\" /><path d=\"m4 10 1.5 2L4 14\" /><path d=\"m7 21 3-6-1.5-3\" /><path d=\"m7 3 3 6h4\" />");
+}

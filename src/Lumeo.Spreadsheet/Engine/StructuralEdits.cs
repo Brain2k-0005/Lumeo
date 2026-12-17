@@ -21,7 +21,7 @@ internal sealed class EditUndo
 /// to the moved cells (on every sheet). The model is edited in place and an <see cref="EditUndo"/> is returned;
 /// after an edit call <see cref="WorkbookCalculator.Recalculate"/>.
 /// </summary>
-internal static class StructuralEdits
+internal static partial class StructuralEdits
 {
     private readonly record struct AxisEdit(bool IsRow, bool Insert, int At, int Count)
     {

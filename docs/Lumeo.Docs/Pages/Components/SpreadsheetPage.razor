@@ -71,6 +71,22 @@
             </div>
         </div>
     </ComponentDemo>
+
+    @* ===== structure: freeze, resize, insert, delete, sort (#659) · begin ===== *@
+    <ComponentDemo Title="Freeze panes, resize, insert, delete and sort" Code="@_codeStructure"
+                   Description="Right-click the grid or press Shift + F10 for the menu. The snowflake button freezes the headings. Drag the edge of a column heading or a row number to resize it, and double-click the edge to fit it to its contents.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @ref="_structureSheet" Sheets="@_structure" Rows="60" Height="20rem" AriaLabel="Orders" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => FreezeStructure(1, 1))" data-testid="structure-freeze">Freeze the first row and column</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => FreezeStructure(0, 0))" data-testid="structure-unfreeze">Unfreeze</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@SortStructure" data-testid="structure-sort">Sort by Amount, largest first</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@InsertStructure" data-testid="structure-insert">Insert a row above row 3</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@UndoStructure" data-testid="structure-undo">Undo</Button>
+            </div>
+        </div>
+    </ComponentDemo>
+    @* ===== structure: freeze, resize, insert, delete, sort (#659) · end ===== *@
 </Stack>
 
 <div class="mt-10 space-y-3">
@@ -84,6 +100,29 @@
         A formula that refers to a deleted sheet shows <code class="font-mono text-[13px]">#REF!</code> until the deletion is undone.
     </Lumeo.Text>
 </div>
+
+@* ===== structure section (#659) · begin ===== *@
+<div class="mt-10 space-y-3">
+    <Heading Id="structure" Level="2" Class="scroll-mt-20">Freeze panes, sizes, rows, columns and sorting</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The snowflake menu freezes the rows above and the columns before the active cell, or just the top row or the first column, so headings stay in view as the sheet scrolls; headings and frozen panes never cover the active cell.
+        Set <code class="font-mono text-[13px]">FrozenRows</code> and <code class="font-mono text-[13px]">FrozenColumns</code> on a <code class="font-mono text-[13px]">Worksheet</code>, or call <code class="font-mono text-[13px]">FreezePanes</code>.
+        Drag the edge of a column heading or the bottom edge of a row number to resize it, with the mouse or a finger (the edges are wider on a touch screen); one drag is one undo step, and dragging inside a selection of whole columns or rows sizes them all.
+        Double-click an edge to fit it to its contents. A column is fitted to its widest text, measured in the browser with the grid's own font; a row is fitted to its largest font size (an estimate: a row has no wrapped text).
+        Sizes are kept per sheet, in pixels, in <code class="font-mono text-[13px]">ColumnWidths</code> and <code class="font-mono text-[13px]">RowHeights</code>.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        Right-click the grid, or press <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd>, to open the context menu: cut, copy and paste; insert rows above or below and columns before or after the selection; delete the selected rows or columns;
+        sort A to Z or Z to A; clear contents; widen or narrow the column, increase or decrease the row height, and fit either to its contents. In a read-only spreadsheet the menu offers Copy only.
+        Paste from the menu needs the browser's permission to read the clipboard; where the browser does not give it, nothing is pasted and a hint to press <kbd>Ctrl</kbd>+<kbd>V</kbd> is announced.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted">
+        Formulas on every sheet follow the cells they refer to, and a formula that loses its cell shows <code class="font-mono text-[13px]">#REF!</code>. Sorting orders the rows of the selection by the column of the active cell.
+        With one cell selected it sorts the block of filled cells that starts at A1 and keeps a first row of headings in place (a row of text above data that is not text, or in bold above data that is not). Numbers sort before text, then logical values and errors, as in Excel; empty cells go last either way
+        (Z to A reverses the rest, as Excel does). Formulas move with their rows and their relative references shift as in a copy. All of it can be undone, and one operation is limited to 100,000 cells.
+    </Lumeo.Text>
+</div>
+@* ===== structure section (#659) · end ===== *@
 
 <div class="mt-10 space-y-3">
     <Heading Id="methods" Level="2" Class="scroll-mt-20">Members you can use</Heading>
@@ -111,6 +150,16 @@
                 <tr><td class="p-3 font-mono text-xs text-primary">AddSheetAsync(name?)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;Worksheet&gt;</td><td class="p-3 text-muted-foreground">Adds a sheet after the last one and shows it. Without a name it is <code class="font-mono text-[13px]">Sheet2</code>, <code class="font-mono text-[13px]">Sheet3</code> and so on; a name already in use gets a number.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">RemoveSheetAsync(index)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;bool&gt;</td><td class="p-3 text-muted-foreground">Removes a sheet. The last sheet cannot be removed. This can be undone.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">RenameSheetAsync(index, name)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;bool&gt;</td><td class="p-3 text-muted-foreground">Renames a sheet and the formulas that name it. A blank name or one used by another sheet is refused.</td></tr>
+                @* structure members (#659) · begin *@
+                <tr><td class="p-3 font-mono text-xs text-primary">InsertRowsAsync(row, count = 1)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Inserts empty rows before the zero-based <code class="font-mono text-[13px]">row</code>. Cells below move down and formulas on every sheet follow. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">DeleteRowsAsync(row, count = 1)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Deletes rows. Cells below move up, and a formula that referred to a deleted cell shows <code class="font-mono text-[13px]">#REF!</code>. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">InsertColumnsAsync(column, count = 1)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Inserts empty columns before the zero-based <code class="font-mono text-[13px]">column</code>. Formulas on every sheet follow. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">DeleteColumnsAsync(column, count = 1)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Deletes columns, with the same rules as deleting rows. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">SortAsync(descending = false)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Sorts the selected rows by the active cell's column; with one cell selected, the block from A1 without its heading row. Empty cells go last. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">FreezePanes(rows, columns)</td><td class="p-3 font-mono text-xs text-muted-foreground">void</td><td class="p-3 text-muted-foreground">Keeps that many rows and columns in view while the rest scrolls; <code class="font-mono text-[13px]">0, 0</code> unfreezes. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">SetColumnWidth(column, width)</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">Sets the width of the column with these letters (such as <code class="font-mono text-[13px]">B</code>), kept between 24 and 1000 pixels. <code class="font-mono text-[13px]">false</code> for an unknown column. Undoable.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">SetRowHeight(row, height)</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 text-muted-foreground">Sets the height of a row (numbered from 1), kept between 16 and 400 pixels. <code class="font-mono text-[13px]">false</code> for an unknown row. Undoable.</td></tr>
+                @* structure members (#659) · end *@
                 <tr><td class="p-3 font-mono text-xs text-primary">FocusAsync()</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Moves focus to the grid.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">Refresh()</td><td class="p-3 font-mono text-xs text-muted-foreground">void</td><td class="p-3 text-muted-foreground">Recalculates formulas and redraws after the cells or sheets were changed from code.</td></tr>
             </tbody>
@@ -194,6 +243,9 @@
                 <tr><td class="p-3"><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td class="p-3 text-muted-foreground">Copy, cut, paste. Cells copied from the sheet keep their formulas, moved to where they land, and their formatting. Other text is split at tabs and line breaks, and a single value fills the selection.</td></tr>
                 <tr><td class="p-3"><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td class="p-3 text-muted-foreground">Undo and redo.</td></tr>
                 <tr><td class="p-3"><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd></td><td class="p-3 text-muted-foreground">Bold, italic, underline for the selected cells.</td></tr>
+                @* structure keys (#659) · begin *@
+                <tr><td class="p-3"><kbd>Shift</kbd>+<kbd>F10</kbd> / <kbd>Menu</kbd></td><td class="p-3 text-muted-foreground">Opens the context menu under the active cell: cut, copy, paste, insert and delete rows and columns, sort, clear, and widen, narrow or fit the column and row, which you can otherwise only do by dragging. Arrow keys move in it, <kbd>Enter</kbd> chooses, <kbd>Escape</kbd> closes it and focus returns to the grid.</td></tr>
+                @* structure keys (#659) · end *@
                 <tr><td class="p-3">Sheet tabs: <kbd>Arrow</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td class="p-3 text-muted-foreground">Show the next or previous sheet, or the first or last. <kbd>F2</kbd> renames, and <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd> opens the sheet menu.</td></tr>
                 <tr><td class="p-3">Cell reference box: <kbd>Enter</kbd></td><td class="p-3 text-muted-foreground">Selects the cell or range typed, such as <code class="font-mono text-[13px]">B3</code> or <code class="font-mono text-[13px]">A1:C4</code>, and returns to the grid.</td></tr>
                 <tr><td class="p-3">Formula bar: <kbd>Enter</kbd> / <kbd>Escape</kbd></td><td class="p-3 text-muted-foreground">Keeps the change and returns to the grid, or throws it away.</td></tr>
@@ -287,12 +339,69 @@
 
     private string _scriptedTotal => _scripted?.GetDisplayText("B4") ?? "";
 
+    // ===== structure demo (#659) · begin =====
+    private Spreadsheet? _structureSheet;
+    private List<Worksheet> _structure = new();
+
+    private void FreezeStructure(int rows, int columns) => _structureSheet?.FreezePanes(rows, columns);
+
+    private async Task SortStructure()
+    {
+        if (_structureSheet is null) return;
+        await _structureSheet.SelectAsync("C2");
+        await _structureSheet.SortAsync(descending: true);
+        await _structureSheet.FocusAsync();
+    }
+
+    private async Task InsertStructure()
+    {
+        if (_structureSheet is null) return;
+        await _structureSheet.InsertRowsAsync(2);
+        await _structureSheet.FocusAsync();
+    }
+
+    private async Task UndoStructure()
+    {
+        if (_structureSheet is null) return;
+        await _structureSheet.UndoAsync();
+        await _structureSheet.FocusAsync();
+    }
+
+    private static List<Worksheet> BuildStructure()
+    {
+        var s = new Worksheet { Name = "Orders" };
+        s.ColumnWidths["A"] = 90;
+        s.ColumnWidths["B"] = 150;
+        s.Cells["A1"] = Cell("Order", bold: true, background: "#E2E8F0");
+        s.Cells["B1"] = Cell("Customer", bold: true, background: "#E2E8F0");
+        s.Cells["C1"] = Cell("Amount", bold: true, background: "#E2E8F0", align: SheetCellAlignment.Right);
+        s.Cells["D1"] = Cell("Tax (19%)", bold: true, background: "#E2E8F0", align: SheetCellAlignment.Right);
+        s.Cells["E1"] = Cell("Region", bold: true, background: "#E2E8F0");
+        var customers = new[] { "Acme GmbH", "Birch & Sons", "Cobalt Labs", "Delta Freight", "Evergreen Foods", "Fjord Marine" };
+        var regions = new[] { "North", "South", "West", "East" };
+        for (var i = 0; i < 40; i++)
+        {
+            var r = i + 2;
+            s.Cells[$"A{r}"] = Cell($"#{1001 + i}");
+            s.Cells[$"B{r}"] = Cell(customers[i % customers.Length]);
+            s.Cells[$"C{r}"] = Cell(((i * 37 % 23 + 3) * 125 + (i % 5) * 10.5).ToString(System.Globalization.CultureInfo.InvariantCulture), format: SheetNumberFormat.Currency);
+            s.Cells[$"D{r}"] = Cell($"=C{r}*0.19", format: SheetNumberFormat.Currency);
+            s.Cells[$"E{r}"] = Cell(regions[i % regions.Length]);
+        }
+        s.Cells["A43"] = Cell("Total", bold: true);
+        s.Cells["C43"] = Cell("=SUM(C2:C41)", bold: true, format: SheetNumberFormat.Currency);
+        s.Cells["D43"] = Cell("=SUM(D2:D41)", bold: true, format: SheetNumberFormat.Currency);
+        return new List<Worksheet> { s };
+    }
+    // ===== structure demo (#659) · end =====
+
     protected override void OnInitialized()
     {
         _budget = BuildBudget();
         _quarters = BuildQuarters();
         _report = BuildReport();
         _scriptedSheets = BuildScripted();
+        _structure = BuildStructure();
     }
 
     private async Task SetPrice()
@@ -443,6 +552,27 @@
             };
         }
         """;
+
+    // ===== structure code sample (#659) · begin =====
+    private const string _codeStructure = """
+        <Spreadsheet @ref="_sheet" Sheets="_orders" Rows="60" Height="20rem" AriaLabel="Orders" />
+
+        @code {
+            private Spreadsheet? _sheet;
+            private List<Worksheet> _orders = new() { new Worksheet { Name = "Orders", FrozenRows = 1, FrozenColumns = 1 } };
+
+            private async Task Work()
+            {
+                _sheet!.FreezePanes(1, 1);                  // headings and the first column stay in view
+                _sheet.SetColumnWidth("B", 180);            // pixels, kept between 24 and 1000
+                _sheet.SetRowHeight(1, 32);                 // row numbers start at 1
+                await _sheet.InsertRowsAsync(2);            // zero-based: a new row 3; formulas on every sheet follow
+                await _sheet.SelectAsync("C2");
+                await _sheet.SortAsync(descending: true);   // one cell: the block from A1, headings kept; undo with UndoAsync
+            }
+        }
+        """;
+    // ===== structure code sample (#659) · end =====
 
     private const string _codeReadOnly = """
         <Spreadsheet Sheets="_report" ReadOnly="true" Height="14rem" AriaLabel="Quarter report" />
