@@ -1,0 +1,237 @@
+@namespace Lumeo
+@using System.ComponentModel
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@implements IHandleEvent
+@implements IAsyncDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetSheetTabs: the sheet tabs under the grid.
+
+    A tablist that controls the grid (aria-controls): one tab stop (the selected tab), Arrow / Home / End move between the
+    sheets, F2 or a double-click renames, the + button adds a sheet, and the sheet menu (the ... button, a right-click, the
+    Menu key or Shift+F10, or a long press on a touch screen) offers rename, move left, move right and delete.
+    The rename field is uncontrolled, like the cell editors: typing in it does not render (see IHandleEvent).
+*@
+
+<div class="ss-tabbar" data-slot="spreadsheet-tabs">
+    <div role="tablist" id="@Owner.Uid-tablist" class="ss-tabs" aria-label="@L["Spreadsheet.Tabs"]" aria-orientation="horizontal" @ref="_tablist">
+        @for (var i = 0; i < Owner.Sheets.Count; i++)
+        {
+            var index = i;
+            var sheet = Owner.Sheets[i];
+            var selected = i == Owner.ActiveIndex;
+            if (_renaming == i)
+            {
+                <input @key="@("rename-" + _renameEpoch)" id="@(Owner.TabId(i) + "-rename")" class="ss-tab-rename" type="text" maxlength="31"
+                       aria-label="@L["Spreadsheet.SheetName"]" aria-invalid="@(_renameInvalid ? "true" : null)"
+                       autocomplete="off" spellcheck="false" value="@_renameInit"
+                       @oninput="OnRenameInput" @onkeydown="OnRenameKey" @onblur="OnRenameBlur" />
+            }
+            else
+            {
+                <button @key="sheet" type="button" role="tab" id="@Owner.TabId(i)" class="@(selected ? "ss-tab ss-tab-on" : "ss-tab")"
+                        aria-selected="@(selected ? "true" : "false")" aria-controls="@Owner.GridId"
+                        tabindex="@(selected ? "0" : "-1")"
+                        @onclick="() => Owner.SwitchSheetAsync(index)"
+                        @ondblclick="() => BeginRename(index)"
+                        @onkeydown="e => OnTabKey(index, e)"
+                        @oncontextmenu="() => OpenMenu(index)" @oncontextmenu:preventDefault="true">@sheet.Name</button>
+            }
+        }
+    </div>
+
+    @if (Owner.AllowAddSheet && !Owner.ReadOnly)
+    {
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tabbtn" aria-label="@L["Spreadsheet.AddSheet"]" title="@L["Spreadsheet.AddSheet"]"
+                OnClick="() => Owner.AddSheetAsync()">
+            <SvgGlyph Svg="@(LumeoIcons.Plus)" class="h-4 w-4" />
+        </Button>
+    }
+
+    @if (!Owner.ReadOnly)
+    {
+        <DropdownMenu Open="_menuOpen" OpenChanged="OnMenuOpenChanged">
+            <DropdownMenuTrigger AsChild>
+                <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tabbtn" aria-label="@L["Spreadsheet.SheetMenu"]" title="@L["Spreadsheet.SheetMenu"]">
+                    <SvgGlyph Svg="@(LumeoIcons.Ellipsis)" class="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent Side="Lumeo.Side.Top" Align="Lumeo.Align.Start" Class="min-w-44">
+                <DropdownMenuItem OnClick="() => BeginRename(_menuIndex)">@L["Spreadsheet.RenameSheet"]</DropdownMenuItem>
+                <DropdownMenuItem Disabled="@(_menuIndex <= 0)" OnClick="() => Owner.MoveSheetAsync(_menuIndex, _menuIndex - 1)">@L["Spreadsheet.MoveLeft"]</DropdownMenuItem>
+                <DropdownMenuItem Disabled="@(_menuIndex >= Owner.Sheets.Count - 1)" OnClick="() => Owner.MoveSheetAsync(_menuIndex, _menuIndex + 1)">@L["Spreadsheet.MoveRight"]</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem Variant="MenuItemVariant.Destructive" OnClick="() => Owner.RequestDeleteSheetAsync(_menuIndex)">@L["Spreadsheet.DeleteSheet"]</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    }
+</div>
+
+@code {
+    /// <summary>The spreadsheet these tabs belong to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private ElementReference _tablist;
+    private int _renderedVersion = -1;
+    private int _renderedLocal = -1;
+    private int _local;
+    private bool _menuOpen;
+    private int _menuIndex;
+    private int _renaming = -1;
+    private int _renameEpoch;
+    private string _renameInit = "";
+    private string _renameText = "";
+    private bool _renameInvalid;
+    private bool _focusRename;
+    private bool _attached;
+
+    protected override bool ShouldRender()
+    {
+        if (_renderedVersion == Owner.TabsVersion && _renderedLocal == _local) return false;
+        _renderedVersion = Owner.TabsVersion;
+        _renderedLocal = _local;
+        return true;
+    }
+
+    protected override void OnInitialized() => Owner.OpenSheetMenuRequested = i => { OpenMenu(i); StateHasChanged(); };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await Owner.RunEffectsAsync();
+        if (firstRender && !_attached)
+        {
+            _attached = true;
+            await Owner.Interop.AttachTabsAsync(_tablist, Owner.SelfReference);
+        }
+        if (_focusRename)
+        {
+            _focusRename = false;
+            if (_renaming >= 0) await Owner.Interop.FocusIdAsync(Owner.TabId(_renaming) + "-rename", select: true);
+        }
+    }
+
+    // Typing in the rename field must not render; every other event renders as usual.
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
+    {
+        var task = callback.InvokeAsync(arg);
+        if (arg is ChangeEventArgs) return task;
+        var awaitTask = task.Status != TaskStatus.RanToCompletion && task.Status != TaskStatus.Canceled;
+        StateHasChanged();
+        return awaitTask ? AwaitThenRender(task) : Task.CompletedTask;
+    }
+
+    private async Task AwaitThenRender(Task task)
+    {
+        try { await task; }
+        catch when (task.IsCanceled) { }
+        StateHasChanged();
+    }
+
+    // ── The sheet menu ───────────────────────────────────────────────────────────────────
+
+    private void OpenMenu(int index)
+    {
+        if (Owner.ReadOnly || index < 0 || index >= Owner.Sheets.Count) return;
+        _menuIndex = index;
+        _menuOpen = true;
+        _local++;
+    }
+
+    private void OnMenuOpenChanged(bool open)
+    {
+        _menuOpen = open;
+        _local++;
+    }
+
+    // ── Keys on a tab ────────────────────────────────────────────────────────────────────
+
+    private async Task OnTabKey(int index, KeyboardEventArgs e)
+    {
+        var last = Owner.Sheets.Count - 1;
+        var next = Owner.IsRtl ? "ArrowLeft" : "ArrowRight";
+        var prev = Owner.IsRtl ? "ArrowRight" : "ArrowLeft";
+        int target;
+        if (e.Key == next) target = Math.Min(last, index + 1);
+        else if (e.Key == prev) target = Math.Max(0, index - 1);
+        else if (e.Key == "Home") target = 0;
+        else if (e.Key == "End") target = last;
+        else if (e.Key == "F2") { BeginRename(index); return; }
+        else return;
+        Owner.RequestFocusActiveTab();
+        await Owner.SwitchSheetAsync(target);
+    }
+
+    // ── Renaming ─────────────────────────────────────────────────────────────────────────
+
+    private void BeginRename(int index)
+    {
+        if (Owner.ReadOnly || index < 0 || index >= Owner.Sheets.Count) return;
+        _renaming = index;
+        _renameInit = Owner.Sheets[index].Name;
+        _renameText = _renameInit;
+        _renameInvalid = false;
+        _renameEpoch++;
+        _focusRename = true;
+        _local++;
+    }
+
+    private void OnRenameInput(ChangeEventArgs e)
+    {
+        _renameText = e.Value?.ToString() ?? "";
+        _renameInvalid = false;
+    }
+
+    private async Task OnRenameKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            var index = _renaming;
+            if (index < 0) return;
+            if (await Owner.RenameSheetAsync(index, _renameText))
+            {
+                EndRename();
+                Owner.RequestFocusTab(index);
+            }
+            else
+            {
+                // blank, forbidden characters, or the name of another sheet: refused, the field stays for another try
+                _renameInvalid = true;
+                _local++;
+                Owner.AnnounceNow(L["Spreadsheet.NameRefused"]);
+            }
+        }
+        else if (e.Key == "Escape")
+        {
+            var index = _renaming;
+            EndRename();
+            Owner.RequestFocusTab(index);
+        }
+    }
+
+    private async Task OnRenameBlur()
+    {
+        if (_renaming < 0) return;
+        var index = _renaming;
+        // leaving the field keeps a valid name and drops an invalid one
+        if (_renameText != _renameInit) await Owner.RenameSheetAsync(index, _renameText);
+        EndRename();
+    }
+
+    private void EndRename()
+    {
+        _renaming = -1;
+        _renameInvalid = false;
+        _local++;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Owner.OpenSheetMenuRequested is not null) Owner.OpenSheetMenuRequested = null;
+        if (_attached)
+        {
+            try { await Owner.Interop.DetachTabsAsync(_tablist); }
+            catch (Exception e) when (SpreadsheetInterop.IsIgnorable(e)) { }
+        }
+    }
+}

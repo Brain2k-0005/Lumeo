@@ -1,0 +1,161 @@
+@namespace Lumeo
+@using System.ComponentModel
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@implements IHandleEvent
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetFormulaBar: the cell reference box and the content field above the grid.
+
+    Both are plain uncontrolled inputs. Typing in them does not render (see IHandleEvent below), so nothing a person types
+    is ever overwritten by a render that was in flight; the text is read when Enter is pressed.
+    An @key that changes after a cancel or a blur is what puts the field back to the cell's own contents.
+*@
+
+<div class="ss-fbar" data-slot="spreadsheet-formula-bar">
+    <input @key="@("name-" + _nameEpoch)" class="ss-name" type="text" autocomplete="off" spellcheck="false"
+           aria-label="@L["Spreadsheet.CellReference"]"
+           aria-invalid="@(_nameInvalid ? "true" : null)"
+           value="@Owner.ActiveCell"
+           @oninput="OnNameInput" @onkeydown="OnNameKey" @onblur="OnNameBlur" />
+    <span class="ss-fx-label" aria-hidden="true">fx</span>
+    <input @key="@("fx-" + _fxEpoch)" class="ss-fx" type="text" autocomplete="off" spellcheck="false"
+           aria-label="@L["Spreadsheet.CellContents"]"
+           readonly="@Owner.ReadOnly"
+           value="@_raw"
+           @oninput="OnFxInput" @onkeydown="OnFxKey" @onblur="OnFxBlur" />
+</div>
+
+@code {
+    /// <summary>The spreadsheet this bar belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private int _renderedVersion = -1;
+    private int _renderedLocal = -1;
+    private int _local;
+    private int _nameEpoch;
+    private int _fxEpoch;
+    private bool _nameInvalid;
+    private string _raw = "";
+    private string _nameText = "";
+    private string _fxText = "";
+    private bool _fxDirty;
+    private (int Sheet, int Row, int Col) _fxTarget;
+
+    protected override void OnInitialized() => ReadOwner();
+
+    private void ReadOwner()
+    {
+        _raw = Owner.ActiveRaw;
+        _nameText = Owner.ActiveCell;
+        if (!_fxDirty) _fxText = _raw;
+    }
+
+    protected override bool ShouldRender()
+    {
+        if (_renderedVersion == Owner.BarVersion && _renderedLocal == _local) return false;
+        _renderedVersion = Owner.BarVersion;
+        _renderedLocal = _local;
+        // The bar renders when the active cell or its contents changed: read what it shows now. Text typed into the
+        // content field and not yet kept stays in _fxText until the field is left, so a click on another cell does not lose it.
+        ReadOwner();
+        return true;
+    }
+
+    // Typing must not render. Everything else (keys, blur) renders as usual.
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
+    {
+        var task = callback.InvokeAsync(arg);
+        if (arg is ChangeEventArgs) return task;
+        var awaitTask = task.Status != TaskStatus.RanToCompletion && task.Status != TaskStatus.Canceled;
+        StateHasChanged();
+        return awaitTask ? AwaitThenRender(task) : Task.CompletedTask;
+    }
+
+    private async Task AwaitThenRender(Task task)
+    {
+        try { await task; }
+        catch when (task.IsCanceled) { }
+        StateHasChanged();
+    }
+
+    private void OnNameInput(ChangeEventArgs e) { _nameText = e.Value?.ToString() ?? ""; _nameInvalid = false; }
+    private void OnFxInput(ChangeEventArgs e)
+    {
+        if (!_fxDirty) _fxTarget = (Owner.ActiveIndex, Owner.ActiveRow, Owner.ActiveColumn);
+        _fxText = e.Value?.ToString() ?? "";
+        _fxDirty = true;
+    }
+
+    private async Task OnNameKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            if (await Owner.SelectAsync(_nameText)) { _nameInvalid = false; _nameEpoch++; _local++; await Owner.FocusAsync(); }
+            else
+            {
+                _nameInvalid = true;
+                _local++;
+                Owner.AnnounceNow(L["Spreadsheet.InvalidReference", _nameText]);
+            }
+        }
+        else if (e.Key == "Escape")
+        {
+            _nameInvalid = false;
+            _nameEpoch++;
+            _local++;
+            await Owner.FocusAsync();
+        }
+    }
+
+    private void OnNameBlur()
+    {
+        if (_nameText != Owner.ActiveCell || _nameInvalid)
+        {
+            _nameInvalid = false;
+            _nameText = Owner.ActiveCell;
+            _nameEpoch++;
+            _local++;
+        }
+    }
+
+    private async Task OnFxKey(KeyboardEventArgs e)
+    {
+        if (Owner.ReadOnly) return;
+        if (e.Key == "Enter")
+        {
+            await CommitAsync();
+            await Owner.FocusAsync();
+        }
+        else if (e.Key == "Escape")
+        {
+            Discard();
+            await Owner.FocusAsync();
+        }
+    }
+
+    private async Task OnFxBlur()
+    {
+        // leaving the field with a change (a click elsewhere) keeps it, as in Excel
+        if (_fxDirty && !Owner.ReadOnly) await CommitAsync();
+    }
+
+    private async Task CommitAsync()
+    {
+        if (!_fxDirty) return;
+        var text = _fxText;
+        var (sheet, row, col) = _fxTarget;
+        _fxDirty = false;
+        _fxEpoch++;
+        _local++;
+        await Owner.CommitFormulaBarAsync(text, sheet, row, col);
+    }
+
+    private void Discard()
+    {
+        _fxText = Owner.ActiveRaw;
+        _fxDirty = false;
+        _fxEpoch++;
+        _local++;
+    }
+}

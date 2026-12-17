@@ -1,0 +1,52 @@
+@namespace Lumeo
+@using System.ComponentModel
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@implements IAsyncDisposable
+
+@*
+    SpreadsheetDialog: the confirmation dialog of a Spreadsheet (deleting a sheet; later waves reuse it).
+
+    role="alertdialog" with aria-modal, labelled by its title and described by its message. Spreadsheet.openDialog (JS)
+    traps Tab inside it, starts on the element marked data-autofocus (the safe choice, Cancel), and closes it on Escape by
+    calling CloseDialog. A press on the backdrop is Cancel. When it closes, focus returns to where it was.
+*@
+
+@if (Model is not null)
+{
+    <div class="ss-dialog-backdrop" data-slot="spreadsheet-dialog" @onclick="Owner.CloseDialogAsync">
+        <div @ref="_dialog" role="alertdialog" aria-modal="true" aria-labelledby="@TitleId" aria-describedby="@MessageId"
+             class="ss-dialog" @onclick:stopPropagation="true">
+            <h2 id="@TitleId" class="ss-dialog-title">@Model.Title</h2>
+            <p id="@MessageId" class="ss-dialog-message">@Model.Message</p>
+            <div class="ss-dialog-actions">
+                <button type="button" class="ss-dialog-btn" data-autofocus @onclick="Owner.CloseDialogAsync">@Model.CancelLabel</button>
+                <button type="button" class="@(Model.Destructive ? "ss-dialog-btn ss-dialog-danger" : "ss-dialog-btn ss-dialog-primary")" @onclick="Owner.ConfirmDialogAsync">@Model.ConfirmLabel</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The spreadsheet this dialog belongs to; the dialog shows its current confirmation.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private SpreadsheetDialogModel? Model => Owner.Dialog;
+
+    private ElementReference _dialog;
+    private SpreadsheetDialogModel? _opened;
+
+    private string TitleId => Owner.Uid + "-dlg-title";
+    private string MessageId => Owner.Uid + "-dlg-msg";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var model = Model;
+        if (model is not null && !ReferenceEquals(model, _opened))
+        {
+            _opened = model;
+            await Owner.Interop.OpenDialogAsync(_dialog, Owner.SelfReference, model.ReturnFocusId);
+        }
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}

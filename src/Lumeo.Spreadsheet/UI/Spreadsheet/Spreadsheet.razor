@@ -1,0 +1,143 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    Spreadsheet: the markup shell. The behaviour is split into partial classes by concern, next to this file:
+      Spreadsheet.Selection.cs  active cell, selected range, keyboard navigation
+      Spreadsheet.Editing.cs    typing, in-cell editing, commit and cancel, formula references
+      Spreadsheet.Clipboard.cs  copy, cut, paste (TSV plus an internal copy that keeps formulas and formatting)
+      Spreadsheet.History.cs    the command stack behind Ctrl+Z / Ctrl+Y: every change is an ISpreadsheetCommand
+      Spreadsheet.Sheets.cs     sheet tabs: add, rename, move, delete, switching
+      Spreadsheet.Layout.cs     row and column sizes, the rendered window, scrolling a cell into view
+      Spreadsheet.Pointer.cs    pointer selection and the formula-reference gestures
+      Spreadsheet.Interop.cs    JS module, [JSInvokable] entry points, announcements
+    The parts are sub-components: SpreadsheetFormulaBar, SpreadsheetGrid, SpreadsheetSheetTabs, SpreadsheetDialog.
+    The SLOT comments below mark where the later waves add the toolbar and the status bar.
+*@
+
+<div data-slot="spreadsheet" id="@Uid" class="@RootClass" data-readonly="@(ReadOnly ? "true" : null)" @attributes="AdditionalAttributes">
+    @* ── SLOT: toolbar. Wave 3 renders <SpreadsheetToolbar Owner="this" /> here, above the formula bar. ── *@
+
+    @if (ShowFormulaBar)
+    {
+        <SpreadsheetFormulaBar Owner="this" />
+    }
+
+    <SpreadsheetGrid Owner="this" />
+
+    @* ── SLOT: status bar. Wave 3 renders <SpreadsheetStatusBar Owner="this" /> here, between the grid and the tabs. ── *@
+
+    @if (ShowSheetTabs)
+    {
+        <SpreadsheetSheetTabs Owner="this" />
+    }
+
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">@_announcement</div>
+    <span id="@HintId" class="sr-only">@L["Spreadsheet.EditHint"]</span>
+
+    @if (_dialog is not null)
+    {
+        <SpreadsheetDialog Owner="this" />
+    }
+</div>
+
+@code {
+    // ── Data and sheets ───────────────────────────────────────────────────────────────────
+
+    /// <summary>Gets or sets the workbook: the sheets in tab order. An empty list gets one empty sheet. The spreadsheet edits the list and its cells in place; after changing them from code, call <see cref="Refresh"/> to recalculate formulas.</summary>
+    [Parameter] public List<Worksheet> Sheets { get; set; } = new();
+
+    /// <summary>Gets or sets the index of the sheet being shown. Defaults to the first sheet.</summary>
+    [Parameter] public int ActiveSheetIndex { get; set; }
+
+    /// <summary>Gets or sets the callback invoked with the index of the sheet being shown after the user switches sheets.</summary>
+    [Parameter] public EventCallback<int> ActiveSheetIndexChanged { get; set; }
+
+    /// <summary>Gets or sets whether the user can add sheets with the button after the tabs. Defaults to <c>true</c>.</summary>
+    [Parameter] public bool AllowAddSheet { get; set; } = true;
+
+    // ── Size ──────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Gets or sets the number of rows shown. Defaults to <c>100</c>.</summary>
+    [Parameter] public int Rows { get; set; } = 100;
+
+    /// <summary>Gets or sets the number of columns shown. Defaults to <c>26</c> (A to Z).</summary>
+    [Parameter] public int Columns { get; set; } = 26;
+
+    /// <summary>Gets or sets the width of every column, in pixels, unless the sheet sets its own in <c>ColumnWidths</c>. Defaults to <c>104</c>.</summary>
+    [Parameter] public int ColumnWidth { get; set; } = 104;
+
+    /// <summary>Gets or sets the height of the grid's scrolling area, as a CSS length. Defaults to <c>24rem</c>.</summary>
+    [Parameter] public string Height { get; set; } = "24rem";
+
+    // ── State ─────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Gets or sets whether cells can only be read, selected, and copied. Nothing changes and sheets cannot be added, renamed, or deleted.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    // ── Visibility ────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Gets or sets whether the formula bar is shown, including the cell reference and the active cell's contents. Defaults to <c>true</c>.</summary>
+    [Parameter] public bool ShowFormulaBar { get; set; } = true;
+
+    /// <summary>Gets or sets whether sheet tabs are shown under the grid. Defaults to <c>true</c>.</summary>
+    [Parameter] public bool ShowSheetTabs { get; set; } = true;
+
+    // ── Events ────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Gets or sets the callback invoked after cells change through typing, pasting, clearing, formatting, undo, or redo.</summary>
+    [Parameter] public EventCallback<SheetChangeEventArgs> OnCellsChange { get; set; }
+
+    /// <summary>Gets or sets the callback invoked when the active cell or selected range changes.</summary>
+    [Parameter] public EventCallback<SheetSelectionEventArgs> OnSelectionChange { get; set; }
+
+    // ── Accessibility and passthrough ─────────────────────────────────────────────────────
+
+    /// <summary>Gets or sets the accessible name of the grid. Defaults to the localized "Spreadsheet".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures any unmatched attributes and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // ── Wave 3 parameters go in the three regions below, one region per concern, so that the waves merge cleanly. ──
+
+    // [wave 3 · toolbar, fonts and colours, zoom, status bar, full screen]
+
+
+    // [wave 3 · freeze panes, resizing, context menu, insert and delete, sort]
+
+
+    // [wave 3 · tables and filters]
+
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────────────────────
+
+    protected override void OnInitialized()
+    {
+        _self = DotNetObjectReference.Create(this);
+        Interop = new SpreadsheetInterop(JS);
+    }
+
+    protected override void OnParametersSet() => SyncParameters();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await RunEffectsAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try { if (_scroll.Id is not null) await Interop.DetachAsync(_scroll); }
+        catch (Exception e) when (SpreadsheetInterop.IsIgnorable(e)) { }
+        try { await Interop.CloseDialogAsync(); }
+        catch (Exception e) when (SpreadsheetInterop.IsIgnorable(e)) { }
+        await Interop.DisposeAsync();
+        _self?.Dispose();
+    }
+}
