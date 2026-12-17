@@ -1,0 +1,27 @@
+@page "/e2e/spreadsheet"
+
+<PageTitle>E2E - Spreadsheet</PageTitle>
+
+@* A 1000 x 26 sheet on a real Blazor Server circuit: the grid must render only the rows in view and stay responsive. *@
+<div class="p-4 max-w-5xl mx-auto space-y-3">
+    <Spreadsheet Sheets="_sheets" Rows="1000" Columns="26" Height="24rem" OnSelectionChange="@(e => _selection = e.Range)" />
+    <p data-testid="selection">@_selection</p>
+</div>
+
+@code {
+    private string _selection = "A1";
+    private readonly List<Worksheet> _sheets = Build();
+
+    private static List<Worksheet> Build()
+    {
+        var s = new Worksheet { Name = "Data" };
+        for (var r = 1; r <= 1000; r++)
+        {
+            s.Cells[$"A{r}"] = new SheetCell { Value = $"Row {r}" };
+            s.Cells[$"B{r}"] = new SheetCell { Value = (r * 3).ToString() };
+            s.Cells[$"C{r}"] = new SheetCell { Value = $"=B{r}*2" };
+        }
+        s.Cells["D1"] = new SheetCell { Value = "=SUM(C1:C1000)" };
+        return new List<Worksheet> { s };
+    }
+}
