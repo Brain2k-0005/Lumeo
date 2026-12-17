@@ -1,0 +1,75 @@
+@namespace Lumeo
+@using System.ComponentModel
+@using System.Globalization
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetStatusBar: the bar under the grid. Internal to the component.
+
+    It shows the sum, average and count of the numbers in the selected cells (hidden rows left out), holds the zoom
+    controls (minus and plus step through 50% to 200%, the percentage resets to 100%), and ends with the full-screen button.
+    It renders again only when the selection, the cells or its own settings change (Owner.BarVersion).
+*@
+
+@{
+    var o = Owner;
+    var summary = o.SummarizeSelection();
+    var zoom = o.CurrentZoom;
+}
+
+<div class="ss-statusbar" data-slot="spreadsheet-status" role="group" aria-label="@L["Spreadsheet.StatusBar"]">
+    <div class="ss-summary" data-testid="ss-summary">
+        @if (summary.Count > 0)
+        {
+            <span data-testid="ss-sum">@L["Spreadsheet.Sum", Spreadsheet.FormatSummaryNumber(summary.Sum)]</span>
+            <span data-testid="ss-average">@L["Spreadsheet.Average", Spreadsheet.FormatSummaryNumber(summary.Average)]</span>
+            <span data-testid="ss-count">@L["Spreadsheet.Count", summary.Count.ToString("N0", CultureInfo.CurrentCulture)]</span>
+        }
+    </div>
+
+    <div class="ss-zoom" role="group" aria-label="@L["Spreadsheet.Zoom"]">
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tb-btn" data-testid="ss-zoom-out"
+                aria-label="@L["Spreadsheet.ZoomOut"]" title="@L["Spreadsheet.ZoomOut"]"
+                Disabled="@(o.NextZoomStep(-1) == zoom)" OnClick="@(() => ZoomAsync(-1))">
+            <SvgGlyph Svg="@(LumeoIcons.Minus)" class="h-4 w-4" />
+        </Button>
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-zoom-level" data-testid="ss-zoom-level"
+                aria-label="@(L["Spreadsheet.ZoomLevel", zoom.ToString(CultureInfo.CurrentCulture)] + ". " + L["Spreadsheet.ZoomReset"])" title="@L["Spreadsheet.ZoomReset"]"
+                OnClick="@(() => Owner.SetZoomAsync(100))">
+            @(zoom.ToString(CultureInfo.CurrentCulture) + "%")
+        </Button>
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tb-btn" data-testid="ss-zoom-in"
+                aria-label="@L["Spreadsheet.ZoomIn"]" title="@L["Spreadsheet.ZoomIn"]"
+                Disabled="@(o.NextZoomStep(1) == zoom)" OnClick="@(() => ZoomAsync(1))">
+            <SvgGlyph Svg="@(LumeoIcons.Plus)" class="h-4 w-4" />
+        </Button>
+    </div>
+
+    @if (o.AllowFullScreen)
+    {
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tb-btn" data-testid="ss-fullscreen"
+                aria-label="@L[o.IsFullScreen ? "Spreadsheet.ExitFullScreen" : "Spreadsheet.FullScreen"]"
+                title="@L[o.IsFullScreen ? "Spreadsheet.ExitFullScreen" : "Spreadsheet.FullScreen"]"
+                aria-pressed="@(o.IsFullScreen ? "true" : "false")"
+                OnClick="@(() => Owner.SetFullScreenAsync(!Owner.IsFullScreen))">
+            <SvgGlyph Svg="@(o.IsFullScreen ? LumeoIcons.Minimize2 : LumeoIcons.Maximize2)" class="h-4 w-4" />
+        </Button>
+    }
+</div>
+
+@code {
+    /// <summary>The spreadsheet this bar belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private int _renderedVersion = -1;
+
+    protected override bool ShouldRender()
+    {
+        if (_renderedVersion == Owner.BarVersion) return false;
+        _renderedVersion = Owner.BarVersion;
+        return true;
+    }
+
+    private Task ZoomAsync(int direction) => Owner.SetZoomAsync(Owner.NextZoomStep(direction));
+}

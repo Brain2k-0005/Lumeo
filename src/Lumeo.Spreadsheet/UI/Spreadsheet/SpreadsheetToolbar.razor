@@ -1,0 +1,299 @@
+@namespace Lumeo
+@using System.ComponentModel
+@using System.Globalization
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@implements IAsyncDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@*
+    SpreadsheetToolbar: the formatting toolbar above the formula bar. Internal to the component.
+
+    An ARIA toolbar that stays on ONE line. When its controls do not fit it scrolls sideways without a scrollbar, and the
+    "More tools" button (...) at its end appears; the button shows every control on as many lines as needed. JS measures the
+    overflow (a ResizeObserver) and reports it through SetOverflow.
+    Everything that formats goes through Owner.ApplyToSelectionAsync, so it is one undoable step. Under ReadOnly the
+    formatting controls are disabled; export is not formatting and stays enabled.
+    Controls of the other features arrive through Owner.ToolbarItems, grouped and in order, after the built-in groups.
+*@
+
+@{
+    var o = Owner;
+    var f = o.ActiveFormat;
+    var ro = o.ReadOnly;
+    var hasFill = SpreadsheetStyles.SafeHex(f.Background);
+    var hasText = SpreadsheetStyles.SafeHex(f.Color);
+}
+
+<div class="ss-toolbar-bar" data-slot="spreadsheet-toolbar" data-expanded="@(_expanded ? "true" : null)" @ref="_wrap">
+    <div role="toolbar" id="@ToolbarId" class="ss-toolbar" aria-label="@L["Spreadsheet.Toolbar"]" aria-orientation="horizontal">
+
+        <div class="ss-tbgroup" role="group">
+            <Toggle Size="Lumeo.Size.Sm" Pressed="@f.Bold" PressedChanged="OnBold" Disabled="@ro" AriaLabel="@L["Spreadsheet.Bold"]" title="@L["Spreadsheet.Bold"]" Class="ss-tb-btn">
+                <SvgGlyph Svg="@(LumeoIcons.Bold)" class="h-4 w-4" />
+            </Toggle>
+            <Toggle Size="Lumeo.Size.Sm" Pressed="@f.Italic" PressedChanged="OnItalic" Disabled="@ro" AriaLabel="@L["Spreadsheet.Italic"]" title="@L["Spreadsheet.Italic"]" Class="ss-tb-btn">
+                <SvgGlyph Svg="@(LumeoIcons.Italic)" class="h-4 w-4" />
+            </Toggle>
+            <Toggle Size="Lumeo.Size.Sm" Pressed="@f.Underline" PressedChanged="OnUnderline" Disabled="@ro" AriaLabel="@L["Spreadsheet.Underline"]" title="@L["Spreadsheet.Underline"]" Class="ss-tb-btn">
+                <SvgGlyph Svg="@(LumeoIcons.Underline)" class="h-4 w-4" />
+            </Toggle>
+        </div>
+
+        <div class="ss-tbgroup" role="group">
+            <Toggle Size="Lumeo.Size.Sm" Pressed="@(f.Alignment == SheetCellAlignment.Left)" PressedChanged="@(_ => OnAlign(SheetCellAlignment.Left))" Disabled="@ro" AriaLabel="@L["Spreadsheet.AlignLeft"]" title="@L["Spreadsheet.AlignLeft"]" Class="ss-tb-btn">
+                <SvgGlyph Svg="@(SpreadsheetIcons.AlignLeft)" class="h-4 w-4" />
+            </Toggle>
+            <Toggle Size="Lumeo.Size.Sm" Pressed="@(f.Alignment == SheetCellAlignment.Center)" PressedChanged="@(_ => OnAlign(SheetCellAlignment.Center))" Disabled="@ro" AriaLabel="@L["Spreadsheet.AlignCenter"]" title="@L["Spreadsheet.AlignCenter"]" Class="ss-tb-btn">
+                <SvgGlyph Svg="@(SpreadsheetIcons.AlignCenter)" class="h-4 w-4" />
+            </Toggle>
+            <Toggle Size="Lumeo.Size.Sm" Pressed="@(f.Alignment == SheetCellAlignment.Right)" PressedChanged="@(_ => OnAlign(SheetCellAlignment.Right))" Disabled="@ro" AriaLabel="@L["Spreadsheet.AlignRight"]" title="@L["Spreadsheet.AlignRight"]" Class="ss-tb-btn">
+                <SvgGlyph Svg="@(SpreadsheetIcons.AlignRight)" class="h-4 w-4" />
+            </Toggle>
+        </div>
+
+        <div class="ss-tbgroup" role="group">
+            <DropdownMenu>
+                <DropdownMenuTrigger AsChild Disabled="@ro">
+                    <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-tb-menu" Disabled="@ro" data-testid="ss-format"
+                            aria-label="@(L["Spreadsheet.NumberFormat"] + ": " + FormatName(f.Format))" title="@L["Spreadsheet.NumberFormat"]">
+                        <span class="ss-tb-label">@FormatName(f.Format)</span>
+                        <SvgGlyph Svg="@(LumeoIcons.ChevronDown)" class="h-3.5 w-3.5" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent Class="min-w-40">
+                    <DropdownMenuRadioGroup Value="@f.Format.ToString()" ValueChanged="OnFormat">
+                        @foreach (var format in Formats)
+                        {
+                            <DropdownMenuRadioItem Value="@format.ToString()">@FormatName(format)</DropdownMenuRadioItem>
+                        }
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
+        <div class="ss-tbgroup" role="group">
+            <DropdownMenu>
+                <DropdownMenuTrigger AsChild Disabled="@ro">
+                    <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-tb-menu" Disabled="@ro" data-testid="ss-font"
+                            aria-label="@(L["Spreadsheet.Font"] + ": " + (f.FontFamily ?? L["Spreadsheet.Default"]))" title="@L["Spreadsheet.Font"]">
+                        <span class="ss-tb-label">@(f.FontFamily ?? L["Spreadsheet.Default"])</span>
+                        <SvgGlyph Svg="@(LumeoIcons.ChevronDown)" class="h-3.5 w-3.5" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent Class="min-w-44">
+                    <DropdownMenuRadioGroup Value="@(f.FontFamily ?? "")" ValueChanged="OnFont">
+                        <DropdownMenuRadioItem Value="">@L["Spreadsheet.Default"]</DropdownMenuRadioItem>
+                        @foreach (var font in o.EffectiveFonts)
+                        {
+                            <DropdownMenuRadioItem Value="@font" style="@FontStyle(font)">@font</DropdownMenuRadioItem>
+                        }
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger AsChild Disabled="@ro">
+                    <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-tb-menu" Disabled="@ro" data-testid="ss-size"
+                            aria-label="@(L["Spreadsheet.FontSize"] + ": " + SizeName(f.FontSize))" title="@L["Spreadsheet.FontSize"]">
+                        <span class="ss-tb-label">@SizeName(f.FontSize)</span>
+                        <SvgGlyph Svg="@(LumeoIcons.ChevronDown)" class="h-3.5 w-3.5" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent Class="min-w-32">
+                    <DropdownMenuRadioGroup Value="@SizeValue(f.FontSize)" ValueChanged="OnSize">
+                        <DropdownMenuRadioItem Value="">@L["Spreadsheet.Default"]</DropdownMenuRadioItem>
+                        @foreach (var size in o.EffectiveFontSizes)
+                        {
+                            <DropdownMenuRadioItem Value="@SizeValue(size)">@SizeName(size)</DropdownMenuRadioItem>
+                        }
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
+        <div class="ss-tbgroup" role="group">
+            <DropdownMenu>
+                <DropdownMenuTrigger AsChild Disabled="@ro">
+                    <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tb-btn ss-tb-color" Disabled="@ro" data-testid="ss-text-color"
+                            aria-label="@L["Spreadsheet.TextColor"]" title="@L["Spreadsheet.TextColor"]">
+                        <SvgGlyph Svg="@(SpreadsheetIcons.TextColor)" class="h-4 w-4" />
+                        <span class="ss-colorbar" aria-hidden="true" style="@(hasText is null ? "background-color:currentColor" : "background-color:" + hasText)"></span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent Class="min-w-44">
+                    <DropdownMenuItem OnClick="@(() => Owner.ChooseTextColorAsync(null))">
+                        <span class="ss-swatch ss-swatch-none" aria-hidden="true"></span>@L["Spreadsheet.Automatic"]
+                    </DropdownMenuItem>
+                    @foreach (var color in o.TextColorChoices)
+                    {
+                        var c = color;
+                        <DropdownMenuItem OnClick="@(() => Owner.ChooseTextColorAsync(c))">
+                            <span class="ss-swatch" aria-hidden="true" style="@SwatchStyle(c)"></span>@c.Name
+                        </DropdownMenuItem>
+                    }
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger AsChild Disabled="@ro">
+                    <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tb-btn ss-tb-color" Disabled="@ro" data-testid="ss-fill-color"
+                            aria-label="@L["Spreadsheet.FillColor"]" title="@L["Spreadsheet.FillColor"]">
+                        <SvgGlyph Svg="@(SpreadsheetIcons.Fill)" class="h-4 w-4" />
+                        <span class="ss-colorbar" aria-hidden="true" style="@(hasFill is null ? "background-color:transparent" : "background-color:" + hasFill)"></span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent Class="min-w-44">
+                    <DropdownMenuItem OnClick="@(() => Owner.ChooseFillColorAsync(null))">
+                        <span class="ss-swatch ss-swatch-none" aria-hidden="true"></span>@L["Spreadsheet.NoFill"]
+                    </DropdownMenuItem>
+                    @foreach (var color in o.FillColorChoices)
+                    {
+                        var c = color;
+                        <DropdownMenuItem OnClick="@(() => Owner.ChooseFillColorAsync(c))">
+                            <span class="ss-swatch" aria-hidden="true" style="@SwatchStyle(c)"></span>@c.Name
+                        </DropdownMenuItem>
+                    }
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
+        @foreach (var group in o.ToolbarItems.GroupBy(i => i.Group).OrderBy(g => g.Min(i => i.Order)))
+        {
+            <div class="ss-tbgroup" role="group" data-group="@group.Key">
+                @foreach (var item in group.OrderBy(i => i.Order))
+                {
+                    @item.Content
+                }
+            </div>
+        }
+
+        @if (o.ExportFormats.Count > 0)
+        {
+            <div class="ss-tbgroup" role="group">
+                <DropdownMenu>
+                    <DropdownMenuTrigger AsChild>
+                        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" Class="ss-tb-menu" data-testid="ss-export"
+                                aria-label="@L["Spreadsheet.Export"]" title="@L["Spreadsheet.Export"]">
+                            <SvgGlyph Svg="@(LumeoIcons.Download)" class="h-4 w-4" />
+                            <span class="ss-tb-label">@L["Spreadsheet.Export"]</span>
+                            <SvgGlyph Svg="@(LumeoIcons.ChevronDown)" class="h-3.5 w-3.5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent Class="min-w-48" Align="Lumeo.Align.End">
+                        @foreach (var format in o.ExportFormats)
+                        {
+                            var chosen = format;
+                            <DropdownMenuItem OnClick="@(() => Owner.ExportAsync(chosen))">
+                                @(chosen == SpreadsheetExportFormat.Excel ? L["Spreadsheet.ExportExcel"] : L["Spreadsheet.ExportCsv"])
+                            </DropdownMenuItem>
+                        }
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+        }
+    </div>
+
+    @if (_overflow || _expanded)
+    {
+        <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Icon" Class="ss-tb-btn ss-more" data-testid="ss-more"
+                aria-label="@L["Spreadsheet.MoreTools"]" title="@L["Spreadsheet.MoreTools"]"
+                aria-expanded="@(_expanded ? "true" : "false")" aria-controls="@ToolbarId"
+                OnClick="ToggleExpanded">
+            <SvgGlyph Svg="@(LumeoIcons.Ellipsis)" class="h-4 w-4" />
+        </Button>
+    }
+</div>
+
+@code {
+    /// <summary>The spreadsheet this toolbar belongs to.</summary>
+    [Parameter, EditorRequired] public Spreadsheet Owner { get; set; } = default!;
+
+    private ElementReference _wrap;
+    private DotNetObjectReference<SpreadsheetToolbar>? _self;
+    private bool _attached;
+    private bool _disposed;
+    private bool _overflow;
+    private bool _expanded;
+    private int _renderedVersion = -1;
+    private int _renderedLocal = -1;
+    private int _local;
+
+    private string ToolbarId => Owner.Uid + "-toolbar";
+
+    private static readonly SheetNumberFormat[] Formats =
+        { SheetNumberFormat.General, SheetNumberFormat.Number, SheetNumberFormat.Currency, SheetNumberFormat.Percent };
+
+    protected override bool ShouldRender()
+    {
+        if (_renderedVersion == Owner.BarVersion && _renderedLocal == _local) return false;
+        _renderedVersion = Owner.BarVersion;
+        _renderedLocal = _local;
+        return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _disposed || _attached) return;
+        _attached = true;
+        _self = DotNetObjectReference.Create(this);
+        await Owner.Interop.AttachToolbarAsync(_wrap, _self);
+    }
+
+    /// <summary>Whether the controls are wider than the toolbar. Called by <c>Spreadsheet.attachToolbar</c> when its size changes.</summary>
+    /// <param name="overflow"><c>true</c> when the controls do not fit on one line.</param>
+    [JSInvokable("SetOverflow")]
+    public Task SetOverflow(bool overflow)
+    {
+        if (_disposed || overflow == _overflow) return Task.CompletedTask;
+        _overflow = overflow;
+        if (!overflow) _expanded = false;
+        _local++;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleExpanded()
+    {
+        _expanded = !_expanded;
+        _local++;
+    }
+
+    // The toggles flip their own state when pressed; _local makes this component render again so they show the cell's real state.
+    private Task OnBold(bool _) { _local++; return Owner.ToggleBoldAsync(); }
+    private Task OnItalic(bool _) { _local++; return Owner.ToggleItalicAsync(); }
+    private Task OnUnderline(bool _) { _local++; return Owner.ToggleUnderlineAsync(); }
+    private Task OnAlign(SheetCellAlignment alignment) { _local++; return Owner.SetAlignmentAsync(alignment); }
+    private Task OnFormat(string value) => Owner.SetNumberFormatAsync(Enum.TryParse<SheetNumberFormat>(value, out var f) ? f : SheetNumberFormat.General);
+    private Task OnFont(string value) => Owner.SetFontFamilyAsync(value);
+    private Task OnSize(string value) =>
+        Owner.SetFontSizeAsync(double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : null);
+
+    private string FormatName(SheetNumberFormat format) => format switch
+    {
+        SheetNumberFormat.Number => L["Spreadsheet.FormatNumber"],
+        SheetNumberFormat.Currency => L["Spreadsheet.FormatCurrency"],
+        SheetNumberFormat.Percent => L["Spreadsheet.FormatPercent"],
+        _ => L["Spreadsheet.FormatGeneral"],
+    };
+
+    private string SizeName(double? points) => points is { } p ? p.ToString("0.##", CultureInfo.CurrentCulture) : L["Spreadsheet.Default"];
+
+    private static string SizeValue(double? points) => points is { } p ? p.ToString("0.##", CultureInfo.InvariantCulture) : "";
+
+    private static string? FontStyle(string font) => SpreadsheetStyles.SafeFontFamily(font) is { } family ? "font-family:" + family : null;
+
+    private static string SwatchStyle(Spreadsheet.ToolbarColor color) =>
+        color.Value is { } hex
+            ? "background-color:" + hex
+            : "background-color:var(" + color.CssVariable + ")";
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_attached)
+        {
+            try { await Owner.Interop.DetachToolbarAsync(_wrap); }
+            catch (Exception e) when (SpreadsheetInterop.IsIgnorable(e)) { }
+        }
+        _self?.Dispose();
+    }
+}

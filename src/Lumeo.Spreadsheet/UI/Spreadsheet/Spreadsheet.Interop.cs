@@ -106,6 +106,7 @@ public partial class Spreadsheet
                 _focusElementId = null;
                 await Interop.FocusIdAsync(id);
             }
+            await SyncFullScreenLockAsync();
         }
         finally
         {

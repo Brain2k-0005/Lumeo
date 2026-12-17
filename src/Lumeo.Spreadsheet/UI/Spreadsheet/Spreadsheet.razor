@@ -17,8 +17,11 @@
     The SLOT comments below mark where the later waves add the toolbar and the status bar.
 *@
 
-<div data-slot="spreadsheet" id="@Uid" class="@RootClass" data-readonly="@(ReadOnly ? "true" : null)" @attributes="AdditionalAttributes">
-    @* ── SLOT: toolbar. Wave 3 renders <SpreadsheetToolbar Owner="this" /> here, above the formula bar. ── *@
+<div data-slot="spreadsheet" id="@Uid" class="@RootClass" data-readonly="@(ReadOnly ? "true" : null)" data-fullscreen="@(IsFullScreen ? "true" : null)" @attributes="AdditionalAttributes">
+    @if (ShowToolbar)
+    {
+        <SpreadsheetToolbar Owner="this" />
+    }
 
     @if (ShowFormulaBar)
     {
@@ -27,7 +30,10 @@
 
     <SpreadsheetGrid Owner="this" />
 
-    @* ── SLOT: status bar. Wave 3 renders <SpreadsheetStatusBar Owner="this" /> here, between the grid and the tabs. ── *@
+    @if (ShowStatusBar)
+    {
+        <SpreadsheetStatusBar Owner="this" />
+    }
 
     @if (ShowSheetTabs)
     {
@@ -126,7 +132,11 @@
         RegisterFeatures();
     }
 
-    protected override void OnParametersSet() => SyncParameters();
+    protected override void OnParametersSet()
+    {
+        SyncParameters();
+        SyncToolbarParameters();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -136,6 +146,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        await ReleaseFullScreenLockAsync();
         try { if (_scroll.Id is not null) await Interop.DetachAsync(_scroll); }
         catch (Exception e) when (SpreadsheetInterop.IsIgnorable(e)) { }
         try { await Interop.CloseDialogAsync(); }
