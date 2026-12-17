@@ -10,7 +10,7 @@ internal static partial class StructuralEdits
     /// whatever was in the target block is replaced. As in Excel, every formula on every sheet that refers to a moved cell follows
     /// it: a reference to a cell inside the block, or to a range wholly inside it, now points at the new place (absolute
     /// references too). A moved formula keeps pointing at the cells it pointed at, and when it moves to another sheet its
-    /// unqualified references get the name of the sheet they were on. A reference to a cell the move overwrote becomes
+    /// unqualified references get the name of the sheet they were on. A table that lies wholly inside the block moves with it. A reference to a cell the move overwrote becomes
     /// <c>#REF!</c>. Returns <c>null</c> (and changes nothing) when a block does not fit the grid or a sheet is not valid.
     /// </summary>
     public static CellMove? MoveCells(
@@ -91,8 +91,32 @@ internal static partial class StructuralEdits
             targetAddresses.Add(a);
         }
 
+        // ---- 3. a table that lies wholly inside the block moves with it (to the other sheet's tables when the block changes sheet)
+        var srcTables = src.Tables.ToList();
+        var dstTables = ReferenceEquals(src, dst) ? srcTables : dst.Tables.ToList();
+        var tableRanges = srcTables.Select(t => (Table: t, t.Range)).ToList();
+        foreach (var table in srcTables)
+        {
+            if (!CellAddress.TryParseRange(table.Range, out var tr1, out var tc1, out var trr2, out var tcc2)) continue;
+            if (!InSource(tr1, tc1) || !InSource(trr2, tcc2)) continue;
+            table.Range = CellAddress.FormatRange(tr1 + dr, tc1 + dc, trr2 + dr, tcc2 + dc);
+            if (!ReferenceEquals(src, dst))
+            {
+                src.Tables.Remove(table);
+                dst.Tables.Add(table);
+            }
+        }
+
         var undo = new EditUndo(() =>
         {
+            foreach (var (table, range) in tableRanges) table.Range = range;
+            src.Tables.Clear();
+            foreach (var t in srcTables) src.Tables.Add(t);
+            if (!ReferenceEquals(src, dst))
+            {
+                dst.Tables.Clear();
+                foreach (var t in dstTables) dst.Tables.Add(t);
+            }
             src.Cells.Clear();
             foreach (var kv in srcCells) src.Cells[kv.Key] = kv.Value;
             if (!ReferenceEquals(src, dst))

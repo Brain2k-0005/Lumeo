@@ -128,6 +128,30 @@ namespace Lumeo.Tests.Components.SpreadsheetEngineTests
         }
 
         [Fact]
+        public void A_Table_Wholly_Inside_The_Block_Moves_With_It_And_Undo_Brings_It_Back()
+        {
+            var a = Ws("Data", ("A1", "Name"), ("B1", "Qty"), ("A2", "x"), ("B2", "1"));
+            var b = Ws("Other");
+            var table = new SheetTable { Range = "A1:B2" };
+            a.Tables.Add(table);
+            var keep = new SheetTable { Range = "H1:H3" };
+            a.Tables.Add(keep);
+            var move = StructuralEdits.MoveCells(new[] { a, b }, 0, 0, 0, 1, 1, 0, 4, 3)!;   // A1:B2 -> D5:E6 on the same sheet
+            Assert.Equal("D5:E6", table.Range);
+            Assert.Equal("H1:H3", keep.Range);
+            move.Undo.Undo();
+            Assert.Equal("A1:B2", table.Range);
+
+            var across = StructuralEdits.MoveCells(new[] { a, b }, 0, 0, 0, 1, 1, 1, 0, 0)!;   // to the other sheet
+            Assert.DoesNotContain(table, a.Tables);
+            Assert.Contains(table, b.Tables);
+            across.Undo.Undo();
+            Assert.Contains(table, a.Tables);
+            Assert.Empty(b.Tables);
+            Assert.Equal("A1:B2", table.Range);
+        }
+
+        [Fact]
         public void A_Block_That_Does_Not_Fit_The_Grid_Changes_Nothing()
         {
             var s = Ws(("A1", "1"), ("B1", "=A1"));
