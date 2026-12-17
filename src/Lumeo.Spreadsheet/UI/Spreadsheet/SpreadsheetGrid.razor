@@ -36,7 +36,7 @@
     activeInWindow &= o.ActiveColumn < fc || (o.ActiveColumn >= win.FirstCol && o.ActiveColumn <= win.LastCol);
 }
 
-<div class="ss-scroll" @ref="Owner._scroll" style="@("height:" + o.SafeHeight)">
+<div class="ss-scroll" @ref="Owner._scroll" data-zoom="@o.CurrentZoom" style="@("height:" + o.SafeHeight)">
     <div role="grid" id="@o.GridId" class="ss-grid" tabindex="0"
          aria-label="@(o.AriaLabel ?? L["Spreadsheet.Label"])"
          aria-describedby="@o.HintId"
@@ -45,7 +45,7 @@
          aria-rowcount="@(o.RowCount + 1)"
          aria-colcount="@(o.ColCount + 1)"
          aria-activedescendant="@(activeInWindow ? o.ActiveCellId : null)"
-         style="@("width:" + totalW + "px")">
+         style="@("width:" + totalW + "px" + (o.CurrentZoom == 100 ? "" : ";zoom:" + o.ZoomFactor.ToString("0.####", CultureInfo.InvariantCulture)))">
 
         @* column headings: sticky to the top *@
         <div role="row" class="ss-row ss-hrow" aria-rowindex="1" style="@("height:" + Spreadsheet.HeaderHeight + "px")">
@@ -212,6 +212,8 @@
         var isNumber = value.Kind == ValueKind.Number;
         var centered = value.Kind is ValueKind.Bool or ValueKind.Error;
         var style = "width:" + cols.Size(c) + "px";
+        var rowHeight = o.RowAxis.Size(r);
+        if (rowHeight != Spreadsheet.DefaultRowHeight) style += ";line-height:" + Math.Max(1, rowHeight - 1) + "px";   // text follows the row's height (larger text sizes, resized rows)
         if (frozenCol) style += ";position:sticky;inset-inline-start:" + (Spreadsheet.RowHeaderWidth + cols.Offset(c)) + "px;z-index:" + (frozenRow ? 3 : 2);
         var own = SpreadsheetStyles.CellStyle(cell, isNumber, centered);
         if (own.Length > 0) style += ";" + own;

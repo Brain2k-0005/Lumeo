@@ -4182,6 +4182,8 @@ button[data-emoji], span[data-emoji] {
      --lumeo-spreadsheet-chrome-fg        text of formula bar and tabs          (--color-card-foreground)
      --lumeo-spreadsheet-tab-active-bg    the shown sheet's tab                 (--color-background)
      --lumeo-spreadsheet-font-size        cell text size                        (0.8125rem)
+     --lumeo-spreadsheet-text-1 .. -10    the default text colours of the toolbar (hex; the chosen one is saved in the cell)
+     --lumeo-spreadsheet-fill-1 .. -9     the default fill colours of the toolbar (hex; the chosen one is saved in the cell)
    =============================================================================================================== */
 [data-slot="spreadsheet"] {
   position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
@@ -4301,4 +4303,58 @@ button[data-emoji], span[data-emoji] {
 [data-slot="spreadsheet"] .ss-dialog-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 [data-slot="spreadsheet"] .ss-dialog-danger { background: var(--color-destructive); border-color: var(--color-destructive); color: var(--color-destructive-foreground); }
 [data-slot="spreadsheet"] .ss-dialog-danger:hover { background: var(--color-destructive); opacity: 0.9; }
+/* toolbar: formatting controls on one line, scrolling sideways without a scrollbar; the More tools button shows them all */
+[data-slot="spreadsheet"] {
+  --lumeo-spreadsheet-text-1: #000000; --lumeo-spreadsheet-text-2: #404040; --lumeo-spreadsheet-text-3: #b91c1c; --lumeo-spreadsheet-text-4: #c2410c;
+  --lumeo-spreadsheet-text-5: #a16207; --lumeo-spreadsheet-text-6: #15803d; --lumeo-spreadsheet-text-7: #0f766e; --lumeo-spreadsheet-text-8: #1d4ed8;
+  --lumeo-spreadsheet-text-9: #6d28d9; --lumeo-spreadsheet-text-10: #be185d;
+  --lumeo-spreadsheet-fill-1: #fef3c7; --lumeo-spreadsheet-fill-2: #ffedd5; --lumeo-spreadsheet-fill-3: #fee2e2; --lumeo-spreadsheet-fill-4: #fce7f3;
+  --lumeo-spreadsheet-fill-5: #ede9fe; --lumeo-spreadsheet-fill-6: #dbeafe; --lumeo-spreadsheet-fill-7: #ccfbf1; --lumeo-spreadsheet-fill-8: #dcfce7;
+  --lumeo-spreadsheet-fill-9: #f3f4f6;
+}
+[data-slot="spreadsheet"] .ss-toolbar-bar {
+  display: flex; align-items: flex-start; gap: 0.25rem; flex: none; padding: 0.25rem 0.5rem;
+  background: var(--lumeo-spreadsheet-chrome-bg, var(--color-card)); color: var(--lumeo-spreadsheet-chrome-fg, var(--color-card-foreground));
+  border-bottom: 1px solid var(--lumeo-spreadsheet-grid-line, var(--color-border));
+}
+[data-slot="spreadsheet"] .ss-toolbar {
+  display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 0.125rem; flex-wrap: nowrap;
+  overflow-x: auto; overflow-y: hidden; padding: 2px; margin: -2px; scrollbar-width: none;
+}
+[data-slot="spreadsheet"] .ss-toolbar::-webkit-scrollbar { display: none; }
+[data-slot="spreadsheet"] .ss-toolbar > * { flex: none; }
+[data-slot="spreadsheet"] .ss-toolbar-bar[data-expanded="true"] .ss-toolbar { flex-wrap: wrap; overflow: visible; row-gap: 0.25rem; }
+[data-slot="spreadsheet"] .ss-tbgroup {
+  display: flex; align-items: center; gap: 0.125rem; padding-inline-end: 0.375rem; margin-inline-end: 0.125rem;
+  border-inline-end: 1px solid var(--lumeo-spreadsheet-grid-line, var(--color-border));
+}
+[data-slot="spreadsheet"] .ss-tbgroup:last-child { padding-inline-end: 0; margin-inline-end: 0; border-inline-end: 0; }
+[data-slot="spreadsheet"] .ss-tb-btn { position: relative; width: 1.75rem; height: 1.75rem; padding: 0; flex: none; }
+[data-slot="spreadsheet"] .ss-tb-menu { height: 1.75rem; padding: 0 0.5rem; gap: 0.25rem; font-weight: 400; }
+[data-slot="spreadsheet"] .ss-tb-label { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-slot="spreadsheet"] .ss-colorbar { position: absolute; inset-inline: 0.4rem; bottom: 0.2rem; height: 3px; border-radius: 1px; }
+[data-slot="spreadsheet"] .ss-swatch {
+  display: inline-block; flex: none; width: 1rem; height: 1rem; margin-inline-end: 0.5rem; border-radius: 3px;
+  border: 1px solid var(--lumeo-spreadsheet-grid-line, var(--color-border));
+}
+[data-slot="spreadsheet"] .ss-swatch-none {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--color-destructive) 50%, transparent calc(50% + 1px));
+}
+
+/* status bar: selected numbers, zoom, full screen */
+[data-slot="spreadsheet"] .ss-statusbar {
+  display: flex; align-items: center; gap: 0.75rem; flex: none; min-height: 2rem; padding: 0.125rem 0.5rem; font-size: 0.75rem;
+  background: var(--lumeo-spreadsheet-chrome-bg, var(--color-card)); color: var(--lumeo-spreadsheet-chrome-fg, var(--color-card-foreground));
+  border-top: 1px solid var(--lumeo-spreadsheet-grid-line, var(--color-border));
+}
+[data-slot="spreadsheet"] .ss-summary {
+  display: flex; gap: 1rem; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap;
+  color: var(--lumeo-spreadsheet-header-fg, var(--color-muted-foreground));
+}
+[data-slot="spreadsheet"] .ss-zoom { display: flex; align-items: center; flex: none; }
+[data-slot="spreadsheet"] .ss-zoom-level { min-width: 3.25rem; height: 1.75rem; padding: 0 0.25rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+/* full screen: the spreadsheet covers the window (above app chrome, below toasts) and the grid takes what the bars leave */
+[data-slot="spreadsheet"][data-fullscreen="true"] { position: fixed; inset: 0; z-index: 95; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border-radius: 0; border-width: 0; }
+[data-slot="spreadsheet"][data-fullscreen="true"] .ss-scroll { height: auto !important; flex: 1 1 auto; min-height: 0; }
 /* ===== Spreadsheet (#659) — end ===== */

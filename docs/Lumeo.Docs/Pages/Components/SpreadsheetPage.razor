@@ -71,7 +71,85 @@
             </div>
         </div>
     </ComponentDemo>
+
+    @* ===== toolbar feature (#659): formatting, fonts and colours · zoom and status bar · full screen · export — begin ===== *@
+    <ComponentDemo Title="Formatting, fonts and colours" Code="@_codeFormatting"
+                   Description="Select cells and use the toolbar: bold, italic and underline, alignment, a number format, a font, a size, and a text or fill colour. Each change is one step for Ctrl + Z. A larger text size makes its row taller. When the toolbar does not fit, it scrolls sideways and the More tools button shows every control.">
+        <div class="w-full min-w-0">
+            <Spreadsheet Sheets="@_formatting" Height="16rem" AriaLabel="Formatting" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Zoom, status bar and full screen" Code="@_codeZoom"
+                   Description="The status bar adds up the selected numbers and holds the zoom controls: minus and plus step from 50% to 200%, and the percentage resets to 100%. Zoom scales the grid only. The button at the end opens full screen, and Escape leaves it.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @bind-Zoom="_zoom" @bind-FullScreen="_fullScreen" Sheets="@_zoomSheets" Height="16rem" AriaLabel="Zoom and full screen" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _zoom = 150)" data-testid="zoom-150">Zoom to 150%</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _fullScreen = true)" data-testid="open-fullscreen">Open full screen</Button>
+                <Lumeo.Text Size="sm" Color="muted">Zoom <span data-testid="zoom-value">@_zoom</span>%, full screen <span data-testid="fullscreen-value">@(_fullScreen ? "on" : "off")</span>.</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Export" Code="@_codeExport"
+                   Description="ExportFormats adds an export menu to the toolbar. An Excel workbook holds every sheet with formulas, results and formatting; CSV holds the sheet being shown. ExportAsync does the same from your own button and returns the file.">
+        <div class="w-full min-w-0">
+            <Spreadsheet @ref="_exporting" Sheets="@_exportSheets" Height="14rem" AriaLabel="Export"
+                         ExportFormats="@(new[] { SpreadsheetExportFormat.Excel, SpreadsheetExportFormat.Csv })" ExportFileName="budget" />
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@ExportNow" data-testid="export-button">Export Excel from code</Button>
+                <Lumeo.Text Size="sm" Color="muted">Last export: <span data-testid="export-result">@(_lastExport ?? "none yet")</span>.</Lumeo.Text>
+            </div>
+        </div>
+    </ComponentDemo>
+    @* ===== toolbar feature (#659) — end ===== *@
 </Stack>
+
+@* ===== toolbar feature (#659): sections — begin ===== *@
+<div class="mt-10 space-y-3">
+    <Heading Id="formatting" Level="2" Class="scroll-mt-20">Formatting, fonts and colours</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The toolbar makes the selected cells bold, italic or underlined, aligns them, applies a number format (General, Number with two decimals, Currency or Percent), and sets their font, text size, text colour and fill.
+        Set the same from code with <code class="font-mono text-[13px]">SheetCell</code>'s <code class="font-mono text-[13px]">Bold</code>, <code class="font-mono text-[13px]">Italic</code>, <code class="font-mono text-[13px]">Underline</code>,
+        <code class="font-mono text-[13px]">Alignment</code>, <code class="font-mono text-[13px]">Format</code>, <code class="font-mono text-[13px]">FontFamily</code>, <code class="font-mono text-[13px]">FontSize</code>,
+        <code class="font-mono text-[13px]">Color</code> and <code class="font-mono text-[13px]">Background</code>. Undo and redo cover formatting as well as values.
+    </Lumeo.Text>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><code class="font-mono text-[13px]">Fonts</code> lists the fonts to offer after a "Default" entry: Arial, Calibri, Cambria, Courier New, Georgia, Segoe UI, Times New Roman and Verdana by default. Each is shown in its own typeface.</li>
+        <li><code class="font-mono text-[13px]">FontSizes</code> sets the sizes in points (8 to 24 by default). A row grows with its largest text, but text much larger than 18 points is cut off.</li>
+        <li><code class="font-mono text-[13px]">TextColors</code> and <code class="font-mono text-[13px]">FillColors</code> are lists of <code class="font-mono text-[13px]">SpreadsheetColor</code> (a name and a hex value). The name is shown in the menu and read aloud. The defaults are ten dark and nine light colours, defined by the CSS variables <code class="font-mono text-[13px]">--lumeo-spreadsheet-text-1</code> to <code class="font-mono text-[13px]">-10</code> and <code class="font-mono text-[13px]">--lumeo-spreadsheet-fill-1</code> to <code class="font-mono text-[13px]">-9</code>; the cell receives the hex value they have when chosen.</li>
+        <li><code class="font-mono text-[13px]">ShowToolbar</code> hides the toolbar; Ctrl + B, Ctrl + I and Ctrl + U keep working. Under <code class="font-mono text-[13px]">ReadOnly</code> the formatting controls are disabled.</li>
+    </ul>
+    <Lumeo.Text Size="sm" Color="muted">
+        The toolbar stays on one line. When its controls do not fit, it scrolls sideways without a scrollbar and a <strong>More tools</strong> button appears at its end; it shows every control on as many lines as needed, with <code class="font-mono text-[13px]">aria-expanded</code> and <code class="font-mono text-[13px]">aria-controls</code>.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="zoom-status-bar" Level="2" Class="scroll-mt-20">Zoom and the status bar</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The status bar under the grid shows the sum, average and count of the selected numbers (rows hidden by a filter are left out) and holds the zoom controls. Minus and plus step between 50% and 200%, and the percentage resets to 100%.
+        Bind <code class="font-mono text-[13px]">Zoom</code> (25 to 400) to set or save the level, call <code class="font-mono text-[13px]">SetZoomAsync</code> from code, or set <code class="font-mono text-[13px]">ShowStatusBar</code> to <code class="font-mono text-[13px]">false</code> to hide the bar. Zoom scales the grid, not the toolbar or the tabs.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="full-screen" Level="2" Class="scroll-mt-20">Full screen</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The button at the end of the status bar makes the spreadsheet cover the window; the page behind stops scrolling. Press it again or Escape to go back (Escape in the grid only when nothing is being edited and no more than one cell is selected).
+        Bind <code class="font-mono text-[13px]">FullScreen</code> to open it from your own button, call <code class="font-mono text-[13px]">SetFullScreenAsync</code>, or set <code class="font-mono text-[13px]">AllowFullScreen</code> to <code class="font-mono text-[13px]">false</code> to hide the button.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="export" Level="2" Class="scroll-mt-20">Export</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Set <code class="font-mono text-[13px]">ExportFormats</code> to add an export menu to the toolbar, and <code class="font-mono text-[13px]">ExportFileName</code> (<code class="font-mono text-[13px]">workbook</code> by default) to name the file.
+        <code class="font-mono text-[13px]">ExportAsync(format, fileName)</code> exports from your own button, has the browser save the file, announces it, and returns the <code class="font-mono text-[13px]">ExportFile</code>. Export works under <code class="font-mono text-[13px]">ReadOnly</code>.
+    </Lumeo.Text>
+</div>
+@* ===== toolbar feature (#659): sections — end ===== *@
 
 <div class="mt-10 space-y-3">
     <Heading Id="formulas" Level="2" Class="scroll-mt-20">Formulas</Heading>
@@ -194,6 +272,8 @@
                 <tr><td class="p-3"><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td class="p-3 text-muted-foreground">Copy, cut, paste. Cells copied from the sheet keep their formulas, moved to where they land, and their formatting. Other text is split at tabs and line breaks, and a single value fills the selection.</td></tr>
                 <tr><td class="p-3"><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td class="p-3 text-muted-foreground">Undo and redo.</td></tr>
                 <tr><td class="p-3"><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd></td><td class="p-3 text-muted-foreground">Bold, italic, underline for the selected cells.</td></tr>
+                <tr><td class="p-3"><kbd>Escape</kbd> in full-screen mode</td><td class="p-3 text-muted-foreground">Leaves full-screen mode, when nothing is being edited and no more than one cell is selected.</td></tr>
+                <tr><td class="p-3"><kbd>Enter</kbd> / <kbd>Space</kbd> on <strong>More tools</strong> (<kbd>...</kbd>)</td><td class="p-3 text-muted-foreground">Shows every toolbar control on several lines, or puts them back on one line. The button is shown when the controls do not fit.</td></tr>
                 <tr><td class="p-3">Sheet tabs: <kbd>Arrow</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td class="p-3 text-muted-foreground">Show the next or previous sheet, or the first or last. <kbd>F2</kbd> renames, and <kbd>Shift</kbd>+<kbd>F10</kbd> or <kbd>Menu</kbd> opens the sheet menu.</td></tr>
                 <tr><td class="p-3">Cell reference box: <kbd>Enter</kbd></td><td class="p-3 text-muted-foreground">Selects the cell or range typed, such as <code class="font-mono text-[13px]">B3</code> or <code class="font-mono text-[13px]">A1:C4</code>, and returns to the grid.</td></tr>
                 <tr><td class="p-3">Formula bar: <kbd>Enter</kbd> / <kbd>Escape</kbd></td><td class="p-3 text-muted-foreground">Keeps the change and returns to the grid, or throws it away.</td></tr>
@@ -287,12 +367,31 @@
 
     private string _scriptedTotal => _scripted?.GetDisplayText("B4") ?? "";
 
+    // toolbar feature (#659)
+    private List<Worksheet> _formatting = new();
+    private List<Worksheet> _zoomSheets = new();
+    private List<Worksheet> _exportSheets = new();
+    private Spreadsheet? _exporting;
+    private int _zoom = 100;
+    private bool _fullScreen;
+    private string? _lastExport;
+
+    private async Task ExportNow()
+    {
+        if (_exporting is null) return;
+        var file = await _exporting.ExportAsync(SpreadsheetExportFormat.Excel);
+        _lastExport = $"{file.FileName}, {file.Content.Length:N0} bytes";
+    }
+
     protected override void OnInitialized()
     {
         _budget = BuildBudget();
         _quarters = BuildQuarters();
         _report = BuildReport();
         _scriptedSheets = BuildScripted();
+        _formatting = BuildFormatting();
+        _zoomSheets = BuildZoomSheets();
+        _exportSheets = BuildBudget();
     }
 
     private async Task SetPrice()
@@ -409,6 +508,34 @@
         return new List<Worksheet> { s };
     }
 
+    private static List<Worksheet> BuildFormatting()
+    {
+        var s = new Worksheet { Name = "Styles" };
+        s.ColumnWidths["A"] = 150;
+        s.Cells["A1"] = Cell("Select a cell, then use the toolbar", bold: true);
+        s.Cells["A3"] = Cell("Fonts");
+        s.Cells["B3"] = new SheetCell { Value = "Georgia", FontFamily = "Georgia" };
+        s.Cells["C3"] = new SheetCell { Value = "Courier New", FontFamily = "Courier New" };
+        s.Cells["A4"] = Cell("Sizes");
+        s.Cells["B4"] = new SheetCell { Value = "Large", FontSize = 18 };
+        s.Cells["C4"] = new SheetCell { Value = "Small", FontSize = 9 };
+        s.Cells["A5"] = Cell("Colors");
+        s.Cells["B5"] = new SheetCell { Value = "Text", Color = "#B91C1C" };
+        s.Cells["C5"] = new SheetCell { Value = "Fill", Background = "#FEF3C7" };
+        s.Cells["A6"] = Cell("Formats");
+        s.Cells["B6"] = Cell("1234.5", format: SheetNumberFormat.Currency);
+        s.Cells["C6"] = Cell("0.256", format: SheetNumberFormat.Percent);
+        return new List<Worksheet> { s };
+    }
+
+    private static List<Worksheet> BuildZoomSheets()
+    {
+        var s = new Worksheet { Name = "Numbers" };
+        s.Cells["A1"] = Cell("Select these to see the sum", bold: true);
+        for (var i = 2; i <= 8; i++) s.Cells[$"A{i}"] = Cell((i * 10 + i % 3).ToString(System.Globalization.CultureInfo.InvariantCulture), format: SheetNumberFormat.Number);
+        return new List<Worksheet> { s };
+    }
+
     private const string _codeBudget = """
         <Spreadsheet Sheets="_budget" Height="22rem" AriaLabel="Household budget"
                      OnCellsChange="@(e => _lastChange = $"{e.Sheet.Name}: {string.Join(", ", e.Addresses)}")"
@@ -441,6 +568,49 @@
                 // a formula names another sheet with Sheet!Cell, or 'Sheet name'!Cell when the name has spaces
                 new Worksheet { Name = "Summary", Cells = { ["B2"] = new SheetCell { Value = "=Q1!B2+Q2!B2" } } },
             };
+        }
+        """;
+
+    private const string _codeFormatting = """
+        <Spreadsheet Sheets="_sheets" Height="16rem"
+                     Fonts="@(new[] { "Inter", "Georgia", "Courier New" })"
+                     FontSizes="@(new[] { 9.0, 11, 14, 18 })"
+                     TextColors="@(new[] { new SpreadsheetColor("Brand", "#0055AA"), new SpreadsheetColor("Alert", "#B91C1C") })"
+                     FillColors="@(new[] { new SpreadsheetColor("Highlight", "#FEF3C7") })" />
+
+        @code {
+            // the same from code
+            private List<Worksheet> _sheets = new()
+            {
+                new Worksheet { Cells = { ["A1"] = new SheetCell { Value = "Total", Bold = true, FontSize = 18, Color = "#B91C1C", Background = "#FEF3C7" } } },
+            };
+        }
+        """;
+
+    private const string _codeZoom = """
+        <Spreadsheet @bind-Zoom="_zoom" @bind-FullScreen="_fullScreen" Sheets="_sheets" />
+
+        @* ShowStatusBar="false" hides the bar; AllowFullScreen="false" hides the full-screen button *@
+        <Button OnClick="@(() => _zoom = 150)">Zoom to 150%</Button>
+
+        @code {
+            private int _zoom = 100;
+            private bool _fullScreen;
+        }
+        """;
+
+    private const string _codeExport = """
+        <Spreadsheet @ref="_sheet" Sheets="_sheets" ExportFileName="budget"
+                     ExportFormats="@(new[] { SpreadsheetExportFormat.Excel, SpreadsheetExportFormat.Csv })" />
+        <Button OnClick="Export">Export from code</Button>
+
+        @code {
+            private Spreadsheet? _sheet;
+
+            private async Task Export()
+            {
+                ExportFile file = await _sheet!.ExportAsync(SpreadsheetExportFormat.Excel);   // saved by the browser, and returned
+            }
         }
         """;
 

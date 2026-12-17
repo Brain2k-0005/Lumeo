@@ -6,7 +6,7 @@ namespace Lumeo;
 /// The spreadsheet's own JS module (<c>spreadsheet.js</c>), loaded on first use. Every call is safe to make after the
 /// circuit or page has gone: a disconnected or disposed runtime is swallowed, which is what cleanup paths need.
 /// </summary>
-internal sealed class SpreadsheetInterop : IAsyncDisposable
+internal sealed partial class SpreadsheetInterop : IAsyncDisposable
 {
     private readonly IJSRuntime _js;
     private Task<IJSObjectReference>? _loading;

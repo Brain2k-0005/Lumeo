@@ -56,6 +56,7 @@ public partial class Spreadsheet
         var rowOverrides = new List<KeyValuePair<int, int>>();
         foreach (var kv in sheet.RowHeights)
             if (kv.Key >= 1) rowOverrides.Add(new(kv.Key - 1, Math.Clamp(kv.Value, 16, 400)));
+        AddAutoRowHeights(sheet, rowOverrides);   // rows grow with a larger text size (toolbar feature); explicit heights win
         var colOverrides = new List<KeyValuePair<int, int>>();
         foreach (var kv in sheet.ColumnWidths)
             if (CellAddress.TryParseColumn(kv.Key, out var col)) colOverrides.Add(new(col, Math.Clamp(kv.Value, 24, 1000)));

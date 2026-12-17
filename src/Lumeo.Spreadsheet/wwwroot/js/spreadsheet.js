@@ -9,8 +9,13 @@
 //   - focus, scrolling, the confirmation dialog's focus trap, and long-press on the sheet tabs
 // Everything else (selection, editing, formulas) is decided in .NET, which JS calls through the DotNetObjectReference.
 //
+// Zoom: the grid is scaled with CSS zoom, so the scroll element's scrollTop, scrollLeft and client size are in zoomed
+// pixels while .NET works in unzoomed ones (the sizes it lays the sheet out with). Everything that crosses to or from .NET is
+// converted here with the factor from the element's data-zoom attribute. Hit-testing needs no conversion because it asks the
+// browser which element is under the pointer.
+//
 // Exports: attach, detach, setWindow, scrollTo, focusGrid, focusEditor, setEditor, endTyping, writeClipboard,
-// focusId, openDialog, closeDialog, attachTabs, detachTabs.
+// focusId, openDialog, closeDialog, attachTabs, detachTabs, attachToolbar, detachToolbar, setFullScreen, resolveColor.
 
 const instances = new WeakMap();   // scroll element -> state
 const tabInstances = new WeakMap();
@@ -29,6 +34,7 @@ function call(st, method, ...args) {
 }
 
 function isRtl(el) { return getComputedStyle(el).direction === 'rtl'; }
+function zoomOf(el) { const z = parseFloat(el.dataset.zoom); return z > 0 ? z / 100 : 1; }
 function scrollStart(el) { return Math.abs(el.scrollLeft); }
 
 function isPrintable(e) {
@@ -64,8 +70,9 @@ export function attach(root, dotNet, options) {
         st.raf = 0;
         const w = st.win;
         if (!w) { notify(st); return; }
-        const top = root.scrollTop, bottom = top + root.clientHeight;
-        const left = scrollStart(root), right = left + root.clientWidth;
+        const z = zoomOf(root);
+        const top = root.scrollTop / z, bottom = top + root.clientHeight / z;
+        const left = scrollStart(root) / z, right = left + root.clientWidth / z;
         const needY = (w.top > 0 && top < w.top + w.marginY) || (w.bottom < w.totalH && bottom > w.bottom - w.marginY);
         const needX = (w.left > 0 && left < w.left + w.marginX) || (w.right < w.totalW && right > w.right - w.marginX);
         if (needY || needX) notify(st);
@@ -75,6 +82,34 @@ export function attach(root, dotNet, options) {
     st.ro = new ResizeObserver(() => notify(st));
     st.ro.observe(root);
     notify(st);
+
+    // ---- zoom: keep what is at the top left of the view when the level changes, then tell .NET the new viewport
+    st.zoom = zoomOf(root);
+    st.cTop = root.scrollTop / st.zoom;
+    st.cLeft = scrollStart(root) / st.zoom;
+    on(root, 'scroll', () => { st.cTop = root.scrollTop / st.zoom; st.cLeft = scrollStart(root) / st.zoom; }, { passive: true });
+    st.mo = new MutationObserver(() => {
+        const z = zoomOf(root);
+        if (z === st.zoom) return;
+        st.zoom = z;
+        scrollTo(root, st.cTop, st.cLeft);
+        st.notified = false;
+        notify(st);
+    });
+    st.mo.observe(root, { attributes: true, attributeFilter: ['data-zoom'] });
+
+    // ---- Escape on the toolbar or the status bar leaves full screen (in the grid, .NET decides: see the key handlers)
+    const host = root.closest('[data-slot="spreadsheet"]');
+    if (host) {
+        on(host, 'keydown', e => {
+            if (e.key !== 'Escape' || e.defaultPrevented || host.dataset.fullscreen !== 'true') return;
+            const t = e.target;
+            if (!t.closest || !t.closest('.ss-toolbar-bar, .ss-statusbar')) return;
+            if (t.closest('[role="menu"], [role="dialog"]')) return;
+            if (host.querySelector('[aria-expanded="true"]:not(.ss-more)')) return;   // an open menu takes the key first
+            call(st, 'ExitFullScreen');
+        });
+    }
 
     // ---- keyboard
     on(root, 'keydown', e => keydown(st, e));
@@ -127,6 +162,8 @@ export function detach(root) {
     if (!st) return;
     for (const [target, type, fn, opts] of st.bound) target.removeEventListener(type, fn, opts);
     if (st.ro) st.ro.disconnect();
+    if (st.mo) st.mo.disconnect();
+    setFullScreen(root, false);
     if (st.raf) cancelAnimationFrame(st.raf);
     if (st.timer) clearInterval(st.timer);
     instances.delete(root);
@@ -136,7 +173,8 @@ function notify(st) {
     if (st.notified) return;
     st.notified = true;
     const r = st.root;
-    const p = st.dotNet.invokeMethodAsync('Viewport', Math.round(r.scrollTop), Math.round(scrollStart(r)), r.clientWidth, r.clientHeight, isRtl(r));
+    const z = zoomOf(r);
+    const p = st.dotNet.invokeMethodAsync('Viewport', Math.round(r.scrollTop / z), Math.round(scrollStart(r) / z), Math.round(r.clientWidth / z), Math.round(r.clientHeight / z), isRtl(r));
     const done = () => { st.notified = false; };
     p.then(done, done);
 }
@@ -148,7 +186,8 @@ export function setWindow(root, win) {
 
 export function scrollTo(root, top, left) {
     const rtl = isRtl(root);
-    root.scrollTo({ top, left: rtl ? -left : left, behavior: 'instant' });
+    const z = zoomOf(root);
+    root.scrollTo({ top: top * z, left: (rtl ? -left : left) * z, behavior: 'instant' });
 }
 
 export function focusGrid(root) {
@@ -375,8 +414,8 @@ function cellUnderPointer(st) {
     const d = st.drag;
     const rect = st.root.getBoundingClientRect();
     const corner = st.grid.querySelector('.ss-corner');
-    const hw = corner ? corner.offsetWidth : 48;
-    const hh = corner ? corner.offsetHeight : 24;
+    const hw = corner ? corner.getBoundingClientRect().width : 48 * zoomOf(st.root);
+    const hh = corner ? corner.getBoundingClientRect().height : 24 * zoomOf(st.root);
     const sw = st.root.offsetWidth - st.root.clientWidth;      // vertical scrollbar width
     const sh = st.root.offsetHeight - st.root.clientHeight;    // horizontal scrollbar height
     const rtl = isRtl(st.root);
@@ -416,8 +455,8 @@ function ensureAutoScroll(st) {
         if (!d) { clearInterval(st.timer); st.timer = 0; return; }
         const rect = st.root.getBoundingClientRect();
         const corner = st.grid.querySelector('.ss-corner');
-        const hw = corner ? corner.offsetWidth : 48;
-        const hh = corner ? corner.offsetHeight : 24;
+        const hw = corner ? corner.getBoundingClientRect().width : 48 * zoomOf(st.root);
+        const hh = corner ? corner.getBoundingClientRect().height : 24 * zoomOf(st.root);
         const rtl = isRtl(st.root);
         const speed = (dist) => Math.min(48, 6 + Math.max(0, dist) * 0.6);
         let dx = 0, dy = 0;
@@ -530,4 +569,80 @@ export function detachTabs(tablist) {
     tablist.removeEventListener('pointercancel', s.clear);
     s.clear();
     tabInstances.delete(tablist);
+}
+
+// ── toolbar: overflow ("More tools") and palette colours ───────────────────────────────────────
+
+const toolbarInstances = new WeakMap();
+
+// Tells .NET whether the toolbar's controls are wider than the room for them, so it can show the More tools button.
+export function attachToolbar(wrap, dotNet) {
+    detachToolbar(wrap);
+    const bar = wrap.querySelector('.ss-toolbar');
+    if (!bar) return;
+    const s = { last: null, raf: 0, ro: null, mo: null };
+    const measure = () => {
+        s.raf = 0;
+        const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+        const wcs = getComputedStyle(wrap);
+        const avail = wrap.clientWidth - (parseFloat(wcs.paddingLeft) || 0) - (parseFloat(wcs.paddingRight) || 0);
+        const kids = Array.from(bar.children);
+        let need = gap * Math.max(0, kids.length - 1);
+        for (const k of kids) need += k.getBoundingClientRect().width;
+        const overflow = need > avail + 1;
+        if (overflow !== s.last) {
+            s.last = overflow;
+            dotNet.invokeMethodAsync('SetOverflow', overflow).catch(() => { });
+        }
+    };
+    const schedule = () => { if (!s.raf) s.raf = requestAnimationFrame(measure); };
+    s.ro = new ResizeObserver(schedule);
+    const observeKids = () => { s.ro.disconnect(); s.ro.observe(wrap); Array.from(bar.children).forEach(k => s.ro.observe(k)); };
+    s.mo = new MutationObserver(() => { observeKids(); schedule(); });
+    s.mo.observe(bar, { childList: true });
+    observeKids();
+    toolbarInstances.set(wrap, s);
+    measure();
+}
+
+// Full screen: the spreadsheet joins the browser's top layer (a manual popover), which paints above every other element whatever
+// stacking contexts or scroll containers surround it. Browsers without the Popover API fall back to the CSS z-index.
+export function setFullScreen(root, on) {
+    const host = root.closest('[data-slot="spreadsheet"]');
+    if (!host) return;
+    try {
+        if (on) {
+            if (!host.hasAttribute('popover')) host.setAttribute('popover', 'manual');
+            if (host.showPopover && !host.matches(':popover-open')) host.showPopover();
+        } else {
+            if (host.hidePopover && host.matches(':popover-open')) host.hidePopover();
+            host.removeAttribute('popover');
+        }
+    } catch { /* the popover API is unavailable: the z-index is the fallback */ }
+}
+
+export function detachToolbar(wrap) {
+    const s = toolbarInstances.get(wrap);
+    if (!s) return;
+    if (s.ro) s.ro.disconnect();
+    if (s.mo) s.mo.disconnect();
+    if (s.raf) cancelAnimationFrame(s.raf);
+    toolbarInstances.delete(wrap);
+}
+
+// The colour a CSS custom property has on the spreadsheet, as #rrggbb (any CSS colour syntax is understood), or null.
+export function resolveColor(root, name) {
+    const raw = getComputedStyle(root).getPropertyValue(name).trim();
+    if (!raw) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    if (!g) return null;
+    g.fillStyle = '#010203';
+    g.fillStyle = raw;
+    if (g.fillStyle === '#010203' && raw.toLowerCase() !== '#010203') return null;   // not a colour
+    g.fillRect(0, 0, 1, 1);
+    const d = g.getImageData(0, 0, 1, 1).data;
+    const hex = n => n.toString(16).padStart(2, '0');
+    return '#' + hex(d[0]) + hex(d[1]) + hex(d[2]);
 }
