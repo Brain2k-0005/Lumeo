@@ -156,7 +156,7 @@ public static class LocalizationKeyCatalog
         new("CronSchedule.Summary.AtTimes", "At {0}", "Um {0}", 15),
         new("CronSchedule.Summary.EveryDay", "every day", "jeden Tag", 15),
         new("CronSchedule.Summary.EveryMinute", "Every minute", "Jede Minute", 15),
-        new("CronSchedule.Summary.EveryNMinutes", "Every {0} min", "Alle {0} Min.", 15),
+        new("CronSchedule.Summary.EveryNMinutes", "Every {0} min", "Alle {0} Minuten", 15),
         new("CronSchedule.Summary.HourlyAtMinute", "Every hour at minute {0}", "Stündlich in Minute {0}", 15),
         new("DataGrid.AddGroupLevel", "+ Add group level", "+ Gruppe hinzufügen", 14),
         new("DataGrid.AggregateAvg", "Avg", "Ø", 14),
