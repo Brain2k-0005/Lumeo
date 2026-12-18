@@ -334,6 +334,7 @@ function feed(s, row, from) {
   const text = (row.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const key = parseInt(row.dataset.key, 10);
   row.setAttribute('data-feeding', 'true');
+  notify(s, 'OnShredStarted', key);
   const nat = naturalRect(row);
   const done = () => {
     s.feeding.delete(row);

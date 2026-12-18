@@ -51,6 +51,13 @@ public class ShredderTests : IAsyncLifetime
     private static int IdOf(IRenderedComponent<Lumeo.Shredder<Row>> cut, string title)
         => int.Parse(cut.FindAll(".lumeo-shr-row").First(r => r.TextContent.Trim() == title).GetAttribute("data-key")!);
 
+    // Approves the id the way a drag does, then reports the shred.
+    private static async Task Shred(IRenderedComponent<Lumeo.Shredder<Row>> cut, int id, string text)
+    {
+        await cut.InvokeAsync(() => cut.Instance.OnShredStarted(id));
+        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(id, text));
+    }
+
     private static EventCallback<T> Cb<T>(object receiver, Action<T> a) => EventCallback.Factory.Create(receiver, a);
 
     // ---------------------------------------------------------------- rendering
@@ -334,12 +341,12 @@ public class ShredderTests : IAsyncLifetime
     {
         Row? shredded = null;
         var cut = Render(p => p.Add(c => c.OnShred, Cb<Row>(this, r => shredded = r)));
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(IdOf(cut, "Row 2"), "Row 2"));
+        await Shred(cut, IdOf(cut, "Row 2"), "Row 2");
         Assert.Equal(2, shredded!.Id);
         Assert.Equal("Row 1,Row 3,Row 4", Order(cut));
         Assert.Contains("Shredded: Row 2", cut.Find("[role=status]").TextContent);
         // a late duplicate callback is harmless
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        await Shred(cut, 2, "Row 2");
         Assert.Equal("Row 1,Row 3,Row 4", Order(cut));
     }
 
@@ -348,7 +355,7 @@ public class ShredderTests : IAsyncLifetime
     {
         var rows = Rows();
         var cut = Render(p => p.Add(c => c.OnShred, Cb<Row>(this, r => rows.Remove(r))), rows);
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(IdOf(cut, "Row 1"), "Row 1"));
+        await Shred(cut, IdOf(cut, "Row 1"), "Row 1");
         cut.Render(p => p.Add(c => c.Items, rows).Add(c => c.KeySelector, r => r.Id).Add(c => c.ItemTemplate, r => b => b.AddContent(0, r.Title)));
         Assert.Equal("Row 2,Row 3,Row 4", Order(cut));
     }
@@ -358,7 +365,7 @@ public class ShredderTests : IAsyncLifetime
     {
         var cut = Render();
         await cut.InvokeAsync(() => cut.Instance.OnRowKey(IdOf(cut, "Row 2"), "Delete", false));
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        await Shred(cut, 2, "Row 2");
         Assert.Contains(_module.Invocations, i => i.Identifier == "focusRow" && (int)i.Arguments[1]! == 3);
     }
 
@@ -375,7 +382,7 @@ public class ShredderTests : IAsyncLifetime
     {
         var shredded = 0;
         var cut = Render(p => p.Add(c => c.LoopAfterDelete, true).Add(c => c.OnShred, Cb<Row>(this, _ => shredded++)));
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        await Shred(cut, 2, "Row 2");
         Assert.Equal(1, shredded);
         Assert.Equal(3, cut.FindAll(".lumeo-shr-row").Count);
         cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".lumeo-shr-row").Count), TimeSpan.FromSeconds(3));
@@ -387,9 +394,9 @@ public class ShredderTests : IAsyncLifetime
     {
         var shredded = 0;
         var cut = Render(p => p.Add(c => c.Loop, true).Add(c => c.OnShred, Cb<Row>(this, _ => shredded++)), Rows(2));
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        await Shred(cut, 2, "Row 2");
         Assert.Single(cut.FindAll(".lumeo-shr-row"));
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(1, "Row 1"));
+        await Shred(cut, 1, "Row 1");
         Assert.Empty(cut.FindAll(".lumeo-shr-row"));
         Assert.Equal(2, shredded);
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".lumeo-shr-row").Count), TimeSpan.FromSeconds(4));
@@ -408,9 +415,61 @@ public class ShredderTests : IAsyncLifetime
     {
         var shredded = new List<int>();
         var cut = Render(p => p.Add(c => c.AutoAnimate, true).Add(c => c.OnShred, Cb<Row>(this, r => shredded.Add(r.Id))));
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(4, "Row 4"));
+        await Shred(cut, 4, "Row 4");
         Assert.Equal(new[] { 4 }, shredded);
         Assert.Equal("Row 1,Row 2,Row 3", Order(cut)); // hidden while it plays, the item is still the parent's
+    }
+
+    // ---------------------------------------------------------------- forged JS callbacks
+
+    [Fact]
+    public async Task Forged_Shred_Result_For_An_Unapproved_Id_Is_Ignored()
+    {
+        var shredded = 0;
+        var cut = Render(p => p.Add(c => c.OnShred, Cb<Row>(this, _ => shredded++)));
+        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(999, "x"));
+        Assert.Equal(0, shredded);
+        Assert.Equal("Row 1,Row 2,Row 3,Row 4", Order(cut));
+    }
+
+    [Fact]
+    public async Task An_Approved_Shred_Is_Accepted_Once_Only()
+    {
+        var shredded = 0;
+        var cut = Render(p => p.Add(c => c.OnShred, Cb<Row>(this, _ => shredded++)));
+        await cut.InvokeAsync(() => cut.Instance.OnShredStarted(2));
+        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(2, "Row 2"));
+        Assert.Equal(1, shredded);
+    }
+
+    [Fact]
+    public async Task Shred_Approval_And_Result_Are_Ignored_While_Disabled()
+    {
+        var shredded = 0;
+        var cut = Render(p => p.Add(c => c.Disabled, true).Add(c => c.OnShred, Cb<Row>(this, _ => shredded++)));
+        await Shred(cut, 2, "Row 2");
+        Assert.Equal(0, shredded);
+        Assert.Equal("Row 1,Row 2,Row 3,Row 4", Order(cut));
+    }
+
+    [Fact]
+    public async Task Forged_Reorder_With_Duplicate_Ids_Is_Ignored()
+    {
+        var calls = 0;
+        var cut = Render(p => p.Add(c => c.OnReorder, Cb<IReadOnlyList<Row>>(this, _ => calls++)));
+        await cut.InvokeAsync(() => cut.Instance.OnReorderKeys(new[] { 1, 1, 3, 4 }));
+        Assert.Equal(0, calls);
+        Assert.Equal("Row 1,Row 2,Row 3,Row 4", Order(cut));
+    }
+
+    [Fact]
+    public async Task Key_Callback_For_An_Unknown_Id_Does_Nothing()
+    {
+        var cut = Render();
+        await cut.InvokeAsync(() => cut.Instance.OnRowKey(999, "Delete", false));
+        Assert.DoesNotContain(_module.Invocations, i => i.Identifier == "shred");
     }
 
     // ---------------------------------------------------------------- module + disposal
@@ -447,7 +506,7 @@ public class ShredderTests : IAsyncLifetime
         var cut = Render(p => p.Add(c => c.AutoAnimate, true).Add(c => c.OnShred, Cb<Row>(this, _ => shredded++)));
         await cut.Instance.DisposeAsync();
         Assert.Contains(_module.Invocations, i => i.Identifier == "dispose");
-        await cut.InvokeAsync(() => cut.Instance.OnRowShredded(4, "Row 4"));
+        await Shred(cut, 4, "Row 4");
         await cut.InvokeAsync(() => cut.Instance.OnReorderKeys(new[] { 4, 3, 2, 1 }));
         await cut.InvokeAsync(() => cut.Instance.OnRowKey(1, "Delete", false));
         Assert.Equal(0, shredded);

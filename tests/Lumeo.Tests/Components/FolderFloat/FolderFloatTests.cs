@@ -290,6 +290,17 @@ public class FolderFloatTests : IAsyncLifetime
         Assert.False(IsOpen(cut));
     }
 
+    [Fact]
+    public async Task Forged_Outside_Press_Is_Ignored_When_Closed_Or_In_Hover_Mode()
+    {
+        var closed = Render(p => p.Add(c => c.Trigger, Lumeo.FolderFloat.FolderTrigger.Click));
+        await closed.InvokeAsync(() => closed.Instance.OnOutsidePress());
+        Assert.False(IsOpen(closed));
+        var hover = Render(p => p.Add(c => c.DefaultOpen, true));
+        await hover.InvokeAsync(() => hover.Instance.OnOutsidePress());
+        Assert.True(IsOpen(hover));
+    }
+
     // ---------------------------------------------------------------- selection
 
     [Fact]

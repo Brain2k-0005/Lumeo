@@ -146,6 +146,8 @@
     private CancellationTokenSource _cts = new();
     private CancellationTokenSource? _autoCts;
     private readonly Dictionary<int, TaskCompletionSource> _shredWaiters = new();
+    // Ids the server itself approved for shredding. JS callbacks are client-controlled on Blazor Server, so a shred result is only accepted for an id in here.
+    private readonly HashSet<int> _pendingShreds = new();
 
     private int VisibleCount => _entries.Count(e => !_gone.Contains(e.Id));
 
@@ -260,6 +262,7 @@
             if (!byId.TryGetValue(id, out var e)) return;
             order.Add(e);
         }
+        if (order.Select(e => e.Id).Distinct().Count() != order.Count) return;
         if (order.Select(e => e.Id).SequenceEqual(visible.Select(e => e.Id))) return;
         ApplyVisibleOrder(order);
         _status = L["Shredder.Reordered"];
@@ -343,10 +346,26 @@
 
     private async Task<bool> StartShredAsync(int id)
     {
-        if (_module is null || !_ready) return false;
-        try { return await _module.InvokeAsync<bool>("shred", _root, id, false); }
-        catch (JSDisconnectedException) { return false; }
-        catch (ObjectDisposedException) { return false; }
+        if (_module is null || !_ready || Disabled || _disposed) return false;
+        if (!_entries.Any(e => e.Id == id && !_gone.Contains(e.Id))) return false;
+        _pendingShreds.Add(id);
+        try
+        {
+            if (await _module.InvokeAsync<bool>("shred", _root, id, false)) return true;
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        _pendingShreds.Remove(id);
+        return false;
+    }
+
+    /// <summary>Called by the module when a drag feeds a row into the slit. Only a live row of an enabled shredder is approved; the later <see cref="OnRowShredded"/> is accepted only for approved ids.</summary>
+    [JSInvokable]
+    public Task OnShredStarted(int id)
+    {
+        if (_disposed || Disabled) return Task.CompletedTask;
+        if (_entries.Any(e => e.Id == id && !_gone.Contains(e.Id))) _pendingShreds.Add(id);
+        return Task.CompletedTask;
     }
 
     /// <summary>Feeds the row of <paramref name="item"/> through the shredder, as the Delete key would.</summary>
@@ -363,8 +382,11 @@
     public async Task OnRowShredded(int id, string text)
     {
         if (_disposed) return;
+        if (Disabled) { _pendingShreds.Remove(id); return; }
+        if (!_pendingShreds.Remove(id)) return; // forged, repeated or never approved
         var entry = _entries.FirstOrDefault(e => e.Id == id);
-        if (entry is null) return;
+        if (entry is null || _gone.Contains(id)) return;
+        text = (text ?? "").Length > 80 ? text![..80] : text ?? "";
         var keep = Loop || LoopAfterDelete || AutoAnimate;
         _status = L["Shredder.Shredded", string.IsNullOrWhiteSpace(text) ? "" : text];
         if (keep) _gone.Add(id); else { _entries.Remove(entry); _gone.Remove(id); }
