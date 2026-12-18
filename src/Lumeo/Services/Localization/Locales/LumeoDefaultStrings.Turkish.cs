@@ -776,6 +776,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Mine"] = "{0}, tepki verdiniz",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "3B model görüntüleyici. Döndürmek için sol ve sağ ok tuşlarını kullanın.",
+        ["SpinViewer.Hint"] = "Döndürmek için sürükleyin",
+        ["SpinViewer.Placeholder"] = "Gösterilecek model yok",
+        ["SpinViewer.Loading"] = "Model yükleniyor…",
+        ["SpinViewer.ErrorLoad"] = "Model yüklenemedi.",
+        ["SpinViewer.ErrorTooLarge"] = "Model gösterilemeyecek kadar büyük.",
+        ["SpinViewer.ErrorUnsupported"] = "Bu model desteklenmeyen bir özellik kullanıyor.",
+        ["SpinViewer.ErrorWebGl"] = "3B grafikler bu tarayıcıda kullanılamıyor.",
+        ["SpinViewer.Degrees"] = "derece",
         ["Spreadsheet.Label"] = "Elektronik tablo",
         ["Spreadsheet.CellReference"] = "Hücre başvurusu",
         ["Spreadsheet.CellContents"] = "Hücre içeriği",

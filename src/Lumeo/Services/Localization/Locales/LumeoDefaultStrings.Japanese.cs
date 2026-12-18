@@ -710,6 +710,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Mine"] = "{0}、あなたがリアクション済み",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "3Dモデルビューア。左右の矢印キーで回転します。",
+        ["SpinViewer.Hint"] = "ドラッグして回転",
+        ["SpinViewer.Placeholder"] = "表示するモデルがありません",
+        ["SpinViewer.Loading"] = "モデルを読み込み中…",
+        ["SpinViewer.ErrorLoad"] = "モデルを読み込めませんでした。",
+        ["SpinViewer.ErrorTooLarge"] = "モデルが大きすぎて表示できません。",
+        ["SpinViewer.ErrorUnsupported"] = "このモデルはサポートされていない機能を使用しています。",
+        ["SpinViewer.ErrorWebGl"] = "このブラウザでは3Dグラフィックスを利用できません。",
+        ["SpinViewer.Degrees"] = "度",
         ["Spreadsheet.Label"] = "スプレッドシート",
         ["Spreadsheet.CellReference"] = "セル参照",
         ["Spreadsheet.CellContents"] = "セルの内容",

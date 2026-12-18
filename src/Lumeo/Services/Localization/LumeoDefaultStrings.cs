@@ -579,6 +579,15 @@ internal static partial class LumeoDefaultStrings
         ["Scheduler.WeekOf"] = "Week of {0}",
 
         // ── Spreadsheet ─────────────────────────────────────────────
+        ["SpinViewer.AriaLabel"] = "3D model viewer. Use the left and right arrow keys to rotate.",
+        ["SpinViewer.Hint"] = "Drag to spin",
+        ["SpinViewer.Placeholder"] = "No model to show",
+        ["SpinViewer.Loading"] = "Loading model…",
+        ["SpinViewer.ErrorLoad"] = "The model could not be loaded.",
+        ["SpinViewer.ErrorTooLarge"] = "The model is too large to show.",
+        ["SpinViewer.ErrorUnsupported"] = "This model uses a feature that is not supported.",
+        ["SpinViewer.ErrorWebGl"] = "3D graphics are not available in this browser.",
+        ["SpinViewer.Degrees"] = "degrees",
         ["Spreadsheet.Label"] = "Spreadsheet",
         ["Spreadsheet.CellReference"] = "Cell reference",
         ["Spreadsheet.CellContents"] = "Cell contents",
@@ -1680,6 +1689,15 @@ internal static partial class LumeoDefaultStrings
         ["Scheduler.WeekOf"] = "Woche vom {0}",
 
         // ── Spreadsheet ─────────────────────────────────────────────
+        ["SpinViewer.AriaLabel"] = "3D-Modellansicht. Mit den Pfeiltasten links und rechts drehen.",
+        ["SpinViewer.Hint"] = "Zum Drehen ziehen",
+        ["SpinViewer.Placeholder"] = "Kein Modell zum Anzeigen",
+        ["SpinViewer.Loading"] = "Modell wird geladen…",
+        ["SpinViewer.ErrorLoad"] = "Das Modell konnte nicht geladen werden.",
+        ["SpinViewer.ErrorTooLarge"] = "Das Modell ist zu groß, um angezeigt zu werden.",
+        ["SpinViewer.ErrorUnsupported"] = "Dieses Modell nutzt eine nicht unterstützte Funktion.",
+        ["SpinViewer.ErrorWebGl"] = "3D-Grafik ist in diesem Browser nicht verfügbar.",
+        ["SpinViewer.Degrees"] = "Grad",
         ["Spreadsheet.Label"] = "Tabelle",
         ["Spreadsheet.CellReference"] = "Zellbezug",
         ["Spreadsheet.CellContents"] = "Zellinhalt",

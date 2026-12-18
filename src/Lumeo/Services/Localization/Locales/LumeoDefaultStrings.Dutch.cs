@@ -907,6 +907,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Mine"] = "{0}, jij hebt gereageerd",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "3D-modelweergave. Gebruik de pijltjestoetsen links en rechts om te draaien.",
+        ["SpinViewer.Hint"] = "Sleep om te draaien",
+        ["SpinViewer.Placeholder"] = "Geen model om te tonen",
+        ["SpinViewer.Loading"] = "Model laden…",
+        ["SpinViewer.ErrorLoad"] = "Het model kon niet worden geladen.",
+        ["SpinViewer.ErrorTooLarge"] = "Het model is te groot om te tonen.",
+        ["SpinViewer.ErrorUnsupported"] = "Dit model gebruikt een niet-ondersteunde functie.",
+        ["SpinViewer.ErrorWebGl"] = "3D-graphics zijn niet beschikbaar in deze browser.",
+        ["SpinViewer.Degrees"] = "graden",
         ["Spreadsheet.Label"] = "Werkblad",
         ["Spreadsheet.CellReference"] = "Celverwijzing",
         ["Spreadsheet.CellContents"] = "Celinhoud",

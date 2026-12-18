@@ -776,6 +776,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Mine"] = "{0}，你已回应",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "3D 模型查看器。使用左右方向键旋转。",
+        ["SpinViewer.Hint"] = "拖动以旋转",
+        ["SpinViewer.Placeholder"] = "没有可显示的模型",
+        ["SpinViewer.Loading"] = "正在加载模型…",
+        ["SpinViewer.ErrorLoad"] = "无法加载该模型。",
+        ["SpinViewer.ErrorTooLarge"] = "模型过大，无法显示。",
+        ["SpinViewer.ErrorUnsupported"] = "该模型使用了不受支持的功能。",
+        ["SpinViewer.ErrorWebGl"] = "此浏览器不支持 3D 图形。",
+        ["SpinViewer.Degrees"] = "度",
         ["Spreadsheet.Label"] = "电子表格",
         ["Spreadsheet.CellReference"] = "单元格引用",
         ["Spreadsheet.CellContents"] = "单元格内容",

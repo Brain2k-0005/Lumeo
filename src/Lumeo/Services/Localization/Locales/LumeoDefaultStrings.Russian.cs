@@ -803,6 +803,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Many"] = "{0} {1} реакций",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "Просмотр 3D-модели. Для поворота используйте стрелки влево и вправо.",
+        ["SpinViewer.Hint"] = "Перетащите, чтобы повернуть",
+        ["SpinViewer.Placeholder"] = "Нет модели для показа",
+        ["SpinViewer.Loading"] = "Загрузка модели…",
+        ["SpinViewer.ErrorLoad"] = "Не удалось загрузить модель.",
+        ["SpinViewer.ErrorTooLarge"] = "Модель слишком велика для показа.",
+        ["SpinViewer.ErrorUnsupported"] = "Эта модель использует неподдерживаемую функцию.",
+        ["SpinViewer.ErrorWebGl"] = "3D-графика недоступна в этом браузере.",
+        ["SpinViewer.Degrees"] = "градусов",
         ["Spreadsheet.Label"] = "Электронная таблица",
         ["Spreadsheet.CellReference"] = "Адрес ячейки",
         ["Spreadsheet.CellContents"] = "Содержимое ячейки",

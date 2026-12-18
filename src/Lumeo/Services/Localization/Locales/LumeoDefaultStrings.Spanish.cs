@@ -710,6 +710,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Mine"] = "{0}, has reaccionado",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "Visor de modelos 3D. Usa las flechas izquierda y derecha para girar.",
+        ["SpinViewer.Hint"] = "Arrastra para girar",
+        ["SpinViewer.Placeholder"] = "No hay ningún modelo que mostrar",
+        ["SpinViewer.Loading"] = "Cargando modelo…",
+        ["SpinViewer.ErrorLoad"] = "No se pudo cargar el modelo.",
+        ["SpinViewer.ErrorTooLarge"] = "El modelo es demasiado grande para mostrarlo.",
+        ["SpinViewer.ErrorUnsupported"] = "Este modelo usa una función no compatible.",
+        ["SpinViewer.ErrorWebGl"] = "Los gráficos 3D no están disponibles en este navegador.",
+        ["SpinViewer.Degrees"] = "grados",
         ["Spreadsheet.Label"] = "Hoja de cálculo",
         ["Spreadsheet.CellReference"] = "Referencia de celda",
         ["Spreadsheet.CellContents"] = "Contenido de la celda",

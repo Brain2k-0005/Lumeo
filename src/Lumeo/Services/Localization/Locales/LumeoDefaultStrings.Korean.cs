@@ -776,6 +776,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Mine"] = "{0}, 내가 반응함",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "3D 모델 뷰어. 왼쪽, 오른쪽 화살표 키로 회전합니다.",
+        ["SpinViewer.Hint"] = "드래그하여 회전",
+        ["SpinViewer.Placeholder"] = "표시할 모델이 없습니다",
+        ["SpinViewer.Loading"] = "모델 불러오는 중…",
+        ["SpinViewer.ErrorLoad"] = "모델을 불러올 수 없습니다.",
+        ["SpinViewer.ErrorTooLarge"] = "모델이 너무 커서 표시할 수 없습니다.",
+        ["SpinViewer.ErrorUnsupported"] = "이 모델은 지원되지 않는 기능을 사용합니다.",
+        ["SpinViewer.ErrorWebGl"] = "이 브라우저에서는 3D 그래픽을 사용할 수 없습니다.",
+        ["SpinViewer.Degrees"] = "도",
         ["Spreadsheet.Label"] = "스프레드시트",
         ["Spreadsheet.CellReference"] = "셀 참조",
         ["Spreadsheet.CellContents"] = "셀 내용",
