@@ -1,0 +1,225 @@
+@page "/components/keycaps"
+
+<PageTitle>Keycaps — Lumeo</PageTitle>
+
+<PageHeader Title="Keycaps" Description="Mechanical keycaps that type out a word with springy presses. They press themselves in a loop, answer your keyboard and mouse, and wear your theme." />
+
+<InstallUsage Component="Keycaps" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Hero sections and feature pages that talk about shortcuts, typing, search or a command palette.</li>
+        <li>Showing a shortcut: <code class="text-xs bg-muted px-1 py-0.5 rounded">Mode="Combo"</code> holds the modifier keys and then taps the last one.</li>
+        <li>A playful, tactile control: clicking, touching or typing presses the keys, and <code class="text-xs bg-muted px-1 py-0.5 rounded">PressAsync</code> lets your own code tap them in time with a demo.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Type, wave and combo" Code="@_basicCode">
+        <Stack Gap="4" Align="center" Class="w-full">
+            <div class="flex flex-wrap gap-2">
+                @foreach (var m in Enum.GetValues<Keycaps.KeycapMode>())
+                {
+                    var mode = m;
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_mode == mode ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _mode = mode)">@mode</Button>
+                }
+            </div>
+            <div class="max-w-full overflow-x-auto p-2">
+                @if (_mode == Keycaps.KeycapMode.Combo)
+                {
+                    <Keycaps Keys="_shortcut" Mode="_mode" Size="64" ShowOutput="false" />
+                }
+                else
+                {
+                    <Keycaps Text="launch" AccentKey="↵" Mode="_mode" Size="64" ShowOutput="@(_mode == Keycaps.KeycapMode.Type)" />
+                }
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your keyboard and your mouse" Code="@_interactiveCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <Lumeo.Text Size="sm" Color="muted">Hover or focus the keys, then type. Click or tap them too. Keys pressed so far: <span class="font-mono text-foreground">@_pressed</span></Lumeo.Text>
+            <div class="max-w-full overflow-x-auto p-2">
+                <Keycaps Text="keys" Autoplay="false" Intro="false" Size="60" OnPress="@(i => _pressed++)" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                <Switch @bind-Checked="_flat" Label="Flat profile" />
+                <Switch @bind-Checked="_corner" Label="Corner legend" />
+                <Switch @bind-Checked="_plate" Label="Plate" />
+                <Switch @bind-Checked="_sound" Label="Sound" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Size <span class="font-mono text-foreground">@_size px</span></Lumeo.Text><Slider @bind-Value="_size" Min="32" Max="96" Step="2" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Travel <span class="font-mono text-foreground">@_travel px</span></Lumeo.Text><Slider @bind-Value="_travel" Min="0" Max="12" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Speed <span class="font-mono text-foreground">@_speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_speed" Min="0.5" Max="3" Step="0.1" /></div>
+            </div>
+            <div class="flex justify-center max-w-full overflow-x-auto p-2">
+                <Keycaps Text="flow state" Profile="@(_flat ? Keycaps.KeycapProfile.Flat : Keycaps.KeycapProfile.Sculpted)"
+                         Legend="@(_corner ? Keycaps.KeycapLegend.Corner : Keycaps.KeycapLegend.Center)"
+                         Plate="_plate" Sound="_sound" Size="@((int)_size)" Travel="@((int)_travel)" Speed="_speed" Radius="@((int)(_size / 7))" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Exact keys and the Play / Pause methods" Code="@_keysCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <div class="flex flex-wrap gap-2 justify-center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _caps!.PlayAsync())">Play</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _caps!.PauseAsync())">Pause</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _caps!.PressAsync(1))">Press the second key</Button>
+            </div>
+            <div class="max-w-full overflow-x-auto p-2">
+                <Keycaps @ref="_caps" Keys="_arrows" Autoplay="false" Mode="Keycaps.KeycapMode.Wave" Size="56" Loop="false" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="max-w-full overflow-x-auto p-2">
+            <Keycaps Text="theme" Size="60"
+                     style="--lumeo-keycaps-key: var(--color-primary); --lumeo-keycaps-legend: var(--color-primary-foreground); --lumeo-keycaps-plate: var(--color-secondary); --lumeo-keycaps-side: color-mix(in oklab, var(--color-primary) 60%, black)" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Keys.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">Text</code> becomes one key per character (a space is a wide space bar). <code class="text-xs bg-muted px-1 py-0.5 rounded">Keys</code> gives exact keys: <code class="text-xs bg-muted px-1 py-0.5 rounded">new Keycaps.KeycapKey(Label, Width, Accent, Match)</code>, with the width in key units. <code class="text-xs bg-muted px-1 py-0.5 rounded">AccentKey</code> appends one more key in the accent colours. At most 64 keys are drawn. With neither text nor keys nothing is drawn.</li>
+        <li><strong>Modes.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">Type</code> presses the keys one after the other and can print what was typed (<code class="text-xs bg-muted px-1 py-0.5 rounded">ShowOutput</code>). <code class="text-xs bg-muted px-1 py-0.5 rounded">Wave</code> rolls a press across the row. <code class="text-xs bg-muted px-1 py-0.5 rounded">Combo</code> holds each key in turn, taps the last, then lets go.</li>
+        <li><strong>Autoplay.</strong> The sequence runs while the keys are on screen and waits while the pointer is over them or the tab is hidden. <code class="text-xs bg-muted px-1 py-0.5 rounded">LoopDelay</code> is the pause between runs; with <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> off it runs once.</li>
+        <li><strong>Your keyboard.</strong> While the pointer is over the keys, or they have focus, a matching key on your keyboard presses the cap. A key matches its label, or <code class="text-xs bg-muted px-1 py-0.5 rounded">Match</code> (a <code class="text-xs bg-muted px-1 py-0.5 rounded">KeyboardEvent.key</code> value). Symbols such as ↵, ⇧, ⌫, ⌘, ⌃, ⌥, ⇥ and the arrows match Enter, Shift, Backspace, Meta, Control, Alt, Tab and the arrow keys. Shortcuts with Ctrl, Cmd or Alt are never intercepted.</li>
+        <li><strong>Pointer.</strong> Pointer events: mouse, pen and touch press a key while it is held down. <code class="text-xs bg-muted px-1 py-0.5 rounded">OnPress</code> reports presses by the visitor, not the automatic ones.</li>
+        <li><strong>Sound.</strong> A short synthesised click, only after the visitor has interacted with the page (browsers require it), and off by default.</li>
+        <li><strong>Narrow containers.</strong> Keys wrap onto new rows; a key never grows wider than its container.</li>
+        <li><strong>Reduced motion.</strong> No spring and no drop-in: a pressed key keeps its place and only changes colour.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard and accessibility</Heading>
+    <p class="text-sm text-muted-foreground">The keys are decoration: they are hidden from assistive technology, and the group is named by the text on the keys (or <code class="text-xs bg-muted px-1 py-0.5 rounded">AriaLabel</code>). With <code class="text-xs bg-muted px-1 py-0.5 rounded">Keyboard</code> on, the group takes part in the tab order so its keys can be played with the keyboard, and shows the theme focus ring.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Focus the keys (when <code class="text-xs bg-muted px-1 py-0.5 rounded">Keyboard</code> is on).</TableCell></TableRow>
+                <TableRow><TableCell>A matching key</TableCell><TableCell>Presses the cap while it is held down; typing a letter presses the letter key.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Space</Kbd></TableCell><TableCell>Presses a key labelled space, or the space bar made from a space in <code class="text-xs bg-muted px-1 py-0.5 rounded">Text</code>.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so light and dark come from your theme. Override them for all keycaps in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-keycaps { --lumeo-keycaps-key: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-keycaps-key: ..."</code>. There is no colour parameter and no theme parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-key</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card)</td><td class="px-3 py-2">Top of a key</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-legend</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card-foreground)</td><td class="px-3 py-2">Labels</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-side</td><td class="px-3 py-2 font-mono text-[13px]">key mixed with foreground</td><td class="px-3 py-2">The wall of a key</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-accent</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-primary)</td><td class="px-3 py-2">Accent keys, and the tint of a pressed key</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-accent-legend</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-primary-foreground)</td><td class="px-3 py-2">Labels on accent keys</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-plate</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">The plate the keys sit in</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-well</td><td class="px-3 py-2 font-mono text-[13px]">foreground mixed into the plate</td><td class="px-3 py-2">The hole under a key</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-shine</td><td class="px-3 py-2 font-mono text-[13px]">white</td><td class="px-3 py-2">Highlight on the top edge</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-shadow</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Drop shadow under the keys</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-keycaps-output</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">The typed output line</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">Keycaps</Heading>
+            <PropsTable Slug="keycaps" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PressAsync(int index)</code>: taps one key.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PlayAsync()</code>: starts the automatic animation, even when <code class="text-xs bg-muted px-1 py-0.5 rounded">Autoplay</code> is false.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PauseAsync()</code>: stops it until <code class="text-xs bg-muted px-1 py-0.5 rounded">PlayAsync</code>.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/kbd" class="text-primary hover:underline">Kbd</a> — A small key label for inline shortcuts.</li>
+        <li><a href="/components/split-flap-text" class="text-primary hover:underline">SplitFlapText</a> — A mechanical board that flips to each new phrase.</li>
+    </ul>
+</div>
+
+@code {
+    private Keycaps.KeycapMode _mode = Keycaps.KeycapMode.Type;
+    private int _pressed;
+    private bool _flat, _corner, _plate = true, _sound;
+    private double _size = 64, _travel = 5, _speed = 1;
+    private Keycaps? _caps;
+
+    private readonly IReadOnlyList<Keycaps.KeycapKey> _shortcut = new[]
+    {
+        new Keycaps.KeycapKey("⌘", 1.4), new Keycaps.KeycapKey("⇧", 1.4), new Keycaps.KeycapKey("K", 1, true),
+    };
+
+    private readonly IReadOnlyList<Keycaps.KeycapKey> _arrows = new[]
+    {
+        new Keycaps.KeycapKey("←"), new Keycaps.KeycapKey("↑"), new Keycaps.KeycapKey("↓"), new Keycaps.KeycapKey("→"),
+    };
+
+    private const string _basicCode = @"<Keycaps Text=""launch"" AccentKey=""↵"" Mode=""Keycaps.KeycapMode.Type"" ShowOutput=""true"" />
+
+<!-- A shortcut: hold the first keys, tap the last one -->
+<Keycaps Mode=""Keycaps.KeycapMode.Combo"" Keys=""_shortcut"" />
+
+@code {
+    private readonly IReadOnlyList<Keycaps.KeycapKey> _shortcut = new[]
+    {
+        new Keycaps.KeycapKey(""⌘"", 1.4), new Keycaps.KeycapKey(""⇧"", 1.4), new Keycaps.KeycapKey(""K"", 1, true),
+    };
+}";
+
+    private const string _interactiveCode = @"<Keycaps Text=""keys"" Autoplay=""false"" Keyboard=""true"" OnPress=""@(i => _pressed++)"" />";
+
+    private const string _optionsCode = @"<Keycaps Text=""flow state""
+         Profile=""Keycaps.KeycapProfile.Flat"" Legend=""Keycaps.KeycapLegend.Corner""
+         Plate=""false"" Size=""56"" Gap=""6"" Radius=""8"" Travel=""4""
+         Speed=""1.5"" LoopDelay=""2000"" Sound=""true"" Intro=""false"" />";
+
+    private const string _keysCode = @"<Keycaps @ref=""_caps"" Keys=""_arrows"" Mode=""Keycaps.KeycapMode.Wave"" Autoplay=""false"" Loop=""false"" />
+
+<Button OnClick=""@(() => _caps!.PlayAsync())"">Play</Button>
+<Button OnClick=""@(() => _caps!.PressAsync(1))"">Press the second key</Button>";
+
+    private const string _themeCode = @"<Keycaps Text=""theme""
+         style=""--lumeo-keycaps-key: var(--color-primary);
+                --lumeo-keycaps-legend: var(--color-primary-foreground);
+                --lumeo-keycaps-plate: var(--color-secondary);
+                --lumeo-keycaps-side: color-mix(in oklab, var(--color-primary) 60%, black)"" />";
+}
