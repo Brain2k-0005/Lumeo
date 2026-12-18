@@ -131,6 +131,7 @@ function readAccessor(ctx, index, asIndices, opts = {}) {
   if (!a) throw new SpinError('load', 'bad accessor');
   const comps = COMPONENTS[a.type], bytes = BYTES[a.componentType];
   if (!comps || !bytes) throw new SpinError('unsupported', 'accessor type');
+  if (asIndices && a.type !== 'SCALAR') throw new SpinError('load', 'index accessor must be SCALAR');
   const n = a.count;
   if (!isUint(n)) throw new SpinError('load', 'bad accessor count');
   const max = opts.max === undefined ? MAX_VERTICES : opts.max;
@@ -189,17 +190,24 @@ function normalMatrix(m) {
   return { n: [c0[0] * s, c0[1] * s, c0[2] * s, c1[0] * s, c1[1] * s, c1[2] * s, c2[0] * s, c2[1] * s, c2[2] * s], det };
 }
 
+function triangleCount(mode, length) {
+  if (mode === 4) return Math.floor(length / 3);
+  return Math.max(0, length - 2);                               // strips and fans
+}
+
 function toTriangles(mode, idx) {
-  if (mode === 4) return idx.length - (idx.length % 3) === idx.length ? idx : idx.subarray(0, idx.length - (idx.length % 3));
-  const out = [];
+  if (mode === 4) return idx.length % 3 === 0 ? idx : idx.subarray(0, idx.length - (idx.length % 3));
+  const out = new Uint32Array(triangleCount(mode, idx.length) * 3);
+  let o = 0;
   if (mode === 5) {
     for (let i = 2; i < idx.length; i++) {
-      if (i % 2 === 0) out.push(idx[i - 2], idx[i - 1], idx[i]); else out.push(idx[i - 1], idx[i - 2], idx[i]);
+      if (i % 2 === 0) { out[o++] = idx[i - 2]; out[o++] = idx[i - 1]; out[o++] = idx[i]; }
+      else { out[o++] = idx[i - 1]; out[o++] = idx[i - 2]; out[o++] = idx[i]; }
     }
   } else if (mode === 6) {
-    for (let i = 2; i < idx.length; i++) out.push(idx[0], idx[i - 1], idx[i]);
+    for (let i = 2; i < idx.length; i++) { out[o++] = idx[0]; out[o++] = idx[i - 1]; out[o++] = idx[i]; }
   }
-  return Uint32Array.from(out);
+  return out;
 }
 
 function computeNormals(pos, idx) {
@@ -375,7 +383,8 @@ export async function loadModel(url, signal) {
         const count = lpos.length / 3;
         vertexTotal += count;
         if (vertexTotal > MAX_VERTICES) throw new SpinError('size');
-        let idx = p.indices !== undefined ? readAccessor(ctx, p.indices, true, { max: (MAX_TRIANGLES - triTotal) * 3 }) : Uint32Array.from({ length: count }, (_, k) => k);
+        let idx = p.indices !== undefined ? readAccessor(ctx, p.indices, true, { max: mode === 4 ? (MAX_TRIANGLES - triTotal) * 3 : (MAX_TRIANGLES - triTotal) + 2 }) : Uint32Array.from({ length: count }, (_, k) => k);
+        if (triTotal + triangleCount(mode, idx.length) > MAX_TRIANGLES) throw new SpinError('size');
         idx = toTriangles(mode, idx);
         const flip = nm.det < 0;
         const tri = new Uint32Array(idx.length);
