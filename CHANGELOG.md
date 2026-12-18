@@ -47,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`MarkingMenu` submenus.** `MarkingMenuItem` gains `Children` (at most 8, validated like `Items`, one level): a sector with children opens an outer second ring. Drag or flick through a sector to its child, or use the keyboard: Enter goes in, Esc/Backspace goes back. `OnSelect` reports the chosen child (#698).
 - **`NumberTicker` speed blur.** New `BlurStrength` (default 1) and `MaxBlur` (px, default 14): each digit blurs horizontally by how fast it is changing, so the last digits smear longest. Off when `BlurStrength` is 0 and under `prefers-reduced-motion` (#687).
 
+### Fixed
+- **Persian names in the date components.** `Scheduler` had no `Culture` parameter, so `Culture="fa-IR"` was silently ignored and the labels followed the ambient UI culture (English month and weekday names, AM/PM, transliterated Jalali months). `Scheduler` and its five views (and `GanttSettingsMenu`) now take `Culture` (default: the UI culture) for titles, headers, agenda, time labels and tooltips. All date components (`Calendar`, `DatePicker`, `DateRangePicker`, `DateTimePicker`, `DateWheelPicker`, `TimePicker`, `TimeWheelPicker`, `Scheduler`, `GanttChart`) resolve the culture through one helper: a Persian culture whose runtime data is missing (Blazor WebAssembly with `InvariantGlobalization`) now gets Persian month names, weekday names and ق.ظ / ب.ظ instead of the invariant English ones. A non-Persian culture with `CalendarSystem.Jalali` keeps the transliterated month names (Farvardin, Ordibehesht, ...). Digit shaping is unchanged (Persian digits only for Jalali under a Persian culture) (#712).
+- **Link docs.** The code samples on the Link page closed `<Link>` with `</a>`; they now close it with `</Link>` (#711).
+
 ## [5.21.0] - 2026-12-17
 
 ### Added

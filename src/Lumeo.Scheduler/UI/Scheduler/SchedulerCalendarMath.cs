@@ -68,8 +68,9 @@ internal static class SchedulerCalendarMath
     /// <see cref="CultureInfo.CurrentCulture"/> the pre-existing <c>{value:t}</c> interpolations read;
     /// Jalali uses the UI culture like every other label in the calendar-system path.
     /// </summary>
-    internal static CultureInfo TimeCulture(CalendarSystem system) =>
-        system == CalendarSystem.Gregorian ? CultureInfo.CurrentCulture : CultureInfo.CurrentUICulture;
+    internal static CultureInfo TimeCulture(CalendarSystem system, CultureInfo? explicitCulture = null) =>
+        CalendarSystemMath.Localized(explicitCulture
+            ?? (system == CalendarSystem.Gregorian ? CultureInfo.CurrentCulture : CultureInfo.CurrentUICulture));
 
     /// <summary>A clock time using the culture's own time pattern and AM/PM designators.</summary>
     internal static string Time(CalendarSystem system, DateTime value, CultureInfo culture, string format = "t") =>

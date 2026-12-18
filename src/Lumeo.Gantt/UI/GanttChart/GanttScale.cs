@@ -906,7 +906,7 @@ internal static class GanttScale
         // ASP.NET Core request culture (typically derived from Accept-Language,
         // the server-side equivalent of "the browser's locale"), matching
         // GanttChart.PeriodLabel's own existing CurrentCulture usage.
-        GanttHeaderLowerKind.MonthName => d.ToString("MMM", culture ?? CultureInfo.CurrentCulture),
+        GanttHeaderLowerKind.MonthName => d.ToString("MMM", GanttCalendar.Culture(culture)),
         // case 'yearNum': lowerText = fmtYear(d); — plain digits, locale-independent.
         GanttHeaderLowerKind.YearNum => d.Year.ToString(CultureInfo.InvariantCulture),
         // case 'time6h': case 'time12h': lowerText = `${d.getHours()}:00`; — plain digits.
@@ -942,7 +942,7 @@ internal static class GanttScale
         var runs = new List<GanttHeaderRun>();
         if (cfg.HeaderUpper == GanttHeaderUpperKind.None) return runs;
 
-        var effectiveFirstDayOfWeek = firstDayOfWeek ?? CalendarSystemMath.DefaultFirstDayOfWeek(system, culture ?? CultureInfo.CurrentCulture);
+        var effectiveFirstDayOfWeek = firstDayOfWeek ?? CalendarSystemMath.DefaultFirstDayOfWeek(system, GanttCalendar.Culture(culture));
         var runStart = -1;
         string? runLabel = null;
         for (var i = 0; i < units.Count; i++)
@@ -968,11 +968,11 @@ internal static class GanttScale
         // MonthName case above: v2's `undefined` locale argument follows the
         // BROWSER's locale, so InvariantCulture's hardcoded English diverged
         // from v2 for any non-English locale.
-        GanttHeaderUpperKind.Month => d.ToString("MMMM", culture ?? CultureInfo.CurrentCulture),
+        GanttHeaderUpperKind.Month => d.ToString("MMMM", GanttCalendar.Culture(culture)),
         // case 'year': upperText = fmtYear(d); — plain digits, locale-independent.
         GanttHeaderUpperKind.Year => d.Year.ToString(CultureInfo.InvariantCulture),
         // case 'day': upperText = `${fmtMonth(d)} ${d.getDate()}`;
-        GanttHeaderUpperKind.Day => $"{d.ToString("MMMM", culture ?? CultureInfo.CurrentCulture)} {d.Day}",
+        GanttHeaderUpperKind.Day => $"{d.ToString("MMMM", GanttCalendar.Culture(culture))} {d.Day}",
         // No v2 counterpart — see WeekBandLabel's own remarks.
         GanttHeaderUpperKind.Week => WeekBandLabel(d, firstDayOfWeek, culture),
         _ => string.Empty,
@@ -1054,12 +1054,12 @@ internal static class GanttScale
         var range = bandStart.Month == bandEnd.Month
             // Band stays within one month: "Jul 12 – 18" (no need to repeat the
             // month name — this is the common case for a 7-day band).
-            ? $"{bandStart.ToString("MMM", culture ?? CultureInfo.CurrentCulture)} {bandStart.Day} – {bandEnd.Day}"
+            ? $"{bandStart.ToString("MMM", GanttCalendar.Culture(culture))} {bandStart.Day} – {bandEnd.Day}"
             // Band crosses a month (or year) boundary: show both endpoints'
             // own month, e.g. "Dec 29 – Jan 4" — omitting the second month
             // here would silently read as "Dec 29 – 4", implying Dec 4 (before
             // Dec 29), which is wrong.
-            : $"{bandStart.ToString("MMM d", culture ?? CultureInfo.CurrentCulture)} – {bandEnd.ToString("MMM d", culture ?? CultureInfo.CurrentCulture)}";
+            : $"{bandStart.ToString("MMM d", GanttCalendar.Culture(culture))} – {bandEnd.ToString("MMM d", GanttCalendar.Culture(culture))}";
 
         return $"W{week} {range}";
     }
@@ -1094,7 +1094,7 @@ internal static class GanttScale
     /// </summary>
     private static int GetWeekNumber(DateTime date, CultureInfo? culture = null)
     {
-        var dtfi = (culture ?? CultureInfo.CurrentCulture).DateTimeFormat;
+        var dtfi = (GanttCalendar.Culture(culture)).DateTimeFormat;
         if (dtfi.CalendarWeekRule == CalendarWeekRule.FirstFourDayWeek && dtfi.FirstDayOfWeek == DayOfWeek.Monday)
             return System.Globalization.ISOWeek.GetWeekOfYear(date);
         return dtfi.Calendar.GetWeekOfYear(date, dtfi.CalendarWeekRule, dtfi.FirstDayOfWeek);

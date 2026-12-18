@@ -167,6 +167,56 @@ internal static class CalendarSystemMath
         || culture.Name.Equals("fa", StringComparison.OrdinalIgnoreCase)
         || culture.Name.StartsWith("fa-", StringComparison.OrdinalIgnoreCase);
 
+    // Gregorian month names in Persian (matches ICU's fa data, where abbreviated == full).
+    private static readonly string[] PersianGregorianMonthNames =
+        ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر", ""];
+
+    private static readonly string[] PersianCalendarMonthNames = [.. JalaliMonthNamesFa, ""];
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CultureInfo, CultureInfo> LocalizedCache = new();
+
+    /// <summary>
+    /// The one place every date component (Calendar, DatePicker, DateRangePicker, DateTimePicker,
+    /// TimePicker, Scheduler, Gantt) resolves a <see cref="CultureInfo"/> for display. Returns the
+    /// culture itself when the runtime has real data for it. A Persian culture whose month names, day
+    /// names or AM/PM designators fell back to the invariant English ones (Blazor WebAssembly with
+    /// InvariantGlobalization carries no ICU data, so a named "fa-IR" culture is a shell around
+    /// invariant data) gets a cached writable clone with the Persian names filled in, so
+    /// <c>ToString(format, culture)</c> yields ق.ظ / ب.ظ and Persian weekday and month names
+    /// everywhere. Non-Persian cultures are returned unchanged.
+    /// </summary>
+    internal static CultureInfo Localized(CultureInfo? culture)
+    {
+        culture ??= CultureInfo.CurrentCulture;
+        if (!IsPersianCulture(culture)) return culture;
+        return LocalizedCache.GetValue(culture, static c =>
+        {
+            var inv = CultureInfo.InvariantCulture.DateTimeFormat;
+            var own = c.DateTimeFormat;
+            var needAmPm = string.IsNullOrEmpty(own.AMDesignator) || own.AMDesignator == inv.AMDesignator
+                           || string.IsNullOrEmpty(own.PMDesignator) || own.PMDesignator == inv.PMDesignator;
+            var needDays = own.DayNames.AsSpan().SequenceEqual(inv.DayNames);
+            var needMonths = own.MonthNames.AsSpan().SequenceEqual(inv.MonthNames);
+            if (!needAmPm && !needDays && !needMonths) return c;
+
+            var clone = (CultureInfo)c.Clone();
+            var dtf = clone.DateTimeFormat;
+            if (needAmPm) { dtf.AMDesignator = "ق.ظ"; dtf.PMDesignator = "ب.ظ"; }
+            if (needDays) { dtf.DayNames = PersianDayNames; dtf.AbbreviatedDayNames = PersianDayNames; }
+            if (needMonths)
+            {
+                // fa-IR's default calendar is the Persian one: ToString("MMMM", culture) then indexes the
+                // Solar Hijri months, so fill those; a Gregorian-calendar fa culture gets the Gregorian names.
+                var names = dtf.Calendar is PersianCalendar ? PersianCalendarMonthNames : PersianGregorianMonthNames;
+                dtf.MonthNames = names;
+                dtf.AbbreviatedMonthNames = names;
+                dtf.MonthGenitiveNames = names;
+                dtf.AbbreviatedMonthGenitiveNames = names;
+            }
+            return clone;
+        });
+    }
+
     /// <summary>AM/PM labels for a culture. Uses the culture's own designators; a Persian culture
     /// with no ICU data (empty or invariant "AM"/"PM") gets "ق.ظ"/"ب.ظ"; otherwise "AM"/"PM".</summary>
     internal static (string Am, string Pm) TimeDesignators(CultureInfo culture)
@@ -201,9 +251,8 @@ internal static class CalendarSystemMath
     {
         if (system != CalendarSystem.Jalali)
         {
-            return abbreviated
-                ? culture.DateTimeFormat.AbbreviatedMonthNames[month - 1]
-                : culture.DateTimeFormat.MonthNames[month - 1];
+            var dtf = Localized(culture).DateTimeFormat;
+            return abbreviated ? dtf.AbbreviatedMonthNames[month - 1] : dtf.MonthNames[month - 1];
         }
 
         if (IsPersianCulture(culture)) return JalaliMonthNamesFa[month - 1];
@@ -227,7 +276,7 @@ internal static class CalendarSystemMath
     public static string MonthTitle(CalendarSystem system, DateOnly date, CultureInfo culture)
     {
         if (system != CalendarSystem.Jalali)
-            return date.ToString("MMMM yyyy", culture);
+            return date.ToString("MMMM yyyy", Localized(culture));
 
         return $"{MonthName(system, GetMonth(system, date), culture)} {FormatNumber(system, GetYear(system, date), culture)}";
     }
@@ -236,7 +285,7 @@ internal static class CalendarSystemMath
     public static string LongDate(CalendarSystem system, DateOnly date, CultureInfo culture)
     {
         if (system != CalendarSystem.Jalali)
-            return date.ToDateTime(TimeOnly.MinValue).ToString("D", culture);
+            return date.ToDateTime(TimeOnly.MinValue).ToString("D", Localized(culture));
 
         return Format(system, date, "dddd, d MMMM yyyy", culture);
     }
@@ -250,7 +299,7 @@ internal static class CalendarSystemMath
     public static string Format(CalendarSystem system, DateOnly date, string pattern, CultureInfo culture)
     {
         if (system != CalendarSystem.Jalali)
-            return date.ToString(pattern, culture);
+            return date.ToString(pattern, Localized(culture));
 
         pattern = ExpandStandardFormat(pattern);
         var year = GetYear(system, date);

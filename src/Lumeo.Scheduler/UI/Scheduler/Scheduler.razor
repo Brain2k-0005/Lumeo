@@ -111,7 +111,7 @@
                 case SchedulerView.Month:
                     <SchedulerMonthView Events="@pane.Events" AnchorDate="@_fpAnchor"
                                         ReserveFullLanes="@SharesPaneScroll"
-                                        FirstDayOfWeek="@EffectiveFirstDayOfWeek" CalendarSystem="@CalendarSystem"
+                                        FirstDayOfWeek="@EffectiveFirstDayOfWeek" CalendarSystem="@CalendarSystem" Culture="@Culture"
                                         BusinessHours="@BusinessHours"
                                         ShowWeekNumbers="@ShowWeekNumbers" HideWeekends="@HideWeekends"
                                         Editable="@Editable" Selectable="@Selectable" CanDrop="@CanDrop"
@@ -123,7 +123,7 @@
                                         OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 case SchedulerView.Week:
-                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Days="7"
+                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture" Days="7"
                                            ReserveFullAllDayStrip="@SharesPaneScroll"
                                            SelfScrolling="@(!SharesPaneScroll)" ShowTimeGutter="@pane.ShowGutter"
                                            Today="@(_displayZone is not null ? SchedulerTimeZoneProjection.TodayIn(_displayZone) : _browserToday)"
@@ -139,7 +139,7 @@
                                            OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 case SchedulerView.Day:
-                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Days="1"
+                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture" Days="1"
                                            ReserveFullAllDayStrip="@SharesPaneScroll"
                                            SelfScrolling="@(!SharesPaneScroll)" ShowTimeGutter="@pane.ShowGutter"
                                            Today="@(_displayZone is not null ? SchedulerTimeZoneProjection.TodayIn(_displayZone) : _browserToday)"
@@ -157,7 +157,7 @@
                 case SchedulerView.MultiDay:
                     @* Days != 7 makes the time grid start at the anchor itself instead of a
                        week boundary, which is exactly the rolling window this view wants. *@
-                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Days="@EffectiveVisibleDays"
+                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture" Days="@EffectiveVisibleDays"
                                            ReserveFullAllDayStrip="@SharesPaneScroll"
                                            SelfScrolling="@(!SharesPaneScroll)" ShowTimeGutter="@pane.ShowGutter"
                                            Today="@(_displayZone is not null ? SchedulerTimeZoneProjection.TodayIn(_displayZone) : _browserToday)"
@@ -181,13 +181,13 @@
                     <SchedulerTimelineView Events="@pane.Events" Resources="@Resources"
                                            Today="@(_displayZone is not null ? SchedulerTimeZoneProjection.TodayIn(_displayZone) : _browserToday)"
                                            RangeStart="@_fpAnchor" Columns="@EffectiveTimelineColumns"
-                                           Unit="@TimelineUnit" FirstDayOfWeek="@EffectiveFirstDayOfWeek" CalendarSystem="@CalendarSystem"
+                                           Unit="@TimelineUnit" FirstDayOfWeek="@EffectiveFirstDayOfWeek" CalendarSystem="@CalendarSystem" Culture="@Culture"
                                            ResolveEventColor="@ResolveFirstPartyColor"
                                            ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                            OnEventClick="@EffectiveEventClick" />
                     break;
                 case SchedulerView.Resource when Resources is { Count: > 0 }:
-                    <SchedulerResourceView Events="@pane.Events" Date="@_fpAnchor" CalendarSystem="@CalendarSystem"
+                    <SchedulerResourceView Events="@pane.Events" Date="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture"
                                            Resources="@Resources"
                                            SlotMinTime="@SlotMinTime" SlotMaxTime="@SlotMaxTime" SlotDuration="@SlotDuration"
                                            ResolveEventColor="@ResolveFirstPartyColor"
@@ -201,7 +201,7 @@
                        through to `default`, i.e. the AGENDA — a flat list, which is not what
                        was promised and not the nearest thing either. Caught by a test written
                        against the documented behaviour. *@
-                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Days="1"
+                    <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture" Days="1"
                                            ReserveFullAllDayStrip="@SharesPaneScroll"
                                            SelfScrolling="@(!SharesPaneScroll)" ShowTimeGutter="@pane.ShowGutter"
                                            Today="@(_displayZone is not null ? SchedulerTimeZoneProjection.TodayIn(_displayZone) : _browserToday)"
@@ -219,7 +219,7 @@
                 default:
                     @* List maps to the agenda view — the same "flat, chronological"
                        reading a week-long agenda gives. *@
-                    <SchedulerAgendaView Events="@pane.Events" AnchorDate="@FirstPartyAgendaStart" DaysToShow="7" CalendarSystem="@CalendarSystem"
+                    <SchedulerAgendaView Events="@pane.Events" AnchorDate="@FirstPartyAgendaStart" DaysToShow="7" CalendarSystem="@CalendarSystem" Culture="@Culture"
                                          ResolveEventColor="@ResolveFirstPartyColor"
                                          ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                          OnEventClick="@EffectiveEventClick" />
@@ -511,6 +511,14 @@
     /// come from the UI culture. Default <see cref="Lumeo.CalendarSystem.Gregorian"/>.
     /// </summary>
     [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;
+    /// <summary>
+    /// Culture for month names, weekday names, AM/PM designators and digits in every view, the toolbar
+    /// title and the agenda. Null uses <see cref="System.Globalization.CultureInfo.CurrentUICulture"/>.
+    /// <c>fa-IR</c> with <see cref="Lumeo.CalendarSystem.Jalali"/> renders Persian month/day names and
+    /// ق.ظ / ب.ظ (also on hosts without culture data, e.g. WebAssembly InvariantGlobalization); a
+    /// non-Persian culture with Jalali shows transliterated Jalali month names.
+    /// </summary>
+    [Parameter] public System.Globalization.CultureInfo? Culture { get; set; }
     /// <summary>Invoked when an event chip is clicked.</summary>
     [Parameter] public EventCallback<SchedulerEvent> OnEventClick { get; set; }
     /// <summary>Invoked when the user selects a date/time range (click-drag on the grid).</summary>
@@ -937,7 +945,7 @@
     /// title against CurrentCulture left the two disagreeing whenever a host set them apart —
     /// German buttons over an English month name.
     /// </summary>
-    private static System.Globalization.CultureInfo Ui => System.Globalization.CultureInfo.CurrentUICulture;
+    private System.Globalization.CultureInfo Ui => CalendarSystemMath.Localized(Culture ?? System.Globalization.CultureInfo.CurrentUICulture);
 
     private string MultiDayTitle()
     {

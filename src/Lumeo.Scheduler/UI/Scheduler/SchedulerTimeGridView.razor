@@ -272,7 +272,7 @@
                                                 @onclick="() => OnEventClickAsync(block.Source)"
                                                 @onkeydown="e => OnPillKeyDownAsync(e, block.Source, dayIndex, blockHourIndex)">
                                             <span class="block font-semibold truncate">@block.Source.Title</span>
-                                            <span class="block text-[10px] opacity-80">@TimeLabel(block.Instance.Start, CultureInfo.CurrentUICulture)</span>
+                                            <span class="block text-[10px] opacity-80">@TimeLabel(block.Instance.Start, Ui)</span>
                                         </button>
                                     </ChildContentSlot>
                                 </TooltipTrigger>
@@ -304,6 +304,13 @@
     /// event data stays Gregorian. Default Gregorian.
     /// </summary>
     [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;
+    /// <summary>
+    /// Culture for month names, weekday names, AM/PM designators and digits. Null uses
+    /// <see cref="CultureInfo.CurrentUICulture"/>. A Persian culture (<c>fa-IR</c>) gets Persian names even
+    /// when the runtime has no culture data (Blazor WebAssembly with InvariantGlobalization).
+    /// </summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+    private CultureInfo Ui => CalendarSystemMath.Localized(Culture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>Earliest visible slot. Default 00:00. Never changes the underlying wall-clock grid math (spec §2.3) — purely a visible-range clamp.</summary>
     [Parameter] public TimeOnly? SlotMinTime { get; set; }
@@ -873,7 +880,7 @@
     private static string InstanceKey(SchedulerEventInstance i) => $"{i.EventId}|{i.Start:O}";
 
     private string FormatHour(int hour) =>
-        SchedulerCalendarMath.Digits(CalendarSystem, $"{hour % 24:D2}:00", CultureInfo.CurrentUICulture);
+        SchedulerCalendarMath.Digits(CalendarSystem, $"{hour % 24:D2}:00", Ui);
 
     /// <summary>
     /// A time of day in the culture's own pattern and AM/PM designators — never a hardcoded
@@ -881,7 +888,7 @@
     /// designators only ever come from <c>"t"</c> here.
     /// </summary>
     private string TimeLabel(DateTime value, CultureInfo? culture = null) =>
-        SchedulerCalendarMath.Time(CalendarSystem, value, culture ?? SchedulerCalendarMath.TimeCulture(CalendarSystem));
+        SchedulerCalendarMath.Time(CalendarSystem, value, culture ?? SchedulerCalendarMath.TimeCulture(CalendarSystem, Culture));
 
     /// <summary>
     /// The column header's weekday, abbreviated in the current UI culture — the same source
@@ -993,7 +1000,7 @@
     private string PillId(string instanceKey) => $"scheduler-pill-{_instanceId}-{instanceKey}";
 
     private string WeekdayLabel(DateTime day) =>
-        CalendarSystemMath.AbbreviatedDayNames(CultureInfo.CurrentUICulture)[(int)day.DayOfWeek];
+        CalendarSystemMath.AbbreviatedDayNames(Ui)[(int)day.DayOfWeek];
 
     /// <summary>
     /// The day of the month in the culture's OWN calendar. <c>DateTime.Day</c> is always the
@@ -1003,14 +1010,14 @@
     /// </summary>
     private string DayNumberLabel(DateTime day) =>
         CalendarSystem == CalendarSystem.Gregorian
-            ? day.ToString("%d", CultureInfo.CurrentUICulture)
+            ? day.ToString("%d", Ui)
             // Jalali: day AND month ("12 Mehr" / "۱۲ مهر"), since the Gregorian title above no longer says which month it is.
-            : SchedulerCalendarMath.Format(CalendarSystem, day, "d MMM", CultureInfo.CurrentUICulture);
+            : SchedulerCalendarMath.Format(CalendarSystem, day, "d MMM", Ui);
 
     private static TimeOnly MinuteToTimeOnly(int minute) => new((minute / 60) % 24, minute % 60);
 
     private string FormatMinute(int minute) =>
-        SchedulerCalendarMath.Digits(CalendarSystem, $"{(minute / 60) % 24:D2}:{minute % 60:D2}", CultureInfo.CurrentUICulture);
+        SchedulerCalendarMath.Digits(CalendarSystem, $"{(minute / 60) % 24:D2}:{minute % 60:D2}", Ui);
 
     /// <summary>
     /// Row height in pixels. The 0.8px-per-minute scale is the same constant the drag and
@@ -1070,7 +1077,7 @@
     private string GridAriaLabel() => Days == 1 ? L["Scheduler.Day"] : L["Scheduler.Week"];
 
     private string SlotAriaLabel(DateTime day, int startMinute) =>
-        $"{SchedulerCalendarMath.LongDate(CalendarSystem, day, CultureInfo.CurrentUICulture)}, {FormatMinute(startMinute)}";
+        $"{SchedulerCalendarMath.LongDate(CalendarSystem, day, Ui)}, {FormatMinute(startMinute)}";
 
     private string PillAriaLabel(SchedulerEvent ev, SchedulerEventInstance inst) =>
         $"{ev.Title}, {TimeLabel(inst.Start)}–{TimeLabel(inst.End)}";
@@ -1368,8 +1375,8 @@
     /// <summary>Date + time of day, spelled out — an announcement is heard without the grid for context.</summary>
     private string FormatAnnounceMoment(DateTime value) =>
         CalendarSystem == CalendarSystem.Gregorian
-            ? value.ToString("f", CultureInfo.CurrentUICulture)
-            : $"{SchedulerCalendarMath.LongDate(CalendarSystem, value, CultureInfo.CurrentUICulture)} {TimeLabel(value, CultureInfo.CurrentUICulture)}";
+            ? value.ToString("f", Ui)
+            : $"{SchedulerCalendarMath.LongDate(CalendarSystem, value, Ui)} {TimeLabel(value, Ui)}";
 
     [JSInvokable]
     public async Task CommitCreate(string dayIso, int startMinute, int endMinute)
