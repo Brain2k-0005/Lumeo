@@ -126,6 +126,8 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["ArcList"] = "Lumeo.Motion",
     ["FanHover"] = "Lumeo.Motion",
     ["ClickStack"] = "Lumeo.Motion",
+    ["StoryPlayer"] = "Lumeo.Motion",
+    ["MorphingDock"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -328,6 +330,8 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["ArcList"] = "Motion",
     ["FanHover"] = "Motion",
     ["ClickStack"] = "Motion",
+    ["StoryPlayer"] = "Motion",
+    ["MorphingDock"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -485,6 +489,8 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["ArcList"] = "A list of titles that turns along an arc beside a crossfading preview, with wheel, drag, keyboard and optional autoplay.",
     ["FanHover"] = "Decks of cards that fan open on hover or focus while neighbouring decks fall back; pure CSS with an optional tap-to-open on touch.",
     ["ClickStack"] = "A stack of cards you click through: the front card dissolves towards you and the rest step forward with a stagger.",
+    ["StoryPlayer"] = "Tap-through stories: segmented progress bars, tap halves to go back or forward, hold to pause, swipe, video slides, soft blur, slide or cube transitions and Ken Burns drift.",
+    ["MorphingDock"] = "Icon dock that springs open into the panel of the selected item and resizes as you switch between panels, with a spring built from stiffness and damping.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

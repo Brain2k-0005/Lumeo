@@ -176,6 +176,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | MarkingMenu | Small surface with a 4-sector ring, hold or flick to pick |
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | MorphPopover | The Feedback button, click morphs it into the form panel |
+| MorphingDock | An inline dock of three icons open on a small panel, switch to see it resize |
 | NumberTicker | Two KPI-style counters, count up on mount |
 | OrbitingIcons | Five icons orbiting a centre badge |
 | PageFlip | A small three-spread book, drag or tap to turn |
@@ -188,6 +189,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | CodeMorph | A tiny code window morphing between two snippets |
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextPath | A ring of text turning slowly |
+| StoryPlayer | A small 9:16 story with three drawn slides, progress bars run on their own |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |
 | Heading | A compact section header (eyebrow + subheading) |
