@@ -1,0 +1,478 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.Components.Web
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<nav @attributes="AdditionalAttributes"
+     id="@_rootId"
+     data-slot="branched-menu"
+     aria-label="@(AriaLabel ?? L["BranchedMenu.Label"])"
+     class="@CssClass"
+     style="@RootStyle"
+     @onkeydown="OnKeyDown">
+    @if (Items is { Count: > 0 })
+    {
+        <ul data-slot="branched-menu-list" role="list">
+            @for (var i = 0; i < Items.Count; i++)
+            {
+                @RenderSection(i)
+            }
+        </ul>
+    }
+</nav>
+
+@code {
+    /// <summary>The arguments of <see cref="OnSelect"/>.</summary>
+    /// <param name="Value">The value of the selected entry (its label when it has no value).</param>
+    /// <param name="Item">The selected entry.</param>
+    public sealed record SelectArgs(string Value, BranchedMenuItem Item);
+
+    /// <summary>The arguments of <see cref="OnToggle"/>.</summary>
+    /// <param name="Index">The index of the section in <see cref="Items"/>.</param>
+    /// <param name="Open">True when the section was opened, false when it was folded.</param>
+    public sealed record ToggleArgs(int Index, bool Open);
+
+    /// <summary>The entries. Sections have <see cref="BranchedMenuItem.Children"/> and fold; leaves select.
+    /// There are no sample entries: without items the menu renders empty.</summary>
+    [Parameter] public IReadOnlyList<BranchedMenuItem>? Items { get; set; }
+
+    /// <summary>The sections open initially, by index in <see cref="Items"/>. Null opens the first section; an empty list opens none.</summary>
+    [Parameter] public IReadOnlyList<int>? DefaultOpen { get; set; }
+
+    /// <summary>Convenience for a single initially open section: its index, or -1 for none. Used when <see cref="DefaultOpen"/> is null.</summary>
+    [Parameter] public int? DefaultOpenIndex { get; set; }
+
+    /// <summary>The selected value. Bind it with <c>@@bind-Active</c>; leave it unset to let the menu keep the selection itself.</summary>
+    [Parameter] public string? Active { get; set; }
+
+    /// <summary>Raised when the selection changes.</summary>
+    [Parameter] public EventCallback<string?> ActiveChanged { get; set; }
+
+    /// <summary>The value selected initially when <see cref="Active"/> is not set. When both are empty, the first child of the first open section is shown as selected.</summary>
+    [Parameter] public string? DefaultActive { get; set; }
+
+    /// <summary>Raised when a child or leaf is chosen, with its value and entry (also when it was already selected).</summary>
+    [Parameter] public EventCallback<SelectArgs> OnSelect { get; set; }
+
+    /// <summary>Raised when a section is folded or unfolded.</summary>
+    [Parameter] public EventCallback<ToggleArgs> OnToggle { get; set; }
+
+    /// <summary>Maximum width in pixels (120 to 1000). The menu is as narrow as its content allows.</summary>
+    [Parameter] public int Width { get; set; } = 240;
+
+    /// <summary>Height of every row in pixels (20 to 96).</summary>
+    [Parameter] public int RowHeight { get; set; } = 36;
+
+    /// <summary>Where child text starts, in pixels (16 to 240, at least 18 more than <see cref="Trunk"/>). Branches end just before it.</summary>
+    [Parameter] public int Indent { get; set; } = 40;
+
+    /// <summary>The x position of the trunk line in pixels (4 to 60).</summary>
+    [Parameter] public int Trunk { get; set; } = 14;
+
+    /// <summary>The curve of each branch in pixels (0 to 48). It never exceeds half a row.</summary>
+    [Parameter] public int Radius { get; set; } = 10;
+
+    /// <summary>Stroke width of the lines in pixels (0.5 to 6).</summary>
+    [Parameter] public double LineWidth { get; set; } = 1.5;
+
+    /// <summary>Text size of the children in pixels (10 to 28). Section headers are 1 pixel larger.</summary>
+    [Parameter] public int FontSize { get; set; } = 14;
+
+    /// <summary>How long the accent line takes to travel from the trunk to the selection, in milliseconds (0 to 5000). Zero draws it instantly; so does <c>prefers-reduced-motion</c>.</summary>
+    [Parameter] public int DrawDuration { get; set; } = 400;
+
+    /// <summary>How long a section takes to fold or unfold, in milliseconds (0 to 5000). Zero is instant; so is <c>prefers-reduced-motion</c>.</summary>
+    [Parameter] public int FoldDuration { get; set; } = 300;
+
+    /// <summary>Accessible name of the navigation landmark. Default: the localised "Menu".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root element. A <c>style</c> may set the
+    /// <c>--lumeo-branched-menu-*</c> colour variables for this instance.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _rootId = LumeoIds.New("branched-menu");
+    private readonly HashSet<int> _open = new();
+    private bool _initialised;
+    private bool _activeSeen;
+    private string? _lastActiveParam;
+    private string? _active;
+    private int _activeSeq;
+    private (int Section, int Child) _activeLoc = (-1, -1);
+    private string? _focusKey;
+    private string? _registeredId;
+    private bool _disposed;
+
+    private string CssClass => Cx.Merge("lumeo-branched-menu", Class);
+
+    // --- geometry inputs, clamped ------------------------------------------------------------------
+
+    private int RowH => Math.Clamp(RowHeight, 20, 96);
+    private int TrunkX => Math.Clamp(Trunk, 4, 60);
+    private int IndentX => Math.Max(Math.Clamp(Indent, 16, 240), TrunkX + 18);
+    private double LineW => Math.Clamp(LineWidth, 0.5, 6);
+    private int DrawMs => Math.Clamp(DrawDuration, 0, 5000);
+    private int FoldMs => Math.Clamp(FoldDuration, 0, 5000);
+    private double EndX => BranchedMenuGeometry.EndX(IndentX, TrunkX);
+    private double CurveR => BranchedMenuGeometry.Radius(Radius, RowH, TrunkX, EndX);
+    private double HeaderStubEnd => TrunkX + 12;
+
+    private string RootStyle
+    {
+        get
+        {
+            var parts = new List<string>
+            {
+                $"--lumeo-branched-menu-width: {Math.Clamp(Width, 120, 1000)}px",
+                $"--lumeo-branched-menu-row: {RowH}px",
+                $"--lumeo-branched-menu-indent: {IndentX}px",
+                $"--lumeo-branched-menu-trunk: {TrunkX}px",
+                $"--lumeo-branched-menu-line-width: {BranchedMenuGeometry.N(LineW)}px",
+                $"--lumeo-branched-menu-font-size: {Math.Clamp(FontSize, 10, 28)}px",
+                $"--lumeo-branched-menu-fold: {FoldMs}ms",
+            };
+            if (AdditionalAttributes is not null
+                && AdditionalAttributes.TryGetValue("style", out var caller)
+                && caller?.ToString() is { Length: > 0 } callerStyle)
+                parts.Add(callerStyle);
+            return string.Join("; ", parts);
+        }
+    }
+
+    // --- state -------------------------------------------------------------------------------------
+
+    protected override void OnParametersSet()
+    {
+        if (!_activeSeen)
+        {
+            _activeSeen = true;
+            _lastActiveParam = Active;
+            if (Active is not null) _active = Active;
+            else if (!string.IsNullOrEmpty(DefaultActive)) _active = DefaultActive;
+        }
+        else if (!string.Equals(Active, _lastActiveParam, StringComparison.Ordinal))
+        {
+            _lastActiveParam = Active;
+            if (!string.Equals(_active, Active, StringComparison.Ordinal))
+            {
+                _active = Active;
+                _activeSeq++;
+            }
+        }
+
+        if (!_initialised && Items is { Count: > 0 })
+        {
+            _initialised = true;
+            var open = DefaultOpen ?? (DefaultOpenIndex is { } one ? new[] { one } : new[] { 0 });
+            foreach (var index in open)
+                if (index >= 0 && index < Items.Count && Items[index].IsSection)
+                    _open.Add(index);
+
+            // Nothing selected yet: show the first child of the first open section as selected.
+            if (string.IsNullOrEmpty(_active) && Active is null && _open.Count > 0)
+                _active = Items[_open.Min()].Children![0].EffectiveValue;
+        }
+
+        ComputeActiveLoc();
+    }
+
+    private void ComputeActiveLoc()
+    {
+        _activeLoc = (-1, -1);
+        if (Items is null || string.IsNullOrEmpty(_active)) return;
+        for (var i = 0; i < Items.Count; i++)
+        {
+            var item = Items[i];
+            if (!item.IsSection)
+            {
+                if (item.EffectiveValue == _active) { _activeLoc = (i, -1); return; }
+                continue;
+            }
+            for (var j = 0; j < item.Children!.Count; j++)
+                if (item.Children[j].EffectiveValue == _active) { _activeLoc = (i, j); return; }
+        }
+    }
+
+    private async Task ToggleAsync(int index)
+    {
+        if (Items is null || index < 0 || index >= Items.Count || !Items[index].IsSection) return;
+        var open = _open.Add(index);
+        if (!open) _open.Remove(index);
+        if (OnToggle.HasDelegate) await OnToggle.InvokeAsync(new ToggleArgs(index, open));
+    }
+
+    private async Task SelectAsync(BranchedMenuItem item, string focusKey)
+    {
+        _focusKey = focusKey;
+        var value = item.EffectiveValue;
+        var changed = !string.Equals(_active, value, StringComparison.Ordinal);
+        if (changed)
+        {
+            _active = value;
+            _activeSeq++;
+            ComputeActiveLoc();
+            if (ActiveChanged.HasDelegate) await ActiveChanged.InvokeAsync(value);
+        }
+        if (OnSelect.HasDelegate) await OnSelect.InvokeAsync(new SelectArgs(value, item));
+    }
+
+    // --- keyboard ----------------------------------------------------------------------------------
+
+    private readonly record struct Stop(string Key, string Id, int Section, int Child);
+
+    private List<Stop> VisibleStops()
+    {
+        var stops = new List<Stop>();
+        if (Items is null) return stops;
+        for (var i = 0; i < Items.Count; i++)
+        {
+            stops.Add(new Stop(HeadKey(i), HeadId(i), i, -1));
+            if (Items[i].IsSection && _open.Contains(i))
+                for (var j = 0; j < Items[i].Children!.Count; j++)
+                    stops.Add(new Stop(ChildKey(i, j), ChildId(i, j), i, j));
+        }
+        return stops;
+    }
+
+    private string RovingKey()
+    {
+        var stops = VisibleStops();
+        if (_focusKey is not null && stops.Any(s => s.Key == _focusKey)) return _focusKey;
+        if (_activeLoc.Section >= 0)
+        {
+            var key = _activeLoc.Child >= 0 ? ChildKey(_activeLoc.Section, _activeLoc.Child) : HeadKey(_activeLoc.Section);
+            if (stops.Any(s => s.Key == key)) return key;
+        }
+        return stops.Count > 0 ? stops[0].Key : "";
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.CtrlKey || e.MetaKey || e.AltKey || e.ShiftKey || Items is null) return;
+        var stops = VisibleStops();
+        var at = stops.FindIndex(s => s.Key == _focusKey);
+        if (at < 0) return;
+        var here = stops[at];
+
+        switch (e.Key)
+        {
+            case "ArrowDown": await FocusStopAsync(stops, at + 1); break;
+            case "ArrowUp": await FocusStopAsync(stops, at - 1); break;
+            case "Home": await FocusStopAsync(stops, 0); break;
+            case "End": await FocusStopAsync(stops, stops.Count - 1); break;
+            case "ArrowRight":
+                if (here.Child < 0 && Items[here.Section].IsSection)
+                {
+                    if (!_open.Contains(here.Section)) await ToggleAsync(here.Section);
+                    else await FocusStopAsync(stops, at + 1);
+                }
+                break;
+            case "ArrowLeft":
+                if (here.Child >= 0) await FocusStopAsync(stops, stops.FindIndex(s => s.Section == here.Section && s.Child < 0));
+                else if (Items[here.Section].IsSection && _open.Contains(here.Section)) await ToggleAsync(here.Section);
+                break;
+        }
+    }
+
+    private async Task FocusStopAsync(List<Stop> stops, int at)
+    {
+        if (stops.Count == 0) return;
+        var stop = stops[Math.Clamp(at, 0, stops.Count - 1)];
+        _focusKey = stop.Key;
+        if (_disposed) return;
+        try { await Interop.FocusElement(stop.Id); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    private string HeadKey(int i) => $"h{i}";
+    private string ChildKey(int i, int j) => $"c{i}-{j}";
+    private string HeadId(int i) => $"{_rootId}-h{i}";
+    private string ChildId(int i, int j) => $"{_rootId}-c{i}-{j}";
+    private string PanelId(int i) => $"{_rootId}-p{i}";
+
+    // --- markup ------------------------------------------------------------------------------------
+
+    private static string Px(double v) => BranchedMenuGeometry.N(v);
+
+    // Splits the draw time between the part of the accent line in the header and the part in the panel.
+    private (int FirstMs, int SecondMs, int SecondDelay) SplitDraw(double first, double second)
+    {
+        var total = Math.Max(first + second, 1);
+        var firstMs = (int)Math.Round(DrawMs * first / total);
+        return (firstMs, DrawMs - firstMs, firstMs);
+    }
+
+    private RenderFragment RenderSection(int index) => @<li data-slot="branched-menu-section"
+        data-open="@(_open.Contains(index) ? "true" : "false")"
+        data-has-active="@(_activeLoc.Section == index ? "true" : "false")">
+        @{
+            var item = Items![index];
+            var isSection = item.IsSection;
+            var open = isSection && _open.Contains(index);
+            var hasActive = _activeLoc.Section == index;
+            var isFirst = index == 0;
+            var isLast = index == Items.Count - 1;
+            var h = (double)RowH;
+            var t = (double)TrunkX;
+            var roving = RovingKey();
+            var headKey = HeadKey(index);
+            var trunkTo = isLast && !open ? h / 2 : h;
+            var leafActive = hasActive && !isSection;
+            var childActive = hasActive && isSection && _activeLoc.Child >= 0;
+            (int FirstMs, int SecondMs, int SecondDelay) draw = (DrawMs, 0, 0);
+            if (childActive)
+            {
+                var cy = _activeLoc.Child * h + h / 2;
+                draw = SplitDraw(h / 2, BranchedMenuGeometry.TraceLength(t, 0, cy, CurveR, EndX));
+            }
+        }
+        <div data-slot="branched-menu-head" style="height: @(Px(h))px">
+            <svg data-slot="branched-menu-head-svg" aria-hidden="true" focusable="false"
+                 width="@IndentX" height="@RowH" viewBox="0 0 @IndentX @RowH">
+                <path class="lumeo-bm-trunk" d="@BranchedMenuGeometry.Trunk(t, isFirst ? h / 2 : 0, trunkTo)" />
+                @if (!isSection)
+                {
+                    <path class="lumeo-bm-branch" d="M @Px(t) @Px(h / 2) H @Px(HeaderStubEnd)" />
+                }
+                @if (leafActive)
+                {
+                    <path @key="@_activeSeq" class="lumeo-bm-accent" pathLength="1"
+                          d="M @Px(t) @Px(h / 2) H @Px(HeaderStubEnd)"
+                          style="animation-duration: @(draw.FirstMs)ms" />
+                }
+                @if (childActive)
+                {
+                    <path @key="@_activeSeq" class="lumeo-bm-accent" pathLength="1"
+                          d="M @Px(t) @Px(h / 2) V @Px(h)"
+                          style="animation-duration: @(draw.FirstMs)ms" />
+                }
+                <circle class="lumeo-bm-marker" data-active="@(hasActive ? "true" : "false")"
+                        cx="@Px(t)" cy="@Px(h / 2)" r="@Px(LineW * 2)" />
+            </svg>
+            @if (isSection)
+            {
+                <button type="button"
+                        id="@HeadId(index)"
+                        data-slot="branched-menu-trigger"
+                        aria-expanded="@(open ? "true" : "false")"
+                        aria-controls="@PanelId(index)"
+                        tabindex="@(roving == headKey ? 0 : -1)"
+                        @onfocus="() => _focusKey = headKey"
+                        @onclick="() => ToggleAsync(index)">
+                    @if (item.Icon is not null)
+                    {
+                        <span data-slot="branched-menu-icon" aria-hidden="true">@item.Icon</span>
+                    }
+                    <span data-slot="branched-menu-label">@item.Label</span>
+                    <SvgGlyph Svg="@(LumeoIcons.ChevronDown)" class="lumeo-bm-chevron" />
+                </button>
+            }
+            else
+            {
+                <button type="button"
+                        id="@HeadId(index)"
+                        data-slot="branched-menu-item"
+                        aria-current="@(hasActive ? "true" : null)"
+                        data-active="@(hasActive ? "true" : "false")"
+                        tabindex="@(roving == headKey ? 0 : -1)"
+                        @onfocus="() => _focusKey = headKey"
+                        @onclick="() => SelectAsync(item, headKey)">
+                    @if (item.Icon is not null)
+                    {
+                        <span data-slot="branched-menu-icon" aria-hidden="true">@item.Icon</span>
+                    }
+                    <span data-slot="branched-menu-label">@item.Label</span>
+                </button>
+            }
+        </div>
+        @if (isSection)
+        {
+            var kids = item.Children!;
+            var panelH = kids.Count * h;
+            var endX = EndX;
+            var r = CurveR;
+            var lastCy = (kids.Count - 1) * h + h / 2;
+            var panelTrunkTo = isLast ? lastCy - r : panelH;
+            <div id="@PanelId(index)" role="group" aria-labelledby="@HeadId(index)"
+                 data-slot="branched-menu-panel" data-open="@(open ? "true" : "false")">
+                <div data-slot="branched-menu-panel-inner">
+                    <svg data-slot="branched-menu-panel-svg" aria-hidden="true" focusable="false"
+                         width="@IndentX" height="@Px(panelH)" viewBox="0 0 @IndentX @Px(panelH)">
+                        <path class="lumeo-bm-trunk" d="@BranchedMenuGeometry.Trunk(t, 0, panelTrunkTo)" />
+                        @for (var j = 0; j < kids.Count; j++)
+                        {
+                            var cy = j * h + h / 2;
+                            <path class="lumeo-bm-branch" d="@BranchedMenuGeometry.Branch(t, cy, r, endX)" />
+                            <circle class="lumeo-bm-marker lumeo-bm-end" data-active="@(childActive && _activeLoc.Child == j ? "true" : "false")"
+                                    cx="@Px(endX)" cy="@Px(cy)" r="@Px(LineW * 1.6)" />
+                        }
+                        @if (childActive)
+                        {
+                            var cy = _activeLoc.Child * h + h / 2;
+                            <path @key="@_activeSeq" class="lumeo-bm-accent" pathLength="1"
+                                  d="@BranchedMenuGeometry.Trace(t, 0, cy, r, endX)"
+                                  style="animation-duration: @(draw.SecondMs)ms; animation-delay: @(draw.SecondDelay)ms" />
+                        }
+                    </svg>
+                    <ul role="list" data-slot="branched-menu-children">
+                        @for (var j = 0; j < kids.Count; j++)
+                        {
+                            var childIndex = j;
+                            var child = kids[j];
+                            var childKey = ChildKey(index, j);
+                            var childActiveHere = childActive && _activeLoc.Child == j;
+                            <li data-slot="branched-menu-child" style="height: @(Px(h))px">
+                                <button type="button"
+                                        id="@ChildId(index, j)"
+                                        data-slot="branched-menu-item"
+                                        aria-current="@(childActiveHere ? "true" : null)"
+                                        data-active="@(childActiveHere ? "true" : "false")"
+                                        tabindex="@(open && roving == childKey ? 0 : -1)"
+                                        @onfocus="() => _focusKey = childKey"
+                                        @onclick="() => SelectAsync(child, childKey)">
+                                    @if (child.Icon is not null)
+                                    {
+                                        <span data-slot="branched-menu-icon" aria-hidden="true">@child.Icon</span>
+                                    }
+                                    <span data-slot="branched-menu-label">@child.Label</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </li>;
+
+    // Arrow keys and Home/End would scroll the page; the menu uses them to move between rows.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed || _registeredId is not null) return;
+        try
+        {
+            await Interop.RegisterPreventDefaultKeys(_rootId,
+                new[] { "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End" }
+                    .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k, RequireNoModifiers: true, SkipEditable: true)).ToArray());
+            _registeredId = _rootId;
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { } // JS interop unavailable during prerender
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_registeredId is null) return;
+        try { await Interop.UnregisterPreventDefaultKeys(_registeredId); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+}

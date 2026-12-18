@@ -4952,3 +4952,297 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   .lumeo-keyreveal-real { animation: none; }
 }
 /* ===== CronSchedule, Testimonial, KeyReveal — end ===== */
+/* ===== RewriteDiff (#691) ===== */
+.lumeo-rewrite-diff {
+  --lumeo-rewrite-diff-added: var(--color-success-text);
+  --lumeo-rewrite-diff-removed: var(--color-destructive);
+  --lumeo-rewrite-diff-surface: var(--color-card);
+  --lumeo-rewrite-diff-text: var(--color-card-foreground);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: min(var(--lumeo-rewrite-diff-width), 100%);
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--lumeo-rewrite-diff-radius);
+  background: var(--lumeo-rewrite-diff-surface);
+  color: var(--lumeo-rewrite-diff-text);
+}
+.lumeo-rewrite-diff svg { width: 1em; height: 1em; flex: none; }
+.lumeo-rewrite-diff [data-slot="rewrite-diff-header"] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-title"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.lumeo-rewrite-diff[data-state="done"] [data-slot="rewrite-diff-title"] svg { color: var(--lumeo-rewrite-diff-added); }
+.lumeo-rewrite-diff [data-slot="rewrite-diff-count"] {
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--lumeo-rewrite-diff-text) 60%, transparent);
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-text"] {
+  font-size: var(--lumeo-rewrite-diff-font-size);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-edit"] {
+  border-radius: 0.35em;
+  outline: none;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-edit"]:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.lumeo-rewrite-diff del,
+.lumeo-rewrite-diff ins {
+  padding: 0 0.15em;
+  border-radius: 0.25em;
+  text-decoration: none;
+  transition: color var(--lumeo-rewrite-diff-duration) ease, background-color var(--lumeo-rewrite-diff-duration) ease;
+}
+.lumeo-rewrite-diff del {
+  color: var(--lumeo-rewrite-diff-removed);
+  background: color-mix(in oklab, var(--lumeo-rewrite-diff-removed) 14%, transparent);
+}
+.lumeo-rewrite-diff[data-strike="true"] del { text-decoration: line-through; text-decoration-thickness: 0.08em; }
+.lumeo-rewrite-diff ins {
+  color: var(--lumeo-rewrite-diff-added);
+  background: color-mix(in oklab, var(--lumeo-rewrite-diff-added) 14%, transparent);
+}
+.lumeo-rewrite-diff del + ins { margin-inline-start: 0.25em; }
+/* A decided edit shows only the wording that stays, with a brief flash of the side that won. */
+.lumeo-rewrite-diff [data-slot="rewrite-diff-change"][data-state="accepted"] del,
+.lumeo-rewrite-diff [data-slot="rewrite-diff-change"][data-state="rejected"] ins { display: none; }
+.lumeo-rewrite-diff [data-slot="rewrite-diff-change"][data-state="accepted"] ins {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  animation: lumeo-rewrite-diff-settle-added var(--lumeo-rewrite-diff-duration) ease-out;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-change"][data-state="rejected"] del {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+  animation: lumeo-rewrite-diff-settle-removed var(--lumeo-rewrite-diff-duration) ease-out;
+}
+@keyframes lumeo-rewrite-diff-settle-added {
+  from { background: color-mix(in oklab, var(--lumeo-rewrite-diff-added) 32%, transparent); color: var(--lumeo-rewrite-diff-added); }
+  to { background: transparent; color: inherit; }
+}
+@keyframes lumeo-rewrite-diff-settle-removed {
+  from { background: color-mix(in oklab, var(--lumeo-rewrite-diff-removed) 24%, transparent); color: var(--lumeo-rewrite-diff-removed); }
+  to { background: transparent; color: inherit; }
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-actions"] {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline-start: 0.3em;
+  vertical-align: middle;
+  font-size: 0.8em;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-actions"] button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  background: var(--lumeo-rewrite-diff-surface);
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-accept"]:hover {
+  border-color: var(--lumeo-rewrite-diff-added);
+  background: color-mix(in oklab, var(--lumeo-rewrite-diff-added) 16%, var(--lumeo-rewrite-diff-surface));
+  color: var(--lumeo-rewrite-diff-added);
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-reject"]:hover {
+  border-color: var(--lumeo-rewrite-diff-removed);
+  background: color-mix(in oklab, var(--lumeo-rewrite-diff-removed) 16%, var(--lumeo-rewrite-diff-surface));
+  color: var(--lumeo-rewrite-diff-removed);
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-actions"] button:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 1px;
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-footer"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--color-border);
+}
+.lumeo-rewrite-diff [data-slot="rewrite-diff-bulk"] { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lumeo-rewrite-diff-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-rewrite-diff del,
+  .lumeo-rewrite-diff ins,
+  .lumeo-rewrite-diff [data-slot="rewrite-diff-actions"] button { transition: none !important; animation: none !important; }
+}
+/* ===== RewriteDiff (#691) — end ===== */
+
+/* ===== BranchedMenu (#688) ===== */
+.lumeo-branched-menu {
+  --lumeo-branched-menu-ink: var(--color-foreground);
+  --lumeo-branched-menu-accent: var(--color-primary);
+  --lumeo-branched-menu-line: var(--color-border);
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(10rem, 100%);
+  max-width: min(var(--lumeo-branched-menu-width), 100%);
+  font-size: var(--lumeo-branched-menu-font-size);
+  color: var(--lumeo-branched-menu-ink);
+}
+.lumeo-branched-menu ul { margin: 0; padding: 0; list-style: none; }
+.lumeo-branched-menu [data-slot="branched-menu-head"] { position: relative; display: flex; }
+.lumeo-branched-menu [data-slot="branched-menu-head-svg"],
+.lumeo-branched-menu [data-slot="branched-menu-panel-svg"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.lumeo-branched-menu .lumeo-bm-trunk,
+.lumeo-branched-menu .lumeo-bm-branch {
+  fill: none;
+  stroke: var(--lumeo-branched-menu-line);
+  stroke-width: var(--lumeo-branched-menu-line-width);
+}
+.lumeo-branched-menu .lumeo-bm-marker {
+  fill: var(--lumeo-branched-menu-line);
+  stroke: none;
+  transition: fill var(--lumeo-branched-menu-fold) ease;
+}
+.lumeo-branched-menu .lumeo-bm-marker[data-active="true"] { fill: var(--lumeo-branched-menu-accent); }
+.lumeo-branched-menu .lumeo-bm-accent {
+  fill: none;
+  stroke: var(--lumeo-branched-menu-accent);
+  stroke-width: var(--lumeo-branched-menu-line-width);
+  stroke-dasharray: 1;
+  animation-name: lumeo-branched-menu-draw;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+@keyframes lumeo-branched-menu-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.lumeo-branched-menu [data-slot="branched-menu-trigger"],
+.lumeo-branched-menu [data-slot="branched-menu-item"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 0.75rem 0 var(--lumeo-branched-menu-indent);
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: color-mix(in oklab, var(--lumeo-branched-menu-ink) 65%, transparent);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.lumeo-branched-menu [data-slot="branched-menu-trigger"],
+.lumeo-branched-menu [data-slot="branched-menu-head"] > [data-slot="branched-menu-item"] {
+  padding-left: calc(var(--lumeo-branched-menu-trunk) + 16px);
+  font-size: calc(var(--lumeo-branched-menu-font-size) + 1px);
+  font-weight: 500;
+  color: var(--lumeo-branched-menu-ink);
+}
+.lumeo-branched-menu [data-slot="branched-menu-head"] > [data-slot="branched-menu-item"] {
+  color: color-mix(in oklab, var(--lumeo-branched-menu-ink) 65%, transparent);
+}
+.lumeo-branched-menu [data-slot="branched-menu-trigger"]:hover,
+.lumeo-branched-menu [data-slot="branched-menu-item"]:hover { color: var(--lumeo-branched-menu-ink); }
+.lumeo-branched-menu [data-slot="branched-menu-item"][data-active="true"] {
+  color: var(--lumeo-branched-menu-accent);
+  font-weight: 500;
+}
+.lumeo-branched-menu [data-slot="branched-menu-trigger"]:focus-visible,
+.lumeo-branched-menu [data-slot="branched-menu-item"]:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+.lumeo-branched-menu [data-slot="branched-menu-label"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lumeo-branched-menu [data-slot="branched-menu-icon"] {
+  display: inline-flex;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+.lumeo-branched-menu [data-slot="branched-menu-icon"] svg { width: 100%; height: 100%; }
+.lumeo-branched-menu .lumeo-bm-chevron {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-start: auto;
+  transition: transform var(--lumeo-branched-menu-fold) ease;
+}
+.lumeo-branched-menu [data-slot="branched-menu-section"][data-open="true"] .lumeo-bm-chevron { transform: rotate(180deg); }
+.lumeo-branched-menu [data-slot="branched-menu-panel"] {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--lumeo-branched-menu-fold) ease, visibility 0s linear var(--lumeo-branched-menu-fold);
+}
+.lumeo-branched-menu [data-slot="branched-menu-panel"][data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows var(--lumeo-branched-menu-fold) ease, visibility 0s linear 0s;
+}
+.lumeo-branched-menu [data-slot="branched-menu-panel-inner"] {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.lumeo-branched-menu [data-slot="branched-menu-child"] { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-branched-menu .lumeo-bm-accent { animation: none !important; }
+  .lumeo-branched-menu [data-slot="branched-menu-panel"],
+  .lumeo-branched-menu .lumeo-bm-chevron,
+  .lumeo-branched-menu .lumeo-bm-marker { transition: none !important; }
+}
+/* ===== BranchedMenu (#688) — end ===== */
