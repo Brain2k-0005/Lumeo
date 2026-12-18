@@ -186,6 +186,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
+| ReceiptPrinter | A small printer feeding a two-item receipt, tear it off |
 | SpinViewer | A small 3D kettle on a turntable, drag to spin, pinned notes |
 | SplitFlapText | A short departure board flipping through two phrases |
 | Keycaps | Five keys typing a word in a loop |
@@ -193,6 +194,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextPath | A ring of text turning slowly |
 | StoryPlayer | A small 9:16 story with three drawn slides, progress bars run on their own |
+| TearTicket | A small concert ticket, drag the stub to tear it off |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |
 | Heading | A compact section header (eyebrow + subheading) |

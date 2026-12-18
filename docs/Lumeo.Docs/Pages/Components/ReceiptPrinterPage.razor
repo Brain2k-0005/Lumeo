@@ -1,0 +1,270 @@
+@page "/components/receipt-printer"
+@using System.Globalization
+
+<PageTitle>ReceiptPrinter — Lumeo</PageTitle>
+
+<PageHeader Title="ReceiptPrinter" Description="A thermal printer that feeds a receipt out of its slot line by line. Tear it off with a drag, a flick, a click or the keyboard, or print it on real paper." />
+
+<InstallUsage Component="ReceiptPrinter" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>An order confirmation or a checkout that should feel like a receipt coming out of a machine.</li>
+        <li>Summaries and tickets laid out as paper: a year in review, a booking, a queue number.</li>
+        <li>Anywhere the person may also want the receipt on paper: one button prints the receipt alone.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Items, tax and a barcode" Code="@_basicCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <ReceiptPrinter @ref="_printer" Title="LEDGER &amp; LOAF" Subtitle="12 Mill Lane" Order="1042" Items="_items" Currency="$" TaxRate="0.07m"
+                            Footer="Thanks for stopping by." Timestamp="_when" Intro="false"
+                            OnPrinted="@(() => _printed++)" OnTear="@(() => _torn++)" />
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _printer!.PrintAsync())">Print the next one</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _printer!.TearAsync())">Tear off</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _printer!.PrintDocumentAsync())">Print on paper</Button>
+            </Stack>
+            <Lumeo.Text Size="sm" Color="muted">Printed <span class="font-mono text-foreground">@_printed</span> · torn off <span class="font-mono text-foreground">@_torn</span></Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own lines, in another culture" Code="@_linesCode">
+        <Stack Gap="4" Align="center" Class="w-full">
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center">
+                @foreach (var c in _cultures)
+                {
+                    var culture = c;
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_culture == culture ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _culture = culture)">@culture</Button>
+                }
+            </Stack>
+            <ReceiptPrinter Culture="@Culture(_culture)" Lines="@Lines" Width="300" Speed="1.6" Intro="false" ShowPrintButton="true" />
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Autoplay" Code="@_autoCode">
+        <div class="w-full flex justify-center">
+            <ReceiptPrinter Title="QUEUE TICKET" Order="40" Items="@_queue" Hold="1800" Speed="1.4" Autoplay="true" Footer="Please wait to be called." ShowTimestamp="false" Barcode="true" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Free content and theming with CSS variables" Code="@_themeCode">
+        <div class="w-full flex justify-center">
+            <ReceiptPrinter Intro="false" Speed="2"
+                            style="--lumeo-receipt-printer-paper: color-mix(in oklab, var(--color-primary) 8%, var(--color-card)); --lumeo-receipt-printer-body: var(--color-primary); --lumeo-receipt-printer-light: var(--color-warning)">
+                <div class="text-center text-sm font-semibold tracking-widest">GIFT CARD</div>
+                <div class="my-3 text-center text-3xl font-bold tabular-nums">25.00</div>
+                <div class="text-center text-[11px] opacity-70">ChildContent is printed as it is, with the paper and ink variables of the sheet.</div>
+            </ReceiptPrinter>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Content.</strong> Give it <code class="text-xs bg-muted px-1 py-0.5 rounded">Items</code> and the layout is built for you: title, order number and time, one row per item (<code class="text-xs bg-muted px-1 py-0.5 rounded">Qty</code> above one prints as "2 × name"), subtotal, tax, total, a barcode from the order number and a footer. Or set <code class="text-xs bg-muted px-1 py-0.5 rounded">Lines</code> to lay the paper out yourself with titles, text, rows, dividers, barcodes, QR codes and spaces. <code class="text-xs bg-muted px-1 py-0.5 rounded">ChildContent</code> is printed after either. With none of them the printer renders empty.</li>
+        <li><strong>Numbers.</strong> Amounts, the tax percentage and the time are formatted with <code class="text-xs bg-muted px-1 py-0.5 rounded">Culture</code> (the current culture by default); <code class="text-xs bg-muted px-1 py-0.5 rounded">Currency</code> replaces only the symbol. Tax is rounded to the culture's currency digits.</li>
+        <li><strong>Printing animation.</strong> The paper rises from the slot one line at a time at <code class="text-xs bg-muted px-1 py-0.5 rounded">Speed</code>, leaning back by <code class="text-xs bg-muted px-1 py-0.5 rounded">Curl</code>. <code class="text-xs bg-muted px-1 py-0.5 rounded">OnPrinted</code> fires when the last line is out. It starts when the printer scrolls into view.</li>
+        <li><strong>Tearing.</strong> Drag the paper upward (or flick it, or click it) and it comes away and falls. <code class="text-xs bg-muted px-1 py-0.5 rounded">OnTear</code> fires then. <code class="text-xs bg-muted px-1 py-0.5 rounded">PrintAsync()</code> prints the next receipt: the order number counts up and the time moves on a minute. A receipt still hanging is torn off first.</li>
+        <li><strong>Autoplay.</strong> Off by default, so a receipt waits for a hand. With it on, the finished receipt is torn off after <code class="text-xs bg-muted px-1 py-0.5 rounded">Hold</code> milliseconds and the next one prints, while the printer is in view.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the receipt appears at once, there is no intro or curl, and a torn receipt fades out instead of falling.</li>
+        <li><strong>Performance.</strong> All motion is in <code class="text-xs bg-muted px-1 py-0.5 rounded">requestAnimationFrame</code>, paused while the printer is off screen or the tab is hidden. At most 500 items and 1000 lines are printed.</li>
+    </ul>
+
+    <Heading Id="printing" Level="3" Class="scroll-mt-20">Printing on paper</Heading>
+    <p class="text-sm text-muted-foreground">
+        <code class="text-xs bg-muted px-1 py-0.5 rounded">PrintDocumentAsync()</code> (or <code class="text-xs bg-muted px-1 py-0.5 rounded">ShowPrintButton</code>) prints the receipt alone, without opening a popup window.
+        A clean copy of the paper is placed in its own element at the end of <code class="text-xs bg-muted px-1 py-0.5 rounded">&lt;body&gt;</code>, the page's print stylesheet hides everything else, the browser's print dialog opens, and the copy is removed again afterwards.
+        The copy is the complete receipt whatever the animation is showing. On paper it is always dark ink on white (<code class="text-xs bg-muted px-1 py-0.5 rounded">--lumeo-receipt-printer-print-paper</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">-print-ink</code>), also in dark mode, and the torn edges are straight.
+        Pressing Ctrl+P yourself prints the whole page as usual; use the action when only the receipt should come out.
+    </p>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">When the receipt is finished a "Tear off the receipt" button inside the paper becomes available. "Receipt printed" and "Receipt torn off" are announced politely.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Focus the receipt (once it has finished printing).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Tear it off.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default. Override them for all printers in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-receipt-printer { --lumeo-receipt-printer-ink: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-receipt-printer-ink: ..."</code>; there is no colour parameter and no theme parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-receipt-printer-paper</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card)</td><td class="px-3 py-2">The paper</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-receipt-printer-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card-foreground)</td><td class="px-3 py-2">The print, barcode and QR code</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-receipt-printer-body</td><td class="px-3 py-2 font-mono text-[13px]">graphite mixed from the theme</td><td class="px-3 py-2">The printer body</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-receipt-printer-light</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-success)</td><td class="px-3 py-2">The status light</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-receipt-printer-print-paper</td><td class="px-3 py-2 font-mono text-[13px]">white</td><td class="px-3 py-2">Paper colour of a real printout</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-receipt-printer-print-ink</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Ink colour of a real printout</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The labels the receipt prints (<em>Order</em>, <em>Subtotal</em>, <em>Tax</em>, <em>Total</em>), the print button, the accessible names and the announcements come from Lumeo's localization
+        (<code class="font-mono text-[13px]">ReceiptPrinter.*</code> keys, shipped for every Lumeo locale). Text you pass in (title, items, lines, footer) is printed as you wrote it.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">ReceiptPrinter</Heading>
+            <PropsTable Slug="receipt-printer" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PrintAsync()</code>: prints a fresh receipt (order number plus one, time plus a minute).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task TearAsync()</code>: tears off the finished receipt.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PrintDocumentAsync()</code>: opens the browser's print dialog for the receipt alone.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Receipt types</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptPrinter.ReceiptItem(string Name, decimal Price, int Qty = 1)</code>: an item; <code class="text-xs bg-muted px-1 py-0.5 rounded">Price</code> is per unit.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptPrinter.ReceiptLine</code> and its kinds: <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptTitle(Text)</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptText(Text, Align, Bold)</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptRow(Label, Value, Bold)</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptDivider(Kind)</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptBarcode(Value, ShowText)</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptQr(Value, Size)</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptSpace(Height)</code>.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptPrinter.LineAlign</code> (Left, Center, Right) and <code class="text-xs bg-muted px-1 py-0.5 rounded">ReceiptPrinter.DividerKind</code> (Dashed, Dotted, Solid, Double).</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/tear-ticket" class="text-primary hover:underline">TearTicket</a> — A ticket whose perforated stub tears off by hand.</li>
+        <li><a href="/components/barcode" class="text-primary hover:underline">Barcode</a> — Code 128, Code 39 and EAN-13 barcodes.</li>
+        <li><a href="/components/qr-code" class="text-primary hover:underline">QRCode</a> — QR codes drawn as SVG.</li>
+    </ul>
+</div>
+
+@code {
+    private ReceiptPrinter? _printer;
+    private int _printed, _torn;
+    private readonly DateTime _when = new(2026, 3, 14, 8, 41, 0);
+
+    private readonly IReadOnlyList<ReceiptPrinter.ReceiptItem> _items = new List<ReceiptPrinter.ReceiptItem>
+    {
+        new("Sourdough loaf", 5.50m, 2),
+        new("Flat white", 3.80m),
+        new("Almond croissant", 3.40m),
+        new("Oat cookie", 2.25m, 3),
+    };
+
+    private readonly IReadOnlyList<ReceiptPrinter.ReceiptItem> _queue = new List<ReceiptPrinter.ReceiptItem>();
+
+    private readonly string[] _cultures = { "en-US", "de-DE", "fr-FR", "ja-JP" };
+
+    // The docs site runs with InvariantGlobalization, so the number formats are set by hand here.
+    // In a normal app, CultureInfo.GetCultureInfo("de-DE") is all you need.
+    private static CultureInfo Culture(string name)
+    {
+        var c = new CultureInfo(name);
+        var nf = c.NumberFormat;
+        switch (name)
+        {
+            case "de-DE": nf.CurrencySymbol = "€"; nf.CurrencyDecimalSeparator = ","; nf.CurrencyGroupSeparator = "."; nf.NumberDecimalSeparator = ","; nf.NumberGroupSeparator = "."; nf.CurrencyPositivePattern = 3; break;
+            case "fr-FR": nf.CurrencySymbol = "€"; nf.CurrencyDecimalSeparator = ","; nf.CurrencyGroupSeparator = " "; nf.NumberDecimalSeparator = ","; nf.NumberGroupSeparator = " "; nf.CurrencyPositivePattern = 3; break;
+            case "ja-JP": nf.CurrencySymbol = "¥"; nf.CurrencyDecimalDigits = 0; break;
+            default: nf.CurrencySymbol = "$"; break;
+        }
+        return c;
+    }
+    private string _culture = "en-US";
+
+    private IReadOnlyList<ReceiptPrinter.ReceiptLine> Lines
+    {
+        get
+        {
+            var culture = Culture(_culture);
+            string Money(decimal v) => v.ToString("C", culture);
+            return new List<ReceiptPrinter.ReceiptLine>
+            {
+                new ReceiptPrinter.ReceiptTitle("YOUR YEAR IN COFFEE"),
+                new ReceiptPrinter.ReceiptText("Prepared for a regular", ReceiptPrinter.LineAlign.Center),
+                new ReceiptPrinter.ReceiptDivider(ReceiptPrinter.DividerKind.Double),
+                new ReceiptPrinter.ReceiptRow("Visits", 212.ToString("N0", culture)),
+                new ReceiptPrinter.ReceiptRow("Cups", 341.ToString("N0", culture)),
+                new ReceiptPrinter.ReceiptRow("Favourite", "Flat white"),
+                new ReceiptPrinter.ReceiptDivider(),
+                new ReceiptPrinter.ReceiptRow("Total spent", Money(1284.5m), Bold: true),
+                new ReceiptPrinter.ReceiptSpace(10),
+                new ReceiptPrinter.ReceiptQr("https://example.com/year-in-coffee", 88),
+                new ReceiptPrinter.ReceiptText("Scan to see the details", ReceiptPrinter.LineAlign.Center),
+            };
+        }
+    }
+
+    private const string _basicCode = @"<ReceiptPrinter @ref=""_printer"" Title=""LEDGER & LOAF"" Subtitle=""12 Mill Lane""
+                Order=""1042"" Items=""_items"" Currency=""$"" TaxRate=""0.07m""
+                Footer=""Thanks for stopping by.""
+                OnPrinted=""@(() => _printed++)"" OnTear=""@(() => _torn++)"" />
+
+<Button OnClick=""@(() => _printer!.PrintAsync())"">Print the next one</Button>
+<Button OnClick=""@(() => _printer!.TearAsync())"">Tear off</Button>
+<Button OnClick=""@(() => _printer!.PrintDocumentAsync())"">Print on paper</Button>
+
+@code {
+    private ReceiptPrinter? _printer;
+    private int _printed, _torn;
+
+    private readonly IReadOnlyList<ReceiptPrinter.ReceiptItem> _items = new List<ReceiptPrinter.ReceiptItem>
+    {
+        new(""Sourdough loaf"", 5.50m, 2),
+        new(""Flat white"", 3.80m),
+    };
+}";
+
+    private const string _linesCode = @"<ReceiptPrinter Culture=""@CultureInfo.GetCultureInfo(""de-DE"")"" Lines=""_lines"" Width=""300"" ShowPrintButton=""true"" />
+
+@code {
+    private readonly IReadOnlyList<ReceiptPrinter.ReceiptLine> _lines = new List<ReceiptPrinter.ReceiptLine>
+    {
+        new ReceiptPrinter.ReceiptTitle(""YOUR YEAR IN COFFEE""),
+        new ReceiptPrinter.ReceiptDivider(ReceiptPrinter.DividerKind.Double),
+        new ReceiptPrinter.ReceiptRow(""Visits"", ""212""),
+        new ReceiptPrinter.ReceiptRow(""Total spent"", ""1.284,50 €"", Bold: true),
+        new ReceiptPrinter.ReceiptQr(""https://example.com/year-in-coffee"", 88),
+    };
+}";
+
+    private const string _autoCode = @"<ReceiptPrinter Title=""QUEUE TICKET"" Order=""40"" Autoplay=""true"" Hold=""1800"" Speed=""1.4""
+                Footer=""Please wait to be called."" ShowTimestamp=""false"" />";
+
+    private const string _themeCode = @"<ReceiptPrinter style=""--lumeo-receipt-printer-paper: color-mix(in oklab, var(--color-primary) 8%, var(--color-card));
+                         --lumeo-receipt-printer-body: var(--color-primary);
+                         --lumeo-receipt-printer-light: var(--color-warning)"">
+    <div class=""text-center text-sm font-semibold tracking-widest"">GIFT CARD</div>
+    <div class=""my-3 text-center text-3xl font-bold"">25.00</div>
+</ReceiptPrinter>";
+}

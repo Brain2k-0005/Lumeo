@@ -131,6 +131,8 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["CenterFlow"] = "Lumeo.Motion",
     ["NetworkGraph"] = "Lumeo.Motion",
     ["Pipeline"] = "Lumeo.Motion",
+    ["TearTicket"] = "Lumeo.Motion",
+    ["ReceiptPrinter"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -338,6 +340,8 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["CenterFlow"] = "Motion",
     ["NetworkGraph"] = "Motion",
     ["Pipeline"] = "Motion",
+    ["TearTicket"] = "Motion",
+    ["ReceiptPrinter"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -485,6 +489,8 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["MarkingMenu"] = "Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.",
     ["PhotoStraighten"] = "Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.",
     ["Envelope"] = "A tinted sleeve with a double-sided card that pulls out on hover, slides free on click and flips in 3D; compose it from parts or use one of five ready-made designs.",
+    ["TearTicket"] = "A perforated ticket whose stub tears off by hand: paper bridges stretch and snap one by one, the stub drops away, and the ticket tilts toward the cursor.",
+    ["ReceiptPrinter"] = "A thermal printer that feeds a receipt out line by line, lets you tear it off, and prints just the receipt on paper; items and totals or your own lines, culture-aware amounts.",
     ["SpinViewer"] = "Draggable 3D turntable viewer for glTF/GLB models with momentum, autoplay, pinned hotspots, a tick ring and a contact shadow.",
     ["OrbitingIcons"] = "Items orbiting a centre point on a circular path, kept upright, with optional ring, direction, pause on hover and nested rings; pure CSS.",
     ["FocusLens"] = "A movable magnifier over an image that bends the picture near its rim; follows mouse, touch and keyboard.",
