@@ -4,6 +4,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ko = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "봉투",
+        ["Envelope.TapToOpen"] = "눌러서 열기",
+        ["Envelope.TapToFlip"] = "눌러서 뒤집기",
+        ["Envelope.TapToClose"] = "눌러서 닫기",
+        ["Envelope.Passenger"] = "승객",
+        ["Envelope.Date"] = "날짜",
+        ["Envelope.Departs"] = "출발",
+        ["Envelope.Seat"] = "좌석",
+        ["Envelope.Train"] = "열차",
+        ["Envelope.Flight"] = "항공편",
+        ["Envelope.Gate"] = "게이트",
+        ["Envelope.Boarding"] = "탑승",
+        ["Envelope.Cabin"] = "등급",
+        ["Envelope.ETicket"] = "전자 항공권",
+        ["Envelope.SmartCard.AccessId"] = "ID",
+        ["Envelope.SmartCard.Expires"] = "만료",
+        ["Envelope.SmartCard.Chip"] = "칩",
         // DataGrid
         ["DataGrid.NoData"] = "데이터 없음",
         ["DataGrid.NoDataFiltered"] = "현재 필터와 일치하는 행이 없습니다",

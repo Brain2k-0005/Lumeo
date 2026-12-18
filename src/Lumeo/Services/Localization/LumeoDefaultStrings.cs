@@ -14,6 +14,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "Envelope",
+        ["Envelope.TapToOpen"] = "Tap to open",
+        ["Envelope.TapToFlip"] = "Tap to flip",
+        ["Envelope.TapToClose"] = "Tap to close",
+        ["Envelope.Passenger"] = "Passenger",
+        ["Envelope.Date"] = "Date",
+        ["Envelope.Departs"] = "Departs",
+        ["Envelope.Seat"] = "Seat",
+        ["Envelope.Train"] = "Train",
+        ["Envelope.Flight"] = "Flight",
+        ["Envelope.Gate"] = "Gate",
+        ["Envelope.Boarding"] = "Boarding",
+        ["Envelope.Cabin"] = "Class",
+        ["Envelope.ETicket"] = "E-ticket",
+        ["Envelope.SmartCard.AccessId"] = "ID",
+        ["Envelope.SmartCard.Expires"] = "Expires",
+        ["Envelope.SmartCard.Chip"] = "Chip",
         // ── DataGrid ────────────────────────────────────────────────
         ["DataGrid.NoData"] = "No data available",
         ["DataGrid.NoDataFiltered"] = "No rows match the current filters",
@@ -1098,6 +1116,24 @@ internal static partial class LumeoDefaultStrings
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "Umschlag",
+        ["Envelope.TapToOpen"] = "Zum Öffnen tippen",
+        ["Envelope.TapToFlip"] = "Zum Wenden tippen",
+        ["Envelope.TapToClose"] = "Zum Schließen tippen",
+        ["Envelope.Passenger"] = "Fahrgast",
+        ["Envelope.Date"] = "Datum",
+        ["Envelope.Departs"] = "Abfahrt",
+        ["Envelope.Seat"] = "Sitzplatz",
+        ["Envelope.Train"] = "Zug",
+        ["Envelope.Flight"] = "Flug",
+        ["Envelope.Gate"] = "Gate",
+        ["Envelope.Boarding"] = "Boarding",
+        ["Envelope.Cabin"] = "Klasse",
+        ["Envelope.ETicket"] = "E-Ticket",
+        ["Envelope.SmartCard.AccessId"] = "ID",
+        ["Envelope.SmartCard.Expires"] = "Gültig bis",
+        ["Envelope.SmartCard.Chip"] = "Chip",
         // ── DataGrid ────────────────────────────────────────────────
         ["DataGrid.NoData"] = "Keine Daten vorhanden",
         ["DataGrid.NoDataFiltered"] = "Keine Zeilen entsprechen den aktuellen Filtern",

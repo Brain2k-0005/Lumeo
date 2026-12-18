@@ -4,6 +4,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> ZhCn = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "信封",
+        ["Envelope.TapToOpen"] = "点按打开",
+        ["Envelope.TapToFlip"] = "点按翻转",
+        ["Envelope.TapToClose"] = "点按关闭",
+        ["Envelope.Passenger"] = "乘客",
+        ["Envelope.Date"] = "日期",
+        ["Envelope.Departs"] = "出发",
+        ["Envelope.Seat"] = "座位",
+        ["Envelope.Train"] = "列车",
+        ["Envelope.Flight"] = "航班",
+        ["Envelope.Gate"] = "登机口",
+        ["Envelope.Boarding"] = "登机",
+        ["Envelope.Cabin"] = "舱位",
+        ["Envelope.ETicket"] = "电子票",
+        ["Envelope.SmartCard.AccessId"] = "ID",
+        ["Envelope.SmartCard.Expires"] = "有效期",
+        ["Envelope.SmartCard.Chip"] = "芯片",
         // DataGrid
         ["DataGrid.NoData"] = "暂无数据",
         ["DataGrid.NoDataFiltered"] = "没有行匹配当前筛选条件",

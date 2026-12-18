@@ -4,6 +4,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ru = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "Конверт",
+        ["Envelope.TapToOpen"] = "Нажмите, чтобы открыть",
+        ["Envelope.TapToFlip"] = "Нажмите, чтобы перевернуть",
+        ["Envelope.TapToClose"] = "Нажмите, чтобы закрыть",
+        ["Envelope.Passenger"] = "Пассажир",
+        ["Envelope.Date"] = "Дата",
+        ["Envelope.Departs"] = "Отправление",
+        ["Envelope.Seat"] = "Место",
+        ["Envelope.Train"] = "Поезд",
+        ["Envelope.Flight"] = "Рейс",
+        ["Envelope.Gate"] = "Выход",
+        ["Envelope.Boarding"] = "Посадка",
+        ["Envelope.Cabin"] = "Класс",
+        ["Envelope.ETicket"] = "Электронный билет",
+        ["Envelope.SmartCard.AccessId"] = "ID",
+        ["Envelope.SmartCard.Expires"] = "Действует до",
+        ["Envelope.SmartCard.Chip"] = "Чип",
         // DataGrid
         ["DataGrid.NoData"] = "Нет данных",
         ["DataGrid.NoDataFiltered"] = "Нет строк, соответствующих текущим фильтрам",

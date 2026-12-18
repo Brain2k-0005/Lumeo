@@ -1,0 +1,95 @@
+@namespace Lumeo
+@inherits EnvelopeDesign
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<Envelope @attributes="EnvelopeParameters">
+    <EnvelopeSleeve />
+    <EnvelopeEmblem ChildContent="@CenterIcon" />
+    <EnvelopeTitle ChildContent="@Text(SleeveTitle)" Subtitle="@SleeveSubtitle" />
+    <EnvelopeCard Class="@CardClass">
+        <EnvelopeFront>
+            @if (Has(TicketTitle) || Has(AirlineCompany))
+            {
+                <EnvelopeBand Aside="@Text(AirlineCompany)">@TicketTitle</EnvelopeBand>
+            }
+            @if (Has(Origin) || Has(Destination))
+            {
+                <span class="lumeo-envelope-route lumeo-envelope-route-pair">
+                    <span>@Origin</span>
+                    <span class="lumeo-envelope-route-line" aria-hidden="true"></span>
+                    <span>@Destination</span>
+                </span>
+            }
+            else if (Has(FlightRoute))
+            {
+                <span class="lumeo-envelope-route">@FlightRoute</span>
+            }
+            <EnvelopeStat Label="@L["Envelope.Passenger"]" Value="@PassengerName" />
+            <span class="lumeo-envelope-row">
+                <EnvelopeStat Label="@L["Envelope.Flight"]" Value="@FlightNumber" />
+                <EnvelopeStat Label="@L["Envelope.Gate"]" Value="@Gate" />
+                <EnvelopeStat Label="@L["Envelope.Boarding"]" Value="@BoardingTime" />
+                <EnvelopeStat Label="@L["Envelope.Seat"]" Value="@SeatNumber" />
+                <EnvelopeStat Label="@L["Envelope.Cabin"]" Value="@CabinClass" />
+            </span>
+        </EnvelopeFront>
+        <EnvelopeBack>
+            <EnvelopeTitle Class="lumeo-envelope-card-title lumeo-envelope-pad-top" ChildContent="@Text(Slogan)" />
+            <EnvelopeStat Label="@L["Envelope.ETicket"]" Value="@ETicketNumber" />
+            <EnvelopeStatList Items="Metrics" />
+            @if (Has(BarcodeNumber) || Has(WebsiteUrl))
+            {
+                <EnvelopePerforation />
+                <EnvelopeBarcode Code="@BarcodeNumber" />
+                <EnvelopeLabel ChildContent="@Text(WebsiteUrl)" />
+            }
+        </EnvelopeBack>
+    </EnvelopeCard>
+</Envelope>
+
+@code {
+    /// <summary>The ticket type, in the band across the top of the front.</summary>
+    [Parameter] public string? TicketTitle { get; set; }
+
+    /// <summary>The passenger's name.</summary>
+    [Parameter] public string? PassengerName { get; set; }
+
+    /// <summary>The route as one piece of text. Ignored when <see cref="Origin"/> or <see cref="Destination"/> is set.</summary>
+    [Parameter] public string? FlightRoute { get; set; }
+
+    /// <summary>Where the flight starts, large on the left of the route.</summary>
+    [Parameter] public string? Origin { get; set; }
+
+    /// <summary>Where the flight ends, large on the right of the route.</summary>
+    [Parameter] public string? Destination { get; set; }
+
+    /// <summary>The flight number.</summary>
+    [Parameter] public string? FlightNumber { get; set; }
+
+    /// <summary>The gate.</summary>
+    [Parameter] public string? Gate { get; set; }
+
+    /// <summary>The boarding time.</summary>
+    [Parameter] public string? BoardingTime { get; set; }
+
+    /// <summary>The seat.</summary>
+    [Parameter] public string? SeatNumber { get; set; }
+
+    /// <summary>The cabin class.</summary>
+    [Parameter] public string? CabinClass { get; set; }
+
+    /// <summary>The airline, at the end of the front band.</summary>
+    [Parameter] public string? AirlineCompany { get; set; }
+
+    /// <summary>A line of text on the back.</summary>
+    [Parameter] public string? Slogan { get; set; }
+
+    /// <summary>The e-ticket number on the back.</summary>
+    [Parameter] public string? ETicketNumber { get; set; }
+
+    /// <summary>The number the back barcode is drawn from and prints.</summary>
+    [Parameter] public string? BarcodeNumber { get; set; }
+
+    /// <summary>A web address printed on the back.</summary>
+    [Parameter] public string? WebsiteUrl { get; set; }
+}

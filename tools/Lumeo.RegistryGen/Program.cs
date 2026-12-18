@@ -115,6 +115,7 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["SlideToConfirm"] = "Lumeo.Motion",
     ["MarkingMenu"] = "Lumeo.Motion",
     ["PhotoStraighten"] = "Lumeo.Motion",
+    ["Envelope"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -299,6 +300,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["SlideToConfirm"] = "Motion",
     ["MarkingMenu"] = "Motion",
     ["PhotoStraighten"] = "Motion",
+    ["Envelope"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -439,6 +441,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["HoldButton"] = "Press-and-hold-to-confirm button with a sweeping fill, smooth early-release drain and a drawn check.",
     ["MarkingMenu"] = "Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.",
     ["PhotoStraighten"] = "Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.",
+    ["Envelope"] = "A tinted sleeve with a double-sided card that pulls out on hover, slides free on click and flips in 3D; compose it from parts or use one of five ready-made designs.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

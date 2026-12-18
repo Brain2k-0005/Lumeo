@@ -166,6 +166,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | BorderBeam | A small pricing card with the beam looping around it |
 | Confetti | "Celebrate!" button — click fires a burst |
 | Dock | 4 icons, cursor-proximity magnify on hover |
+| Envelope | A gift-voucher envelope; hover pulls the card out, click flips it |
 | HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
 | LiquidGauge | A draggable gauge at 62% next to a read-only one in the warn state |
 | MarkingMenu | Small surface with a 4-sector ring, hold or flick to pick |
