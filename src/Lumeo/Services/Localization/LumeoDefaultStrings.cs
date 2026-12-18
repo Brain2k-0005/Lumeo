@@ -1190,6 +1190,18 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "All changes rejected.",
         ["RewriteDiff.Announce.Undone"] = "Last decision undone. {0} remaining.",
         ["BranchedMenu.Label"] = "Menu",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "Trim audio",
+        ["TrimRange.Start"] = "Start",
+        ["TrimRange.Length"] = "Length",
+        ["TrimRange.End"] = "End",
+        ["TrimRange.StartHandle"] = "Trim start",
+        ["TrimRange.EndHandle"] = "Trim end",
+        ["TrimRange.Play"] = "Play selection",
+        ["TrimRange.Pause"] = "Pause",
+        ["ChapterRail.Label"] = "Playback position",
+        ["ChapterRail.ValueText"] = "{0} of {1}, Chapter: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} of {1}",
     };
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
@@ -2346,6 +2358,18 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "Alle Änderungen abgelehnt.",
         ["RewriteDiff.Announce.Undone"] = "Letzte Entscheidung rückgängig gemacht. {0} offen.",
         ["BranchedMenu.Label"] = "Menü",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "Audio kürzen",
+        ["TrimRange.Start"] = "Start",
+        ["TrimRange.Length"] = "Länge",
+        ["TrimRange.End"] = "Ende",
+        ["TrimRange.StartHandle"] = "Anfang kürzen",
+        ["TrimRange.EndHandle"] = "Ende kürzen",
+        ["TrimRange.Play"] = "Auswahl abspielen",
+        ["TrimRange.Pause"] = "Pause",
+        ["ChapterRail.Label"] = "Wiedergabeposition",
+        ["ChapterRail.ValueText"] = "{0} von {1}, Kapitel: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} von {1}",
     };
 
     internal static void ApplyDefaults(LumeoLocalizationOptions options)

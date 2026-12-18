@@ -308,5 +308,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "همه تغییرها رد شدند.",
         ["RewriteDiff.Announce.Undone"] = "آخرین تصمیم واگرد شد. {0} مورد باقی مانده.",
         ["BranchedMenu.Label"] = "منو",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "برش صدا",
+        ["TrimRange.Start"] = "شروع",
+        ["TrimRange.Length"] = "طول",
+        ["TrimRange.End"] = "پایان",
+        ["TrimRange.StartHandle"] = "شروع برش",
+        ["TrimRange.EndHandle"] = "پایان برش",
+        ["TrimRange.Play"] = "پخش بخش انتخاب‌شده",
+        ["TrimRange.Pause"] = "توقف",
+        ["ChapterRail.Label"] = "موقعیت پخش",
+        ["ChapterRail.ValueText"] = "{0} از {1}، فصل: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} از {1}",
     };
 }

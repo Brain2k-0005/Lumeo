@@ -91,6 +91,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 
 - **Button** — Versatile button with variants, sizes, icons, and loading states.
 - **Cascader** — Multi-level dropdown for hierarchical selection.
+- **ChapterRail** — Chapter timeline and scrubber: a segment per chapter, played fill, playhead, hover/focus/drag preview card with thumbnail, snapping to chapter starts.
 - **Checkbox** — Binary input with indeterminate state and accessible label.
 - **CodeEditor** **[CodeEditor]** — Source-code editor wrapping CodeMirror 6 with on-demand language packs, dark/light/auto theming, and line numbers.
 - **ColorPicker** — Hue + saturation/value picker with hex input.
@@ -127,6 +128,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Toggle** — Two-state button with pressed/unpressed styling.
 - **ToggleGroup** — Group of toggles with single or multiple selection. _(sub-components: ToggleGroupItem)_
 - **TreeSelect** — Select input with a hierarchical tree dropdown.
+- **TrimRange** — Trim a waveform or clip: two grips and a draggable selection, ruler, start/length/end times and an optional preview that plays only the selection.
 - **UploadTrigger** — Upload Trigger component.
 
 ## Layout

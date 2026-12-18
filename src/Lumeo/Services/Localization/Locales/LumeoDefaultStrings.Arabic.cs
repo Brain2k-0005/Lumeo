@@ -1041,5 +1041,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "تم رفض جميع التغييرات.",
         ["RewriteDiff.Announce.Undone"] = "تم التراجع عن آخر قرار. المتبقي: {0}.",
         ["BranchedMenu.Label"] = "القائمة",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "قص الصوت",
+        ["TrimRange.Start"] = "البداية",
+        ["TrimRange.Length"] = "المدة",
+        ["TrimRange.End"] = "النهاية",
+        ["TrimRange.StartHandle"] = "بداية القص",
+        ["TrimRange.EndHandle"] = "نهاية القص",
+        ["TrimRange.Play"] = "تشغيل المقطع المحدد",
+        ["TrimRange.Pause"] = "إيقاف مؤقت",
+        ["ChapterRail.Label"] = "موضع التشغيل",
+        ["ChapterRail.ValueText"] = "{0} من {1}، الفصل: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} من {1}",
     };
 }

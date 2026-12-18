@@ -1039,5 +1039,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "Все правки отклонены.",
         ["RewriteDiff.Announce.Undone"] = "Последнее решение отменено. Осталось: {0}.",
         ["BranchedMenu.Label"] = "Меню",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "Обрезать аудио",
+        ["TrimRange.Start"] = "Начало",
+        ["TrimRange.Length"] = "Длина",
+        ["TrimRange.End"] = "Конец",
+        ["TrimRange.StartHandle"] = "Начало обрезки",
+        ["TrimRange.EndHandle"] = "Конец обрезки",
+        ["TrimRange.Play"] = "Воспроизвести выделенное",
+        ["TrimRange.Pause"] = "Пауза",
+        ["ChapterRail.Label"] = "Позиция воспроизведения",
+        ["ChapterRail.ValueText"] = "{0} из {1}, глава: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} из {1}",
     };
 }

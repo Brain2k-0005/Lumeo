@@ -1012,5 +1012,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "Tüm değişiklikler reddedildi.",
         ["RewriteDiff.Announce.Undone"] = "Son karar geri alındı. {0} kaldı.",
         ["BranchedMenu.Label"] = "Menü",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "Sesi kırp",
+        ["TrimRange.Start"] = "Başlangıç",
+        ["TrimRange.Length"] = "Uzunluk",
+        ["TrimRange.End"] = "Bitiş",
+        ["TrimRange.StartHandle"] = "Kırpma başlangıcı",
+        ["TrimRange.EndHandle"] = "Kırpma bitişi",
+        ["TrimRange.Play"] = "Seçimi oynat",
+        ["TrimRange.Pause"] = "Duraklat",
+        ["ChapterRail.Label"] = "Oynatma konumu",
+        ["ChapterRail.ValueText"] = "{1} içinde {0}, bölüm: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{1} içinde {0}",
     };
 }

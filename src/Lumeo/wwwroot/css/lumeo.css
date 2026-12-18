@@ -4972,6 +4972,219 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 }
 .lumeo-rewrite-diff svg { width: 1em; height: 1em; flex: none; }
 .lumeo-rewrite-diff [data-slot="rewrite-diff-header"] {
+
+/* ===== TrimRange (#694) ===== */
+/* Colours are custom properties with theme defaults (zero specificity, so any rule of yours wins):
+     --lumeo-trim-range-accent       grips, selected bars, selection frame and length
+     --lumeo-trim-range-muted        waveform outside the selection
+     --lumeo-trim-range-ink          start and end times, ruler text
+     --lumeo-trim-range-surface      background of the editor
+     --lumeo-trim-range-track        background behind the waveform
+     --lumeo-trim-range-handle-ink   the lines drawn on the grips
+   Geometry (--lumeo-trim-s / -e / -h / -hw / -r) is set by the component from its parameters. */
+:where(.lumeo-trim-range) {
+  --lumeo-trim-range-accent: var(--color-primary);
+  --lumeo-trim-range-muted: color-mix(in oklab, var(--color-muted-foreground) 50%, transparent);
+  --lumeo-trim-range-ink: var(--color-foreground);
+  --lumeo-trim-range-surface: var(--color-card);
+  --lumeo-trim-range-track: var(--color-muted);
+  --lumeo-trim-range-handle-ink: var(--color-primary-foreground);
+}
+.lumeo-trim-range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--lumeo-trim-range-surface);
+  color: var(--lumeo-trim-range-ink);
+  font-size: 0.8125rem;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lumeo-trim-range[data-disabled="true"] { opacity: 0.6; }
+.lumeo-trim-range-top { display: flex; align-items: center; gap: 0.75rem; }
+.lumeo-trim-range-times {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lumeo-trim-range-time { display: flex; flex-direction: column; min-width: 0; }
+.lumeo-trim-range-time dt {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--color-muted-foreground);
+}
+.lumeo-trim-range-time dd { margin: 0; font-weight: 500; }
+.lumeo-trim-range-time-length { align-items: center; text-align: center; }
+.lumeo-trim-range-time-length dd { color: var(--lumeo-trim-range-accent); }
+.lumeo-trim-range-time:last-child { align-items: flex-end; text-align: end; }
+.lumeo-trim-range-play {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--lumeo-trim-range-track);
+  color: var(--lumeo-trim-range-ink);
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+.lumeo-trim-range-play:hover:not(:disabled) { border-color: var(--lumeo-trim-range-accent); }
+.lumeo-trim-range-play:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-trim-range-play:disabled { cursor: not-allowed; }
+.lumeo-trim-range-play svg { width: 0.875rem; height: 0.875rem; }
+.lumeo-trim-range-icon-pause { display: none; }
+.lumeo-trim-range[data-playing="true"] .lumeo-trim-range-icon-play { display: none; }
+.lumeo-trim-range[data-playing="true"] .lumeo-trim-range-icon-pause { display: block; }
+.lumeo-trim-range-ruler { padding-inline: var(--lumeo-trim-hw); height: 1.125rem; }
+.lumeo-trim-range-ruler-inner { position: relative; height: 100%; }
+.lumeo-trim-range-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.625rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted-foreground);
+}
+.lumeo-trim-range-tick::after {
+  content: "";
+  width: 1px;
+  height: 4px;
+  background: var(--color-muted-foreground);
+  opacity: 0.6;
+}
+.lumeo-trim-range-track {
+  position: relative;
+  height: var(--lumeo-trim-h);
+  padding-inline: var(--lumeo-trim-hw);
+  border-radius: var(--radius-md);
+  background: var(--lumeo-trim-range-track);
+}
+.lumeo-trim-range-lane {
+  position: relative;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.lumeo-trim-range-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding-block: 4px;
+  pointer-events: none;
+}
+.lumeo-trim-range-bars > i {
+  flex: 1 1 0;
+  min-width: 1px;
+  border-radius: var(--lumeo-trim-r);
+}
+.lumeo-trim-range-bars-muted > i { background: var(--lumeo-trim-range-muted); }
+.lumeo-trim-range-bars-accent > i { background: var(--lumeo-trim-range-accent); }
+.lumeo-trim-range-bars-accent {
+  clip-path: inset(0 calc(100% - var(--lumeo-trim-e)) 0 var(--lumeo-trim-s));
+}
+.lumeo-trim-range-selection {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--lumeo-trim-s);
+  width: calc(var(--lumeo-trim-e) - var(--lumeo-trim-s));
+  border-block: 2px solid var(--lumeo-trim-range-accent);
+  background: color-mix(in oklab, var(--lumeo-trim-range-accent) 10%, transparent);
+  touch-action: none;
+}
+.lumeo-trim-range[data-move="true"]:not([data-disabled="true"]) .lumeo-trim-range-selection { cursor: grab; }
+.lumeo-trim-range[data-dragging="true"],
+.lumeo-trim-range[data-dragging="true"] .lumeo-trim-range-selection { cursor: grabbing; }
+.lumeo-trim-range-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--lumeo-trim-hw);
+  display: grid;
+  place-items: center;
+  background: var(--lumeo-trim-range-accent);
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.lumeo-trim-range-grip-start {
+  right: calc(100% - var(--lumeo-trim-s));
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+.lumeo-trim-range-grip-end {
+  left: var(--lumeo-trim-e);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.lumeo-trim-range-grip-bar {
+  width: 2px;
+  height: 40%;
+  max-height: 1.5rem;
+  border-radius: 9999px;
+  background: var(--lumeo-trim-range-handle-ink);
+  opacity: 0.85;
+}
+.lumeo-trim-range-grip:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  z-index: 3;
+}
+.lumeo-trim-range[data-disabled="true"] .lumeo-trim-range-grip,
+.lumeo-trim-range[data-disabled="true"] .lumeo-trim-range-lane { cursor: not-allowed; }
+.lumeo-trim-range-playhead {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 9999px;
+  background: var(--lumeo-trim-range-ink);
+  pointer-events: none;
+  z-index: 2;
+}
+.lumeo-trim-range-playhead[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-trim-range-play { transition: none; }
+}
+/* ===== TrimRange (#694) — end ===== */
+
+/* ===== ChapterRail (#693) ===== */
+/* Colours are custom properties with theme defaults (zero specificity, so any rule of yours wins):
+     --lumeo-chapter-rail-accent    played part of each chapter and the playhead
+     --lumeo-chapter-rail-surface   background of the preview card
+     --lumeo-chapter-rail-ink       captions, preview text and the tint of the unplayed track
+   Geometry (--lumeo-cr-pos / -h / -gap / -thumb / -pw) is set by the component from its parameters. */
+:where(.lumeo-chapter-rail) {
+  --lumeo-chapter-rail-accent: var(--color-primary);
+  --lumeo-chapter-rail-surface: var(--color-popover);
+  --lumeo-chapter-rail-ink: var(--color-foreground);
+}
+.lumeo-chapter-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--lumeo-chapter-rail-ink);
+  font-size: 0.8125rem;
+}
+.lumeo-chapter-rail[data-disabled="true"] { opacity: 0.55; }
+.lumeo-chapter-rail-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -5202,6 +5415,9 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 }
 .lumeo-branched-menu [data-slot="branched-menu-label"] {
   flex: 1 1 auto;
+  min-height: 1.25rem;
+}
+.lumeo-chapter-rail-title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5246,3 +5462,120 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   .lumeo-branched-menu .lumeo-bm-marker { transition: none !important; }
 }
 /* ===== BranchedMenu (#688) — end ===== */
+  font-weight: 500;
+}
+.lumeo-chapter-rail-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--lumeo-chapter-rail-ink) 65%, transparent);
+}
+.lumeo-chapter-rail-bar {
+  position: relative;
+  height: max(var(--lumeo-cr-thumb), 24px);
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  border-radius: var(--radius-md);
+}
+.lumeo-chapter-rail[data-disabled="true"] .lumeo-chapter-rail-bar { cursor: not-allowed; }
+.lumeo-chapter-rail-bar:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+.lumeo-chapter-rail-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+.lumeo-chapter-rail-seg-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--lumeo-cr-h);
+  margin-inline: calc(var(--lumeo-cr-gap) / 2);
+  border-radius: 9999px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--lumeo-chapter-rail-ink) 20%, transparent);
+  transition: height 140ms ease;
+}
+.lumeo-chapter-rail-seg:first-child .lumeo-chapter-rail-seg-track { margin-inline-start: 0; }
+.lumeo-chapter-rail-seg:nth-last-child(2) .lumeo-chapter-rail-seg-track { margin-inline-end: 0; }
+.lumeo-chapter-rail-seg-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(clamp(0, (var(--lumeo-cr-pos) - var(--lumeo-cr-s)) / var(--lumeo-cr-l), 1) * 100%);
+  background: var(--lumeo-chapter-rail-accent);
+}
+.lumeo-chapter-rail:not([data-disabled="true"]) .lumeo-chapter-rail-bar:hover .lumeo-chapter-rail-seg-track,
+.lumeo-chapter-rail[data-dragging="true"] .lumeo-chapter-rail-seg-track,
+.lumeo-chapter-rail-bar:focus-visible .lumeo-chapter-rail-seg-track {
+  height: calc(var(--lumeo-cr-h) * 1.7);
+}
+.lumeo-chapter-rail-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--lumeo-cr-pos) * 100%);
+  width: var(--lumeo-cr-thumb);
+  height: var(--lumeo-cr-thumb);
+  margin: calc(var(--lumeo-cr-thumb) / -2) 0 0 calc(var(--lumeo-cr-thumb) / -2);
+  border-radius: 9999px;
+  background: var(--lumeo-chapter-rail-accent);
+  box-shadow:
+    0 0 0 2px var(--color-background),
+    0 1px 4px color-mix(in oklab, var(--color-foreground) 30%, transparent);
+  transform: scale(0.85);
+  transition: transform 140ms ease;
+  pointer-events: none;
+}
+.lumeo-chapter-rail:not([data-disabled="true"]) .lumeo-chapter-rail-bar:hover .lumeo-chapter-rail-thumb,
+.lumeo-chapter-rail[data-dragging="true"] .lumeo-chapter-rail-thumb,
+.lumeo-chapter-rail-bar:focus-visible .lumeo-chapter-rail-thumb {
+  transform: scale(1.15);
+}
+.lumeo-chapter-rail-preview {
+  position: absolute;
+  bottom: calc(max(var(--lumeo-cr-thumb), 24px) + 8px);
+  left: 0;
+  width: var(--lumeo-cr-pw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--lumeo-chapter-rail-surface);
+  color: var(--lumeo-chapter-rail-ink);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--color-foreground) 18%, transparent);
+  pointer-events: none;
+  z-index: 30;
+}
+.lumeo-chapter-rail-preview[hidden],
+.lumeo-chapter-rail-preview-img[hidden],
+.lumeo-chapter-rail-preview-title[hidden] { display: none; }
+.lumeo-chapter-rail-preview-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: var(--color-muted);
+}
+.lumeo-chapter-rail-preview-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.lumeo-chapter-rail-preview-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--lumeo-chapter-rail-ink) 65%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-chapter-rail-seg-track,
+  .lumeo-chapter-rail-thumb { transition: none; }
+}
+/* ===== ChapterRail (#693) — end ===== */

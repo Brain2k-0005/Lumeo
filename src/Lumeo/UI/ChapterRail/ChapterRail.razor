@@ -1,0 +1,301 @@
+@namespace Lumeo
+@using System.Globalization
+@using System.Text
+@using System.Text.Json
+@using Microsoft.JSInterop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject ComponentInteropService Interop
+@implements IAsyncDisposable
+
+<div @ref="_root"
+     data-slot="chapter-rail"
+     class="@RootClass"
+     style="@RootStyleWithUser"
+     data-duration="@Inv(_duration)"
+     data-value="@Inv(_value)"
+     data-step="@Inv(EffectiveStep)"
+     data-snap="@(Snap ? "true" : "false")"
+     data-preview="@(ShowPreview ? "true" : "false")"
+     data-disabled="@(Disabled ? "true" : null)"
+     data-chapters="@ChaptersJson"
+     data-vt="@L["ChapterRail.ValueText", "{0}", "{1}", "{2}"]"
+     data-vt-plain="@L["ChapterRail.ValueTextPlain", "{0}", "{1}"]"
+     @attributes="_attrs">
+
+    @if (ShowTime)
+    {
+        <div class="lumeo-chapter-rail-head" aria-hidden="true">
+            <span class="lumeo-chapter-rail-title" data-cr-title>@CurrentTitle</span>
+            <span class="lumeo-chapter-rail-time"><span data-cr-elapsed>@Fmt(_value)</span><span class="lumeo-chapter-rail-sep"> / </span><span>@Fmt(_duration)</span></span>
+        </div>
+    }
+
+    <div class="lumeo-chapter-rail-bar" data-cr-bar
+         role="slider" tabindex="@(Disabled ? "-1" : "0")" aria-orientation="horizontal"
+         aria-label="@EffectiveAriaLabel"
+         aria-valuemin="0" aria-valuemax="@Inv(_duration)"
+         aria-valuenow="@Inv(_value)" aria-valuetext="@ValueText"
+         aria-disabled="@(Disabled ? "true" : null)"
+         @onkeydown="OnKey">
+        @foreach (var seg in _segments)
+        {
+            <div class="lumeo-chapter-rail-seg" data-cr-seg
+                 style="left:@(Frac(seg.Start * 100))%;width:@(Frac((seg.End - seg.Start) * 100))%;--lumeo-cr-s:@Frac(seg.Start);--lumeo-cr-l:@Frac(seg.End - seg.Start)">
+                <span class="lumeo-chapter-rail-seg-track"><span class="lumeo-chapter-rail-seg-fill"></span></span>
+            </div>
+        }
+        <span class="lumeo-chapter-rail-thumb" aria-hidden="true"></span>
+    </div>
+
+    @if (ShowPreview)
+    {
+        <div class="lumeo-chapter-rail-preview" data-cr-preview aria-hidden="true" hidden>
+            <img class="lumeo-chapter-rail-preview-img" data-cr-preview-img alt="" hidden draggable="false" />
+            <div class="lumeo-chapter-rail-preview-title" data-cr-preview-title></div>
+            <div class="lumeo-chapter-rail-preview-time" data-cr-preview-time></div>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>A named stretch of the timeline.</summary>
+    /// <param name="Title">Shown in the header, the preview and the accessible value text.</param>
+    /// <param name="Start">Where the chapter begins, in seconds. It ends where the next one begins.</param>
+    /// <param name="ThumbnailUrl">Image shown in the preview while the pointer or playhead is inside the chapter.</param>
+    public sealed record Chapter(string Title, double Start, string? ThumbnailUrl = null);
+
+    /// <summary>Resting thickness of each segment in pixels. Default 7.</summary>
+    [Parameter] public int Height { get; set; } = 7;
+
+    /// <summary>Space between chapters in pixels. Default 4.</summary>
+    [Parameter] public int Gap { get; set; } = 4;
+
+    /// <summary>Diameter of the playhead in pixels. Default 14.</summary>
+    [Parameter] public int ThumbSize { get; set; } = 14;
+
+    /// <summary>Width of the preview card in pixels. Default 148.</summary>
+    [Parameter] public int PreviewWidth { get; set; } = 148;
+
+    /// <summary>Seconds per arrow key press and per drag increment. Default 1.</summary>
+    [Parameter] public double Step { get; set; } = 1;
+
+    /// <summary>Shows a thumbnail, title and timestamp on hover, focus and drag. Default <c>true</c>.</summary>
+    [Parameter] public bool ShowPreview { get; set; } = true;
+
+    /// <summary>Shows elapsed time, total time and the chapter title above the rail. Default <c>true</c>.</summary>
+    [Parameter] public bool ShowTime { get; set; } = true;
+
+    /// <summary>Snaps to a chapter start within five pixels while scrubbing. Default <c>true</c>.</summary>
+    [Parameter] public bool Snap { get; set; } = true;
+
+    /// <summary>Disables pointer and keyboard input. Default <c>false</c>.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The chapters. Empty (the default) draws a single unnamed segment.</summary>
+    [Parameter] public IReadOnlyList<Chapter>? Chapters { get; set; }
+
+    /// <summary>Total playing time in seconds. Default 240.</summary>
+    [Parameter] public double Duration { get; set; } = 240;
+
+    /// <summary>Controlled playback position in seconds. When set it wins over the internal state.</summary>
+    [Parameter] public double? Value { get; set; }
+
+    /// <summary>Raised when the position changes, also while dragging (throttled). Makes <c>@bind-Value</c> work.</summary>
+    [Parameter] public EventCallback<double?> ValueChanged { get; set; }
+
+    /// <summary>Starting position of an uncontrolled rail. Default 0.</summary>
+    [Parameter] public double? DefaultValue { get; set; }
+
+    /// <summary>Reports the position during a drag (throttled) and on every keyboard seek.</summary>
+    [Parameter] public EventCallback<double> OnChange { get; set; }
+
+    /// <summary>Reports the final position when a drag is released and after each keyboard seek.</summary>
+    [Parameter] public EventCallback<double> OnCommit { get; set; }
+
+    /// <summary>Accessible name of the slider. Default is the localised "Playback position".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes for the container.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional attributes splatted onto the container.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ChapterRail>? _self;
+    private bool _initialized;
+    private bool _disposed;
+    private bool _dragging;
+
+    private double _duration;
+    private double _value;
+    private List<Chapter> _chapters = new();
+    private List<ChapterRailMath.Segment> _segments = new();
+    private string _chaptersJson = "[]";
+
+    // A caller's style="..." (for example colour variables) must add to the geometry variables, not replace them.
+    private Dictionary<string, object>? _attrs;
+    private string? _userStyle;
+    private string RootStyleWithUser => string.IsNullOrWhiteSpace(_userStyle) ? RootStyle : RootStyle + ";" + _userStyle;
+
+    private void SplitAttributes()
+    {
+        _userStyle = null;
+        if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var style))
+        {
+            _userStyle = Convert.ToString(style, CultureInfo.InvariantCulture);
+            _attrs = AdditionalAttributes.Where(kv => kv.Key != "style").ToDictionary(kv => kv.Key, kv => kv.Value);
+        }
+        else
+        {
+            _attrs = AdditionalAttributes;
+        }
+    }
+
+    private string RootClass => Cx.Merge("lumeo-chapter-rail", Class);
+    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? L["ChapterRail.Label"] : AriaLabel!;
+    private double EffectiveStep => Step > 0 && !double.IsNaN(Step) ? Step : 1;
+    private string ChaptersJson => _chaptersJson;
+
+    private string RootStyle =>
+        $"--lumeo-cr-pos:{Frac(_duration > 0 ? _value / _duration : 0)};" +
+        $"--lumeo-cr-h:{Math.Max(1, Height).ToString(CultureInfo.InvariantCulture)}px;" +
+        $"--lumeo-cr-gap:{Math.Max(0, Gap).ToString(CultureInfo.InvariantCulture)}px;" +
+        $"--lumeo-cr-thumb:{Math.Max(4, ThumbSize).ToString(CultureInfo.InvariantCulture)}px;" +
+        $"--lumeo-cr-pw:{Math.Max(48, PreviewWidth).ToString(CultureInfo.InvariantCulture)}px";
+
+    private string? CurrentTitle => ChapterRailMath.ChapterAt(_chapters, _value)?.Title;
+
+    private string ValueText
+    {
+        get
+        {
+            var elapsed = Fmt(_value);
+            var total = Fmt(_duration);
+            var title = CurrentTitle;
+            return string.IsNullOrWhiteSpace(title)
+                ? L["ChapterRail.ValueTextPlain", elapsed, total]
+                : L["ChapterRail.ValueText", elapsed, total, title];
+        }
+    }
+
+    private static string Inv(double v) => Math.Round(v, 4).ToString("0.####", CultureInfo.InvariantCulture);
+    private static string Frac(double v) => Math.Round(v, 6).ToString("0.######", CultureInfo.InvariantCulture);
+    private static string Fmt(double seconds) => MediaTime.Format(seconds);
+
+    protected override bool ShouldRender() => !_dragging;
+
+    protected override void OnParametersSet()
+    {
+        SplitAttributes();
+        _duration = ChapterRailMath.SafeDuration(Duration);
+        _chapters = ChapterRailMath.Normalize(Chapters, _duration);
+        _segments = ChapterRailMath.Segments(_chapters, _duration)
+            .Select(s => s with { Start = _duration > 0 ? s.Start / _duration : 0, End = _duration > 0 ? s.End / _duration : 0 })
+            .ToList();
+        _chaptersJson = BuildChaptersJson(_chapters);
+
+        if (_dragging) { /* the pointer owns the position until release */ }
+        else if (Value is { } v) _value = ChapterRailMath.Clamp(v, _duration);
+        else if (!_initialized) _value = ChapterRailMath.Clamp(DefaultValue ?? 0, _duration);
+        else _value = ChapterRailMath.Clamp(_value, _duration);
+        _initialized = true;
+    }
+
+    private static string BuildChaptersJson(List<Chapter> chapters)
+    {
+        using var ms = new System.IO.MemoryStream();
+        using (var w = new Utf8JsonWriter(ms))
+        {
+            w.WriteStartArray();
+            foreach (var c in chapters)
+            {
+                w.WriteStartArray();
+                w.WriteNumberValue(c.Start);
+                w.WriteStringValue(c.Title ?? string.Empty);
+                if (string.IsNullOrWhiteSpace(c.ThumbnailUrl)) w.WriteNullValue();
+                else w.WriteStringValue(c.ThumbnailUrl);
+                w.WriteEndArray();
+            }
+            w.WriteEndArray();
+        }
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _disposed) return;
+        try
+        {
+            _module = await Interop.ImportModuleAsync("./_content/Lumeo/js/chapter-rail.js");
+            if (_disposed)
+            {
+                await _module.DisposeAsync();
+                _module = null;
+                return;
+            }
+            _self = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("init", _root, _self);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (Disabled) return;
+        var next = ChapterRailMath.Key(e.Key, _value, _duration, EffectiveStep, _chapters);
+        if (next is null) return;
+        if (Math.Abs(next.Value - _value) < 1e-9) return;
+        _value = next.Value;
+        await Notify(commit: true);
+    }
+
+    /// <summary>Called by the pointer script while the rail is scrubbed (throttled).</summary>
+    [JSInvokable]
+    public Task OnDragFromJs(double raw, double widthPx) => InvokeAsync(async () =>
+    {
+        if (_disposed || Disabled) return;
+        _dragging = true;
+        _value = ChapterRailMath.Resolve(raw, _duration, EffectiveStep, widthPx, _chapters, Snap);
+        await Notify(commit: false);
+    });
+
+    /// <summary>Called by the pointer script when the pointer is released.</summary>
+    [JSInvokable]
+    public Task OnCommitFromJs(double raw, double widthPx) => InvokeAsync(async () =>
+    {
+        if (_disposed) return;
+        _value = ChapterRailMath.Resolve(raw, _duration, EffectiveStep, widthPx, _chapters, Snap);
+        _dragging = false;
+        await Notify(commit: true);
+        StateHasChanged();
+    });
+
+    private async Task Notify(bool commit)
+    {
+        await ValueChanged.InvokeAsync(_value);
+        await OnChange.InvokeAsync(_value);
+        if (commit) await OnCommit.InvokeAsync(_value);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("dispose", _root);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
+        _self?.Dispose();
+    }
+}

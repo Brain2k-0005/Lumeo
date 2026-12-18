@@ -1143,5 +1143,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "Alle wijzigingen afgewezen.",
         ["RewriteDiff.Announce.Undone"] = "Laatste beslissing ongedaan gemaakt. {0} resterend.",
         ["BranchedMenu.Label"] = "Menu",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "Audio bijsnijden",
+        ["TrimRange.Start"] = "Start",
+        ["TrimRange.Length"] = "Lengte",
+        ["TrimRange.End"] = "Einde",
+        ["TrimRange.StartHandle"] = "Begin bijsnijden",
+        ["TrimRange.EndHandle"] = "Einde bijsnijden",
+        ["TrimRange.Play"] = "Selectie afspelen",
+        ["TrimRange.Pause"] = "Pauzeren",
+        ["ChapterRail.Label"] = "Afspeelpositie",
+        ["ChapterRail.ValueText"] = "{0} van {1}, hoofdstuk: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} van {1}",
     };
 }

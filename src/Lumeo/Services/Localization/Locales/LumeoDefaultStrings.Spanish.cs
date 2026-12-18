@@ -946,5 +946,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "Todos los cambios rechazados.",
         ["RewriteDiff.Announce.Undone"] = "Última decisión deshecha. {0} pendientes.",
         ["BranchedMenu.Label"] = "Menú",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "Recortar audio",
+        ["TrimRange.Start"] = "Inicio",
+        ["TrimRange.Length"] = "Duración",
+        ["TrimRange.End"] = "Fin",
+        ["TrimRange.StartHandle"] = "Inicio del recorte",
+        ["TrimRange.EndHandle"] = "Fin del recorte",
+        ["TrimRange.Play"] = "Reproducir selección",
+        ["TrimRange.Pause"] = "Pausa",
+        ["ChapterRail.Label"] = "Posición de reproducción",
+        ["ChapterRail.ValueText"] = "{0} de {1}, capítulo: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} de {1}",
     };
 }

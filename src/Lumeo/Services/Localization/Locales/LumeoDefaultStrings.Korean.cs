@@ -1012,5 +1012,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "모든 변경을 거절했습니다.",
         ["RewriteDiff.Announce.Undone"] = "마지막 결정을 취소했습니다. {0}개 남음.",
         ["BranchedMenu.Label"] = "메뉴",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "오디오 자르기",
+        ["TrimRange.Start"] = "시작",
+        ["TrimRange.Length"] = "길이",
+        ["TrimRange.End"] = "끝",
+        ["TrimRange.StartHandle"] = "자르기 시작 위치",
+        ["TrimRange.EndHandle"] = "자르기 끝 위치",
+        ["TrimRange.Play"] = "선택 구간 재생",
+        ["TrimRange.Pause"] = "일시정지",
+        ["ChapterRail.Label"] = "재생 위치",
+        ["ChapterRail.ValueText"] = "{0} / {1}, 챕터: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} / {1}",
     };
 }

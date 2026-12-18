@@ -1012,5 +1012,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "已拒绝所有更改。",
         ["RewriteDiff.Announce.Undone"] = "已撤销上一个决定。剩余 {0} 处。",
         ["BranchedMenu.Label"] = "菜单",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "裁剪音频",
+        ["TrimRange.Start"] = "开始",
+        ["TrimRange.Length"] = "时长",
+        ["TrimRange.End"] = "结束",
+        ["TrimRange.StartHandle"] = "裁剪起点",
+        ["TrimRange.EndHandle"] = "裁剪终点",
+        ["TrimRange.Play"] = "播放所选部分",
+        ["TrimRange.Pause"] = "暂停",
+        ["ChapterRail.Label"] = "播放位置",
+        ["ChapterRail.ValueText"] = "{0} / {1}，章节：{2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} / {1}",
     };
 }

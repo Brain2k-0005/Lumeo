@@ -946,5 +946,17 @@ internal static partial class LumeoDefaultStrings
         ["RewriteDiff.Announce.RejectedAll"] = "すべての変更を却下しました。",
         ["RewriteDiff.Announce.Undone"] = "直前の判断を取り消しました。残り {0} 件。",
         ["BranchedMenu.Label"] = "メニュー",
+        // TrimRange / ChapterRail
+        ["TrimRange.Label"] = "音声をトリミング",
+        ["TrimRange.Start"] = "開始",
+        ["TrimRange.Length"] = "長さ",
+        ["TrimRange.End"] = "終了",
+        ["TrimRange.StartHandle"] = "トリミング開始位置",
+        ["TrimRange.EndHandle"] = "トリミング終了位置",
+        ["TrimRange.Play"] = "選択範囲を再生",
+        ["TrimRange.Pause"] = "一時停止",
+        ["ChapterRail.Label"] = "再生位置",
+        ["ChapterRail.ValueText"] = "{0} / {1}、チャプター: {2}",
+        ["ChapterRail.ValueTextPlain"] = "{0} / {1}",
     };
 }
