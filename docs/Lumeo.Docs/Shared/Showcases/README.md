@@ -177,6 +177,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
+| SpinViewer | A small 3D kettle on a turntable, drag to spin, pinned notes |
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |

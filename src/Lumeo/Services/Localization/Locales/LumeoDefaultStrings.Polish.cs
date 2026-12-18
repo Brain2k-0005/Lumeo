@@ -737,6 +737,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Many"] = "{0} {1} reakcji",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "Przeglądarka modeli 3D. Użyj strzałek w lewo i w prawo, aby obracać.",
+        ["SpinViewer.Hint"] = "Przeciągnij, aby obracać",
+        ["SpinViewer.Placeholder"] = "Brak modelu do wyświetlenia",
+        ["SpinViewer.Loading"] = "Ładowanie modelu…",
+        ["SpinViewer.ErrorLoad"] = "Nie udało się załadować modelu.",
+        ["SpinViewer.ErrorTooLarge"] = "Model jest zbyt duży, aby go wyświetlić.",
+        ["SpinViewer.ErrorUnsupported"] = "Ten model używa nieobsługiwanej funkcji.",
+        ["SpinViewer.ErrorWebGl"] = "Grafika 3D nie jest dostępna w tej przeglądarce.",
+        ["SpinViewer.Degrees"] = "stopni",
         ["Spreadsheet.Label"] = "Arkusz kalkulacyjny",
         ["Spreadsheet.CellReference"] = "Adres komórki",
         ["Spreadsheet.CellContents"] = "Zawartość komórki",

@@ -805,6 +805,15 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Many"] = "{0} {1} تفاعلًا",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "عارض نماذج ثلاثية الأبعاد. استخدم مفتاحي السهم الأيسر والأيمن للتدوير.",
+        ["SpinViewer.Hint"] = "اسحب للتدوير",
+        ["SpinViewer.Placeholder"] = "لا يوجد نموذج للعرض",
+        ["SpinViewer.Loading"] = "جارٍ تحميل النموذج…",
+        ["SpinViewer.ErrorLoad"] = "تعذر تحميل النموذج.",
+        ["SpinViewer.ErrorTooLarge"] = "النموذج كبير جدًا بحيث لا يمكن عرضه.",
+        ["SpinViewer.ErrorUnsupported"] = "يستخدم هذا النموذج ميزة غير مدعومة.",
+        ["SpinViewer.ErrorWebGl"] = "الرسومات ثلاثية الأبعاد غير متاحة في هذا المتصفح.",
+        ["SpinViewer.Degrees"] = "درجة",
         ["Spreadsheet.Label"] = "جدول بيانات",
         ["Spreadsheet.CellReference"] = "مرجع الخلية",
         ["Spreadsheet.CellContents"] = "محتوى الخلية",

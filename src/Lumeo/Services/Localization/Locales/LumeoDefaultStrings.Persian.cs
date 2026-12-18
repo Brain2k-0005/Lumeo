@@ -72,6 +72,15 @@ internal static partial class LumeoDefaultStrings
         ["Countdown.Join"] = " و ",
 
         // Spreadsheet
+        ["SpinViewer.AriaLabel"] = "نمایشگر مدل سه‌بعدی. برای چرخاندن از کلیدهای جهت‌دار چپ و راست استفاده کنید.",
+        ["SpinViewer.Hint"] = "برای چرخاندن بکشید",
+        ["SpinViewer.Placeholder"] = "مدلی برای نمایش وجود ندارد",
+        ["SpinViewer.Loading"] = "در حال بارگذاری مدل…",
+        ["SpinViewer.ErrorLoad"] = "بارگذاری مدل ممکن نبود.",
+        ["SpinViewer.ErrorTooLarge"] = "مدل برای نمایش بسیار بزرگ است.",
+        ["SpinViewer.ErrorUnsupported"] = "این مدل از قابلیتی پشتیبانی‌نشده استفاده می‌کند.",
+        ["SpinViewer.ErrorWebGl"] = "گرافیک سه‌بعدی در این مرورگر در دسترس نیست.",
+        ["SpinViewer.Degrees"] = "درجه",
         ["Spreadsheet.Label"] = "صفحه‌گسترده",
         ["Spreadsheet.CellReference"] = "آدرس سلول",
         ["Spreadsheet.CellContents"] = "محتوای سلول",

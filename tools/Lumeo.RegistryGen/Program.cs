@@ -116,6 +116,7 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["MarkingMenu"] = "Lumeo.Motion",
     ["PhotoStraighten"] = "Lumeo.Motion",
     ["Envelope"] = "Lumeo.Motion",
+    ["SpinViewer"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -301,6 +302,7 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["MarkingMenu"] = "Motion",
     ["PhotoStraighten"] = "Motion",
     ["Envelope"] = "Motion",
+    ["SpinViewer"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -442,6 +444,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["MarkingMenu"] = "Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.",
     ["PhotoStraighten"] = "Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.",
     ["Envelope"] = "A tinted sleeve with a double-sided card that pulls out on hover, slides free on click and flips in 3D; compose it from parts or use one of five ready-made designs.",
+    ["SpinViewer"] = "Draggable 3D turntable viewer for glTF/GLB models with momentum, autoplay, pinned hotspots, a tick ring and a contact shadow.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

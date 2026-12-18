@@ -4703,3 +4703,94 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   .lumeo-envelope-live-dot::after { animation: none; }
 }
 /* ===== Envelope (#704) — end ===== */
+/* ===== SpinViewer (#680) ===== */
+.lumeo-spin-viewer {
+  --lumeo-spin-viewer-ink: var(--color-foreground);
+  --lumeo-spin-viewer-accent: var(--color-foreground);
+  --lumeo-spin-viewer-surface: var(--color-popover);
+  --lumeo-spin-viewer-surface-foreground: var(--color-popover-foreground);
+  --lumeo-spin-viewer-shadow: black;
+  --lumeo-spin-viewer-shadow-opacity: 0.4;
+  --lumeo-spin-viewer-background: transparent;
+  --lumeo-spin-viewer-radius: var(--radius-lg);
+  --lumeo-spin-viewer-aspect: 1.3333;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--lumeo-spin-viewer-aspect);
+  overflow: hidden;
+  border-radius: var(--lumeo-spin-viewer-radius);
+  background: var(--lumeo-spin-viewer-background);
+  color: var(--lumeo-spin-viewer-ink);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lumeo-spin-viewer[data-dragging] { cursor: grabbing; }
+.lumeo-spin-viewer[data-state="empty"], .lumeo-spin-viewer[data-state="error"] { cursor: default; }
+.lumeo-spin-viewer:focus { outline: none; }
+.lumeo-spin-viewer:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-spin-floor, .lumeo-spin-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+.lumeo-spin-viewer[data-ready] .lumeo-spin-floor, .lumeo-spin-viewer[data-ready] .lumeo-spin-gl { opacity: 1; }
+.lumeo-spin-probe { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.lumeo-spin-pins { position: absolute; inset: 0; pointer-events: none; }
+.lumeo-spin-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform, opacity; }
+.lumeo-spin-pin[data-hidden] { visibility: hidden; pointer-events: none; }
+.lumeo-spin-pin[data-open] { z-index: 2; }
+.lumeo-spin-pin-btn {
+  position: absolute; left: -0.6875rem; top: -0.6875rem; width: 1.375rem; height: 1.375rem; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9999px; border: 2px solid var(--lumeo-spin-viewer-surface);
+  background: var(--lumeo-spin-viewer-surface);
+  box-shadow: 0 1px 4px color-mix(in oklab, black 35%, transparent);
+  cursor: pointer; pointer-events: auto; touch-action: manipulation;
+}
+.lumeo-spin-pin-btn::before { content: ""; position: absolute; inset: -0.5rem; border-radius: 9999px; }
+.lumeo-spin-pin-btn:focus { outline: none; }
+.lumeo-spin-pin-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-spin-pin-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--lumeo-spin-viewer-accent); }
+.lumeo-spin-pin-btn::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 9999px;
+  border: 1.5px solid var(--lumeo-spin-viewer-accent); opacity: 0;
+  animation: lumeo-spin-pulse 2.4s ease-out infinite; pointer-events: none;
+}
+.lumeo-spin-pin[data-open] .lumeo-spin-pin-btn::after { animation: none; }
+@keyframes lumeo-spin-pulse { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(1.9); opacity: 0; } }
+.lumeo-spin-pin-card {
+  --lumeo-spin-shift: 0px;
+  position: absolute; left: 0; bottom: 1.25rem; width: max-content; min-width: 8rem; max-width: 14rem;
+  transform: translateX(calc(-50% + var(--lumeo-spin-shift)));
+  padding: 0.5rem 0.625rem; border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--lumeo-spin-viewer-surface); color: var(--lumeo-spin-viewer-surface-foreground);
+  box-shadow: 0 6px 18px color-mix(in oklab, black 22%, transparent);
+  font-size: 0.75rem; line-height: 1.1rem; text-align: left; cursor: default; pointer-events: auto;
+}
+.lumeo-spin-pin-card[hidden] { display: none; }
+.lumeo-spin-pin[data-side="below"] .lumeo-spin-pin-card { bottom: auto; top: 1.25rem; }
+.lumeo-spin-pin-title { font-weight: 600; }
+.lumeo-spin-pin-desc { margin-top: 0.125rem; color: var(--color-muted-foreground); }
+.lumeo-spin-hint {
+  position: absolute; left: 0; right: 0; bottom: 0.75rem; text-align: center; pointer-events: none;
+  font-size: 0.75rem; line-height: 1rem; letter-spacing: 0.02em; color: var(--lumeo-spin-viewer-ink); opacity: 0.6;
+  transition: opacity 0.4s ease;
+}
+.lumeo-spin-viewer[data-touched] .lumeo-spin-hint, .lumeo-spin-viewer[data-state="error"] .lumeo-spin-hint, .lumeo-spin-viewer[data-state="empty"] .lumeo-spin-hint, .lumeo-spin-viewer[data-state="loading"] .lumeo-spin-hint { opacity: 0; }
+.lumeo-spin-placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;
+  font-size: 0.8125rem; color: var(--lumeo-spin-viewer-ink); opacity: 0.55; pointer-events: none; text-align: center; padding: 1rem;
+}
+.lumeo-spin-status {
+  position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 1rem;
+  font-size: 0.8125rem; color: var(--lumeo-spin-viewer-ink); pointer-events: none;
+}
+.lumeo-spin-viewer[data-state="loading"] .lumeo-spin-status { display: flex; opacity: 0; animation: lumeo-spin-status-in 0.3s ease 0.25s forwards; }
+.lumeo-spin-viewer[data-state="error"] .lumeo-spin-status { display: flex; color: var(--color-destructive-text); }
+@keyframes lumeo-spin-status-in { to { opacity: 0.65; } }
+.lumeo-spin-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-spin-floor, .lumeo-spin-gl, .lumeo-spin-hint { transition: none; }
+  .lumeo-spin-pin-btn::after { animation: none; }
+  .lumeo-spin-viewer[data-state="loading"] .lumeo-spin-status { animation: none; opacity: 0.65; }
+}
