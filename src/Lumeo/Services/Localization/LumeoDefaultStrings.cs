@@ -14,6 +14,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} note",
+        ["FolderFloat.Notes.Other"] = "{0} notes",
+        ["FolderFloat.Group"] = "Notes",
+        ["Shredder.Label"] = "Rows",
+        ["Shredder.Hint"] = "Alt plus arrow keys reorder a row, Delete shreds it, Enter picks a row up and drops it, Escape cancels.",
+        ["Shredder.Grabbed"] = "Picked up row {0} of {1}. Arrow keys move it, Enter drops it, Delete shreds it.",
+        ["Shredder.Moved"] = "Row moved to position {0} of {1}.",
+        ["Shredder.Dropped"] = "Row dropped at position {0} of {1}.",
+        ["Shredder.Shredded"] = "Shredded: {0}",
+        ["Shredder.Reordered"] = "Order changed.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Arrow keys move the lens, plus and minus change the zoom, Escape hides it.",
         ["FocusLens.Zoom"] = "Zoom {0}×",
@@ -1250,6 +1261,17 @@ internal static partial class LumeoDefaultStrings
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} Notiz",
+        ["FolderFloat.Notes.Other"] = "{0} Notizen",
+        ["FolderFloat.Group"] = "Notizen",
+        ["Shredder.Label"] = "Zeilen",
+        ["Shredder.Hint"] = "Alt plus Pfeiltasten verschiebt eine Zeile, Entf schreddert sie, Enter nimmt eine Zeile auf und legt sie ab, Escape bricht ab.",
+        ["Shredder.Grabbed"] = "Zeile {0} von {1} aufgenommen. Pfeiltasten verschieben sie, Enter legt sie ab, Entf schreddert sie.",
+        ["Shredder.Moved"] = "Zeile auf Position {0} von {1} verschoben.",
+        ["Shredder.Dropped"] = "Zeile auf Position {0} von {1} abgelegt.",
+        ["Shredder.Shredded"] = "Geschreddert: {0}",
+        ["Shredder.Reordered"] = "Reihenfolge geändert.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Pfeiltasten bewegen die Lupe, Plus und Minus ändern den Zoom, Escape blendet sie aus.",
         ["FocusLens.Zoom"] = "Zoom {0}×",

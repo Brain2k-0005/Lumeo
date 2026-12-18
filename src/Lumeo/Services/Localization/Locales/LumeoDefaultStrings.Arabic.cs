@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ar = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} ملاحظة",
+        ["FolderFloat.Notes.Other"] = "{0} ملاحظات",
+        ["FolderFloat.Group"] = "الملاحظات",
+        ["Shredder.Label"] = "الصفوف",
+        ["Shredder.Hint"] = "Alt مع مفاتيح الأسهم لإعادة ترتيب الصف، Delete لتمزيقه، Enter لالتقاطه أو إفلاته، Escape للإلغاء.",
+        ["Shredder.Grabbed"] = "تم التقاط الصف {0} من {1}. مفاتيح الأسهم تحركه، Enter يفلته، Delete يمزقه.",
+        ["Shredder.Moved"] = "نُقل الصف إلى الموضع {0} من {1}.",
+        ["Shredder.Dropped"] = "أُفلت الصف في الموضع {0} من {1}.",
+        ["Shredder.Shredded"] = "تم التمزيق: {0}",
+        ["Shredder.Reordered"] = "تغير الترتيب.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "مفاتيح الأسهم تحرك العدسة، وزرا الزائد والناقص يغيران التكبير، وزر Escape يخفيها.",
         ["FocusLens.Zoom"] = "التكبير {0}×",

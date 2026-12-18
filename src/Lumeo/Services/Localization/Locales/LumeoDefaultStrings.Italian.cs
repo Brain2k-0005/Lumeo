@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> It = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} nota",
+        ["FolderFloat.Notes.Other"] = "{0} note",
+        ["FolderFloat.Group"] = "Note",
+        ["Shredder.Label"] = "Righe",
+        ["Shredder.Hint"] = "Alt più i tasti freccia riordina una riga, Canc la distrugge, Invio la prende o la rilascia, Esc annulla.",
+        ["Shredder.Grabbed"] = "Riga {0} di {1} presa. I tasti freccia la spostano, Invio la rilascia, Canc la distrugge.",
+        ["Shredder.Moved"] = "Riga spostata alla posizione {0} di {1}.",
+        ["Shredder.Dropped"] = "Riga rilasciata alla posizione {0} di {1}.",
+        ["Shredder.Shredded"] = "Distrutto: {0}",
+        ["Shredder.Reordered"] = "Ordine modificato.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Le frecce spostano la lente, più e meno cambiano lo zoom, Esc la nasconde.",
         ["FocusLens.Zoom"] = "Zoom {0}×",

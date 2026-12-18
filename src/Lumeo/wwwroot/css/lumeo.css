@@ -7284,6 +7284,282 @@ button.lumeo-center-flow-node:focus-visible { outline: 2px solid var(--color-rin
 }
 .lumeo-receipt-printer .lumeo-rp-actions { display: flex; justify-content: center; margin-top: 1rem; }
 .lumeo-receipt-printer .lumeo-rp-live {
+
+/* ===== FolderFloat (#690) ===== */
+/* Colours:
+     --lumeo-folder-float-folder     the back panel and its tab        (--color-muted)
+     --lumeo-folder-float-front      the flap                          (--color-card)
+     --lumeo-folder-float-paper      the paper edge that rises         (--color-background)
+     --lumeo-folder-float-item       the pills                         (--color-primary)
+     --lumeo-folder-float-item-text  the pill text                     (--color-primary-foreground)
+     --lumeo-folder-float-label      the flap text                     (--color-foreground)
+     --lumeo-folder-float-border     hairlines on the flap and paper   (--color-border)
+     --lumeo-folder-float-ring       keyboard focus ring               (--color-ring) */
+.lumeo-folder-float {
+  --lumeo-folder-float-folder: var(--color-muted);
+  --lumeo-folder-float-front: var(--color-card);
+  --lumeo-folder-float-paper: var(--color-background);
+  --lumeo-folder-float-item: var(--color-primary);
+  --lumeo-folder-float-item-text: var(--color-primary-foreground);
+  --lumeo-folder-float-label: var(--color-foreground);
+  --lumeo-folder-float-border: var(--color-border);
+  --lumeo-folder-float-ring: var(--color-ring);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--lumeo-ff-cloud-width);
+  max-width: 100%;
+  padding-top: var(--lumeo-ff-cloud-height);
+}
+.lumeo-ff-stage {
+  position: relative;
+  flex: none;
+  width: var(--lumeo-ff-width);
+  height: calc(var(--lumeo-ff-height) + 14px);
+}
+.lumeo-ff-back {
+  position: absolute;
+  inset: 14px 0 0 0;
+  border-radius: var(--lumeo-ff-radius);
+  background: var(--lumeo-folder-float-folder);
+  z-index: 1;
+}
+.lumeo-ff-back::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  width: 46%;
+  height: 24px;
+  border-radius: 10px 10px 0 0;
+  background: var(--lumeo-folder-float-folder);
+}
+.lumeo-ff-paper {
+  position: absolute;
+  inset: 24px 7% auto 7%;
+  height: 70%;
+  border: 1px solid var(--lumeo-folder-float-border);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--lumeo-folder-float-paper);
+  transform: translateY(0);
+  transition: transform var(--lumeo-ff-open-ms) var(--lumeo-ff-ease);
+  z-index: 1;
+}
+.lumeo-folder-float[data-open="true"] .lumeo-ff-paper { transform: translateY(-12px); }
+.lumeo-ff-cloud {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+}
+.lumeo-ff-pill {
+  --x: 0;
+  --y: 0;
+  --r: 0deg;
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lumeo-folder-float-item);
+  color: var(--lumeo-folder-float-item-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--color-foreground) 55%, transparent);
+  -webkit-tap-highlight-color: transparent;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(calc(var(--x) * 0.15px), calc(var(--lumeo-ff-height) * 0.5)) translate(-50%, -50%) rotate(0deg) scale(0.4);
+  transition:
+    transform var(--lumeo-ff-close-ms) cubic-bezier(0.4, 0, 0.6, 1) var(--close-delay, 0ms),
+    opacity calc(var(--lumeo-ff-close-ms) * 0.7) ease var(--close-delay, 0ms),
+    visibility 0s linear calc(var(--lumeo-ff-close-ms) + var(--close-delay, 0ms));
+}
+.lumeo-folder-float[data-open="true"] .lumeo-ff-pill {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(calc(var(--x) * 1px), calc(var(--y) * -1px)) translate(-50%, -50%) rotate(var(--r)) scale(1);
+  transition:
+    transform var(--lumeo-ff-open-ms) var(--lumeo-ff-ease) var(--open-delay, 0ms),
+    opacity calc(var(--lumeo-ff-open-ms) * 0.5) ease var(--open-delay, 0ms),
+    visibility 0s linear 0s;
+}
+.lumeo-ff-pill-text { overflow: hidden; text-overflow: ellipsis; }
+.lumeo-ff-stage[data-live="true"] .lumeo-ff-pill {
+  transition: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lumeo-ff-stage[data-live="true"] .lumeo-ff-pill[data-dragging="true"] { cursor: grabbing; z-index: 2; }
+.lumeo-ff-pill:focus-visible,
+.lumeo-ff-front:focus-visible {
+  outline: 2px solid var(--lumeo-folder-float-ring);
+  outline-offset: 2px;
+}
+.lumeo-ff-front {
+  position: absolute;
+  inset: auto 0 0 0;
+  box-sizing: border-box;
+  height: calc(var(--lumeo-ff-height) * 0.82);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--lumeo-folder-float-border);
+  border-radius: var(--lumeo-ff-radius);
+  background: var(--lumeo-folder-float-front);
+  color: var(--lumeo-folder-float-label);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--color-foreground) 50%, transparent);
+  transform-origin: 50% 100%;
+  transform: perspective(700px) rotateX(calc(var(--lumeo-ff-rest) * -1));
+  transition: transform var(--lumeo-ff-open-ms) var(--lumeo-ff-ease);
+  z-index: 3;
+  -webkit-tap-highlight-color: transparent;
+}
+.lumeo-folder-float[data-open="true"] .lumeo-ff-front { transform: perspective(700px) rotateX(calc(var(--lumeo-ff-flap) * -1)); }
+.lumeo-ff-label { font-size: 0.9375rem; font-weight: 600; line-height: 1.2; }
+.lumeo-ff-sub { font-size: 0.75rem; line-height: 1.2; color: color-mix(in oklab, var(--lumeo-folder-float-label) 62%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-ff-pill,
+  .lumeo-folder-float[data-open="true"] .lumeo-ff-pill,
+  .lumeo-ff-front,
+  .lumeo-ff-paper { transition: none; }
+}
+/* ===== FolderFloat (#690) — end ===== */
+
+/* ===== Shredder (#692) ===== */
+/* Colours:
+     --lumeo-shredder-slit        the slit                         (--color-foreground at 85%)
+     --lumeo-shredder-color       text colour the rows inherit     (--color-foreground)
+     --lumeo-shredder-row         row background                   (--color-card)
+     --lumeo-shredder-row-border  row border                       (--color-border)
+     --lumeo-shredder-ring        keyboard focus ring              (--color-ring) */
+.lumeo-shredder {
+  --lumeo-shredder-slit: color-mix(in oklab, var(--color-foreground) 85%, transparent);
+  --lumeo-shredder-color: var(--color-foreground);
+  --lumeo-shredder-row: var(--color-card);
+  --lumeo-shredder-row-border: var(--color-border);
+  --lumeo-shredder-ring: var(--color-ring);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--lumeo-shr-width);
+  max-width: 100%;
+  height: var(--lumeo-shr-height);
+  overflow: hidden;
+  color: var(--lumeo-shredder-color);
+}
+.lumeo-shr-list {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--lumeo-shr-gap);
+  box-sizing: border-box;
+  padding: 0 var(--lumeo-shr-inset) var(--lumeo-shr-gap);
+}
+.lumeo-shr-row {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--lumeo-shredder-row-border);
+  border-radius: 10px;
+  background: var(--lumeo-shredder-row);
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lumeo-shredder[data-disabled="true"] .lumeo-shr-row { cursor: default; opacity: 0.7; }
+.lumeo-shr-row[data-dragging="true"] {
+  cursor: grabbing;
+  box-shadow: 0 14px 28px -14px color-mix(in oklab, var(--color-foreground) 55%, transparent);
+}
+.lumeo-shr-row:focus-visible {
+  outline: 2px solid var(--lumeo-shredder-ring);
+  outline-offset: 2px;
+}
+.lumeo-shr-row[data-grabbed="true"] {
+  outline: 2px solid var(--lumeo-shredder-ring);
+  outline-offset: 2px;
+  box-shadow: 0 10px 22px -12px color-mix(in oklab, var(--color-foreground) 55%, transparent);
+}
+.lumeo-shr-slit {
+  position: relative;
+  flex: none;
+  z-index: 6;
+  box-sizing: border-box;
+  height: var(--lumeo-shr-slit-height);
+  margin: 0 calc(var(--lumeo-shr-inset) - 6px);
+  border-radius: 999px;
+  background: var(--lumeo-shredder-slit);
+  box-shadow: 0 1px 0 0 color-mix(in oklab, var(--lumeo-shredder-slit) 40%, transparent);
+}
+.lumeo-shr-slit::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  height: 10px;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--lumeo-shredder-slit) 22%, transparent), transparent);
+  pointer-events: none;
+}
+.lumeo-shredder::after {
+  content: "";
+  flex: none;
+  height: var(--lumeo-shr-fall-height);
+}
+.lumeo-shr-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lumeo-shr-strips {
+  position: absolute;
+  perspective: 520px;
+  perspective-origin: 50% 0;
+  pointer-events: none;
+}
+.lumeo-shr-strip {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.lumeo-shr-strip-inner { position: absolute; }
+.lumeo-shr-strip-inner > .lumeo-shr-row { cursor: default; box-shadow: none; }
+.lumeo-shr-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -7329,3 +7605,9 @@ button.lumeo-center-flow-node:focus-visible { outline: 2px solid var(--color-rin
 }
 .dark .lumeo-receipt-printer { --lumeo-receipt-printer-body: color-mix(in oklab, var(--color-foreground) 24%, var(--color-background)); }
 /* ===== ReceiptPrinter (#679) — end ===== */
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+/* ===== Shredder (#692) — end ===== */

@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fa = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} یادداشت",
+        ["FolderFloat.Notes.Other"] = "{0} یادداشت",
+        ["FolderFloat.Group"] = "یادداشت‌ها",
+        ["Shredder.Label"] = "ردیف‌ها",
+        ["Shredder.Hint"] = "Alt به‌همراه کلیدهای جهت‌دار ردیف را جابه‌جا می‌کند، Delete آن را خرد می‌کند، Enter ردیف را برمی‌دارد یا رها می‌کند، Escape لغو می‌کند.",
+        ["Shredder.Grabbed"] = "ردیف {0} از {1} برداشته شد. کلیدهای جهت‌دار آن را جابه‌جا می‌کنند، Enter رها می‌کند، Delete خرد می‌کند.",
+        ["Shredder.Moved"] = "ردیف به جایگاه {0} از {1} منتقل شد.",
+        ["Shredder.Dropped"] = "ردیف در جایگاه {0} از {1} رها شد.",
+        ["Shredder.Shredded"] = "خرد شد: {0}",
+        ["Shredder.Reordered"] = "ترتیب تغییر کرد.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "کلیدهای جهت‌دار ذره‌بین را جابه‌جا می‌کنند، مثبت و منفی بزرگ‌نمایی را تغییر می‌دهند و Escape آن را پنهان می‌کند.",
         ["FocusLens.Zoom"] = "بزرگ‌نمایی {0}×",

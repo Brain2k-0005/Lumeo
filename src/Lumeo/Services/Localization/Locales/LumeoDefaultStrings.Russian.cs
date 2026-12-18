@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ru = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} заметка",
+        ["FolderFloat.Notes.Other"] = "{0} заметок",
+        ["FolderFloat.Group"] = "Заметки",
+        ["Shredder.Label"] = "Строки",
+        ["Shredder.Hint"] = "Alt и стрелки меняют порядок строки, Delete измельчает её, Enter берёт и отпускает строку, Escape отменяет.",
+        ["Shredder.Grabbed"] = "Взята строка {0} из {1}. Стрелки перемещают её, Enter отпускает, Delete измельчает.",
+        ["Shredder.Moved"] = "Строка перемещена на позицию {0} из {1}.",
+        ["Shredder.Dropped"] = "Строка отпущена на позиции {0} из {1}.",
+        ["Shredder.Shredded"] = "Измельчено: {0}",
+        ["Shredder.Reordered"] = "Порядок изменён.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Стрелки двигают лупу, плюс и минус меняют увеличение, Escape скрывает её.",
         ["FocusLens.Zoom"] = "Увеличение {0}×",

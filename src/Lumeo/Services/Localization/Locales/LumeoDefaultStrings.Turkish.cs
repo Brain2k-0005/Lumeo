@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Tr = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} not",
+        ["FolderFloat.Notes.Other"] = "{0} not",
+        ["FolderFloat.Group"] = "Notlar",
+        ["Shredder.Label"] = "Satırlar",
+        ["Shredder.Hint"] = "Alt ile ok tuşları satırı yeniden sıralar, Delete öğütür, Enter satırı alır veya bırakır, Escape iptal eder.",
+        ["Shredder.Grabbed"] = "{1} satırdan {0}. satır alındı. Ok tuşları taşır, Enter bırakır, Delete öğütür.",
+        ["Shredder.Moved"] = "Satır {1} içinde {0}. konuma taşındı.",
+        ["Shredder.Dropped"] = "Satır {1} içinde {0}. konuma bırakıldı.",
+        ["Shredder.Shredded"] = "Öğütüldü: {0}",
+        ["Shredder.Reordered"] = "Sıra değişti.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Ok tuşları büyüteçi hareket ettirir, artı ve eksi yakınlaştırmayı değiştirir, Escape gizler.",
         ["FocusLens.Zoom"] = "Yakınlaştırma {0}×",

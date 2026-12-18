@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> ZhCn = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} 条笔记",
+        ["FolderFloat.Notes.Other"] = "{0} 条笔记",
+        ["FolderFloat.Group"] = "笔记",
+        ["Shredder.Label"] = "行",
+        ["Shredder.Hint"] = "Alt 加方向键重新排序，Delete 粉碎，Enter 拾起或放下，Escape 取消。",
+        ["Shredder.Grabbed"] = "已拾起第 {0} 行，共 {1} 行。方向键移动，Enter 放下，Delete 粉碎。",
+        ["Shredder.Moved"] = "该行已移到第 {0} 位，共 {1} 位。",
+        ["Shredder.Dropped"] = "该行已放在第 {0} 位，共 {1} 位。",
+        ["Shredder.Shredded"] = "已粉碎：{0}",
+        ["Shredder.Reordered"] = "顺序已更改。",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "方向键移动放大镜，加号和减号调整倍数，Esc 键隐藏。",
         ["FocusLens.Zoom"] = "缩放 {0}×",

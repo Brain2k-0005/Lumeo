@@ -1,0 +1,551 @@
+@namespace Lumeo
+@typeparam TItem
+@implements IAsyncDisposable
+@inject ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_root"
+     class="@RootClass"
+     style="@RootStyle"
+     data-disabled="@(Disabled ? "true" : "false")"
+     @attributes="_attrs">
+    <div @ref="_list" class="lumeo-shr-list" role="list" aria-label="@L["Shredder.Label"]" aria-describedby="@_hintId" aria-disabled="@(Disabled ? "true" : null)">
+        @{ var pos = 0; var total = VisibleCount; }
+        @foreach (var e in _entries)
+        {
+            if (_gone.Contains(e.Id)) { continue; }
+            pos++;
+            <div @key="e.Id"
+                 class="lumeo-shr-row"
+                 role="listitem"
+                 tabindex="@(Disabled ? null : "0")"
+                 data-key="@e.Id"
+                 data-grabbed="@(_grabbed == e.Id ? "true" : null)"
+                 aria-posinset="@pos"
+                 aria-setsize="@total"
+                 aria-keyshortcuts="@(Disabled ? null : "Alt+ArrowUp Alt+ArrowDown Delete")">
+                @if (ItemTemplate is not null)
+                {
+                    @ItemTemplate(e.Item)
+                }
+                else
+                {
+                    @(e.Item?.ToString())
+                }
+            </div>
+        }
+    </div>
+    <div @ref="_slit" class="lumeo-shr-slit" aria-hidden="true"></div>
+    <div @ref="_layer" class="lumeo-shr-layer" aria-hidden="true"></div>
+    <span id="@_hintId" class="lumeo-shr-sr">@L["Shredder.Hint"]</span>
+    <span class="lumeo-shr-sr" role="status" aria-live="polite">@_status</span>
+</div>
+
+@code {
+    /// <summary>Strips one row is cut into at most.</summary>
+    public const int MaxStrips = 64;
+
+    /// <summary>Rows to render, top to bottom. Each needs a unique key (see <see cref="KeySelector"/>). Empty by default.</summary>
+    [Parameter] public IEnumerable<TItem>? Items { get; set; }
+
+    /// <summary>Renders one row. The rendered row is what gets cut into strips, so plain markup, images and inline SVG all work. Without it a row shows the item's <c>ToString()</c>.</summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+    /// <summary>Returns the unique id of an item. Without it the item itself is its key (so equal items count as separate rows by position).</summary>
+    [Parameter] public Func<TItem, object>? KeySelector { get; set; }
+
+    /// <summary>Raised the moment a row has gone through the rollers. Remove the item from your list here, unless <see cref="Loop"/>, <see cref="LoopAfterDelete"/> or <see cref="AutoAnimate"/> is on.</summary>
+    [Parameter] public EventCallback<TItem> OnShred { get; set; }
+
+    /// <summary>Raised with all items in their new order after a row is dropped somewhere else in the list or moved with the keyboard.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<TItem>> OnReorder { get; set; }
+
+    /// <summary>Width of the whole machine in pixels, 120 to 1200. Default 340.</summary>
+    [Parameter] public int Width { get; set; } = 340;
+
+    /// <summary>Total height in pixels, 160 to 1600. The rows stack up from the slit, which sits above the fall zone. Default 460. Rows that do not fit are cut off at the top.</summary>
+    [Parameter] public int Height { get; set; } = 460;
+
+    /// <summary>Horizontal inset of the rows from the edges in pixels, 0 to 80. The slit is 6px wider than the rows on each side. Default 14.</summary>
+    [Parameter] public int Inset { get; set; } = 14;
+
+    /// <summary>Space between rows in pixels, 0 to 60. Default 10.</summary>
+    [Parameter] public int Gap { get; set; } = 10;
+
+    /// <summary>Thickness of the slit in pixels, 2 to 24. Default 4.</summary>
+    [Parameter] public int SlitHeight { get; set; } = 4;
+
+    /// <summary>Height of the zone under the slit where the strips fall and fade, 40 to 600. Default 140.</summary>
+    [Parameter] public int FallHeight { get; set; } = 140;
+
+    /// <summary>Roller speed in pixels per second, 20 to 4000. The first pull is faster and eases into it. Default 180.</summary>
+    [Parameter] public double FeedSpeed { get; set; } = 180;
+
+    /// <summary>How far a row has to be pushed into the slit before the rollers grab it, in pixels, 0 to 200. Default 18.</summary>
+    [Parameter] public int Bite { get; set; } = 18;
+
+    /// <summary>Grab the row as soon as it is pushed in far enough, even while it is still held. Off, it feeds only on release over the slit. Default true.</summary>
+    [Parameter] public bool AutoFeed { get; set; } = true;
+
+    /// <summary>Target width of each strip in pixels, 2 to 200. The row is cut into equal columns, at most <see cref="MaxStrips"/>. Default 10.</summary>
+    [Parameter] public double StripWidth { get; set; } = 10;
+
+    /// <summary>How much the strips curl and wave as they come out, 0 to 3. 0 keeps them straight. Default 1.</summary>
+    [Parameter] public double Curl { get; set; } = 1;
+
+    /// <summary>Plays through the rows on its own, bottom to top, then brings them back and starts over. Keep the rows in your list while it runs; <see cref="OnShred"/> still fires.</summary>
+    [Parameter] public bool AutoAnimate { get; set; }
+
+    /// <summary>Once the last row has been shredded, bring them all back. Keep the rows in your list while it is on.</summary>
+    [Parameter] public bool Loop { get; set; }
+
+    /// <summary>After a row is shredded it comes back a moment later at a random spot, so the list never runs dry. Keep the rows in your list while it is on.</summary>
+    [Parameter] public bool LoopAfterDelete { get; set; }
+
+    /// <summary>Maximum lean in degrees while a row is dragged sideways, 0 to 30. Default 6.</summary>
+    [Parameter] public double DragTilt { get; set; } = 6;
+
+    /// <summary>Scale of a row while it is held, 1 to 1.3. Default 1.02.</summary>
+    [Parameter] public double Lift { get; set; } = 1.02;
+
+    /// <summary>Rows cannot be dragged or shredded.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures unmatched attributes and applies them to the root element. A <c>style</c> is merged with the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private sealed class Entry
+    {
+        public Entry(int id, TItem item) { Id = id; Item = item; }
+        public int Id { get; }
+        public TItem Item { get; set; }
+    }
+
+    private readonly List<Entry> _entries = new();
+    private readonly HashSet<int> _gone = new();
+    private readonly Dictionary<(object Key, int Occ), int> _ids = new();
+    private List<(object Key, int Occ)> _lastKeys = new();
+    private bool _adopted;
+    private int _nextId = 1;
+    private int? _grabbed;
+    private List<int>? _grabOrder;
+    private int? _focusId;
+    private int? _afterShredFocus;
+    private string _status = "";
+    private readonly string _hintId = "lumeo-shr-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _root, _list, _slit, _layer;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Shredder<TItem>>? _self;
+    private bool _ready, _disposed;
+    private string? _optionsKey;
+    private Dictionary<string, object>? _attrs;
+    private string? _userStyle;
+    private CancellationTokenSource _cts = new();
+    private CancellationTokenSource? _autoCts;
+    private readonly Dictionary<int, TaskCompletionSource> _shredWaiters = new();
+
+    private int VisibleCount => _entries.Count(e => !_gone.Contains(e.Id));
+
+    // ------------------------------------------------------------------ parameters / adoption
+
+    protected override void OnParametersSet()
+    {
+        var items = Items?.ToList() ?? new List<TItem>();
+        var keys = new List<(object Key, int Occ)>(items.Count);
+        var seen = new Dictionary<object, int>();
+        foreach (var it in items)
+        {
+            var k = KeyOf(it);
+            seen.TryGetValue(k, out var occ);
+            seen[k] = occ + 1;
+            keys.Add((k, occ));
+        }
+
+        if (!_adopted || !keys.SequenceEqual(_lastKeys))
+        {
+            // The parent changed the set or order of its list: adopt it. A re-render with the same list leaves a
+            // user's reordering (or a shredded row) alone, so an uncontrolled list never snaps back.
+            _adopted = true;
+            _lastKeys = keys;
+            var live = new HashSet<(object, int)>(keys.Select(k => ((object)k.Key, k.Occ)));
+            foreach (var stale in _ids.Keys.Where(k => !live.Contains(k)).ToList()) _ids.Remove(stale);
+            _entries.Clear();
+            _gone.Clear();
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (!_ids.TryGetValue(keys[i], out var id)) { id = _nextId++; _ids[keys[i]] = id; }
+                _entries.Add(new Entry(id, items[i]));
+            }
+            if (_grabbed is not null && !_entries.Any(e => e.Id == _grabbed)) { _grabbed = null; _grabOrder = null; }
+        }
+        else
+        {
+            // Same rows: refresh the item objects so edited content renders.
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (_ids.TryGetValue(keys[i], out var id))
+                {
+                    var entry = _entries.FirstOrDefault(e => e.Id == id);
+                    if (entry is not null) entry.Item = items[i];
+                }
+            }
+        }
+
+        _userStyle = null;
+        _attrs = AdditionalAttributes;
+        if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var st))
+        {
+            _userStyle = st?.ToString();
+            _attrs = AdditionalAttributes.Where(kv => kv.Key != "style").ToDictionary(kv => kv.Key, kv => kv.Value);
+        }
+    }
+
+    private object KeyOf(TItem item) => (KeySelector?.Invoke(item) ?? (object?)item) ?? "";
+
+    // ------------------------------------------------------------------ pure helpers
+
+    /// <summary>Number of strips a row of <paramref name="rowWidth"/> pixels is cut into for the given target strip width.</summary>
+    public static int StripCount(double rowWidth, double stripWidth)
+    {
+        if (!double.IsFinite(rowWidth) || rowWidth <= 0) return 1;
+        var sw = double.IsFinite(stripWidth) ? Math.Max(2, stripWidth) : 10;
+        return Math.Clamp((int)Math.Round(rowWidth / sw), 1, MaxStrips);
+    }
+
+    /// <summary>Returns a copy of <paramref name="list"/> with the element at <paramref name="from"/> moved to <paramref name="to"/> (both clamped).</summary>
+    public static List<T> MoveItem<T>(IReadOnlyList<T> list, int from, int to)
+    {
+        var result = new List<T>(list);
+        if (result.Count == 0) return result;
+        from = Math.Clamp(from, 0, result.Count - 1);
+        to = Math.Clamp(to, 0, result.Count - 1);
+        if (from == to) return result;
+        var item = result[from];
+        result.RemoveAt(from);
+        result.Insert(to, item);
+        return result;
+    }
+
+    // ------------------------------------------------------------------ order changes
+
+    private List<Entry> VisibleEntries => _entries.Where(e => !_gone.Contains(e.Id)).ToList();
+
+    private async Task FireReorderAsync()
+        => await OnReorder.InvokeAsync(_entries.Select(e => e.Item).ToList());
+
+    private void ApplyVisibleOrder(IReadOnlyList<Entry> visibleOrder)
+    {
+        var queue = new Queue<Entry>(visibleOrder);
+        for (var i = 0; i < _entries.Count; i++)
+        {
+            if (_gone.Contains(_entries[i].Id)) continue;
+            _entries[i] = queue.Dequeue();
+        }
+    }
+
+    /// <summary>Called by the module after a drag dropped a row elsewhere: the ids of the visible rows in their new order.</summary>
+    [JSInvokable]
+    public async Task OnReorderKeys(int[] ids)
+    {
+        if (_disposed || Disabled) return;
+        var visible = VisibleEntries;
+        if (ids.Length != visible.Count) return;
+        var byId = visible.ToDictionary(e => e.Id);
+        var order = new List<Entry>();
+        foreach (var id in ids)
+        {
+            if (!byId.TryGetValue(id, out var e)) return;
+            order.Add(e);
+        }
+        if (order.Select(e => e.Id).SequenceEqual(visible.Select(e => e.Id))) return;
+        ApplyVisibleOrder(order);
+        _status = L["Shredder.Reordered"];
+        await FireReorderAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private bool MoveBy(int id, int delta)
+    {
+        var visible = VisibleEntries;
+        var idx = visible.FindIndex(e => e.Id == id);
+        if (idx < 0) return false;
+        var to = Math.Clamp(idx + delta, 0, visible.Count - 1);
+        if (to == idx) return false;
+        var moved = MoveItem(visible, idx, to);
+        ApplyVisibleOrder(moved);
+        _focusId = id;
+        _status = L["Shredder.Moved", to + 1, visible.Count];
+        return true;
+    }
+
+    // ------------------------------------------------------------------ keyboard + shredding
+
+    /// <summary>Called by the module for the keys a focused row handles: Arrow keys (with Alt, or while grabbed), Enter or Space (grab or drop), Escape, Delete and Backspace.</summary>
+    [JSInvokable]
+    public async Task OnRowKey(int id, string key, bool alt)
+    {
+        if (_disposed || Disabled) return;
+        var visible = VisibleEntries;
+        var idx = visible.FindIndex(e => e.Id == id);
+        if (idx < 0) return;
+        var grabbed = _grabbed == id;
+        switch (key)
+        {
+            case "ArrowUp":
+            case "ArrowDown":
+                if (!alt && !grabbed) return;
+                if (MoveBy(id, key == "ArrowUp" ? -1 : 1) && !grabbed) await FireReorderAsync();
+                break;
+            case "Enter":
+            case " ":
+                if (grabbed)
+                {
+                    var changed = _grabOrder is not null && !_grabOrder.SequenceEqual(visible.Select(e => e.Id));
+                    _grabbed = null;
+                    _grabOrder = null;
+                    _status = L["Shredder.Dropped", idx + 1, visible.Count];
+                    _focusId = id;
+                    if (changed) await FireReorderAsync();
+                }
+                else
+                {
+                    _grabbed = id;
+                    _grabOrder = visible.Select(e => e.Id).ToList();
+                    _status = L["Shredder.Grabbed", idx + 1, visible.Count];
+                    _focusId = id;
+                }
+                break;
+            case "Escape":
+                if (!grabbed) return;
+                if (_grabOrder is not null)
+                {
+                    var byId = visible.ToDictionary(e => e.Id);
+                    ApplyVisibleOrder(_grabOrder.Where(byId.ContainsKey).Select(i => byId[i]).ToList());
+                }
+                _status = L["Shredder.Dropped", (_grabOrder?.IndexOf(id) ?? idx) + 1, visible.Count];
+                _grabbed = null;
+                _grabOrder = null;
+                _focusId = id;
+                break;
+            case "Delete":
+            case "Backspace":
+                _grabbed = null;
+                _grabOrder = null;
+                var neighbour = idx + 1 < visible.Count ? visible[idx + 1].Id : idx > 0 ? visible[idx - 1].Id : (int?)null;
+                if (await StartShredAsync(id)) _afterShredFocus = neighbour;
+                break;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task<bool> StartShredAsync(int id)
+    {
+        if (_module is null || !_ready) return false;
+        try { return await _module.InvokeAsync<bool>("shred", _root, id, false); }
+        catch (JSDisconnectedException) { return false; }
+        catch (ObjectDisposedException) { return false; }
+    }
+
+    /// <summary>Feeds the row of <paramref name="item"/> through the shredder, as the Delete key would.</summary>
+    public async Task ShredAsync(TItem item)
+    {
+        if (Disabled) return;
+        var key = KeyOf(item);
+        var entry = _entries.FirstOrDefault(e => !_gone.Contains(e.Id) && Equals(KeyOf(e.Item), key));
+        if (entry is not null) await StartShredAsync(entry.Id);
+    }
+
+    /// <summary>Called by the module the moment a row has gone through the rollers.</summary>
+    [JSInvokable]
+    public async Task OnRowShredded(int id, string text)
+    {
+        if (_disposed) return;
+        var entry = _entries.FirstOrDefault(e => e.Id == id);
+        if (entry is null) return;
+        var keep = Loop || LoopAfterDelete || AutoAnimate;
+        _status = L["Shredder.Shredded", string.IsNullOrWhiteSpace(text) ? "" : text];
+        if (keep) _gone.Add(id); else { _entries.Remove(entry); _gone.Remove(id); }
+        if (_afterShredFocus is int f && _entries.Any(e => e.Id == f && !_gone.Contains(e.Id))) _focusId = f;
+        _afterShredFocus = null;
+        if (_shredWaiters.Remove(id, out var tcs)) tcs.TrySetResult();
+        await OnShred.InvokeAsync(entry.Item);
+        await InvokeAsync(StateHasChanged);
+
+        if (keep && !AutoAnimate) _ = ReturnLaterAsync(id, _cts.Token);
+    }
+
+    private async Task ReturnLaterAsync(int id, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(LoopAfterDelete ? 900 : 700, ct);
+            if (LoopAfterDelete)
+            {
+                var entry = _entries.FirstOrDefault(e => e.Id == id);
+                if (entry is null) return;
+                _gone.Remove(id);
+                var visible = VisibleEntries;
+                var to = visible.Count <= 1 ? 0 : Random.Shared.Next(visible.Count);
+                var from = visible.FindIndex(e => e.Id == id);
+                ApplyVisibleOrder(MoveItem(visible, from, to));
+            }
+            else if (Loop && _entries.Count > 0 && _entries.All(e => _gone.Contains(e.Id)))
+            {
+                await Task.Delay(300, ct);
+                _gone.Clear();
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    // ------------------------------------------------------------------ auto animate
+
+    private async Task AutoLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                await Task.Delay(900, ct);
+                if (Disabled || _module is null) continue;
+                var visible = VisibleEntries;
+                if (visible.Count == 0)
+                {
+                    if (_entries.Count == 0) continue;
+                    await Task.Delay(700, ct);
+                    _gone.Clear();
+                    await InvokeAsync(StateHasChanged);
+                    continue;
+                }
+                var next = visible[^1];
+                var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _shredWaiters[next.Id] = tcs;
+                if (!await StartShredAsync(next.Id)) { _shredWaiters.Remove(next.Id); continue; }
+                await Task.WhenAny(tcs.Task, Task.Delay(8000, ct));
+                _shredWaiters.Remove(next.Id);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void ReconcileAuto()
+    {
+        if (AutoAnimate && _autoCts is null && _ready)
+        {
+            _autoCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            _ = AutoLoopAsync(_autoCts.Token);
+        }
+        else if (!AutoAnimate && _autoCts is not null)
+        {
+            _autoCts.Cancel();
+            _autoCts.Dispose();
+            _autoCts = null;
+            _gone.Clear();
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // ------------------------------------------------------------------ rendering
+
+    private string RootClass => Cx.Merge("lumeo-shredder", Class);
+
+    private static double Clamped(double v, double lo, double hi, double fallback) => double.IsFinite(v) ? Math.Clamp(v, lo, hi) : fallback;
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string RootStyle
+    {
+        get
+        {
+            var parts = new List<string>
+            {
+                $"--lumeo-shr-width: {(int)Clamped(Width, 120, 1200, 340)}px;",
+                $"--lumeo-shr-height: {(int)Clamped(Height, 160, 1600, 460)}px;",
+                $"--lumeo-shr-inset: {(int)Clamped(Inset, 0, 80, 14)}px;",
+                $"--lumeo-shr-gap: {(int)Clamped(Gap, 0, 60, 10)}px;",
+                $"--lumeo-shr-slit-height: {(int)Clamped(SlitHeight, 2, 24, 4)}px;",
+                $"--lumeo-shr-fall-height: {(int)Clamped(FallHeight, 40, 600, 140)}px;",
+            };
+            if (!string.IsNullOrWhiteSpace(_userStyle)) parts.Add(_userStyle!);
+            return string.Join(' ', parts);
+        }
+    }
+
+    private Dictionary<string, object?> Options() => new()
+    {
+        ["gap"] = (int)Clamped(Gap, 0, 60, 10),
+        ["feedSpeed"] = Clamped(FeedSpeed, 20, 4000, 180),
+        ["bite"] = (int)Clamped(Bite, 0, 200, 18),
+        ["autoFeed"] = AutoFeed,
+        ["stripWidth"] = Clamped(StripWidth, 2, 200, 10),
+        ["curl"] = Clamped(Curl, 0, 3, 1),
+        ["dragTilt"] = Clamped(DragTilt, 0, 30, 6),
+        ["lift"] = Clamped(Lift, 1, 1.3, 1.02),
+        ["disabled"] = Disabled,
+    };
+
+    private string OptionsKey() => string.Join('|', Gap, FeedSpeed, Bite, AutoFeed, StripWidth, Curl, DragTilt, Lift, Disabled);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (firstRender)
+            {
+                _module = await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/shredder.js");
+                _self = DotNetObjectReference.Create(this);
+                await _module.InvokeVoidAsync("init", _root, _list, _slit, _layer, Options(), _self);
+                _ready = true;
+                _optionsKey = OptionsKey();
+            }
+            if (!_ready || _module is null) return;
+            var key = OptionsKey();
+            if (key != _optionsKey)
+            {
+                _optionsKey = key;
+                await _module.InvokeVoidAsync("update", _root, Options());
+            }
+            if (_focusId is int f)
+            {
+                _focusId = null;
+                await _module.InvokeVoidAsync("focusRow", _root, f);
+            }
+            ReconcileAuto();
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo Shredder] {ex.Message}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try { _cts.Cancel(); } catch (ObjectDisposedException) { }
+        _autoCts?.Dispose();
+        foreach (var w in _shredWaiters.Values) w.TrySetCanceled();
+        _shredWaiters.Clear();
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("dispose", _root);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+        }
+        _self?.Dispose();
+        _cts.Dispose();
+    }
+}

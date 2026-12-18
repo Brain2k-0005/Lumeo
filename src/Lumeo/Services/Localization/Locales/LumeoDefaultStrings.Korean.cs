@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ko = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "메모 {0}개",
+        ["FolderFloat.Notes.Other"] = "메모 {0}개",
+        ["FolderFloat.Group"] = "메모",
+        ["Shredder.Label"] = "행",
+        ["Shredder.Hint"] = "Alt와 화살표 키로 행을 재정렬하고, Delete로 파쇄하고, Enter로 집거나 놓고, Escape로 취소합니다.",
+        ["Shredder.Grabbed"] = "{1}행 중 {0}행을 집었습니다. 화살표 키로 이동하고, Enter로 놓고, Delete로 파쇄합니다.",
+        ["Shredder.Moved"] = "행을 {1}개 중 {0}번째로 옮겼습니다.",
+        ["Shredder.Dropped"] = "행을 {1}개 중 {0}번째에 놓았습니다.",
+        ["Shredder.Shredded"] = "파쇄됨: {0}",
+        ["Shredder.Reordered"] = "순서가 바뀌었습니다.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "화살표 키로 돋보기를 움직이고, 더하기와 빼기로 배율을 바꾸며, Esc로 숨깁니다.",
         ["FocusLens.Zoom"] = "배율 {0}×",
