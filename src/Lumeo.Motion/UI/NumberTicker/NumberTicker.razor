@@ -7,7 +7,7 @@
     {
         <span>@Prefix</span>
     }
-    <span id="@_elementId">@InitialNumberText</span>
+    <span id="@_elementId" data-blur-strength="@BlurAttr(BlurStrength)" data-max-blur="@BlurAttr(MaxBlur)">@InitialNumberText</span>
     @if (!string.IsNullOrEmpty(Suffix))
     {
         <span>@Suffix</span>
@@ -36,6 +36,13 @@
     /// explicit string to override, or to empty string to suppress grouping.
     /// </summary>
     [Parameter] public string? ThousandsSeparator { get; set; }
+    /// <summary>Speed blur: how readily a digit's rate of change turns into horizontal blur while the count
+    /// runs. Each digit blurs by how fast it is changing, so the last digits smear longest and the
+    /// leading ones stay sharp. <c>0</c> turns the effect off; the blur is also skipped under
+    /// <c>prefers-reduced-motion</c>. Negative values count as 0. Default: 1.</summary>
+    [Parameter] public double BlurStrength { get; set; } = 1;
+    /// <summary>Upper bound of the horizontal speed blur, in pixels. Default: 14.</summary>
+    [Parameter] public double MaxBlur { get; set; } = 14;
     /// <summary>Additional CSS classes merged onto the root <c>span</c>.</summary>
     [Parameter] public string? Class { get; set; }
     /// <summary>Additional HTML attributes captured and forwarded to the root <c>span</c>.</summary>
@@ -108,6 +115,11 @@
         }
         catch (JSDisconnectedException) { }
     }
+
+    // Non-finite or negative strengths/limits would reach the JS side as garbage: normalise to a plain
+    // non-negative invariant-culture number.
+    private static string BlurAttr(double v) =>
+        (double.IsFinite(v) ? Math.Max(0, v) : 0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     private static bool AreClose(double a, double b) => Math.Abs(a - b) < 1e-9;
 
