@@ -1,0 +1,80 @@
+@namespace Lumeo
+@implements IDisposable
+
+@if (Dock is not null && Dock.PanelState(this) is { } state)
+{
+    <div @attributes="AdditionalAttributes"
+         id="@Dock.PanelId(this)"
+         class="@CssClass"
+         data-slot="morphing-dock-panel"
+         data-panel
+         data-state="@state"
+         role="region"
+         aria-labelledby="@Dock.ButtonId(this)"
+         aria-hidden="@(state == "leaving" ? "true" : null)"
+         inert="@(state == "leaving" ? true : false)"
+         tabindex="-1">
+        @ChildContent
+    </div>
+}
+
+@code {
+    [CascadingParameter] internal MorphingDock? Dock { get; set; }
+
+    /// <summary>Unique id of the item. It is what <c>ActiveItem</c> of the dock refers to. Required.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    /// <summary>Accessible name of the toolbar button and the panel, and the tooltip text.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Icon of the toolbar button. Any content: a glyph, an image, a component.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>The panel the dock morphs into when the item is selected.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Width hint of the panel in pixels. Wins over the dock's <c>PanelWidth</c>; still limited by the space available. Null uses the dock's.</summary>
+    [Parameter] public int? Width { get; set; }
+
+    /// <summary>Height hint of the panel in pixels. Null sizes the panel to its content. Limited by the dock's <c>MaxPanelHeight</c>; taller content scrolls.</summary>
+    [Parameter] public int? Height { get; set; }
+
+    /// <summary>Small text badge on the button, like an unread count. Empty shows none.</summary>
+    [Parameter] public string? Badge { get; set; }
+
+    /// <summary>Disables the button; the panel cannot be opened.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the panel.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the panel element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => Cx.Merge("lumeo-mdock-panel", Class);
+
+    private bool _registered;
+    private string? _snapshot;
+
+    protected override void OnInitialized()
+    {
+        if (Dock is null) return;
+        _registered = true;
+        Dock.Register(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Only the plain values are compared: the fragments are new delegates on every parent render,
+        // so comparing them would make the dock and its items re-render each other forever.
+        var snap = $"{Id}|{Label}|{Width}|{Height}|{Badge}|{Disabled}";
+        if (_snapshot is not null && snap != _snapshot) Dock?.Refresh();
+        _snapshot = snap;
+    }
+
+    public void Dispose()
+    {
+        if (_registered) Dock?.Unregister(this);
+        _registered = false;
+    }
+}

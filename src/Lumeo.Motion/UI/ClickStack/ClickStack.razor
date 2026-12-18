@@ -1,0 +1,479 @@
+@namespace Lumeo
+@typeparam TItem
+@implements IAsyncDisposable
+@using System.Globalization
+@using System.Text.RegularExpressions
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="click-stack"
+     data-interactive="@(Interactive ? "true" : null)"
+     role="group"
+     aria-label="@EffectiveAriaLabel"
+     tabindex="@(Interactive && _count > 0 ? "0" : null)"
+     @onclick="OnRootClick">
+    @for (var i = 0; i < _count; i++)
+    {
+        var index = i;
+        var item = _items[i];
+        var depth = Depth(index);
+        var front = depth == 0;
+        <div @key="index"
+             class="@CardCssClass(index)"
+             style="@CardStyle(index, depth)"
+             data-depth="@depth"
+             data-front="@(front ? "true" : null)"
+             data-leaving="@(IsLeaving(index) ? "true" : null)"
+             data-entering="@(IsEntering(index) ? "true" : null)"
+             aria-hidden="@(front ? null : "true")"
+             inert="@(!front)">
+            <div class="lumeo-cs-panel">
+                @CardContent(item)
+            </div>
+        </div>
+    }
+    @if (_count > 0)
+    {
+        <span class="lumeo-cs-live" role="status" aria-live="polite" aria-atomic="true">@_announcement</span>
+    }
+</div>
+
+@code {
+    /// <summary>The cards, front card first. Any item type works; with no <see cref="ItemTemplate"/> an item that is a <see cref="RenderFragment"/> is rendered as it is and anything else as its text. Defaults to null, which renders nothing. At most <see cref="MaxCards"/> are used.</summary>
+    [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
+
+    /// <summary>Renders the content of one card from its item. Overrides the default rendering.</summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+    /// <summary>Index of the front card. Out-of-range values wrap around. Bind with <c>@@bind-Index</c>. Defaults to 0.</summary>
+    [Parameter] public int Index { get; set; }
+
+    /// <summary>Raised with the new index of the front card whenever the stack moves.</summary>
+    [Parameter] public EventCallback<int> IndexChanged { get; set; }
+
+    /// <summary>Raised after the stack moved, with the index of the new front card.</summary>
+    [Parameter] public EventCallback<int> OnChange { get; set; }
+
+    /// <summary>Card width in pixels. Clamped to 40 to 1200. Defaults to 250.</summary>
+    [Parameter] public double CardWidth { get; set; } = 250;
+
+    /// <summary>Card height in pixels. Clamped to 40 to 1200. Defaults to 300.</summary>
+    [Parameter] public double CardHeight { get; set; } = 300;
+
+    /// <summary>Horizontal offset between depth levels in pixels; negative stacks to the left. Clamped to -200 to 200. Defaults to 20.</summary>
+    [Parameter] public double SpreadX { get; set; } = 20;
+
+    /// <summary>Vertical offset between depth levels in pixels; negative stacks upwards. Clamped to -200 to 200. Defaults to -20.</summary>
+    [Parameter] public double SpreadY { get; set; } = -20;
+
+    /// <summary>How many cards show in the stack at once. Clamped to 1 to <see cref="MaxVisibleCount"/>. Defaults to 5.</summary>
+    [Parameter] public int VisibleCount { get; set; } = 5;
+
+    /// <summary>Scale lost per depth level, 0 to 0.3. Defaults to 0.08.</summary>
+    [Parameter] public double DepthScale { get; set; } = 0.08;
+
+    /// <summary>Opacity lost per depth level, 0 to 1. Defaults to 0.</summary>
+    [Parameter] public double DepthOpacity { get; set; }
+
+    /// <summary>How much darker each deeper card gets, 0 to 0.5 per level. Defaults to 0.06.</summary>
+    [Parameter] public double DepthShade { get; set; } = 0.06;
+
+    /// <summary>Degrees each deeper card turns, for a fanned stack. Clamped to -45 to 45. Defaults to 0.</summary>
+    [Parameter] public double Rotation { get; set; }
+
+    /// <summary>Seconds one step of the stack takes. Clamped to 0 to 5. Defaults to 0.55.</summary>
+    [Parameter] public double Duration { get; set; } = 0.55;
+
+    /// <summary>A named easing for the cards moving forward. Defaults to <see cref="ClickStackEase.Quart"/>.</summary>
+    [Parameter] public ClickStackEase Ease { get; set; } = ClickStackEase.Quart;
+
+    /// <summary>A custom easing as <c>cubic-bezier(x1, y1, x2, y2)</c> (x values from 0 to 1), or the keywords <c>linear</c>, <c>ease</c>, <c>ease-in</c>, <c>ease-out</c>, <c>ease-in-out</c>. Overrides <see cref="Ease"/>; an invalid value is ignored.</summary>
+    [Parameter] public string? EaseCurve { get; set; }
+
+    /// <summary>Seconds between each depth level starting to move, so the stack ripples forward. Clamped to 0 to 0.5. Defaults to 0.03.</summary>
+    [Parameter] public double Stagger { get; set; } = 0.03;
+
+    /// <summary>Scale the front card reaches as it dissolves towards you. Clamped to 1 to 3. Defaults to 1.08.</summary>
+    [Parameter] public double ExitScale { get; set; } = 1.08;
+
+    /// <summary>Blur in pixels the front card picks up as it passes you; 0 turns it off. Clamped to 0 to 40. Defaults to 8.</summary>
+    [Parameter] public double ExitBlur { get; set; } = 8;
+
+    /// <summary>How far the front card eases towards you on hover, as a fraction of one step. Clamped to 0 to 1. Defaults to 0.18.</summary>
+    [Parameter] public double HoverLift { get; set; } = 0.18;
+
+    /// <summary>Card corner radius in pixels. The inner panel follows it concentrically. Clamped to 0 to 80. Defaults to 24.</summary>
+    [Parameter] public double BorderRadius { get; set; } = 24;
+
+    /// <summary>Width of the frame around each card's content in pixels; 0 lets the content fill the card. Clamped to 0 to 40. Defaults to 6.</summary>
+    [Parameter] public double CardPadding { get; set; } = 6;
+
+    /// <summary>Card shadow blur radius in pixels. Clamped to 0 to 120. Defaults to 30.</summary>
+    [Parameter] public double ShadowBlur { get; set; } = 30;
+
+    /// <summary>Card shadow strength, 0 to 1. Defaults to 0.3.</summary>
+    [Parameter] public double ShadowOpacity { get; set; } = 0.3;
+
+    /// <summary>Overall opacity of the stack, 0 to 1. Defaults to 1.</summary>
+    [Parameter] public double Opacity { get; set; } = 1;
+
+    /// <summary>Steps through the stack on click, tap and keyboard (Enter, Space, arrow keys, Home, End). Shift-click steps back. Defaults to true.</summary>
+    [Parameter] public bool Interactive { get; set; } = true;
+
+    /// <summary>Accessible name of the stack. Null uses the localised "Card stack".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes for each card.</summary>
+    [Parameter] public string? CardClass { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the stack's own style variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>Most cards that are rendered; further items are ignored.</summary>
+    public const int MaxCards = 60;
+
+    /// <summary>Highest value <see cref="VisibleCount"/> is clamped to.</summary>
+    public const int MaxVisibleCount = 8;
+
+    private static readonly Regex CubicBezier = new(
+        @"^cubic-bezier\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*\)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly HashSet<string> EaseKeywords = new(StringComparer.Ordinal)
+        { "linear", "ease", "ease-in", "ease-out", "ease-in-out" };
+
+    private static string EaseToCss(ClickStackEase e) => e switch
+    {
+        ClickStackEase.Linear => "linear",
+        ClickStackEase.Smooth => "cubic-bezier(0.645, 0.045, 0.355, 1)",
+        ClickStackEase.Cubic => "cubic-bezier(0.215, 0.61, 0.355, 1)",
+        ClickStackEase.Quart => "cubic-bezier(0.165, 0.84, 0.44, 1)",
+        ClickStackEase.Quint => "cubic-bezier(0.23, 1, 0.32, 1)",
+        ClickStackEase.Expo => "cubic-bezier(0.19, 1, 0.22, 1)",
+        ClickStackEase.Circ => "cubic-bezier(0.075, 0.82, 0.165, 1)",
+        ClickStackEase.Back => "cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+        _ => "cubic-bezier(0.165, 0.84, 0.44, 1)",
+    };
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ClickStack<TItem>>? _selfRef;
+    private CancellationTokenSource _cts = new();
+    private bool _keysWired;
+    private bool _disposed;
+
+    private IReadOnlyList<TItem> _items = Array.Empty<TItem>();
+    private int _count;
+    private int _index;
+    private int _lastIndexParam = int.MinValue;
+    private int _lastCount = -1;
+    private string _announcement = string.Empty;
+    private readonly HashSet<int> _leaving = new();
+    private readonly HashSet<int> _entering = new();
+
+    private string CssClass => Cx.Merge("lumeo-click-stack", Class);
+
+    private string EffectiveAriaLabel => AriaLabel ?? L["ClickStack.AriaLabel"];
+
+    private static double Finite(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    private static double Num(double v, double fallback, double min, double max) => Math.Clamp(Finite(v, fallback), min, max);
+
+    private static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+
+    private int EffectiveVisible => Math.Clamp(VisibleCount, 1, MaxVisibleCount);
+
+    private double W => Num(CardWidth, 250, 40, 1200);
+    private double H => Num(CardHeight, 300, 40, 1200);
+    private double Sx => Num(SpreadX, 20, -200, 200);
+    private double Sy => Num(SpreadY, -20, -200, 200);
+
+    private string EaseCss
+    {
+        get
+        {
+            var c = EaseCurve?.Trim().ToLowerInvariant();
+            if (!string.IsNullOrEmpty(c))
+            {
+                if (EaseKeywords.Contains(c)) return c;
+                var m = CubicBezier.Match(c);
+                if (m.Success
+                    && double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is >= 0 and <= 1
+                    && double.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture) is >= 0 and <= 1)
+                    return c;
+            }
+            return EaseToCss(Ease);
+        }
+    }
+
+    private string StyleString
+    {
+        get
+        {
+            var visible = Math.Min(EffectiveVisible, Math.Max(_count, 1));
+            var span = visible - 1;
+            var padL = Math.Max(0, -Sx * span);
+            var padT = Math.Max(0, -Sy * span);
+            var width = W + Math.Abs(Sx) * span;
+            var height = H + Math.Abs(Sy) * span;
+            var radius = Num(BorderRadius, 24, 0, 80);
+            var pad = Num(CardPadding, 6, 0, 40);
+            var mine = string.Concat(
+                "--lumeo-cs-w:", F(W), "px;",
+                "--lumeo-cs-h:", F(H), "px;",
+                "--lumeo-cs-width:", F(width), "px;",
+                "--lumeo-cs-height:", F(height), "px;",
+                "--lumeo-cs-left:", F(padL), "px;",
+                "--lumeo-cs-top:", F(padT), "px;",
+                "--lumeo-cs-radius:", F(radius), "px;",
+                "--lumeo-cs-inner-radius:", F(Math.Max(0, radius - pad)), "px;",
+                "--lumeo-cs-padding:", F(pad), "px;",
+                "--lumeo-cs-shadow-blur:", F(Num(ShadowBlur, 30, 0, 120)), "px;",
+                "--lumeo-cs-shadow-opacity:", F(Num(ShadowOpacity, 0.3, 0, 1) * 100), "%;",
+                "--lumeo-cs-duration:", F(Num(Duration, 0.55, 0, 5)), "s;",
+                "--lumeo-cs-ease:", EaseCss, ";",
+                "--lumeo-cs-exit-scale:", F(Num(ExitScale, 1.08, 1, 3)), ";",
+                "--lumeo-cs-exit-blur:", F(Num(ExitBlur, 8, 0, 40)), "px;",
+                "opacity:", F(Num(Opacity, 1, 0, 1)), ";");
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    private int Depth(int i) => _count == 0 ? 0 : (((i - _index) % _count) + _count) % _count;
+
+    private bool IsLeaving(int i) => _leaving.Contains(i) && Depth(i) != 0;
+
+    private bool IsEntering(int i) => _entering.Contains(i) && Depth(i) == 0;
+
+    private string CardCssClass(int i) => Cx.Merge("lumeo-cs-card", CardClass);
+
+    private string CardStyle(int i, int depth)
+    {
+        var visible = EffectiveVisible;
+        var dc = Math.Min(depth, visible);                       // cards past the last visible level wait one step behind it, invisible
+        var hidden = depth >= visible;
+        var scale = Math.Max(0.05, 1 - Num(DepthScale, 0.08, 0, 0.3) * dc);
+        var opacity = hidden ? 0 : Math.Max(0, 1 - Num(DepthOpacity, 0, 0, 1) * dc);
+        var shade = hidden ? 0 : Math.Min(0.9, Num(DepthShade, 0.06, 0, 0.5) * dc);
+        var rot = Num(Rotation, 0, -45, 45) * dc;
+        var tx = Sx * dc;
+        var ty = Sy * dc;
+        var delay = Math.Min(depth, Math.Max(visible - 1, 0)) * Num(Stagger, 0.03, 0, 0.5);
+
+        var sb = new System.Text.StringBuilder(256);
+        sb.Append("--cs-t:translate(").Append(F(tx)).Append("px,").Append(F(ty)).Append("px) scale(").Append(F(scale))
+          .Append(") rotate(").Append(F(rot)).Append("deg);");
+        if (depth == 0)
+        {
+            var lift = Num(HoverLift, 0.18, 0, 1);
+            // Towards the viewer: a step back along the stack direction, and a little larger.
+            sb.Append("--cs-th:translate(").Append(F(-Sx * lift)).Append("px,").Append(F(-Sy * lift)).Append("px) scale(")
+              .Append(F(1 + Num(DepthScale, 0.08, 0, 0.3) * lift)).Append(") rotate(0deg);");
+        }
+        sb.Append("--cs-o:").Append(F(opacity)).Append(";");
+        sb.Append("--cs-shade:").Append(F(shade)).Append(";");
+        sb.Append("--cs-delay:").Append(F(delay)).Append("s;");
+        sb.Append("z-index:").Append(IsLeaving(i) ? _count + 1 : _count - depth).Append(';');
+        if (hidden) sb.Append("pointer-events:none;");
+        return sb.ToString();
+    }
+
+    private RenderFragment CardContent(TItem item) => builder =>
+    {
+        if (ItemTemplate is not null) builder.AddContent(0, ItemTemplate(item));
+        else if (item is RenderFragment fragment) builder.AddContent(1, fragment);
+        else if (item is not null) builder.AddContent(2, item.ToString());
+    };
+
+    protected override void OnParametersSet()
+    {
+        var src = Items;
+        if (src is null || src.Count == 0) _items = Array.Empty<TItem>();
+        else _items = src.Count > MaxCards ? src.Take(MaxCards).ToList() : src;
+        _count = _items.Count;
+
+        if (_count == 0)
+        {
+            _index = 0;
+            _lastIndexParam = Index;
+            _lastCount = 0;
+            _leaving.Clear();
+            _entering.Clear();
+            _announcement = string.Empty;
+            return;
+        }
+
+        if (Index != _lastIndexParam || _count != _lastCount)
+        {
+            var wasStarted = _lastCount >= 0;
+            var next = Wrap(Index);
+            var changed = wasStarted && next != _index && _lastCount == _count;
+            if (changed) MarkTravel(_index, next);
+            _index = next;
+            _lastIndexParam = Index;
+            _lastCount = _count;
+        }
+        _announcement = L["ClickStack.Position", _index + 1, _count];
+    }
+
+    private int Wrap(int i) => _count == 0 ? 0 : ((i % _count) + _count) % _count;
+
+    /// <summary>Marks the card that leaves the front (and the one that arrives) so they play the dissolve instead of just sliding.</summary>
+    private void MarkTravel(int from, int to, int direction = 0)
+    {
+        var forward = direction != 0 ? direction > 0 : Wrap(to - from) <= _count / 2;
+        _leaving.Clear();
+        _entering.Clear();
+        if (forward) _leaving.Add(from);
+        else _entering.Add(to);
+        ScheduleClear();
+    }
+
+    private void ScheduleClear()
+    {
+        var delay = (int)((Num(Duration, 0.55, 0, 5) + EffectiveVisible * Num(Stagger, 0.03, 0, 0.5)) * 1000) + 60;
+        var token = _cts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(delay, token);
+                if (_disposed || token.IsCancellationRequested) return;
+                await InvokeAsync(() =>
+                {
+                    if (_disposed) return;
+                    if (_leaving.Count + _entering.Count == 0) return;
+                    _leaving.Clear();
+                    _entering.Clear();
+                    StateHasChanged();
+                });
+            }
+            catch (OperationCanceledException) { }
+            catch (ObjectDisposedException) { }
+        }, token);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        var want = Interactive && _count > 0;
+        if (want == _keysWired) return;
+        try
+        {
+            if (want)
+            {
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/click-stack.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                _keysWired = true;
+                await _module.InvokeVoidAsync("init", _el, _selfRef);
+            }
+            else if (_module is not null)
+            {
+                _keysWired = false;
+                await _module.InvokeVoidAsync("dispose", _el);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo ClickStack] {ex.Message}");
+        }
+    }
+
+    private async Task OnRootClick(MouseEventArgs e)
+    {
+        if (!Interactive || _count == 0) return;
+        await StepAsync(e.ShiftKey ? -1 : 1);
+    }
+
+    /// <summary>Moves the stack by a number of cards (positive brings the next card forward, negative steps back), wrapping around.</summary>
+    public async Task StepAsync(int delta)
+    {
+        if (_disposed || _count == 0 || delta == 0) return;
+        await MoveAsync(_index + delta, Math.Sign(delta));
+    }
+
+    /// <summary>Brings the next card to the front.</summary>
+    public Task NextAsync() => StepAsync(1);
+
+    /// <summary>Brings the previous card back to the front.</summary>
+    public Task PreviousAsync() => StepAsync(-1);
+
+    /// <summary>Brings a card to the front. Out-of-range values wrap around.</summary>
+    public Task GoToAsync(int index) => MoveAsync(index, 0);
+
+    private async Task MoveAsync(int index, int direction)
+    {
+        if (_disposed || _count == 0) return;
+        var next = Wrap(index);
+        if (next == _index) return;
+        MarkTravel(_index, next, direction);
+        _index = next;
+        _announcement = L["ClickStack.Position", _index + 1, _count];
+        StateHasChanged();
+        await IndexChanged.InvokeAsync(next);
+        await OnChange.InvokeAsync(next);
+    }
+
+    /// <summary>Invoked from the JS module for the keys the stack handles; other keys never reach it.</summary>
+    [JSInvokable]
+    public async Task HandleKey(string key, bool shift)
+    {
+        if (_disposed || !Interactive || _count == 0) return;
+        switch (key)
+        {
+            case "Enter":
+            case " ":
+                await StepAsync(shift ? -1 : 1);
+                break;
+            case "ArrowRight":
+            case "ArrowDown":
+                await StepAsync(1);
+                break;
+            case "ArrowLeft":
+            case "ArrowUp":
+                await StepAsync(-1);
+                break;
+            case "Home":
+                await GoToAsync(0);
+                break;
+            case "End":
+                await GoToAsync(_count - 1);
+                break;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        try { _cts.Cancel(); } catch (ObjectDisposedException) { }
+        _cts.Dispose();
+        if (_module is not null)
+        {
+            try
+            {
+                if (_keysWired) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

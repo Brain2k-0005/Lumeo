@@ -5979,4 +5979,440 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 .lumeo-cm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .lumeo-cm-line, .lumeo-cm-tab, .lumeo-cm-pdot { transition: none; }
+
+/* ===== ArcList, FanHover, ClickStack (#675, #683, #686) ===== */
+
+/* ClickStack: a stack of cards stepped through with CSS transitions. Colours are the --lumeo-click-stack-* variables. */
+.lumeo-click-stack {
+  --lumeo-click-stack-card: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
+  --lumeo-click-stack-panel: var(--color-background);
+  --lumeo-click-stack-ink: var(--color-foreground);
+  --lumeo-click-stack-shadow: black;
+  --lumeo-click-stack-ring: var(--color-ring);
+  position: relative; display: block; flex: none;
+  width: var(--lumeo-cs-width); height: var(--lumeo-cs-height);
+  color: var(--lumeo-click-stack-ink); outline: none; -webkit-tap-highlight-color: transparent;
 }
+.lumeo-click-stack[data-interactive] { cursor: pointer; user-select: none; }
+.lumeo-click-stack:focus-visible { outline: 2px solid var(--lumeo-click-stack-ring); outline-offset: 6px; border-radius: var(--lumeo-cs-radius); }
+.lumeo-cs-card {
+  position: absolute; left: var(--lumeo-cs-left); top: var(--lumeo-cs-top);
+  width: var(--lumeo-cs-w); height: var(--lumeo-cs-h); box-sizing: border-box;
+  padding: var(--lumeo-cs-padding); border-radius: var(--lumeo-cs-radius);
+  background: var(--lumeo-click-stack-card);
+  box-shadow: 0 calc(var(--lumeo-cs-shadow-blur) * 0.35) var(--lumeo-cs-shadow-blur)
+    color-mix(in oklab, var(--lumeo-click-stack-shadow) var(--lumeo-cs-shadow-opacity), transparent);
+  transform: var(--cs-t); opacity: var(--cs-o); filter: brightness(calc(1 - var(--cs-shade)));
+  transform-origin: 50% 50%; will-change: transform, opacity;
+  transition: transform var(--lumeo-cs-duration) var(--lumeo-cs-ease) var(--cs-delay),
+              opacity var(--lumeo-cs-duration) var(--lumeo-cs-ease) var(--cs-delay),
+              filter var(--lumeo-cs-duration) var(--lumeo-cs-ease) var(--cs-delay);
+}
+.lumeo-click-stack[data-interactive] .lumeo-cs-card[data-front]:hover { transform: var(--cs-th); }
+.lumeo-cs-card[data-leaving] { animation: lumeo-cs-exit var(--lumeo-cs-duration) var(--lumeo-cs-ease); }
+.lumeo-cs-card[data-entering] { animation: lumeo-cs-enter var(--lumeo-cs-duration) var(--lumeo-cs-ease); }
+@keyframes lumeo-cs-exit {
+  from { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0); }
+  to { transform: translate(0, 0) scale(var(--lumeo-cs-exit-scale)); opacity: 0; filter: blur(var(--lumeo-cs-exit-blur)); }
+}
+@keyframes lumeo-cs-enter {
+  from { transform: translate(0, 0) scale(var(--lumeo-cs-exit-scale)); opacity: 0; filter: blur(var(--lumeo-cs-exit-blur)); }
+  to { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0); }
+}
+.lumeo-cs-panel {
+  position: relative; box-sizing: border-box; width: 100%; height: 100%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border-radius: var(--lumeo-cs-inner-radius); background: var(--lumeo-click-stack-panel);
+}
+.lumeo-cs-panel > img, .lumeo-cs-panel > svg:only-child { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lumeo-cs-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* FanHover: decks of cards that fan open on hover or focus while the others fall back. */
+.lumeo-fan-hover {
+  --lumeo-fan-hover-card: var(--color-muted);
+  --lumeo-fan-hover-layer: color-mix(in oklab, currentColor 9%, transparent);
+  --lumeo-fan-hover-ink: var(--color-foreground);
+  --lumeo-fan-hover-muted: var(--color-muted-foreground);
+  --lumeo-fan-hover-shadow: black;
+  --lumeo-fan-hover-ring: var(--color-ring);
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--lumeo-fh-gap);
+  padding-top: calc(var(--lumeo-fh-layers) * var(--lumeo-fh-layer-step) + var(--lumeo-fh-lift));
+  color: var(--lumeo-fan-hover-ink);
+}
+.lumeo-fh-item { flex: 1 1 9rem; max-width: var(--lumeo-fh-max); min-width: 0; transition: opacity 0.35s ease, filter 0.35s ease; }
+.lumeo-fh-deck { display: block; color: inherit; text-decoration: none; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lumeo-fh-deck:focus-visible { outline: 2px solid var(--lumeo-fan-hover-ring); outline-offset: 8px; border-radius: var(--lumeo-fh-radius); }
+.lumeo-fh-stage { position: relative; width: 100%; aspect-ratio: var(--lumeo-fh-aspect); }
+.lumeo-fh-card {
+  position: absolute; inset: 0; overflow: hidden; border-radius: var(--lumeo-fh-radius);
+  background: var(--lumeo-fan-hover-card); transform-origin: 50% 100%;
+  box-shadow: 0 6px 20px color-mix(in oklab, var(--lumeo-fan-hover-shadow) 18%, transparent);
+  transition: transform 0.55s cubic-bezier(0.34, 1.35, 0.64, 1) var(--fh-d);
+}
+.lumeo-fh-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+.lumeo-fh-face { position: relative; width: 100%; height: 100%; }
+.lumeo-fh-layer {
+  position: absolute; inset: 0; z-index: 0; border-radius: var(--lumeo-fh-radius); background: var(--lumeo-fan-hover-layer);
+  transform-origin: 50% 100%;
+  transform: translateY(calc(var(--fh-j) * var(--lumeo-fh-layer-step) * -1)) scale(calc(1 - var(--fh-j) * 0.03));
+  opacity: calc(1 - var(--fh-j) * 0.07); transition: opacity 0.3s ease, transform 0.4s ease;
+}
+.lumeo-fh-item:is(:hover, :focus-within) .lumeo-fh-card { transform: translateY(calc(var(--lumeo-fh-lift) * -1)) rotate(var(--fh-a)); }
+.lumeo-fh-item:is(:hover, :focus-within) .lumeo-fh-layer { opacity: 0; transform: translateY(0) scale(1); }
+.lumeo-fan-hover:has(.lumeo-fh-item:is(:hover, :focus-within)) .lumeo-fh-item:not(:is(:hover, :focus-within)) {
+  opacity: var(--lumeo-fh-dim); filter: blur(var(--lumeo-fh-blur));
+}
+.lumeo-fh-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.625rem; margin-top: 0.875rem; }
+.lumeo-fh-label { font-weight: 600; color: var(--lumeo-fan-hover-ink); }
+.lumeo-fh-detail { font-size: 0.875rem; color: var(--lumeo-fan-hover-muted); }
+.lumeo-fh-count { margin-left: auto; font-size: 0.8125rem; color: var(--lumeo-fan-hover-muted); font-variant-numeric: tabular-nums; }
+.lumeo-fan-hover[data-animate] .lumeo-fh-item { animation: lumeo-fh-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--fh-i) * 80ms); }
+@keyframes lumeo-fh-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ArcList: titles on an arc beside a preview. Item positions are written by arc-list.js. */
+.lumeo-arc-list-root {
+  --lumeo-arc-list-ink: var(--color-muted-foreground);
+  --lumeo-arc-list-active: var(--color-foreground);
+  --lumeo-arc-list-subtitle: var(--color-muted-foreground);
+  --lumeo-arc-list-preview: var(--color-muted);
+  --lumeo-arc-list-ring: var(--color-ring);
+  --lumeo-arc-list-font-size: 1.75rem;
+  --lumeo-arc-list-font-weight: 600;
+  display: flex; align-items: center; gap: var(--lumeo-arc-gap); width: 100%;
+}
+.lumeo-arc-list-root[data-side="right"] { flex-direction: row-reverse; }
+.lumeo-arc-preview {
+  position: relative; flex: 0 1 var(--lumeo-arc-preview-width); width: var(--lumeo-arc-preview-width); min-width: 0;
+  aspect-ratio: var(--lumeo-arc-preview-aspect); overflow: hidden;
+  border-radius: var(--lumeo-arc-preview-radius); background: var(--lumeo-arc-list-preview);
+}
+.lumeo-arc-slide {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity, filter, transform;
+  transition: opacity var(--lumeo-arc-smoothing) ease, filter var(--lumeo-arc-smoothing) ease, transform var(--lumeo-arc-smoothing) ease;
+}
+.lumeo-arc-slide[data-active] { opacity: 1; filter: none; transform: none; z-index: 1; }
+.lumeo-arc-list-root[data-transition="blur"] .lumeo-arc-slide:not([data-active]) { filter: blur(18px); transform: scale(1.06); }
+.lumeo-arc-list-root[data-transition="slide"] .lumeo-arc-slide:not([data-active]) { transform: translateY(10%); }
+.lumeo-arc-list-root[data-transition="slide"] .lumeo-arc-slide[data-before]:not([data-active]) { transform: translateY(-10%); }
+.lumeo-arc-img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+.lumeo-arc-list {
+  position: relative; flex: 1 1 0; min-width: 8rem; height: var(--lumeo-arc-height);
+  outline: none; cursor: grab; user-select: none; touch-action: pan-x pinch-zoom; -webkit-tap-highlight-color: transparent;
+}
+.lumeo-arc-list-root[data-dragging] .lumeo-arc-list { cursor: grabbing; }
+.lumeo-arc-list:focus-visible { outline: 2px solid var(--lumeo-arc-list-ring); outline-offset: 6px; border-radius: 0.75rem; }
+.lumeo-arc-item {
+  position: absolute; left: 0; top: 50%; max-width: 100%; transform-origin: left center; will-change: transform, opacity;
+  color: var(--lumeo-arc-list-ink); cursor: pointer; transition: color 0.25s ease;
+}
+.lumeo-arc-list-root[data-side="right"] .lumeo-arc-item { left: auto; right: 0; transform-origin: right center; text-align: right; }
+.lumeo-arc-item[data-active] { color: var(--lumeo-arc-list-active); }
+.lumeo-arc-title {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--lumeo-arc-list-font-size); font-weight: var(--lumeo-arc-list-font-weight); line-height: 1.2;
+}
+.lumeo-arc-subtitle {
+  position: absolute; top: 100%; left: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.875rem; color: var(--lumeo-arc-list-subtitle); opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
+}
+.lumeo-arc-list-root[data-side="right"] .lumeo-arc-subtitle { left: auto; right: 0; }
+.lumeo-arc-item[data-active] .lumeo-arc-subtitle { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-cs-card { transition: none; }
+  .lumeo-cs-card[data-leaving], .lumeo-cs-card[data-entering] { animation: none; }
+  .lumeo-fh-card, .lumeo-fh-layer, .lumeo-fh-item { transition: none; }
+  .lumeo-fan-hover[data-animate] .lumeo-fh-item { animation: none; }
+  .lumeo-arc-slide, .lumeo-arc-item, .lumeo-arc-subtitle { transition: none; }
+}
+/* ===== StoryPlayer (#681) ===== */
+.lumeo-story {
+  --lumeo-story-accent: white;
+  --lumeo-story-track: color-mix(in oklab, white 38%, transparent);
+  --lumeo-story-ink: white;
+  --lumeo-story-scrim: black;
+  --lumeo-story-control: color-mix(in oklab, black 38%, transparent);
+  --lumeo-story-surface: var(--color-muted);
+  --lumeo-story-frame: var(--color-muted);
+  --lumeo-story-frame-border: var(--color-border);
+  --lumeo-story-inset: 8px;
+  --lumeo-story-transition: 460ms;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--lumeo-story-width);
+  border-radius: var(--lumeo-story-radius);
+  isolation: isolate;
+}
+.lumeo-story[data-frame="inset"] {
+  padding: var(--lumeo-story-inset);
+  background: var(--lumeo-story-frame);
+  box-shadow: 0 0 0 1px var(--lumeo-story-frame-border);
+}
+.lumeo-story-viewport {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: var(--lumeo-story-aspect);
+  overflow: hidden;
+  border-radius: var(--lumeo-story-radius);
+  background: var(--lumeo-story-surface);
+  color: var(--lumeo-story-ink);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lumeo-story[data-frame="inset"] .lumeo-story-viewport {
+  border-radius: max(0px, calc(var(--lumeo-story-radius) - var(--lumeo-story-inset)));
+}
+.lumeo-story[data-intro-state="pending"] { opacity: 0; transform: translateY(18px) scale(0.97); }
+.lumeo-story[data-intro-state="run"] { animation: lumeo-story-rise 640ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lumeo-story[data-intro-state="run"] .lumeo-story-seg { animation: lumeo-story-draw 560ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lumeo-story-stage {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  perspective: 900px;
+  overflow: hidden;
+  outline: none;
+  touch-action: pan-y;
+}
+.lumeo-story-stage:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -3px; border-radius: inherit; }
+.lumeo-story-layer { position: absolute; inset: 0; transform-origin: 50% 50%; backface-visibility: hidden; }
+.lumeo-story-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.lumeo-story-blank { background: var(--lumeo-story-surface); }
+.lumeo-story-leave { pointer-events: none; z-index: 1; }
+.lumeo-story-enter { z-index: 0; }
+.lumeo-story-leave ~ .lumeo-story-enter { z-index: 1; }
+.lumeo-story-caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 56px 18px 22px;
+  background: linear-gradient(to top, color-mix(in oklab, var(--lumeo-story-scrim) 62%, transparent), transparent);
+  pointer-events: none;
+}
+.lumeo-story-title { font-size: 1.05rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.lumeo-story-subtitle { margin-top: 3px; font-size: 0.85rem; line-height: 1.35; opacity: 0.85; }
+
+/* Slide transitions run only when a leaving layer exists, so the first slide does not animate on mount. */
+.lumeo-story[data-transition="blur"] .lumeo-story-leave { animation: lumeo-story-blur-out var(--lumeo-story-transition) ease forwards; }
+.lumeo-story[data-transition="blur"] .lumeo-story-leave ~ .lumeo-story-enter { animation: lumeo-story-blur-in var(--lumeo-story-transition) ease both; }
+.lumeo-story[data-transition="slide"] .lumeo-story-leave[data-dir="next"] { animation: lumeo-story-slide-out-next var(--lumeo-story-transition) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.lumeo-story[data-transition="slide"] .lumeo-story-leave[data-dir="prev"] { animation: lumeo-story-slide-out-prev var(--lumeo-story-transition) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.lumeo-story[data-transition="slide"] .lumeo-story-leave ~ .lumeo-story-enter[data-dir="next"] { animation: lumeo-story-slide-in-next var(--lumeo-story-transition) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lumeo-story[data-transition="slide"] .lumeo-story-leave ~ .lumeo-story-enter[data-dir="prev"] { animation: lumeo-story-slide-in-prev var(--lumeo-story-transition) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lumeo-story[data-transition="cube"] .lumeo-story-layer { transform-origin: 50% 50% -50cqw; }
+.lumeo-story[data-transition="cube"] .lumeo-story-leave[data-dir="next"] { animation: lumeo-story-cube-out-next var(--lumeo-story-transition) cubic-bezier(0.45, 0, 0.2, 1) forwards; }
+.lumeo-story[data-transition="cube"] .lumeo-story-leave[data-dir="prev"] { animation: lumeo-story-cube-out-prev var(--lumeo-story-transition) cubic-bezier(0.45, 0, 0.2, 1) forwards; }
+.lumeo-story[data-transition="cube"] .lumeo-story-leave ~ .lumeo-story-enter[data-dir="next"] { animation: lumeo-story-cube-in-next var(--lumeo-story-transition) cubic-bezier(0.45, 0, 0.2, 1) both; }
+.lumeo-story[data-transition="cube"] .lumeo-story-leave ~ .lumeo-story-enter[data-dir="prev"] { animation: lumeo-story-cube-in-prev var(--lumeo-story-transition) cubic-bezier(0.45, 0, 0.2, 1) both; }
+
+/* Ken Burns drift on the photo of the slide on screen. */
+.lumeo-story[data-kenburns="true"] .lumeo-story-enter .lumeo-story-img { animation: lumeo-story-drift var(--lumeo-story-kb-dur) ease-out forwards; }
+
+/* Tap zones: left half goes back, right half goes forward. */
+.lumeo-story-zone { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lumeo-story-zone[data-zone="prev"] { inset-inline-start: 0; }
+.lumeo-story-zone[data-zone="next"] { inset-inline-end: 0; }
+
+/* Header: segmented progress, author and controls. It lets taps through except on its buttons. */
+.lumeo-story-header {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 3;
+  padding: 10px 12px 34px;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--lumeo-story-scrim) 52%, transparent), transparent);
+  pointer-events: none;
+}
+.lumeo-story-bars { display: flex; gap: 4px; }
+.lumeo-story-seg { position: relative; flex: 1 1 0; height: 3px; border-radius: 3px; overflow: hidden; background: var(--lumeo-story-track); }
+.lumeo-story-fill {
+  --lumeo-story-p: 0;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lumeo-story-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.lumeo-story-fill[data-state="done"], .lumeo-story-fill[data-state="active"] { transform: scaleX(1); }
+.lumeo-story-fill[data-run="true"] { animation: lumeo-story-fill var(--lumeo-story-dur) linear forwards; }
+.lumeo-story-fill[data-video="true"] { transform: scaleX(var(--lumeo-story-p)); transition: transform 260ms linear; }
+[dir="rtl"] .lumeo-story-fill { transform-origin: right center; }
+.lumeo-story-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.lumeo-story-author { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.85rem; line-height: 1; }
+.lumeo-story-avatar { flex: none; width: 30px; height: 30px; border-radius: 9999px; object-fit: cover; box-shadow: 0 0 0 1.5px var(--lumeo-story-ink); }
+.lumeo-story-initials { display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 600; background: var(--lumeo-story-control); }
+.lumeo-story-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lumeo-story-when { opacity: 0.7; white-space: nowrap; }
+.lumeo-story-controls { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+.lumeo-story-btn, .lumeo-story-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--lumeo-story-control);
+  color: var(--lumeo-story-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.lumeo-story-btn { width: 28px; height: 28px; }
+.lumeo-story-btn:focus-visible, .lumeo-story-nav:focus-visible { outline: 2px solid var(--lumeo-story-ink); outline-offset: 2px; }
+.lumeo-story-nav { position: absolute; top: 50%; z-index: 4; width: 34px; height: 34px; margin-top: -17px; opacity: 0; transition: opacity 160ms ease; }
+.lumeo-story-nav[data-dir="prev"] { inset-inline-start: 8px; }
+.lumeo-story-nav[data-dir="next"] { inset-inline-end: 8px; }
+[dir="rtl"] .lumeo-story-nav svg { transform: scaleX(-1); }
+.lumeo-story:focus-within .lumeo-story-nav { opacity: 1; }
+@media (hover: hover) { .lumeo-story:hover .lumeo-story-nav { opacity: 1; } }
+.lumeo-story-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Holding, pausing, an off-screen story or a hidden tab all freeze the progress and the drift. */
+.lumeo-story:is([data-paused], [data-hold], [data-away]) .lumeo-story-fill,
+.lumeo-story:is([data-paused], [data-hold], [data-away]) .lumeo-story-img { animation-play-state: paused; }
+
+@keyframes lumeo-story-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes lumeo-story-draw { from { transform: scaleX(0.2); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes lumeo-story-rise { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes lumeo-story-drift { from { transform: scale(1); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+@keyframes lumeo-story-blur-out { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(14px); } }
+@keyframes lumeo-story-blur-in { from { opacity: 0; filter: blur(14px); transform: scale(1.03); } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes lumeo-story-slide-out-next { from { transform: none; opacity: 1; } to { transform: translateX(-32%); opacity: 0; } }
+@keyframes lumeo-story-slide-out-prev { from { transform: none; opacity: 1; } to { transform: translateX(32%); opacity: 0; } }
+@keyframes lumeo-story-slide-in-next { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes lumeo-story-slide-in-prev { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes lumeo-story-cube-out-next { from { transform: none; } to { transform: rotateY(-90deg); } }
+@keyframes lumeo-story-cube-out-prev { from { transform: none; } to { transform: rotateY(90deg); } }
+@keyframes lumeo-story-cube-in-next { from { transform: rotateY(90deg); } to { transform: none; } }
+@keyframes lumeo-story-cube-in-prev { from { transform: rotateY(-90deg); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-story-leave { display: none; }
+  .lumeo-story[data-transition] .lumeo-story-leave ~ .lumeo-story-enter { animation: none; }
+  .lumeo-story[data-kenburns="true"] .lumeo-story-enter .lumeo-story-img { animation: none; }
+  .lumeo-story[data-intro-state], .lumeo-story[data-intro-state] .lumeo-story-seg { animation: none; opacity: 1; transform: none; }
+  .lumeo-story-fill[data-video="true"], .lumeo-story-nav { transition: none; }
+}
+/* ===== StoryPlayer (#681) — end ===== */
+/* ===== MorphingDock (#682) ===== */
+.lumeo-mdock {
+  --lumeo-mdock-surface: var(--color-popover);
+  --lumeo-mdock-foreground: var(--color-popover-foreground);
+  --lumeo-mdock-border: var(--color-border);
+  --lumeo-mdock-inset: var(--color-muted);
+  --lumeo-mdock-hover: var(--color-accent);
+  --lumeo-mdock-hover-foreground: var(--color-accent-foreground);
+  --lumeo-mdock-accent: var(--color-primary);
+  --lumeo-mdock-accent-foreground: var(--color-primary-foreground);
+  --lumeo-mdock-shadow: black;
+  --lumeo-mdock-pad: 8px;
+  --lumeo-mdock-inner-gap: 8px;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  z-index: 40;
+}
+.lumeo-mdock[data-position="inline"] { position: relative; }
+.lumeo-mdock[data-position="bottom-center"] { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
+.lumeo-mdock[data-position="bottom-left"] { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); inset-inline-start: 1rem; }
+.lumeo-mdock[data-position="bottom-right"] { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); inset-inline-end: 1rem; }
+.lumeo-mdock[data-position="top-center"] { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); }
+.lumeo-mdock-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: var(--lumeo-mdock-pad);
+  overflow: hidden;
+  background: var(--lumeo-mdock-surface);
+  color: var(--lumeo-mdock-foreground);
+  border-radius: var(--lumeo-mdock-radius);
+  box-shadow: 0 0 0 1px var(--lumeo-mdock-border), 0 14px 34px -10px color-mix(in oklab, var(--lumeo-mdock-shadow) 38%, transparent);
+  transition: width var(--lumeo-mdock-dur) cubic-bezier(0.22, 1, 0.36, 1), height var(--lumeo-mdock-dur) cubic-bezier(0.22, 1, 0.36, 1), border-radius var(--lumeo-mdock-dur) cubic-bezier(0.22, 1, 0.36, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .lumeo-mdock-shell { transition-timing-function: var(--lumeo-mdock-ease); }
+}
+.lumeo-mdock[data-position="top-center"] .lumeo-mdock-shell { flex-direction: column-reverse; }
+.lumeo-mdock[data-state="closed"][data-settled] .lumeo-mdock-shell { overflow: visible; }
+.lumeo-mdock-panels { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.lumeo-mdock[data-state="open"] .lumeo-mdock-panels { margin-bottom: var(--lumeo-mdock-inner-gap); }
+.lumeo-mdock[data-state="open"][data-position="top-center"] .lumeo-mdock-panels { margin-bottom: 0; margin-top: var(--lumeo-mdock-inner-gap); }
+.lumeo-mdock-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: var(--lumeo-mdock-max-h);
+  overflow: auto;
+  padding: 14px;
+  border-radius: max(0px, calc(var(--lumeo-mdock-radius) - var(--lumeo-mdock-pad)));
+  background: var(--lumeo-mdock-inset);
+  outline: none;
+}
+.lumeo-mdock-panel:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.lumeo-mdock-panel[data-state="active"] { animation: lumeo-mdock-in 340ms 70ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lumeo-mdock-panel[data-state="leaving"] { position: absolute; top: 0; inset-inline: 0; pointer-events: none; animation: lumeo-mdock-out 170ms ease both; }
+.lumeo-mdock-bar { display: flex; flex: none; align-self: center; width: max-content; gap: var(--lumeo-mdock-gap); }
+.lumeo-mdock-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--lumeo-mdock-btn);
+  height: var(--lumeo-mdock-btn);
+  padding: 0;
+  border: 0;
+  border-radius: min(max(0px, calc(var(--lumeo-mdock-radius) - var(--lumeo-mdock-pad))), 50%);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.lumeo-mdock-btn > svg, .lumeo-mdock-btn > img { width: 46%; height: 46%; object-fit: contain; }
+.lumeo-mdock-btn:hover:not(:disabled) { background: var(--lumeo-mdock-hover); color: var(--lumeo-mdock-hover-foreground); }
+.lumeo-mdock-btn:active:not(:disabled) { transform: scale(0.94); }
+.lumeo-mdock-btn[data-active="true"] { background: var(--lumeo-mdock-hover); color: var(--lumeo-mdock-hover-foreground); }
+.lumeo-mdock-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lumeo-mdock-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-mdock-badge {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  background: var(--lumeo-mdock-accent);
+  color: var(--lumeo-mdock-accent-foreground);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.lumeo-mdock[data-tooltips="true"][data-state="closed"][data-settled] .lumeo-mdock-btn:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--lumeo-mdock-foreground);
+  color: var(--lumeo-mdock-surface);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lumeo-mdock[data-position="top-center"][data-tooltips="true"][data-state="closed"][data-settled] .lumeo-mdock-btn:is(:hover, :focus-visible)::after { bottom: auto; top: calc(100% + 12px); }
+.lumeo-mdock-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@keyframes lumeo-mdock-in { from { opacity: 0; filter: blur(var(--lumeo-mdock-blur)); transform: translateY(8px); } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes lumeo-mdock-out { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(var(--lumeo-mdock-blur)); } }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-mdock-shell, .lumeo-mdock-btn { transition: none; }
+  .lumeo-mdock-panel[data-state="active"], .lumeo-mdock-panel[data-state="leaving"] { animation: none; }
+}
+/* ===== MorphingDock (#682) — end ===== */

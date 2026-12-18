@@ -1,0 +1,301 @@
+@page "/components/morphing-dock"
+@using System.Globalization
+
+<PageTitle>MorphingDock — Lumeo</PageTitle>
+
+<PageHeader Title="MorphingDock" Description="An icon dock that springs open into the panel of the icon you pick, and resizes smoothly as you switch between panels." />
+
+<InstallUsage Component="MorphingDock" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A floating toolbar whose icons open small interactive panels: a player, an inbox, quick settings.</li>
+        <li>Anywhere a popover per icon would feel scattered and one surface that changes shape feels calmer.</li>
+        <li>Panels of different sizes: the dock measures the open panel and animates to fit it.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Icons that open panels" Code="@_basicCode">
+        <div class="w-full">
+        <div class="relative flex min-h-[28rem] w-full items-end justify-center rounded-lg border border-dashed border-border/60 p-4 pb-6">
+            <MorphingDock Position="MorphingDock.DockPosition.Inline" @bind-ActiveItem="_active" OnOpenChange="@(o => _opens += o ? 1 : 0)" AriaLabel="Demo dock">
+                <MorphingDockItem Id="music" Label="Music" Width="340">
+                    <Icon><SvgGlyph Svg="@(Lucide.Music)" /></Icon>
+                    <ChildContent>
+                        <div class="flex items-center gap-3">
+                            <div class="grid size-14 shrink-0 place-items-center rounded-xl text-primary-foreground" style="background: linear-gradient(135deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 40%, var(--color-card)))">
+                                <SvgGlyph Svg="@(Lucide.Music)" class="size-6" />
+                            </div>
+                            <div class="min-w-0">
+                                <div class="truncate text-sm font-semibold">Low tide</div>
+                                <div class="truncate text-xs text-muted-foreground">Kiln &amp; Co</div>
+                            </div>
+                        </div>
+                        <input type="range" min="0" max="100" value="@_progress" @oninput="@(e => _progress = int.Parse((string)e.Value!, CultureInfo.InvariantCulture))" class="mt-4 w-full accent-primary" aria-label="Position" />
+                    </ChildContent>
+                </MorphingDockItem>
+                <MorphingDockItem Id="calendar" Label="Calendar" Width="320">
+                    <Icon><SvgGlyph Svg="@(Lucide.Calendar)" /></Icon>
+                    <ChildContent>
+                        <div class="text-sm font-semibold">Today</div>
+                        <ul class="mt-3 space-y-2 text-sm">
+                            <li class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-primary"></span><span class="font-mono text-xs text-muted-foreground">09:30</span> Standup</li>
+                            <li class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-primary"></span><span class="font-mono text-xs text-muted-foreground">13:00</span> Design review</li>
+                            <li class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-muted-foreground"></span><span class="font-mono text-xs text-muted-foreground">16:45</span> Release check</li>
+                        </ul>
+                    </ChildContent>
+                </MorphingDockItem>
+                <MorphingDockItem Id="inbox" Label="Inbox" Badge="@_unread.ToString()" Width="380" Height="260">
+                    <Icon><SvgGlyph Svg="@(Lucide.Inbox)" /></Icon>
+                    <ChildContent>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-semibold">Inbox</span>
+                            <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Ghost" OnClick="@(() => _unread = 0)">Mark all read</Button>
+                        </div>
+                        <ul class="mt-3 space-y-2">
+                            @foreach (var m in _mails)
+                            {
+                                <li class="rounded-lg bg-card p-3 text-sm"><div class="font-medium">@m.From</div><div class="text-xs text-muted-foreground">@m.Subject</div></li>
+                            }
+                        </ul>
+                    </ChildContent>
+                </MorphingDockItem>
+                <MorphingDockItem Id="settings" Label="Settings">
+                    <Icon><SvgGlyph Svg="@(Lucide.Settings)" /></Icon>
+                    <ChildContent>
+                        <div class="space-y-3">
+                            <Switch @bind-Checked="_sounds" Label="Sounds" />
+                            <Switch @bind-Checked="_notify" Label="Notifications" />
+                            <Switch @bind-Checked="_compact" Label="Compact layout" />
+                        </div>
+                    </ChildContent>
+                </MorphingDockItem>
+                <MorphingDockItem Id="locked" Label="Locked" Disabled="true">
+                    <Icon><SvgGlyph Svg="@(Lucide.User)" /></Icon>
+                    <ChildContent>Never shown: a disabled item cannot be opened.</ChildContent>
+                </MorphingDockItem>
+            </MorphingDock>
+        </div>
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-3">Open item <span class="font-mono text-foreground">@(_active ?? "none")</span>, opened from collapsed <span class="font-mono text-foreground">@_opens</span> times</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Controlled from code" Code="@_controlledCode">
+        <Stack Gap="3" Class="w-full">
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _controlled = "a")">Open first</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _controlled = "b")">Open second</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Ghost" OnClick="@(() => _controlled = null)">Collapse</Button>
+            </Stack>
+            <div class="relative flex min-h-[18rem] w-full items-end justify-center rounded-lg border border-dashed border-border/60 p-4 pb-6">
+                <MorphingDock Position="MorphingDock.DockPosition.Inline" @bind-ActiveItem="_controlled">
+                    <MorphingDockItem Id="a" Label="First"><Icon><SvgGlyph Svg="@(Lucide.Heart)" /></Icon><ChildContent>A short panel.</ChildContent></MorphingDockItem>
+                    <MorphingDockItem Id="b" Label="Second" Width="420"><Icon><SvgGlyph Svg="@(Lucide.Bell)" /></Icon><ChildContent>A wider panel. The dock grows sideways, then settles back when you switch to a narrower one.</ChildContent></MorphingDockItem>
+                </MorphingDock>
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Spring and size" Code="@_springCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Stiffness <span class="font-mono text-foreground">@_stiffness</span></Lumeo.Text><Slider @bind-Value="_stiffness" Min="100" Max="900" Step="10" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Damping <span class="font-mono text-foreground">@_damping</span></Lumeo.Text><Slider @bind-Value="_damping" Min="8" Max="80" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Blur <span class="font-mono text-foreground">@_blur px</span></Lumeo.Text><Slider @bind-Value="_blur" Min="0" Max="16" Step="1" /></div>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Button size <span class="font-mono text-foreground">@_btn px</span></Lumeo.Text><Slider @bind-Value="_btn" Min="32" Max="72" Step="2" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Gap <span class="font-mono text-foreground">@_gap px</span></Lumeo.Text><Slider @bind-Value="_gap" Min="0" Max="24" Step="2" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Radius <span class="font-mono text-foreground">@_radius px</span></Lumeo.Text><Slider @bind-Value="_radius" Min="0" Max="48" Step="2" /></div>
+            </div>
+            <div class="relative flex min-h-[20rem] w-full items-end justify-center rounded-lg border border-dashed border-border/60 p-4 pb-6">
+                <MorphingDock Position="MorphingDock.DockPosition.Inline" Stiffness="_stiffness" Damping="_damping" Blur="(int)_blur" ButtonSize="(int)_btn" Gap="(int)_gap" Radius="(int)_radius" DefaultActiveItem="x" PanelWidth="300">
+                    <MorphingDockItem Id="x" Label="Sparkles"><Icon><SvgGlyph Svg="@(Lucide.Sparkles)" /></Icon><ChildContent>Drag the sliders, then click the icons to feel the spring.</ChildContent></MorphingDockItem>
+                    <MorphingDockItem Id="y" Label="Search" Height="140"><Icon><SvgGlyph Svg="@(Lucide.Search)" /></Icon><ChildContent><Input placeholder="Search" /></ChildContent></MorphingDockItem>
+                    <MorphingDockItem Id="z" Label="People"><Icon><SvgGlyph Svg="@(Lucide.Users)" /></Icon><ChildContent>Panels scroll when they pass MaxPanelHeight.</ChildContent></MorphingDockItem>
+                </MorphingDock>
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Pinned to the page" Code="@_positionCode">
+        <Lumeo.Text Size="sm" Color="muted">The default Position floats the dock at the bottom centre of the window (Fixed; BottomLeft, BottomRight and TopCenter work the same). The demos above use Inline so they stay in the page.</Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="relative flex min-h-[18rem] w-full items-end justify-center rounded-lg border border-dashed border-border/60 p-4 pb-6">
+            <MorphingDock Position="MorphingDock.DockPosition.Inline" DefaultActiveItem="t"
+                          style="--lumeo-mdock-surface: var(--color-primary); --lumeo-mdock-foreground: var(--color-primary-foreground); --lumeo-mdock-inset: color-mix(in oklab, var(--color-primary-foreground) 14%, transparent); --lumeo-mdock-hover: color-mix(in oklab, var(--color-primary-foreground) 20%, transparent); --lumeo-mdock-hover-foreground: var(--color-primary-foreground)">
+                <MorphingDockItem Id="t" Label="Heart"><Icon><SvgGlyph Svg="@(Lucide.Heart)" /></Icon><ChildContent>A dock recoloured with variables only.</ChildContent></MorphingDockItem>
+                <MorphingDockItem Id="u" Label="Bell"><Icon><SvgGlyph Svg="@(Lucide.Bell)" /></Icon><ChildContent>No colour parameter exists.</ChildContent></MorphingDockItem>
+            </MorphingDock>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Items.</strong> Each <code class="text-xs bg-muted px-1 py-0.5 rounded">MorphingDockItem</code> has an <code class="text-xs bg-muted px-1 py-0.5 rounded">Id</code>, a <code class="text-xs bg-muted px-1 py-0.5 rounded">Label</code>, an <code class="text-xs bg-muted px-1 py-0.5 rounded">Icon</code> fragment and its panel as <code class="text-xs bg-muted px-1 py-0.5 rounded">ChildContent</code>. There are no built-in items: an empty dock renders an empty toolbar.</li>
+        <li><strong>Sizing.</strong> The open panel is measured in the browser. Width is the item's <code class="text-xs bg-muted px-1 py-0.5 rounded">Width</code>, else <code class="text-xs bg-muted px-1 py-0.5 rounded">PanelWidth</code>, never narrower than the toolbar nor wider than the space available. Height follows the content up to <code class="text-xs bg-muted px-1 py-0.5 rounded">MaxPanelHeight</code> (or the item's <code class="text-xs bg-muted px-1 py-0.5 rounded">Height</code>); taller content scrolls. If a panel's content changes size while open, the dock follows.</li>
+        <li><strong>Spring.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">Stiffness</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">Damping</code> drive a damped spring that is sampled into a CSS <code class="text-xs bg-muted px-1 py-0.5 rounded">linear()</code> easing for the width, height and corner radius. The animation runs in CSS; no frames go through Blazor. Browsers without <code class="text-xs bg-muted px-1 py-0.5 rounded">linear()</code> get a plain ease-out curve.</li>
+        <li><strong>Switching.</strong> The old panel blurs out while the new one blurs in and the dock resizes in between. Selecting the open item again, Escape, or a press outside the dock collapses it.</li>
+        <li><strong>Focus.</strong> Opening a panel moves focus into it; closing with the keyboard or the active button returns focus to its icon. A press outside leaves focus where you put it.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the dock resizes instantly and panels appear without blur.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The icons form a toolbar with one tab stop. Each button has <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-expanded</code> and, while open, <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-controls</code> pointing at its panel, a labelled region.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>←</Kbd> / <Kbd>→</Kbd></TableCell><TableCell>Move between the icons (mirrored in right-to-left layouts).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd> / <Kbd>End</Kbd></TableCell><TableCell>First or last icon.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Open the panel of the focused icon, or collapse it if it is open.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Esc</Kbd></TableCell><TableCell>Collapse the dock and return focus to the icon.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the dock and light and dark both work. Override them for
+        all docks in your own CSS (<code class="font-mono text-[13px]">.lumeo-mdock { --lumeo-mdock-surface: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-mdock-surface: ..."</code>; there is no colour parameter and no theme parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-popover)</td><td class="px-3 py-2">The dock shell</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-foreground</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-popover-foreground)</td><td class="px-3 py-2">Icons and text, and the tooltip background</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-border</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-border)</td><td class="px-3 py-2">Hairline around the shell</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-inset</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">The inset surface of a panel</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-hover</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-accent)</td><td class="px-3 py-2">Hovered and open buttons</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-hover-foreground</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-accent-foreground)</td><td class="px-3 py-2">Icon colour on those</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-accent</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-primary)</td><td class="px-3 py-2">Badges</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-accent-foreground</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-primary-foreground)</td><td class="px-3 py-2">Text on badges</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-shadow</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Colour of the drop shadow</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-pad</td><td class="px-3 py-2 font-mono text-[13px]">8px</td><td class="px-3 py-2">Padding between the shell edge and its content; the inner corners stay concentric</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mdock-inner-gap</td><td class="px-3 py-2 font-mono text-[13px]">8px</td><td class="px-3 py-2">Space between an open panel and the toolbar</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">Button size, gap, radius, blur and the panel height limit come from parameters and are set as <code class="font-mono text-[13px]">--lumeo-mdock-btn</code>, <code class="font-mono text-[13px]">-gap</code>, <code class="font-mono text-[13px]">-radius</code>, <code class="font-mono text-[13px]">-blur</code> and <code class="font-mono text-[13px]">-max-h</code> on the root.</Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The toolbar's accessible name comes from Lumeo's localization (<code class="font-mono text-[13px]">MorphingDock.AriaLabel</code>, shipped for every Lumeo locale);
+        <code class="font-mono text-[13px]">AriaLabel</code> overrides it for one instance. Item labels are yours.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">MorphingDock</Heading>
+            <PropsTable Slug="morphing-dock" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">MorphingDockItem</Heading>
+            <PropsTable Slug="morphing-dock" SubComponent="MorphingDockItem" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task OpenAsync(string id)</code>: opens an item, or switches to it. Unknown and disabled ids are ignored.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task CloseAsync()</code>: collapses the dock and returns focus to the icon.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/dock" class="text-primary hover:underline">Dock</a> — Icon dock with cursor-proximity magnification.</li>
+        <li><a href="/components/morph-popover" class="text-primary hover:underline">MorphPopover</a> — A button that morphs into a panel.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _active;
+    private string? _controlled = "a";
+    private int _opens;
+    private int _progress = 35;
+    private int _unread = 3;
+    private bool _sounds = true, _notify = true, _compact;
+    private double _stiffness = 380, _damping = 34, _blur = 7, _btn = 46, _gap = 10, _radius = 30;
+
+    private sealed record Mail(string From, string Subject);
+    private readonly List<Mail> _mails = new()
+    {
+        new("Ines Varga", "Layout comments on the release page"),
+        new("Build bot", "Nightly run finished with no failures"),
+        new("Tomas Berg", "Lunch on Thursday?"),
+        new("Archive", "Your monthly summary is ready"),
+    };
+
+    private const string _basicCode = @"<MorphingDock Position=""MorphingDock.DockPosition.Inline"" @bind-ActiveItem=""_active"">
+    <MorphingDockItem Id=""music"" Label=""Music"" Width=""340"">
+        <Icon><SvgGlyph Svg=""@(Lucide.Music)"" /></Icon>
+        <ChildContent>
+            <div class=""text-sm font-semibold"">Low tide</div>
+            <input type=""range"" aria-label=""Position"" />
+        </ChildContent>
+    </MorphingDockItem>
+    <MorphingDockItem Id=""inbox"" Label=""Inbox"" Badge=""3"" Width=""380"" Height=""260"">
+        <Icon><SvgGlyph Svg=""@(Lucide.Inbox)"" /></Icon>
+        <ChildContent>...</ChildContent>
+    </MorphingDockItem>
+    <MorphingDockItem Id=""settings"" Label=""Settings"">
+        <Icon><SvgGlyph Svg=""@(Lucide.Settings)"" /></Icon>
+        <ChildContent><Switch Label=""Sounds"" /></ChildContent>
+    </MorphingDockItem>
+</MorphingDock>
+
+@code { private string? _active; }";
+
+    private const string _controlledCode = @"<Button OnClick=""@(() => _active = ""b"")"">Open second</Button>
+<Button OnClick=""@(() => _active = null)"">Collapse</Button>
+
+<MorphingDock @bind-ActiveItem=""_active"" OnOpenChange=""@(open => Console.WriteLine(open))"">
+    <MorphingDockItem Id=""a"" Label=""First""><Icon>...</Icon><ChildContent>A short panel.</ChildContent></MorphingDockItem>
+    <MorphingDockItem Id=""b"" Label=""Second"" Width=""420""><Icon>...</Icon><ChildContent>A wider panel.</ChildContent></MorphingDockItem>
+</MorphingDock>";
+
+    private const string _springCode = @"<MorphingDock Stiffness=""380"" Damping=""34"" Blur=""7""
+               ButtonSize=""46"" Gap=""10"" Radius=""30"" PanelWidth=""300"" MaxPanelHeight=""440""
+               DefaultActiveItem=""x"">
+    ...
+</MorphingDock>";
+
+    private const string _positionCode = @"<!-- Floats over the bottom centre of the window (the default). -->
+<MorphingDock>...</MorphingDock>
+
+<MorphingDock Position=""MorphingDock.DockPosition.BottomRight"">...</MorphingDock>
+<MorphingDock Position=""MorphingDock.DockPosition.TopCenter"">...</MorphingDock>
+<MorphingDock Position=""MorphingDock.DockPosition.Inline"">...</MorphingDock>";
+
+    private const string _themeCode = @"<MorphingDock style=""--lumeo-mdock-surface: var(--color-primary);
+                       --lumeo-mdock-foreground: var(--color-primary-foreground);
+                       --lumeo-mdock-hover: color-mix(in oklab, var(--color-primary-foreground) 20%, transparent)"">
+    ...
+</MorphingDock>";
+}
