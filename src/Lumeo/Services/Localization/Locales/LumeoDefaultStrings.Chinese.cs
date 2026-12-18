@@ -825,6 +825,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Other"] = "{0} {1} 个回应",
         ["Reactions.Mine"] = "{0}，你已回应",
 
+        ["ArcList.AriaLabel"] = "项目",
+        ["FanHover.AriaLabel"] = "合集",
+        ["FanHover.Count"] = "{0} 项",
+        ["ClickStack.AriaLabel"] = "卡片堆",
+        ["ClickStack.Position"] = "第 {0} 张，共 {1} 张",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "3D 模型查看器。使用左右方向键旋转。",
         ["SpinViewer.Hint"] = "拖动以旋转",

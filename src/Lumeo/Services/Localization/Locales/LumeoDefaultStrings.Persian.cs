@@ -74,6 +74,11 @@ internal static partial class LumeoDefaultStrings
         ["Countdown.Remaining"] = "{0} باقی مانده",
         ["Countdown.Join"] = " و ",
 
+        ["ArcList.AriaLabel"] = "موارد",
+        ["FanHover.AriaLabel"] = "مجموعه‌ها",
+        ["FanHover.Count"] = "{0} مورد",
+        ["ClickStack.AriaLabel"] = "دسته کارت",
+        ["ClickStack.Position"] = "کارت {0} از {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "نمایشگر مدل سه‌بعدی. برای چرخاندن از کلیدهای جهت‌دار چپ و راست استفاده کنید.",
         ["SpinViewer.Hint"] = "برای چرخاندن بکشید",

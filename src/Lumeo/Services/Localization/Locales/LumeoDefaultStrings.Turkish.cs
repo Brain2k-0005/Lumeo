@@ -825,6 +825,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Other"] = "{0} {1} tepki",
         ["Reactions.Mine"] = "{0}, tepki verdiniz",
 
+        ["ArcList.AriaLabel"] = "Öğeler",
+        ["FanHover.AriaLabel"] = "Koleksiyonlar",
+        ["FanHover.Count"] = "{0} öğe",
+        ["ClickStack.AriaLabel"] = "Kart destesi",
+        ["ClickStack.Position"] = "Kart {0} / {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "3B model görüntüleyici. Döndürmek için sol ve sağ ok tuşlarını kullanın.",
         ["SpinViewer.Hint"] = "Döndürmek için sürükleyin",

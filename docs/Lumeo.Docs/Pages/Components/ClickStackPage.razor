@@ -1,0 +1,253 @@
+@page "/components/click-stack"
+
+<PageTitle>ClickStack — Lumeo</PageTitle>
+
+<PageHeader Title="ClickStack" Description="A stack of cards you click through. The front card dissolves towards you and the rest step forward in a short ripple. Click, tap, press a key, or hold Shift to go back." />
+
+<InstallUsage Component="ClickStack" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Tips, onboarding steps, testimonials or a small gallery where the reader steps through one card at a time.</li>
+        <li>A compact alternative to a carousel when the next card should be visible behind the current one.</li>
+        <li>Keep it to a handful of cards. For long lists use a normal list; at most 60 cards are rendered.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Click through" Description="Click the stack, press Enter, Space or an arrow key while it has focus, or hold Shift while clicking to step back. Index is two-way bindable." Code="@_basicCode">
+        <Stack Gap="4" Align="center" Class="w-full py-4">
+            <ClickStack TItem="RenderFragment" Items="_cards" @bind-Index="_index" OnChange="@(i => _changes++)" AriaLabel="Postcards" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Front card <span class="font-mono text-foreground">@_index</span> · changed <span class="font-mono text-foreground">@_changes</span> times
+            </Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Description="Every number below is a parameter. Ease picks a named curve; EaseCurve accepts your own cubic-bezier." Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">SpreadX <span class="font-mono text-foreground">@_sx.ToString("0")</span></Lumeo.Text><Slider @bind-Value="_sx" Min="-60" Max="60" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">SpreadY <span class="font-mono text-foreground">@_sy.ToString("0")</span></Lumeo.Text><Slider @bind-Value="_sy" Min="-60" Max="60" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">VisibleCount <span class="font-mono text-foreground">@_visible</span></Lumeo.Text><Slider @bind-Value="_visibleD" Min="1" Max="8" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">DepthScale <span class="font-mono text-foreground">@_depthScale.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_depthScale" Min="0" Max="0.2" Step="0.01" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Rotation <span class="font-mono text-foreground">@_rotation.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)°</span></Lumeo.Text><Slider @bind-Value="_rotation" Min="-12" Max="12" Step="0.5" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Duration <span class="font-mono text-foreground">@_duration.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)s</span></Lumeo.Text><Slider @bind-Value="_duration" Min="0" Max="1.5" Step="0.05" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Stagger <span class="font-mono text-foreground">@_stagger.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)s</span></Lumeo.Text><Slider @bind-Value="_stagger" Min="0" Max="0.15" Step="0.005" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">ExitBlur <span class="font-mono text-foreground">@_exitBlur.ToString("0")px</span></Lumeo.Text><Slider @bind-Value="_exitBlur" Min="0" Max="24" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">DepthShade <span class="font-mono text-foreground">@_shade.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_shade" Min="0" Max="0.3" Step="0.01" /></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <Lumeo.Text Size="sm" Color="muted">Ease</Lumeo.Text>
+                @foreach (var e in Enum.GetValues<ClickStackEase>())
+                {
+                    var value = e;
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_ease == value ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _ease = value)">@value</Button>
+                }
+            </div>
+            <div class="flex justify-center py-6">
+                <ClickStack TItem="RenderFragment" Items="_cards" SpreadX="_sx" SpreadY="_sy" VisibleCount="_visible" DepthScale="_depthScale"
+                            Rotation="_rotation" Duration="_duration" Stagger="_stagger" ExitBlur="_exitBlur" DepthShade="_shade" Ease="_ease" AriaLabel="Postcards" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="A fanned stack of notes" Description="Rotation turns each deeper card, BorderRadius and CardPadding shape the frame. Any item type works with an ItemTemplate." Code="@_notesCode">
+        <div class="flex w-full justify-center py-6">
+            <ClickStack TItem="string" Items="_notes" CardWidth="260" CardHeight="170" SpreadX="26" SpreadY="-8" Rotation="3" DepthScale="0.05"
+                        BorderRadius="14" CardPadding="4" ExitBlur="4" Ease="ClickStackEase.Back" AriaLabel="Notes">
+                <ItemTemplate Context="note">
+                    <p class="px-6 text-balance text-lg font-medium leading-snug">@note</p>
+                </ItemTemplate>
+            </ClickStack>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Driven from outside" Description="Interactive=false removes the click and keyboard handling; the buttons call NextAsync and PreviousAsync instead." Code="@_externalCode">
+        <Stack Gap="4" Align="center" Class="w-full py-4">
+            <ClickStack @ref="_stack" TItem="RenderFragment" Items="_cards" Interactive="false" CardWidth="200" CardHeight="130" VisibleCount="3" SpreadX="16" SpreadY="-14" AriaLabel="Postcards" />
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _stack!.PreviousAsync())">Previous</Button>
+                <Button Size="Button.ButtonSize.Sm" OnClick="@(() => _stack!.NextAsync())">Next</Button>
+            </Stack>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="flex w-full justify-center py-6">
+            <ClickStack TItem="RenderFragment" Items="_cards" CardWidth="220" CardHeight="260" AriaLabel="Postcards"
+                        style="--lumeo-click-stack-card: var(--color-primary); --lumeo-click-stack-panel: var(--color-card); --lumeo-click-stack-shadow: var(--color-primary)" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Movement.</strong> Every card has a depth (its distance from the front). A step changes the depth of each card, and CSS transitions move it, with <code class="text-xs bg-muted px-1 py-0.5 rounded">Stagger</code> seconds more delay per level. The card leaving the front dissolves towards you (<code class="text-xs bg-muted px-1 py-0.5 rounded">ExitScale</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ExitBlur</code>) and goes to the back; stepping back plays it in reverse.</li>
+        <li><strong>Wrapping.</strong> The stack is a loop. An <code class="text-xs bg-muted px-1 py-0.5 rounded">Index</code> outside the range wraps around (-1 is the last card), and stepping past the last card returns to the first.</li>
+        <li><strong>Limits.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">VisibleCount</code> is capped at 8 and at most 60 cards are used. Deeper cards wait invisibly behind the last visible one, so cards slide into the stack instead of popping in.</li>
+        <li><strong>Interactive content.</strong> A click anywhere on the stack steps it. A link or button inside a card still works, but also steps the stack unless it stops the click (<code class="text-xs bg-muted px-1 py-0.5 rounded">@@onclick:stopPropagation</code>). Cards behind the front one are inert and hidden from assistive technology.</li>
+        <li><strong>Touch.</strong> A tap steps forward like a click; there is no Shift on touch, so use the methods or your own buttons to go back.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the cards swap places instantly, without the dissolve.</li>
+        <li><strong>Cost.</strong> Movement is CSS transitions on transform, opacity and filter. A small module only forwards the handled keys so that Space and the arrows do not scroll the page; it is loaded only when <code class="text-xs bg-muted px-1 py-0.5 rounded">Interactive</code> is on.</li>
+        <li><strong>Custom easing.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">EaseCurve</code> takes <code class="text-xs bg-muted px-1 py-0.5 rounded">cubic-bezier(0.2, 0.8, 0.2, 1)</code> (x values within 0 to 1) or <code class="text-xs bg-muted px-1 py-0.5 rounded">linear</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ease</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ease-in</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ease-out</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">ease-in-out</code>. Anything else is ignored and <code class="text-xs bg-muted px-1 py-0.5 rounded">Ease</code> is used.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The stack is one focusable group. The position is announced politely as "Card 2 of 6".</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Next card (previous with <Kbd>Shift</Kbd>).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>→</Kbd> / <Kbd>↓</Kbd></TableCell><TableCell>Next card.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>←</Kbd> / <Kbd>↑</Kbd></TableCell><TableCell>Previous card.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd> / <Kbd>End</Kbd></TableCell><TableCell>First or last card.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Colours are custom properties with theme tokens as defaults, so light and dark follow your theme. Override them for all stacks in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-click-stack { --lumeo-click-stack-card: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-click-stack-card: ..."</code>; there is no colour parameter and no theme parameter. A <code class="font-mono text-[13px]">style</code>
+        attribute you pass is merged with the stack's own style variables. Use <code class="font-mono text-[13px]">CardClass</code> to style every card.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-click-stack-card</td><td class="px-3 py-2 font-mono text-[13px]">color-mix(in oklab, var(--color-foreground) 4%, var(--color-background))</td><td class="px-3 py-2">Frame colour of each card</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-click-stack-panel</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-background)</td><td class="px-3 py-2">Inner panel the content sits on</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-click-stack-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Text colour inside the cards</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-click-stack-shadow</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Colour of the card shadow (strength is <code class="font-mono">ShadowOpacity</code>)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-click-stack-ring</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-ring)</td><td class="px-3 py-2">Focus ring of the stack</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The accessible name and the "Card 2 of 6" announcement come from Lumeo's localization (<code class="font-mono text-[13px]">ClickStack.AriaLabel</code>,
+        <code class="font-mono text-[13px]">ClickStack.Position</code>, shipped for every Lumeo locale). <code class="font-mono text-[13px]">AriaLabel</code> overrides the name for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">ClickStack</Heading>
+            <PropsTable Slug="click-stack" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task NextAsync()</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Task PreviousAsync()</code>: step forward or back, wrapping around.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task StepAsync(int delta)</code>: move by several cards at once.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task GoToAsync(int index)</code>: bring a card to the front; out-of-range values wrap.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">ClickStackEase</Heading>
+            <p class="text-sm text-muted-foreground"><code class="text-xs bg-muted px-1 py-0.5 rounded">Linear</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Smooth</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Cubic</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Quart</code> (default), <code class="text-xs bg-muted px-1 py-0.5 rounded">Quint</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Expo</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Circ</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Back</code>.</p>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/fan-hover" class="text-primary hover:underline">FanHover</a> — Decks of cards that fan open on hover.</li>
+        <li><a href="/components/arc-list" class="text-primary hover:underline">ArcList</a> — A list of titles on an arc beside a preview.</li>
+        <li><a href="/components/carousel" class="text-primary hover:underline">Carousel</a> — Slides in a row.</li>
+    </ul>
+</div>
+
+@code {
+    private int _index, _changes;
+    private ClickStack<RenderFragment>? _stack;
+    private double _sx = 20, _sy = -20, _depthScale = 0.08, _rotation, _duration = 0.55, _stagger = 0.03, _exitBlur = 8, _shade = 0.06, _visibleD = 5;
+    private int _visible => (int)_visibleD;
+    private ClickStackEase _ease = ClickStackEase.Quart;
+
+    private static readonly string[] _titles = { "Harbour at dawn", "Salt flats", "Night market", "Ridge walk", "Lantern street", "Quiet bay" };
+
+    private readonly IReadOnlyList<RenderFragment> _cards = _titles.Select((t, i) => (RenderFragment)(b =>
+    {
+        b.OpenElement(0, "div");
+        b.AddAttribute(1, "class", "relative h-full w-full");
+        b.OpenElement(2, "img");
+        b.AddAttribute(3, "src", DemoArt.Scene(i + 3, 480, 560));
+        b.AddAttribute(4, "alt", "");
+        b.AddAttribute(5, "class", "absolute inset-0 h-full w-full object-cover");
+        b.AddAttribute(6, "draggable", "false");
+        b.CloseElement();
+        b.OpenElement(7, "span");
+        b.AddAttribute(8, "class", "absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white");
+        b.AddContent(9, t);
+        b.CloseElement();
+        b.CloseElement();
+    })).ToList();
+
+    private readonly IReadOnlyList<string> _notes = new[]
+    {
+        "Start with the one thing the reader came for.",
+        "Say it in a sentence, then show it.",
+        "Leave out the second adjective.",
+        "Read it aloud before you ship it.",
+    };
+
+    private const string _basicCode = @"<ClickStack TItem=""RenderFragment"" Items=""_cards"" @bind-Index=""_index"" OnChange=""@(i => _changes++)"" AriaLabel=""Postcards"" />
+
+@code {
+    private int _index, _changes;
+    // Each item is a RenderFragment: an image, text or any component.
+    private IReadOnlyList<RenderFragment> _cards = new List<RenderFragment>
+    {
+        @<img src=""img/harbour.jpg"" alt="""" class=""h-full w-full object-cover"" />,
+        @<img src=""img/salt-flats.jpg"" alt="""" class=""h-full w-full object-cover"" />,
+    };
+}";
+
+    private const string _optionsCode = @"<ClickStack TItem=""RenderFragment"" Items=""_cards""
+            SpreadX=""20"" SpreadY=""-20"" VisibleCount=""5"" DepthScale=""0.08"" DepthShade=""0.06""
+            Rotation=""0"" Duration=""0.55"" Stagger=""0.03"" ExitBlur=""8"" ExitScale=""1.08""
+            Ease=""ClickStackEase.Quart"" EaseCurve=""cubic-bezier(0.2, 0.8, 0.2, 1)""
+            HoverLift=""0.18"" ShadowBlur=""30"" ShadowOpacity=""0.3"" />";
+
+    private const string _notesCode = @"<ClickStack TItem=""string"" Items=""_notes"" CardWidth=""260"" CardHeight=""170""
+            SpreadX=""26"" SpreadY=""-8"" Rotation=""3"" DepthScale=""0.05""
+            BorderRadius=""14"" CardPadding=""4"" ExitBlur=""4"" Ease=""ClickStackEase.Back"">
+    <ItemTemplate Context=""note"">
+        <p class=""px-6 text-balance text-lg font-medium leading-snug"">@note</p>
+    </ItemTemplate>
+</ClickStack>";
+
+    private const string _externalCode = @"<ClickStack @ref=""_stack"" TItem=""RenderFragment"" Items=""_cards"" Interactive=""false"" VisibleCount=""3"" />
+<Button OnClick=""@(() => _stack!.PreviousAsync())"">Previous</Button>
+<Button OnClick=""@(() => _stack!.NextAsync())"">Next</Button>
+
+@code { private ClickStack<RenderFragment>? _stack; }";
+
+    private const string _themeCode = @"<ClickStack TItem=""RenderFragment"" Items=""_cards"" CardWidth=""220"" CardHeight=""260""
+            style=""--lumeo-click-stack-card: var(--color-primary);
+                   --lumeo-click-stack-panel: var(--color-card);
+                   --lumeo-click-stack-shadow: var(--color-primary)"" />";
+}

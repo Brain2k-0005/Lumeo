@@ -854,6 +854,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Few"] = "{0} {1} تفاعلات",
         ["Reactions.Count.Many"] = "{0} {1} تفاعلًا",
 
+        ["ArcList.AriaLabel"] = "العناصر",
+        ["FanHover.AriaLabel"] = "المجموعات",
+        ["FanHover.Count"] = "{0} عناصر",
+        ["ClickStack.AriaLabel"] = "كومة بطاقات",
+        ["ClickStack.Position"] = "البطاقة {0} من {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "عارض نماذج ثلاثية الأبعاد. استخدم مفتاحي السهم الأيسر والأيمن للتدوير.",
         ["SpinViewer.Hint"] = "اسحب للتدوير",

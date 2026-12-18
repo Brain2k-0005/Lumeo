@@ -956,6 +956,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Other"] = "{0} {1} reacties",
         ["Reactions.Mine"] = "{0}, jij hebt gereageerd",
 
+        ["ArcList.AriaLabel"] = "Items",
+        ["FanHover.AriaLabel"] = "Collecties",
+        ["FanHover.Count"] = "{0} items",
+        ["ClickStack.AriaLabel"] = "Kaartenstapel",
+        ["ClickStack.Position"] = "Kaart {0} van {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "3D-modelweergave. Gebruik de pijltjestoetsen links en rechts om te draaien.",
         ["SpinViewer.Hint"] = "Sleep om te draaien",

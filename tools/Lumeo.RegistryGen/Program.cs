@@ -123,6 +123,9 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["SplitFlapText"] = "Lumeo.Motion",
     ["Keycaps"] = "Lumeo.Motion",
     ["CodeMorph"] = "Lumeo.Motion",
+    ["ArcList"] = "Lumeo.Motion",
+    ["FanHover"] = "Lumeo.Motion",
+    ["ClickStack"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -322,6 +325,9 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["SplitFlapText"] = "Motion",
     ["Keycaps"] = "Motion",
     ["CodeMorph"] = "Motion",
+    ["ArcList"] = "Motion",
+    ["FanHover"] = "Motion",
+    ["ClickStack"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -476,6 +482,9 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["SplitFlapText"] = "Mechanical split-flap board that flips through its drum of characters to each new phrase, with stagger, cascade order and reduced-motion support.",
     ["Keycaps"] = "Mechanical keycaps that type out text with springy presses; type, wave or combo animation, real keyboard presses and click to press.",
     ["CodeMorph"] = "A code window that morphs between snippets token by token: kept tokens glide to their new spot, removed ones fade out, new ones fade in.",
+    ["ArcList"] = "A list of titles that turns along an arc beside a crossfading preview, with wheel, drag, keyboard and optional autoplay.",
+    ["FanHover"] = "Decks of cards that fan open on hover or focus while neighbouring decks fall back; pure CSS with an optional tap-to-open on touch.",
+    ["ClickStack"] = "A stack of cards you click through: the front card dissolves towards you and the rest step forward with a stagger.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

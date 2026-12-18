@@ -759,6 +759,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Other"] = "{0} {1} 件のリアクション",
         ["Reactions.Mine"] = "{0}、あなたがリアクション済み",
 
+        ["ArcList.AriaLabel"] = "項目",
+        ["FanHover.AriaLabel"] = "コレクション",
+        ["FanHover.Count"] = "{0} 件",
+        ["ClickStack.AriaLabel"] = "カードの束",
+        ["ClickStack.Position"] = "カード {0} / {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "3Dモデルビューア。左右の矢印キーで回転します。",
         ["SpinViewer.Hint"] = "ドラッグして回転",

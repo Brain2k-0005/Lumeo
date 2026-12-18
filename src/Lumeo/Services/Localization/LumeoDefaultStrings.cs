@@ -581,6 +581,11 @@ internal static partial class LumeoDefaultStrings
         ["Scheduler.Today"] = "Today",
         ["Scheduler.WeekOf"] = "Week of {0}",
 
+        ["ArcList.AriaLabel"] = "Items",
+        ["FanHover.AriaLabel"] = "Collections",
+        ["FanHover.Count"] = "{0} items",
+        ["ClickStack.AriaLabel"] = "Card stack",
+        ["ClickStack.Position"] = "Card {0} of {1}",
         // ── Spreadsheet ─────────────────────────────────────────────
         ["SpinViewer.AriaLabel"] = "3D model viewer. Use the left and right arrow keys to rotate.",
         ["SpinViewer.Hint"] = "Drag to spin",
@@ -1781,6 +1786,11 @@ internal static partial class LumeoDefaultStrings
         ["Scheduler.Today"] = "Heute",
         ["Scheduler.WeekOf"] = "Woche vom {0}",
 
+        ["ArcList.AriaLabel"] = "Einträge",
+        ["FanHover.AriaLabel"] = "Sammlungen",
+        ["FanHover.Count"] = "{0} Einträge",
+        ["ClickStack.AriaLabel"] = "Kartenstapel",
+        ["ClickStack.Position"] = "Karte {0} von {1}",
         // ── Spreadsheet ─────────────────────────────────────────────
         ["SpinViewer.AriaLabel"] = "3D-Modellansicht. Mit den Pfeiltasten links und rechts drehen.",
         ["SpinViewer.Hint"] = "Zum Drehen ziehen",

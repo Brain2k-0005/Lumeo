@@ -1,0 +1,449 @@
+@namespace Lumeo
+@typeparam TItem
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="arc-list"
+     data-side="@SideName"
+     data-transition="@TransitionName">
+    @if (_hasPreview)
+    {
+        <div class="lumeo-arc-preview" aria-hidden="true">
+            @for (var i = 0; i < _count; i++)
+            {
+                var index = i;
+                var item = _items[i];
+                var src = ImageSelector?.Invoke(item);
+                if (PreviewTemplate is null && string.IsNullOrWhiteSpace(src)) { continue; }
+                <div @key="index" class="lumeo-arc-slide" data-active="@(index == _active ? "true" : null)" data-before="@(index < _active ? "true" : null)">
+                    @if (PreviewTemplate is not null)
+                    {
+                        @PreviewTemplate(item)
+                    }
+                    else
+                    {
+                        <img class="lumeo-arc-img" src="@src" alt="@(ImageAltSelector?.Invoke(item) ?? string.Empty)" draggable="false" />
+                    }
+                </div>
+            }
+        </div>
+    }
+    <div @ref="_el"
+         class="lumeo-arc-list"
+         role="listbox"
+         tabindex="@(_count > 0 ? "0" : null)"
+         aria-label="@EffectiveAriaLabel"
+         aria-orientation="vertical"
+         aria-activedescendant="@(_count > 0 ? OptionId(_active) : null)">
+        @for (var i = 0; i < _count; i++)
+        {
+            var index = i;
+            var item = _items[i];
+            var subtitle = SubtitleSelector?.Invoke(item);
+            <div @key="index"
+                 id="@OptionId(index)"
+                 class="lumeo-arc-item"
+                 style="@_itemStyles[index]"
+                 role="option"
+                 aria-selected="@(index == _active ? "true" : "false")"
+                 data-arc-item
+                 data-active="@(index == _active ? "true" : null)"
+                 @onclick="() => ActivateAsync(index)">
+                <span class="lumeo-arc-title">@TitleContent(item)</span>
+                @if (!string.IsNullOrWhiteSpace(subtitle))
+                {
+                    <span class="lumeo-arc-subtitle">@subtitle</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The entries, in order. Defaults to null, which renders nothing. At most <see cref="MaxItems"/> are used.</summary>
+    [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
+
+    /// <summary>Text of an item's title. Null uses the item's <c>ToString()</c>.</summary>
+    [Parameter] public Func<TItem, string?>? TitleSelector { get; set; }
+
+    /// <summary>Optional second line shown under the active title.</summary>
+    [Parameter] public Func<TItem, string?>? SubtitleSelector { get; set; }
+
+    /// <summary>URL of the preview image of an item. Items without one show nothing in the preview.</summary>
+    [Parameter] public Func<TItem, string?>? ImageSelector { get; set; }
+
+    /// <summary>Alternative text of the preview image. Null (the default) marks the preview decorative, since the title is shown next to it.</summary>
+    [Parameter] public Func<TItem, string?>? ImageAltSelector { get; set; }
+
+    /// <summary>Replaces the text of a title with your own markup.</summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+    /// <summary>Replaces the preview image of an item with your own markup. It is crossfaded like an image.</summary>
+    [Parameter] public RenderFragment<TItem>? PreviewTemplate { get; set; }
+
+    /// <summary>Index of the active item, clamped to the list. Bind with <c>@@bind-Active</c>. Defaults to 0.</summary>
+    [Parameter] public int Active { get; set; }
+
+    /// <summary>Raised with the index of the item that becomes active.</summary>
+    [Parameter] public EventCallback<int> ActiveChanged { get; set; }
+
+    /// <summary>Raised when the active item is clicked, or Enter or Space is pressed on the list.</summary>
+    [Parameter] public EventCallback<TItem> OnSelect { get; set; }
+
+    /// <summary>Where the preview sits. Defaults to <see cref="ArcListPreviewSide.Left"/>.</summary>
+    [Parameter] public ArcListPreviewSide PreviewSide { get; set; } = ArcListPreviewSide.Left;
+
+    /// <summary>How the preview changes. Defaults to <see cref="ArcListTransition.Blur"/>.</summary>
+    [Parameter] public ArcListTransition Transition { get; set; } = ArcListTransition.Blur;
+
+    /// <summary>Radius of the arc in pixels; a smaller radius bends the list more. Clamped to 80 to 2000. Defaults to 320.</summary>
+    [Parameter] public double Radius { get; set; } = 320;
+
+    /// <summary>Largest angle in degrees from the active item at which titles are still shown. Clamped to 10 to 120. Defaults to 60.</summary>
+    [Parameter] public double ArcAngle { get; set; } = 60;
+
+    /// <summary>How many titles show on each side of the active one. Clamped to 1 to 6. Defaults to 3.</summary>
+    [Parameter] public int VisibleCount { get; set; } = 3;
+
+    /// <summary>Distance between titles along the arc in pixels. Clamped to 28 to 200. Defaults to 64.</summary>
+    [Parameter] public double ItemHeight { get; set; } = 64;
+
+    /// <summary>Opacity lost per step away from the active title, 0 to 1. Defaults to 0.28.</summary>
+    [Parameter] public double Fade { get; set; } = 0.28;
+
+    /// <summary>Scale lost per step away from the active title, 0 to 0.5. Defaults to 0.08.</summary>
+    [Parameter] public double Shrink { get; set; } = 0.08;
+
+    /// <summary>Wrap around from the last item to the first. When off the list stops at both ends and the wheel scrolls the page past them. Defaults to true.</summary>
+    [Parameter] public bool Loop { get; set; } = true;
+
+    /// <summary>Turn the list with the mouse wheel, one notch per item. Defaults to true.</summary>
+    [Parameter] public bool Wheel { get; set; } = true;
+
+    /// <summary>Turn the list by dragging it up and down, with momentum. Works with mouse, pen and touch. Defaults to true.</summary>
+    [Parameter] public bool Draggable { get; set; } = true;
+
+    /// <summary>Move to the next item on a timer. Paused while the pointer or focus is on the list or it is off-screen, and never used with prefers-reduced-motion. Defaults to false.</summary>
+    [Parameter] public bool Autoplay { get; set; }
+
+    /// <summary>Seconds each item stays active during autoplay. Clamped to 0.5 to 60. Defaults to 3.5.</summary>
+    [Parameter] public double Interval { get; set; } = 3.5;
+
+    /// <summary>Seconds the list takes to glide into place. Clamped to 0 to 3. Defaults to 0.45.</summary>
+    [Parameter] public double Smoothing { get; set; } = 0.45;
+
+    /// <summary>How far a flick carries the list, 0 to 1. Defaults to 0.6.</summary>
+    [Parameter] public double Inertia { get; set; } = 0.6;
+
+    /// <summary>Maximum width of the preview in pixels. Clamped to 80 to 900. Defaults to 320.</summary>
+    [Parameter] public double PreviewWidth { get; set; } = 320;
+
+    /// <summary>Width divided by height of the preview frame. Clamped to 0.3 to 3. Defaults to 0.8.</summary>
+    [Parameter] public double PreviewAspect { get; set; } = 0.8;
+
+    /// <summary>Corner radius of the preview frame in pixels. Clamped to 0 to 60. Defaults to 14.</summary>
+    [Parameter] public double PreviewRadius { get; set; } = 14;
+
+    /// <summary>Space between the preview and the list in pixels. Clamped to 0 to 300. Defaults to 48.</summary>
+    [Parameter] public double Gap { get; set; } = 48;
+
+    /// <summary>Accessible name of the list. Null uses the localised "Items".</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the component's own style variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>Most items that are rendered; further ones are ignored.</summary>
+    public const int MaxItems = 120;
+
+    private readonly string _id = "lumeo-arc-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ArcList<TItem>>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private string? _sentSignature;
+    private int _jsActive = -1;
+    private bool _seenActive;
+    private int _lastActiveParam;
+
+    private IReadOnlyList<TItem> _items = Array.Empty<TItem>();
+    private int _count;
+    private int _active;
+    private bool _hasPreview;
+    private string[] _itemStyles = Array.Empty<string>();
+    private string _layoutSignature = string.Empty;
+
+    private string CssClass => Cx.Merge("lumeo-arc-list-root", Class);
+
+    private string EffectiveAriaLabel => AriaLabel ?? L["ArcList.AriaLabel"];
+
+    private string SideName => PreviewSide switch { ArcListPreviewSide.Right => "right", ArcListPreviewSide.None => "none", _ => "left" };
+
+    private string TransitionName => Transition switch { ArcListTransition.Fade => "fade", ArcListTransition.Slide => "slide", _ => "blur" };
+
+    private string OptionId(int i) => $"{_id}-opt-{i}";
+
+    private static double Num(double v, double fallback, double min, double max) => Math.Clamp(double.IsFinite(v) ? v : fallback, min, max);
+
+    private static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+
+    private double EffRadius => Num(Radius, 320, 80, 2000);
+    private double EffArc => Num(ArcAngle, 60, 10, 120);
+    private int EffVisible => Math.Clamp(VisibleCount, 1, 6);
+    private double EffItemHeight => Num(ItemHeight, 64, 28, 200);
+    private double EffFade => Num(Fade, 0.28, 0, 1);
+    private double EffShrink => Num(Shrink, 0.08, 0, 0.5);
+
+    /// <summary>Items that fit on each side of the active one: the visible count, limited by the arc angle.</summary>
+    internal int ShownPerSide => Math.Max(1, Math.Min(EffVisible, (int)Math.Floor(EffArc * Math.PI / 180 / (EffItemHeight / EffRadius))));
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = string.Concat(
+                "--lumeo-arc-item-height:", F(EffItemHeight), "px;",
+                "--lumeo-arc-height:", F((2 * ShownPerSide + 1) * EffItemHeight), "px;",
+                "--lumeo-arc-gap:", F(Num(Gap, 48, 0, 300)), "px;",
+                "--lumeo-arc-preview-width:", F(Num(PreviewWidth, 320, 80, 900)), "px;",
+                "--lumeo-arc-preview-aspect:", F(Num(PreviewAspect, 0.8, 0.3, 3)), ";",
+                "--lumeo-arc-preview-radius:", F(Num(PreviewRadius, 14, 0, 60)), "px;",
+                "--lumeo-arc-smoothing:", F(Num(Smoothing, 0.45, 0, 3)), "s;");
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    /// <summary>Static position of an item at distance <paramref name="d"/> from the active one. The JS module computes the same numbers while it animates.</summary>
+    internal static (double X, double Y, double Opacity, double Scale) Place(double d, double radius, double itemHeight, double arcAngle, int visible, double fade, double shrink, bool previewRight)
+    {
+        var step = itemHeight / radius;
+        var th = d * step;
+        var x = (previewRight ? -1 : 1) * radius * (1 - Math.Cos(th));
+        var y = radius * Math.Sin(th);
+        var a = Math.Abs(d);
+        var edge = Math.Clamp(visible + 0.8 - a, 0, 1);
+        var angleFade = Math.Clamp((arcAngle * Math.PI / 180 - Math.Abs(th)) / step, 0, 1);
+        var opacity = Math.Min(edge, angleFade) * Math.Max(0, 1 - fade * a);
+        return (x, y, opacity, Math.Max(0.4, 1 - shrink * a));
+    }
+
+    private RenderFragment TitleContent(TItem item) => builder =>
+    {
+        if (ItemTemplate is not null) builder.AddContent(0, ItemTemplate(item));
+        else builder.AddContent(1, TitleSelector is not null ? TitleSelector(item) : item?.ToString());
+    };
+
+    protected override void OnParametersSet()
+    {
+        var src = Items;
+        _items = src is null || src.Count == 0 ? Array.Empty<TItem>() : (src.Count > MaxItems ? src.Take(MaxItems).ToList() : src);
+        _count = _items.Count;
+        if (!_seenActive || Active != _lastActiveParam)
+        {
+            _seenActive = true;
+            _lastActiveParam = Active;
+            _active = Active;
+        }
+        _active = _count == 0 ? 0 : Math.Clamp(_active, 0, _count - 1);
+        _hasPreview = PreviewSide != ArcListPreviewSide.None && _count > 0 && (PreviewTemplate is not null || ImageSelector is not null);
+
+        // The inline style of an item is its static position around the active index at the time the geometry last changed.
+        // It stays the same string between renders, otherwise a re-render would overwrite the position the JS module is animating.
+        var signature = string.Join('|', _count, EffRadius, EffItemHeight, EffArc, ShownPerSide, EffFade, EffShrink, PreviewSide == ArcListPreviewSide.Right);
+        if (signature != _layoutSignature)
+        {
+            _layoutSignature = signature;
+            var styles = new string[_count];
+            for (var i = 0; i < _count; i++)
+            {
+                var (x, y, o, s) = Place(i - _active, EffRadius, EffItemHeight, EffArc, ShownPerSide, EffFade, EffShrink, PreviewSide == ArcListPreviewSide.Right);
+                styles[i] = $"transform:translate3d({F(x)}px,{F(y)}px,0) translateY(-50%) scale({F(s)});opacity:{F(o)};visibility:{(o < 0.01 ? "hidden" : "visible")};";
+            }
+            _itemStyles = styles;
+        }
+    }
+
+    private Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["radius"] = EffRadius,
+        ["itemHeight"] = EffItemHeight,
+        ["arcAngle"] = EffArc,
+        ["visible"] = ShownPerSide,
+        ["fade"] = EffFade,
+        ["shrink"] = EffShrink,
+        ["loop"] = Loop,
+        ["wheel"] = Wheel,
+        ["draggable"] = Draggable,
+        ["autoplay"] = Autoplay,
+        ["interval"] = Num(Interval, 3.5, 0.5, 60) * 1000,
+        ["smoothing"] = Num(Smoothing, 0.45, 0, 3),
+        ["inertia"] = Num(Inertia, 0.6, 0, 1),
+        ["side"] = PreviewSide == ArcListPreviewSide.Right ? "right" : "left",
+        ["active"] = _active,
+        ["reportActive"] = true,
+        ["count"] = _count,
+    };
+
+    private static string Signature(Dictionary<string, object?> o)
+        => string.Join('|', o.Where(kv => kv.Key != "active").Select(kv => Convert.ToString(kv.Value, CultureInfo.InvariantCulture)));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (_count == 0)
+            {
+                if (_initialized && _module is not null)
+                {
+                    _initialized = false;
+                    _jsActive = -1;
+                    _sentSignature = null;
+                    await _module.InvokeVoidAsync("dispose", _el);
+                }
+                return;
+            }
+            if (!_initialized)
+            {
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/arc-list.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _jsActive = _active;
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig != _sentSignature)
+            {
+                _sentSignature = sig;
+                _jsActive = _active;
+                await _module!.InvokeVoidAsync("configure", _el, next);
+            }
+            else if (_jsActive != _active)
+            {
+                _jsActive = _active;
+                await _module!.InvokeVoidAsync("goTo", _el, _active, false);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo ArcList] {ex.Message}");
+        }
+    }
+
+    private async Task SetActiveAsync(int index, bool fromJs)
+    {
+        if (_count == 0) return;
+        index = Math.Clamp(index, 0, _count - 1);
+        if (index == _active) return;
+        _active = index;
+        _jsActive = fromJs ? index : -1;                   // a change that did not come from the module makes the next render glide there
+        StateHasChanged();
+        await ActiveChanged.InvokeAsync(index);
+    }
+
+    private async Task ActivateAsync(int index)
+    {
+        if (_disposed || index < 0 || index >= _count) return;
+        if (index == _active) { await OnSelect.InvokeAsync(_items[index]); return; }
+        await SetActiveAsync(index, false);
+    }
+
+    /// <summary>Moves to an item (the short way round when <see cref="Loop"/> is on). Out-of-range values are clamped.</summary>
+    public Task GoToAsync(int index) => _disposed ? Task.CompletedTask : SetActiveAsync(index, false);
+
+    /// <summary>Moves to the next item (wrapping when <see cref="Loop"/> is on).</summary>
+    public Task NextAsync() => StepAsync(1);
+
+    /// <summary>Moves to the previous item (wrapping when <see cref="Loop"/> is on).</summary>
+    public Task PreviousAsync() => StepAsync(-1);
+
+    private Task StepAsync(int delta)
+    {
+        if (_disposed || _count == 0) return Task.CompletedTask;
+        var next = _active + delta;
+        if (Loop) next = ((next % _count) + _count) % _count;
+        return SetActiveAsync(next, false);
+    }
+
+    /// <summary>Invoked from the JS module for the keys the list handles; other keys never reach it.</summary>
+    [JSInvokable]
+    public async Task HandleKey(string key)
+    {
+        if (_disposed || _count == 0) return;
+        switch (key)
+        {
+            case "ArrowDown":
+            case "ArrowRight":
+                await StepAsync(1);
+                break;
+            case "ArrowUp":
+            case "ArrowLeft":
+                await StepAsync(-1);
+                break;
+            case "PageDown":
+                await SetActiveAsync(_active + EffVisible, false);
+                break;
+            case "PageUp":
+                await SetActiveAsync(_active - EffVisible, false);
+                break;
+            case "Home":
+                await SetActiveAsync(0, false);
+                break;
+            case "End":
+                await SetActiveAsync(_count - 1, false);
+                break;
+            case "Enter":
+            case " ":
+                await OnSelect.InvokeAsync(_items[_active]);
+                break;
+        }
+    }
+
+    /// <summary>Invoked from the JS module when the list settles on, or is dragged onto, another item.</summary>
+    [JSInvokable]
+    public async Task NotifyActive(int index)
+    {
+        if (_disposed) return;
+        await SetActiveAsync(index, true);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

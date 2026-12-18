@@ -825,6 +825,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Other"] = "{0} 반응 {1}개",
         ["Reactions.Mine"] = "{0}, 내가 반응함",
 
+        ["ArcList.AriaLabel"] = "항목",
+        ["FanHover.AriaLabel"] = "컬렉션",
+        ["FanHover.Count"] = "{0}개 항목",
+        ["ClickStack.AriaLabel"] = "카드 더미",
+        ["ClickStack.Position"] = "카드 {0} / {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "3D 모델 뷰어. 왼쪽, 오른쪽 화살표 키로 회전합니다.",
         ["SpinViewer.Hint"] = "드래그하여 회전",

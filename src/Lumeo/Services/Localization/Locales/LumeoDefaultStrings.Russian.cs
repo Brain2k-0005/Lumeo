@@ -852,6 +852,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Few"] = "{0} {1} реакции",
         ["Reactions.Count.Many"] = "{0} {1} реакций",
 
+        ["ArcList.AriaLabel"] = "Элементы",
+        ["FanHover.AriaLabel"] = "Коллекции",
+        ["FanHover.Count"] = "{0} элементов",
+        ["ClickStack.AriaLabel"] = "Стопка карточек",
+        ["ClickStack.Position"] = "Карточка {0} из {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "Просмотр 3D-модели. Для поворота используйте стрелки влево и вправо.",
         ["SpinViewer.Hint"] = "Перетащите, чтобы повернуть",

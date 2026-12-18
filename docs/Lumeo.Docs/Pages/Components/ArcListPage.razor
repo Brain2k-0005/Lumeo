@@ -1,0 +1,208 @@
+@page "/components/arc-list"
+
+<PageTitle>ArcList — Lumeo</PageTitle>
+
+<PageHeader Title="ArcList" Description="A list of titles that turns along an arc beside a preview that crossfades to the active entry. Turn it with the wheel, a drag, the arrow keys or a click." />
+
+<InstallUsage Component="ArcList" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A portfolio, destination or project index where each entry has one image and a short title.</li>
+        <li>A feature tour or showcase that should turn on its own and still be fully usable by hand.</li>
+        <li>Not for long, searchable lists: only a handful of titles are visible at once. Use a Select, Combobox or List for those.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Preview beside an arc" Description="Scroll the wheel over the list, drag it, press the arrow keys, or click a title. Clicking the active title calls OnSelect." Code="@_basicCode">
+        <Stack Gap="3" Class="w-full">
+            <ArcList TItem="Place" Items="_places" @bind-Active="_active"
+                     TitleSelector="@(p => p.Name)" SubtitleSelector="@(p => p.Region)" ImageSelector="@(p => p.Image)"
+                     OnSelect="@(p => _selected = p.Name)" AriaLabel="Destinations" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Active <span class="font-mono text-foreground">@_active</span> · last selected
+                <span class="font-mono text-foreground">@(_selected ?? "none")</span>
+            </Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Preview on the right, no looping" Description="With Loop off the list stops at both ends, and the wheel scrolls the page again once it can go no further." Code="@_rightCode">
+        <ArcList TItem="Place" Items="_places" PreviewSide="ArcListPreviewSide.Right" Loop="false" Transition="ArcListTransition.Slide"
+                 TitleSelector="@(p => p.Name)" ImageSelector="@(p => p.Image)" Radius="240" VisibleCount="2" AriaLabel="Destinations" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Description="Radius bends the arc, ItemHeight spaces the titles along it." Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                <Switch @bind-Checked="_loop" Label="Loop" />
+                <Switch @bind-Checked="_wheel" Label="Wheel" />
+                <Switch @bind-Checked="_drag" Label="Draggable" />
+                <Switch @bind-Checked="_autoplay" Label="Autoplay" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Radius <span class="font-mono text-foreground">@_radius.ToString("0")</span></Lumeo.Text><Slider @bind-Value="_radius" Min="120" Max="800" Step="10" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">ItemHeight <span class="font-mono text-foreground">@_itemHeight.ToString("0")</span></Lumeo.Text><Slider @bind-Value="_itemHeight" Min="36" Max="110" Step="2" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Fade <span class="font-mono text-foreground">@_fade.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_fade" Min="0" Max="0.6" Step="0.02" /></div>
+            </div>
+            <ArcList TItem="Place" Items="_places" TitleSelector="@(p => p.Name)" ImageSelector="@(p => p.Image)"
+                     Loop="_loop" Wheel="_wheel" Draggable="_drag" Autoplay="_autoplay" Interval="2.5"
+                     Radius="_radius" ItemHeight="_itemHeight" Fade="_fade" Transition="ArcListTransition.Fade" AriaLabel="Destinations" />
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="A list on its own" Description="PreviewSide None leaves the arc alone. Titles can be your own markup through ItemTemplate." Code="@_plainCode">
+        <div class="w-full max-w-md">
+            <ArcList TItem="string" Items="_chapters" PreviewSide="ArcListPreviewSide.None" Radius="260" AriaLabel="Chapters" Gap="0">
+                <ItemTemplate Context="chapter"><span class="italic">@chapter</span></ItemTemplate>
+            </ArcList>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="w-full">
+            <ArcList TItem="Place" Items="_places" TitleSelector="@(p => p.Name)" SubtitleSelector="@(p => p.Region)" ImageSelector="@(p => p.Image)"
+                     AriaLabel="Destinations" PreviewRadius="32"
+                     style="--lumeo-arc-list-active: var(--color-primary); --lumeo-arc-list-preview: var(--color-accent); --lumeo-arc-list-font-size: 1.375rem; --lumeo-arc-list-font-weight: 700" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Geometry.</strong> Titles sit on a circle of <code class="text-xs bg-muted px-1 py-0.5 rounded">Radius</code> pixels, <code class="text-xs bg-muted px-1 py-0.5 rounded">ItemHeight</code> apart along the arc. The active title is closest to the preview; the others fall away from it, shrink by <code class="text-xs bg-muted px-1 py-0.5 rounded">Shrink</code> and fade by <code class="text-xs bg-muted px-1 py-0.5 rounded">Fade</code> per step, and are gone past <code class="text-xs bg-muted px-1 py-0.5 rounded">VisibleCount</code> titles or <code class="text-xs bg-muted px-1 py-0.5 rounded">ArcAngle</code> degrees, whichever comes first.</li>
+        <li><strong>Wheel.</strong> One notch moves one entry. With <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> off, scrolling past either end is not captured, so the page scrolls. Set <code class="text-xs bg-muted px-1 py-0.5 rounded">Wheel</code> to false to leave page scrolling alone.</li>
+        <li><strong>Drag.</strong> Pointer events with capture, so mouse, pen and touch all work. A flick keeps the list turning by <code class="text-xs bg-muted px-1 py-0.5 rounded">Inertia</code> and it settles on an entry. <code class="text-xs bg-muted px-1 py-0.5 rounded">touch-action: pan-x</code> keeps horizontal swipes for the page; a drag that ends is never also a click.</li>
+        <li><strong>Autoplay.</strong> Moves on every <code class="text-xs bg-muted px-1 py-0.5 rounded">Interval</code> seconds, and waits while the pointer or focus is on the list, while it is off-screen or the tab is hidden, and while it is being dragged. It is never used with <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code>.</li>
+        <li><strong>Performance.</strong> The position is animated by a small module that writes transforms directly; Blazor re-renders only when the active entry changes. Up to 120 entries are used.</li>
+        <li><strong>Reduced motion.</strong> The list jumps instead of gliding, previews swap without a transition, and there is no autoplay.</li>
+        <li><strong>Accessibility.</strong> The list is one focusable <code class="text-xs bg-muted px-1 py-0.5 rounded">listbox</code> whose <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-activedescendant</code> follows the active entry. The preview is decorative (<code class="text-xs bg-muted px-1 py-0.5 rounded">aria-hidden</code>) because the title sits next to it; give <code class="text-xs bg-muted px-1 py-0.5 rounded">ImageAltSelector</code> a value if the picture carries information the title does not.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>↓</Kbd> / <Kbd>→</Kbd></TableCell><TableCell>Next entry.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>↑</Kbd> / <Kbd>←</Kbd></TableCell><TableCell>Previous entry.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>PageDown</Kbd> / <Kbd>PageUp</Kbd></TableCell><TableCell>Move by <code class="text-xs bg-muted px-1 py-0.5 rounded">VisibleCount</code> entries.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd> / <Kbd>End</Kbd></TableCell><TableCell>First or last entry.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Select the active entry (calls <code class="text-xs bg-muted px-1 py-0.5 rounded">OnSelect</code>).</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so light and dark follow your theme. Override them for all lists in your
+        own CSS (<code class="font-mono text-[13px]">.lumeo-arc-list-root { --lumeo-arc-list-active: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-arc-list-active: ..."</code>; there is no colour parameter. Geometry (radius, spacing, preview size) is set with parameters.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Colour of the inactive titles</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-active</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Colour of the active title</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-subtitle</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Colour of the subtitle under the active title</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-preview</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Background of the preview frame behind the images</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-ring</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-ring)</td><td class="px-3 py-2">Focus ring of the list</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-font-size</td><td class="px-3 py-2 font-mono text-[13px]">1.75rem</td><td class="px-3 py-2">Title size</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-arc-list-font-weight</td><td class="px-3 py-2 font-mono text-[13px]">600</td><td class="px-3 py-2">Title weight; the font itself is inherited</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The default accessible name comes from Lumeo's localization (<code class="font-mono text-[13px]">ArcList.AriaLabel</code>, shipped for every Lumeo locale).
+        <code class="font-mono text-[13px]">AriaLabel</code> overrides it for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">ArcList</Heading>
+            <PropsTable Slug="arc-list" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task NextAsync()</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Task PreviousAsync()</code>: step to the next or previous entry, wrapping when <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> is on.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task GoToAsync(int index)</code>: glide to an entry (the short way round when looping). Out-of-range values are clamped.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/click-stack" class="text-primary hover:underline">ClickStack</a> — A stack of cards you click through.</li>
+        <li><a href="/components/fan-hover" class="text-primary hover:underline">FanHover</a> — Decks of cards that fan open on hover.</li>
+        <li><a href="/components/carousel" class="text-primary hover:underline">Carousel</a> — Slides in a row, for when the content is the slide itself.</li>
+    </ul>
+</div>
+
+@code {
+    private sealed record Place(string Name, string Region, string Image);
+
+    private static readonly string[] _names = { "Aurora Basin", "Salt Meridian", "Harbor of Glass", "Copper Ridge", "Lantern Coast", "Quiet Archipelago", "Ember Plateau", "Northern Weir" };
+    private static readonly string[] _regions = { "Far north", "Inland desert", "Tidal coast", "Highlands", "Southern shore", "Outer islands", "High steppe", "River delta" };
+
+    private readonly IReadOnlyList<Place> _places = _names.Select((n, i) => new Place(n, _regions[i], DemoArt.Scene(i + 1, 400, 500))).ToList();
+    private readonly IReadOnlyList<string> _chapters = new[] { "Arrival", "The long road", "Market day", "Night train", "What we kept", "Departure" };
+
+    private int _active;
+    private string? _selected;
+    private bool _loop = true, _wheel = true, _drag = true, _autoplay;
+    private double _radius = 320, _itemHeight = 64, _fade = 0.28;
+
+    private const string _basicCode = @"<ArcList TItem=""Place"" Items=""_places"" @bind-Active=""_active""
+         TitleSelector=""@(p => p.Name)"" SubtitleSelector=""@(p => p.Region)"" ImageSelector=""@(p => p.Image)""
+         OnSelect=""@(p => _selected = p.Name)"" AriaLabel=""Destinations"" />
+
+@code {
+    private record Place(string Name, string Region, string Image);
+    private IReadOnlyList<Place> _places = new List<Place> { new(""Aurora Basin"", ""Far north"", ""img/aurora.jpg""), /* … */ };
+    private int _active;
+    private string? _selected;
+}";
+
+    private const string _rightCode = @"<ArcList TItem=""Place"" Items=""_places"" PreviewSide=""ArcListPreviewSide.Right"" Loop=""false""
+         Transition=""ArcListTransition.Slide"" TitleSelector=""@(p => p.Name)"" ImageSelector=""@(p => p.Image)""
+         Radius=""240"" VisibleCount=""2"" />";
+
+    private const string _optionsCode = @"<ArcList TItem=""Place"" Items=""_places"" TitleSelector=""@(p => p.Name)"" ImageSelector=""@(p => p.Image)""
+         Loop=""true"" Wheel=""true"" Draggable=""true"" Autoplay=""true"" Interval=""2.5""
+         Radius=""320"" ItemHeight=""64"" Fade=""0.28"" Transition=""ArcListTransition.Fade"" />";
+
+    private const string _plainCode = @"<ArcList TItem=""string"" Items=""_chapters"" PreviewSide=""ArcListPreviewSide.None"" Radius=""260"" Gap=""0"">
+    <ItemTemplate Context=""chapter""><span class=""italic"">@chapter</span></ItemTemplate>
+</ArcList>";
+
+    private const string _themeCode = @"<ArcList TItem=""Place"" Items=""_places"" TitleSelector=""@(p => p.Name)"" SubtitleSelector=""@(p => p.Region)"" ImageSelector=""@(p => p.Image)""
+         PreviewRadius=""32""
+         style=""--lumeo-arc-list-active: var(--color-primary);
+                --lumeo-arc-list-preview: var(--color-accent);
+                --lumeo-arc-list-font-size: 1.375rem;
+                --lumeo-arc-list-font-weight: 700"" />";
+}

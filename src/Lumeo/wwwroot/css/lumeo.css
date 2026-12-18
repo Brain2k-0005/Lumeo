@@ -5979,4 +5979,149 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 .lumeo-cm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .lumeo-cm-line, .lumeo-cm-tab, .lumeo-cm-pdot { transition: none; }
+
+/* ===== ArcList, FanHover, ClickStack (#675, #683, #686) ===== */
+
+/* ClickStack: a stack of cards stepped through with CSS transitions. Colours are the --lumeo-click-stack-* variables. */
+.lumeo-click-stack {
+  --lumeo-click-stack-card: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
+  --lumeo-click-stack-panel: var(--color-background);
+  --lumeo-click-stack-ink: var(--color-foreground);
+  --lumeo-click-stack-shadow: black;
+  --lumeo-click-stack-ring: var(--color-ring);
+  position: relative; display: block; flex: none;
+  width: var(--lumeo-cs-width); height: var(--lumeo-cs-height);
+  color: var(--lumeo-click-stack-ink); outline: none; -webkit-tap-highlight-color: transparent;
+}
+.lumeo-click-stack[data-interactive] { cursor: pointer; user-select: none; }
+.lumeo-click-stack:focus-visible { outline: 2px solid var(--lumeo-click-stack-ring); outline-offset: 6px; border-radius: var(--lumeo-cs-radius); }
+.lumeo-cs-card {
+  position: absolute; left: var(--lumeo-cs-left); top: var(--lumeo-cs-top);
+  width: var(--lumeo-cs-w); height: var(--lumeo-cs-h); box-sizing: border-box;
+  padding: var(--lumeo-cs-padding); border-radius: var(--lumeo-cs-radius);
+  background: var(--lumeo-click-stack-card);
+  box-shadow: 0 calc(var(--lumeo-cs-shadow-blur) * 0.35) var(--lumeo-cs-shadow-blur)
+    color-mix(in oklab, var(--lumeo-click-stack-shadow) var(--lumeo-cs-shadow-opacity), transparent);
+  transform: var(--cs-t); opacity: var(--cs-o); filter: brightness(calc(1 - var(--cs-shade)));
+  transform-origin: 50% 50%; will-change: transform, opacity;
+  transition: transform var(--lumeo-cs-duration) var(--lumeo-cs-ease) var(--cs-delay),
+              opacity var(--lumeo-cs-duration) var(--lumeo-cs-ease) var(--cs-delay),
+              filter var(--lumeo-cs-duration) var(--lumeo-cs-ease) var(--cs-delay);
+}
+.lumeo-click-stack[data-interactive] .lumeo-cs-card[data-front]:hover { transform: var(--cs-th); }
+.lumeo-cs-card[data-leaving] { animation: lumeo-cs-exit var(--lumeo-cs-duration) var(--lumeo-cs-ease); }
+.lumeo-cs-card[data-entering] { animation: lumeo-cs-enter var(--lumeo-cs-duration) var(--lumeo-cs-ease); }
+@keyframes lumeo-cs-exit {
+  from { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0); }
+  to { transform: translate(0, 0) scale(var(--lumeo-cs-exit-scale)); opacity: 0; filter: blur(var(--lumeo-cs-exit-blur)); }
+}
+@keyframes lumeo-cs-enter {
+  from { transform: translate(0, 0) scale(var(--lumeo-cs-exit-scale)); opacity: 0; filter: blur(var(--lumeo-cs-exit-blur)); }
+  to { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0); }
+}
+.lumeo-cs-panel {
+  position: relative; box-sizing: border-box; width: 100%; height: 100%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border-radius: var(--lumeo-cs-inner-radius); background: var(--lumeo-click-stack-panel);
+}
+.lumeo-cs-panel > img, .lumeo-cs-panel > svg:only-child { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lumeo-cs-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* FanHover: decks of cards that fan open on hover or focus while the others fall back. */
+.lumeo-fan-hover {
+  --lumeo-fan-hover-card: var(--color-muted);
+  --lumeo-fan-hover-layer: color-mix(in oklab, currentColor 9%, transparent);
+  --lumeo-fan-hover-ink: var(--color-foreground);
+  --lumeo-fan-hover-muted: var(--color-muted-foreground);
+  --lumeo-fan-hover-shadow: black;
+  --lumeo-fan-hover-ring: var(--color-ring);
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--lumeo-fh-gap);
+  padding-top: calc(var(--lumeo-fh-layers) * var(--lumeo-fh-layer-step) + var(--lumeo-fh-lift));
+  color: var(--lumeo-fan-hover-ink);
+}
+.lumeo-fh-item { flex: 1 1 9rem; max-width: var(--lumeo-fh-max); min-width: 0; transition: opacity 0.35s ease, filter 0.35s ease; }
+.lumeo-fh-deck { display: block; color: inherit; text-decoration: none; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lumeo-fh-deck:focus-visible { outline: 2px solid var(--lumeo-fan-hover-ring); outline-offset: 8px; border-radius: var(--lumeo-fh-radius); }
+.lumeo-fh-stage { position: relative; width: 100%; aspect-ratio: var(--lumeo-fh-aspect); }
+.lumeo-fh-card {
+  position: absolute; inset: 0; overflow: hidden; border-radius: var(--lumeo-fh-radius);
+  background: var(--lumeo-fan-hover-card); transform-origin: 50% 100%;
+  box-shadow: 0 6px 20px color-mix(in oklab, var(--lumeo-fan-hover-shadow) 18%, transparent);
+  transition: transform 0.55s cubic-bezier(0.34, 1.35, 0.64, 1) var(--fh-d);
+}
+.lumeo-fh-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+.lumeo-fh-face { position: relative; width: 100%; height: 100%; }
+.lumeo-fh-layer {
+  position: absolute; inset: 0; z-index: 0; border-radius: var(--lumeo-fh-radius); background: var(--lumeo-fan-hover-layer);
+  transform-origin: 50% 100%;
+  transform: translateY(calc(var(--fh-j) * var(--lumeo-fh-layer-step) * -1)) scale(calc(1 - var(--fh-j) * 0.03));
+  opacity: calc(1 - var(--fh-j) * 0.07); transition: opacity 0.3s ease, transform 0.4s ease;
+}
+.lumeo-fh-item:is(:hover, :focus-within) .lumeo-fh-card { transform: translateY(calc(var(--lumeo-fh-lift) * -1)) rotate(var(--fh-a)); }
+.lumeo-fh-item:is(:hover, :focus-within) .lumeo-fh-layer { opacity: 0; transform: translateY(0) scale(1); }
+.lumeo-fan-hover:has(.lumeo-fh-item:is(:hover, :focus-within)) .lumeo-fh-item:not(:is(:hover, :focus-within)) {
+  opacity: var(--lumeo-fh-dim); filter: blur(var(--lumeo-fh-blur));
+}
+.lumeo-fh-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.625rem; margin-top: 0.875rem; }
+.lumeo-fh-label { font-weight: 600; color: var(--lumeo-fan-hover-ink); }
+.lumeo-fh-detail { font-size: 0.875rem; color: var(--lumeo-fan-hover-muted); }
+.lumeo-fh-count { margin-left: auto; font-size: 0.8125rem; color: var(--lumeo-fan-hover-muted); font-variant-numeric: tabular-nums; }
+.lumeo-fan-hover[data-animate] .lumeo-fh-item { animation: lumeo-fh-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--fh-i) * 80ms); }
+@keyframes lumeo-fh-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ArcList: titles on an arc beside a preview. Item positions are written by arc-list.js. */
+.lumeo-arc-list-root {
+  --lumeo-arc-list-ink: var(--color-muted-foreground);
+  --lumeo-arc-list-active: var(--color-foreground);
+  --lumeo-arc-list-subtitle: var(--color-muted-foreground);
+  --lumeo-arc-list-preview: var(--color-muted);
+  --lumeo-arc-list-ring: var(--color-ring);
+  --lumeo-arc-list-font-size: 1.75rem;
+  --lumeo-arc-list-font-weight: 600;
+  display: flex; align-items: center; gap: var(--lumeo-arc-gap); width: 100%;
+}
+.lumeo-arc-list-root[data-side="right"] { flex-direction: row-reverse; }
+.lumeo-arc-preview {
+  position: relative; flex: 0 1 var(--lumeo-arc-preview-width); width: var(--lumeo-arc-preview-width); min-width: 0;
+  aspect-ratio: var(--lumeo-arc-preview-aspect); overflow: hidden;
+  border-radius: var(--lumeo-arc-preview-radius); background: var(--lumeo-arc-list-preview);
+}
+.lumeo-arc-slide {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity, filter, transform;
+  transition: opacity var(--lumeo-arc-smoothing) ease, filter var(--lumeo-arc-smoothing) ease, transform var(--lumeo-arc-smoothing) ease;
+}
+.lumeo-arc-slide[data-active] { opacity: 1; filter: none; transform: none; z-index: 1; }
+.lumeo-arc-list-root[data-transition="blur"] .lumeo-arc-slide:not([data-active]) { filter: blur(18px); transform: scale(1.06); }
+.lumeo-arc-list-root[data-transition="slide"] .lumeo-arc-slide:not([data-active]) { transform: translateY(10%); }
+.lumeo-arc-list-root[data-transition="slide"] .lumeo-arc-slide[data-before]:not([data-active]) { transform: translateY(-10%); }
+.lumeo-arc-img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+.lumeo-arc-list {
+  position: relative; flex: 1 1 0; min-width: 8rem; height: var(--lumeo-arc-height);
+  outline: none; cursor: grab; user-select: none; touch-action: pan-x pinch-zoom; -webkit-tap-highlight-color: transparent;
+}
+.lumeo-arc-list-root[data-dragging] .lumeo-arc-list { cursor: grabbing; }
+.lumeo-arc-list:focus-visible { outline: 2px solid var(--lumeo-arc-list-ring); outline-offset: 6px; border-radius: 0.75rem; }
+.lumeo-arc-item {
+  position: absolute; left: 0; top: 50%; max-width: 100%; transform-origin: left center; will-change: transform, opacity;
+  color: var(--lumeo-arc-list-ink); cursor: pointer; transition: color 0.25s ease;
+}
+.lumeo-arc-list-root[data-side="right"] .lumeo-arc-item { left: auto; right: 0; transform-origin: right center; text-align: right; }
+.lumeo-arc-item[data-active] { color: var(--lumeo-arc-list-active); }
+.lumeo-arc-title {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--lumeo-arc-list-font-size); font-weight: var(--lumeo-arc-list-font-weight); line-height: 1.2;
+}
+.lumeo-arc-subtitle {
+  position: absolute; top: 100%; left: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.875rem; color: var(--lumeo-arc-list-subtitle); opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
+}
+.lumeo-arc-list-root[data-side="right"] .lumeo-arc-subtitle { left: auto; right: 0; }
+.lumeo-arc-item[data-active] .lumeo-arc-subtitle { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-cs-card { transition: none; }
+  .lumeo-cs-card[data-leaving], .lumeo-cs-card[data-entering] { animation: none; }
+  .lumeo-fh-card, .lumeo-fh-layer, .lumeo-fh-item { transition: none; }
+  .lumeo-fan-hover[data-animate] .lumeo-fh-item { animation: none; }
+  .lumeo-arc-slide, .lumeo-arc-item, .lumeo-arc-subtitle { transition: none; }
 }

@@ -759,6 +759,11 @@ internal static partial class LumeoDefaultStrings
         ["Reactions.Count.Other"] = "{0} {1} réactions",
         ["Reactions.Mine"] = "{0}, vous avez réagi",
 
+        ["ArcList.AriaLabel"] = "Éléments",
+        ["FanHover.AriaLabel"] = "Collections",
+        ["FanHover.Count"] = "{0} éléments",
+        ["ClickStack.AriaLabel"] = "Pile de cartes",
+        ["ClickStack.Position"] = "Carte {0} sur {1}",
         // Spreadsheet
         ["SpinViewer.AriaLabel"] = "Visionneuse de modèle 3D. Utilisez les flèches gauche et droite pour faire pivoter.",
         ["SpinViewer.Hint"] = "Faites glisser pour tourner",

@@ -166,6 +166,9 @@ No exceptions were needed — every component miniaturises cleanly.
 | BorderBeam | A small pricing card with the beam looping around it |
 | Confetti | "Celebrate!" button — click fires a burst |
 | Dock | 4 icons, cursor-proximity magnify on hover |
+| ArcList | Eight titles on an arc beside a crossfading preview |
+| ClickStack | A stack of six cards, click to step through |
+| FanHover | Three decks that fan open on hover |
 | Envelope | A gift-voucher envelope; hover pulls the card out, click flips it |
 | FocusLens | A street-map image with a small lens that follows the pointer |
 | HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
