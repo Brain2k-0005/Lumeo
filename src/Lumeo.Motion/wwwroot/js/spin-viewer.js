@@ -119,20 +119,41 @@ function parseGlb(buf) {
   return { json, bin };
 }
 
-function readAccessor(ctx, index, asIndices) {
+const isUint = v => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+
+/**
+ * Reads an accessor. Every size in the file is untrusted: counts, offsets and strides are validated against the
+ * remaining budgets and the real buffer length BEFORE anything is allocated.
+ * opts.max: element-count budget for this read; opts.expect: the count it must equal (NORMAL/TEXCOORD vs POSITION).
+ */
+function readAccessor(ctx, index, asIndices, opts = {}) {
   const a = ctx.json.accessors && ctx.json.accessors[index];
   if (!a) throw new SpinError('load', 'bad accessor');
   const comps = COMPONENTS[a.type], bytes = BYTES[a.componentType];
   if (!comps || !bytes) throw new SpinError('unsupported', 'accessor type');
-  const n = a.count | 0;
-  const out = asIndices ? new Uint32Array(n * comps) : new Float32Array(n * comps);
-  if (a.bufferView === undefined) return out;            // all zeros (sparse is not applied)
-  const bv = ctx.json.bufferViews[a.bufferView];
+  const n = a.count;
+  if (!isUint(n)) throw new SpinError('load', 'bad accessor count');
+  const max = opts.max === undefined ? MAX_VERTICES : opts.max;
+  if (n > max || n * comps > Math.max(max, MAX_VERTICES) * 4) throw new SpinError('size', 'accessor too large');
+  if (opts.expect !== undefined && n !== opts.expect) throw new SpinError('load', 'accessor count mismatch');
+  const elem = comps * bytes;
+  if (a.bufferView === undefined) {
+    if (n * comps > 65536) throw new SpinError('load', 'accessor without data');   // not a way to ask for a huge zero array
+    return asIndices ? new Uint32Array(n * comps) : new Float32Array(n * comps);
+  }
+  const bv = ctx.json.bufferViews && ctx.json.bufferViews[a.bufferView];
+  if (!bv) throw new SpinError('load', 'bad bufferView');
   const buf = ctx.buffers[bv.buffer];
   if (!buf) throw new SpinError('load', 'missing buffer');
-  const stride = bv.byteStride || comps * bytes;
-  const base = (bv.byteOffset || 0) + (a.byteOffset || 0);
-  if (n > 0 && base + (n - 1) * stride + comps * bytes > buf.byteLength) throw new SpinError('load', 'accessor out of range');
+  const bvOff = bv.byteOffset === undefined ? 0 : bv.byteOffset, bvLen = bv.byteLength;
+  const accOff = a.byteOffset === undefined ? 0 : a.byteOffset;
+  if (!isUint(bvOff) || !isUint(bvLen) || !isUint(accOff) || bvOff + bvLen > buf.byteLength) throw new SpinError('load', 'bufferView out of range');
+  const strideRaw = bv.byteStride === undefined ? 0 : bv.byteStride;
+  if (!isUint(strideRaw) || (strideRaw !== 0 && (strideRaw < elem || strideRaw % 4 !== 0))) throw new SpinError('load', 'bad byteStride');
+  const stride = strideRaw || elem;
+  if (n > 0 && accOff + stride * (n - 1) + elem > bvLen) throw new SpinError('load', 'accessor out of range');
+  const base = bvOff + accOff;
+  const out = asIndices ? new Uint32Array(n * comps) : new Float32Array(n * comps);
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const t = a.componentType, normalized = !!a.normalized && !asIndices;
   for (let i = 0; i < n; i++) {
@@ -197,14 +218,41 @@ function computeNormals(pos, idx) {
   return nrm;
 }
 
+const MAX_TEX_SIDE = 4096;
+const MAX_TEX_PIXELS = 16_000_000;
+const MAX_TEXTURES = 32;
+const MAX_TEX_BYTES = 256 * 1024 * 1024;     // total decoded RGBA bytes
+
+/** Width/height from the PNG IHDR or a JPEG SOF marker without decoding. Null for any other format. */
+function imageSize(b) {
+  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    return { w: dv.getUint32(16), h: dv.getUint32(20) };
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) { i += 2; continue; }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+
 async function loadImage(ctx, index) {
   const img = ctx.json.images && ctx.json.images[index];
   if (!img) return null;
   try {
     let blob;
     if (img.bufferView !== undefined) {
-      const bv = ctx.json.bufferViews[img.bufferView];
-      const buf = ctx.buffers[bv.buffer];
+      const bv = ctx.json.bufferViews && ctx.json.bufferViews[img.bufferView];
+      const buf = bv && ctx.buffers[bv.buffer];
+      if (!buf || !isUint(bv.byteLength) || !isUint(bv.byteOffset || 0) || (bv.byteOffset || 0) + bv.byteLength > buf.byteLength) return null;
       const start = bv.byteOffset || 0;
       blob = new Blob([buf.subarray(start, start + bv.byteLength)], { type: img.mimeType || 'image/png' });
     } else if (img.uri) {
@@ -214,6 +262,14 @@ async function loadImage(ctx, index) {
       ctx.budget.used += blob.size;
       if (ctx.budget.used > MAX_BYTES) throw new SpinError('size');
     } else return null;
+    if (ctx.texCount >= MAX_TEXTURES) throw new SpinError('size', 'too many textures');
+    ctx.texCount++;
+    const head = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
+    const dim = imageSize(head);
+    if (!dim) return null;                                      // unknown format: never decoded, the mesh still shows
+    if (!(dim.w > 0 && dim.h > 0) || dim.w > MAX_TEX_SIDE || dim.h > MAX_TEX_SIDE || dim.w * dim.h > MAX_TEX_PIXELS) throw new SpinError('size', 'texture too large');
+    ctx.texBytes += dim.w * dim.h * 4;
+    if (ctx.texBytes > MAX_TEX_BYTES) throw new SpinError('size', 'textures too large');
     return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   } catch (e) {
     if (e instanceof SpinError) throw e;
@@ -249,7 +305,7 @@ export async function loadModel(url, signal) {
       buffers.push(new Uint8Array(bytes));
     }
   }
-  const ctx = { json, buffers, baseUrl: abs, signal, budget };
+  const ctx = { json, buffers, baseUrl: abs, signal, budget, texCount: 0, texBytes: 0 };
 
   // collect scene roots
   const nodes = json.nodes || [];
@@ -293,11 +349,11 @@ export async function loadModel(url, signal) {
         if (mode < 4 || mode > 6) continue;                      // points and lines are not drawn
         const attrs = p.attributes || {};
         if (attrs.POSITION === undefined) continue;
-        const lpos = readAccessor(ctx, attrs.POSITION);
+        const lpos = readAccessor(ctx, attrs.POSITION, false, { max: Math.min(MAX_VERTICES - vertexTotal, MAX_TRIANGLES * 3 - triTotal * 3) });
         const count = lpos.length / 3;
         vertexTotal += count;
         if (vertexTotal > MAX_VERTICES) throw new SpinError('size');
-        let idx = p.indices !== undefined ? readAccessor(ctx, p.indices, true) : Uint32Array.from({ length: count }, (_, k) => k);
+        let idx = p.indices !== undefined ? readAccessor(ctx, p.indices, true, { max: (MAX_TRIANGLES - triTotal) * 3 }) : Uint32Array.from({ length: count }, (_, k) => k);
         idx = toTriangles(mode, idx);
         const flip = nm.det < 0;
         const tri = new Uint32Array(idx.length);
@@ -318,7 +374,7 @@ export async function loadModel(url, signal) {
         }
         let nrm;
         if (attrs.NORMAL !== undefined) {
-          const ln = readAccessor(ctx, attrs.NORMAL);
+          const ln = readAccessor(ctx, attrs.NORMAL, false, { expect: count });
           nrm = new Float32Array(ln.length);
           const n = nm.n;
           for (let k = 0; k < ln.length; k += 3) {
@@ -328,7 +384,7 @@ export async function loadModel(url, signal) {
             nrm[k] = nx / l; nrm[k + 1] = ny / l; nrm[k + 2] = nz / l;
           }
         } else nrm = computeNormals(pos, tri);
-        const uv = attrs.TEXCOORD_0 !== undefined ? readAccessor(ctx, attrs.TEXCOORD_0) : null;
+        const uv = attrs.TEXCOORD_0 !== undefined ? readAccessor(ctx, attrs.TEXCOORD_0, false, { expect: count }) : null;
         const mat = p.material !== undefined && materials[p.material] ? materials[p.material] : fallbackMaterial;
         prims.push({ pos, nrm, uv, idx: tri, mat });
       }
@@ -442,7 +498,6 @@ function buildGpu(inst) {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
-    if (bmp.width > max || bmp.height > max) { /* the driver rejects it; the sampler stays empty */ }
     gl.generateMipmap(gl.TEXTURE_2D);
     const s = t.sampler || {};
     const wrap = w => w === 33071 ? gl.CLAMP_TO_EDGE : w === 33648 ? gl.MIRRORED_REPEAT : gl.REPEAT;
@@ -578,6 +633,14 @@ async function loadInto(inst, url) {
     const model = await loadModel(url, ctl.signal);
     if (inst.disposed || ctl.signal.aborted) { for (const t of model.textures.values()) if (t) t.bitmap.close(); return; }
     inst.model = model;
+    const glMax = inst.gl.getParameter(inst.gl.MAX_TEXTURE_SIZE);
+    for (const [k, t] of model.textures) {            // the driver's limit can be below our 4096 cap: downscale instead of failing the upload
+      if (t && (t.bitmap.width > glMax || t.bitmap.height > glMax)) {
+        const f = glMax / Math.max(t.bitmap.width, t.bitmap.height);
+        const small = await createImageBitmap(t.bitmap, { resizeWidth: Math.max(1, Math.floor(t.bitmap.width * f)), resizeHeight: Math.max(1, Math.floor(t.bitmap.height * f)), resizeQuality: 'medium' });
+        t.bitmap.close(); t.bitmap = small;
+      }
+    }
     buildGpu(inst);
     inst.view = null;
     setState(inst, 'ready', '');
