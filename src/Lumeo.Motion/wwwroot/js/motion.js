@@ -38,6 +38,78 @@ function formatNumber(value, decimals, separator, decimalSeparator) {
     return frac !== undefined ? `${withSep}${dec}${frac}` : withSep;
 }
 
+/* ---------- NumberTicker speed blur (#687) ----------
+ * While the count runs, each digit is its own inline-block span with a per-place horizontal SVG blur
+ * (stdDeviation "x 0"). A digit's blur follows how many units of ITS place the value moves per frame, so
+ * the last digits smear longest and the leading ones stay crisp. All per-frame work is DOM/attribute
+ * writes inside the existing rAF loop; the settled number is written back as plain text. */
+const motionTickerBlur = new Map();    // elementId -> { svg, filters, key, spans, prev, prevNow }
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function tickerBlurSettings(el) {
+    const strength = parseFloat(el.dataset.blurStrength);
+    const max = parseFloat(el.dataset.maxBlur);
+    const s = Number.isFinite(strength) ? Math.max(0, strength) : 0;
+    const m = Number.isFinite(max) ? Math.max(0, Math.min(64, max)) : 14;
+    return { strength: s, max: m };
+}
+
+function tickerBlurRender(elementId, el, st, text, current, now, decimals, cfg) {
+    const key = text.replace(/\d/g, '0');
+    if (st.key !== key) {
+        // (Re)build the digit spans when the number's shape (length / separators) changes.
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        const defs = document.createElementNS(SVG_NS, 'defs');
+        svg.appendChild(defs);
+        const digitCount = (text.match(/\d/g) || []).length;
+        const filters = [];
+        for (let r = 0; r < digitCount; r++) {
+            const f = document.createElementNS(SVG_NS, 'filter');
+            f.setAttribute('id', elementId + '-blur-' + r);
+            f.setAttribute('x', '-100%'); f.setAttribute('width', '300%');
+            f.setAttribute('y', '0'); f.setAttribute('height', '100%');
+            const g = document.createElementNS(SVG_NS, 'feGaussianBlur');
+            g.setAttribute('stdDeviation', '0 0');
+            f.appendChild(g); defs.appendChild(f); filters.push(g);
+        }
+        const spans = [];
+        const frag = document.createDocumentFragment();
+        frag.appendChild(svg);
+        let r = digitCount;
+        for (const ch of text) {
+            const sp = document.createElement('span');
+            sp.style.display = 'inline-block';
+            if (/\d/.test(ch)) { r--; sp.dataset.place = String(r); }
+            spans.push(sp); frag.appendChild(sp);
+        }
+        el.replaceChildren(frag);
+        st.svg = svg; st.filters = filters; st.spans = spans; st.key = key;
+    }
+    // Units of each digit's place the value moved this frame (normalised to a 60 fps frame).
+    const dtScale = st.prevNow >= 0 ? 16.67 / Math.max(1, Math.min(100, now - st.prevNow)) : 0;
+    const moved = st.prev === null ? 0 : Math.abs(current - st.prev) * dtScale;
+    st.prev = current; st.prevNow = now;
+    let i = 0;
+    for (const ch of text) {
+        const sp = st.spans[i++];
+        if (sp.textContent !== ch) sp.textContent = ch;
+        const place = sp.dataset.place;
+        if (place === undefined) continue;
+        const c = moved / Math.pow(10, Number(place) - decimals);
+        const blur = Math.min(cfg.max, cfg.strength * 2.2 * Math.log2(1 + c));
+        const filter = st.filters[Number(place)];
+        if (blur < 0.3) {
+            if (sp.style.filter) sp.style.filter = '';
+        } else {
+            filter.setAttribute('stdDeviation', blur.toFixed(2) + ' 0');
+            sp.style.filter = 'url(#' + elementId + '-blur-' + place + ')';
+        }
+    }
+}
+
 /* ---------- SpoilerText helpers ---------- */
 const motionSpoilers = new Map();      // elementId -> state
 const SPOILER_PAD = 48;                // canvas bleed so scattered particles stay visible
@@ -424,6 +496,7 @@ export const motion = {
         if (prefersReducedMotion()) {
             el.textContent = formatNumber(to, dec, sep, decSep);
             motionTickers.delete(elementId);
+            motionTickerBlur.delete(elementId);
             return;
         }
 
@@ -437,19 +510,27 @@ export const motion = {
         const delta = to - from;
         const dur = Math.max(1, durationMs | 0);
 
+        // Speed blur (#687): off when BlurStrength is 0 / MaxBlur is 0 or there is nothing to animate.
+        const cfg = tickerBlurSettings(el);
+        const blurOn = cfg.strength > 0 && cfg.max > 0 && delta !== 0;
+        const blurState = blurOn ? { key: null, svg: null, filters: [], spans: [], prev: null, prevNow: -1 } : null;
+        if (blurState) motionTickerBlur.set(elementId, blurState); else motionTickerBlur.delete(elementId);
+
         const step = (now) => {
             if (start < 0) start = now;
             const t = Math.min(1, (now - start) / dur);
             // easeOutCubic — snappy, settles nicely
             const eased = 1 - Math.pow(1 - t, 3);
             const current = from + delta * eased;
-            el.textContent = formatNumber(current, dec, sep, decSep);
+            if (blurState && t < 1) tickerBlurRender(elementId, el, blurState, formatNumber(current, dec, sep, decSep), current, now, dec, cfg);
+            else el.textContent = formatNumber(current, dec, sep, decSep);
             if (t < 1) {
                 const id = requestAnimationFrame(step);
                 motionTickers.set(elementId, id);
             } else {
                 el.textContent = formatNumber(to, dec, sep, decSep);
                 motionTickers.delete(elementId);
+                motionTickerBlur.delete(elementId);
             }
         };
         const id = requestAnimationFrame(step);
@@ -460,6 +541,7 @@ export const motion = {
         const id = motionTickers.get(elementId);
         if (id) cancelAnimationFrame(id);
         motionTickers.delete(elementId);
+        motionTickerBlur.delete(elementId);
     },
 
     /* ---------- TextReveal ---------- */
@@ -1489,6 +1571,8 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
 
     const holdDelay = (options && options.holdDelay) || 250;
     const outer = (options && options.outerRadius) || 136;
+    // Radius of the whole ring including the outer submenu band (== outer when no item has children).
+    const reach = (options && options.reachRadius) || outer;
     const dead = (options && options.deadRadius) || 34;
     const flickDistance = (options && options.flickDistance) || 48;
     const tolerance = (options && options.moveTolerance) || 6;
@@ -1503,19 +1587,25 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
     let centre = { x: 0, y: 0 };
     let armed = false;
     let active = -1;
+    let subParent = -1;   // root sector whose submenu ring is shown (-1 = none)
+    let subActive = -1;   // highlighted child of subParent
+    let inSub = false;    // keyboard focus is inside the submenu (Enter descended)
     let timer = 0;
     let ghostTimer = 0;
     let savedUserSelect = '';
 
-    const items = () => Array.from(ring.querySelectorAll('[role="menuitem"]'));
+    const items = () => Array.from(ring.querySelectorAll('[data-mm-item]'));
+    const subItems = (p) => Array.from(ring.querySelectorAll('[data-mm-sub-item][data-mm-parent="' + p + '"]'));
+    const hasKids = (i) => { const it = items()[i]; return !!it && it.dataset.hasChildren === 'true'; };
+    const isSubDisabled = (p, j) => { const it = subItems(p)[j]; return !it || it.dataset.disabled === 'true'; };
     const count = () => items().length;
     const isDisabled = (i) => { const it = items()[i]; return !it || it.dataset.disabled === 'true'; };
-    const notify = (method, arg) => {
-        try { dotNetRef.invokeMethodAsync(method, arg).catch(() => { /* circuit gone */ }); } catch { /* disposed ref */ }
+    const notify = (method, ...args) => {
+        try { dotNetRef.invokeMethodAsync(method, ...args).catch(() => { /* circuit gone */ }); } catch { /* disposed ref */ }
     };
 
-    function sectorAt(dx, dy) {
-        const n = count();
+    function sectorAt(dx, dy, total) {
+        const n = total === undefined ? count() : total;
         if (n === 0) return -1;
         let ang = Math.atan2(dx, -dy) * 180 / Math.PI;   // 0 = up, clockwise
         if (ang < 0) ang += 360;
@@ -1530,18 +1620,53 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
             if (Number(node.dataset.mmIndex) === idx) node.setAttribute('data-active', 'true');
             else node.removeAttribute('data-active');
         });
-        if (idx >= 0) {
-            const it = items()[idx];
-            if (it) el.setAttribute('aria-activedescendant', it.id);
-        } else {
-            el.removeAttribute('aria-activedescendant');
-        }
+        showSub(idx >= 0 && hasKids(idx) ? idx : -1);
+        syncDescendant();
+    }
+
+    function syncDescendant() {
+        let node = null;
+        if (subParent >= 0 && subActive >= 0) node = subItems(subParent)[subActive];
+        else if (active >= 0) node = items()[active];
+        if (node) el.setAttribute('aria-activedescendant', node.id);
+        else el.removeAttribute('aria-activedescendant');
+    }
+
+    // Show (or hide, p = -1) the outer submenu ring that belongs to root sector p.
+    function showSub(p) {
+        if (p === subParent) return;
+        subParent = p;
+        inSub = false;
+        ring.querySelectorAll('[data-mm-sub-group]').forEach((g) => {
+            if (Number(g.dataset.mmParent) === p) g.setAttribute('data-open', 'true');
+            else g.removeAttribute('data-open');
+        });
+        items().forEach((it, i) => {
+            if (it.dataset.hasChildren === 'true') it.setAttribute('aria-expanded', i === p ? 'true' : 'false');
+        });
+        subActive = -1;
+        markSub();
+    }
+
+    function markSub() {
+        ring.querySelectorAll('[data-mm-sub-index]').forEach((node) => {
+            const on = subParent >= 0 && Number(node.dataset.mmParent) === subParent
+                && Number(node.dataset.mmSubIndex) === subActive;
+            if (on) node.setAttribute('data-active', 'true'); else node.removeAttribute('data-active');
+        });
+    }
+
+    function setSubActive(j) {
+        if (j === subActive) return;
+        subActive = j;
+        markSub();
+        syncDescendant();
     }
 
     function clampCentre(x, y) {
         const vw = document.documentElement.clientWidth || window.innerWidth;
         const vh = document.documentElement.clientHeight || window.innerHeight;
-        const r = outer + MARGIN;
+        const r = reach + MARGIN;
         const cx = vw <= 2 * r ? vw / 2 : Math.min(Math.max(x, r), vw - r);
         const cy = vh <= 2 * r ? vh / 2 : Math.min(Math.max(y, r), vh - r);
         return { x: cx, y: cy };
@@ -1549,8 +1674,8 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
 
     function placeRing(x, y, stateName) {
         centre = clampCentre(x, y);
-        ring.style.left = (centre.x - outer) + 'px';
-        ring.style.top = (centre.y - outer) + 'px';
+        ring.style.left = (centre.x - reach) + 'px';
+        ring.style.top = (centre.y - reach) + 'px';
         ring.dataset.state = stateName;
     }
 
@@ -1600,6 +1725,7 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         }
         pointerId = null;
         setActive(-1);
+        inSub = false;
         delete ring.dataset.state;
         el.setAttribute('aria-expanded', 'false');
         state = 'idle';
@@ -1614,10 +1740,25 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         if (ok) notify('OnItemSelected', idx);
     }
 
-    function ghost(idx, x, y) {
+    function selectSub(p, j) {
+        const ok = p >= 0 && j >= 0 && !isSubDisabled(p, j);
+        closeMenu(false);
+        if (ok) notify('OnSubItemSelected', p, j);
+    }
+
+    // Finish what the pointer/keyboard currently points at. A sector that only opens a submenu is not
+    // itself selectable: releasing on it just dismisses the menu.
+    function finish() {
+        if (subActive >= 0) selectSub(subParent, subActive);
+        else if (active >= 0 && hasKids(active)) closeMenu(false);
+        else select(active);
+    }
+
+    function ghost(idx, x, y, sub) {
         // Brief confirmation of a blind flick: show the ring with the chosen sector lit, then fade away.
         placeRing(x, y, 'ghost');
         setActive(idx);
+        if (sub !== undefined && sub >= 0) setSubActive(sub);
         clearTimeout(ghostTimer);
         ghostTimer = setTimeout(() => {
             delete ring.dataset.state;
@@ -1653,7 +1794,14 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
             if (Math.hypot(x - origin.x, y - origin.y) < ARM) return;
             armed = true;
         }
-        if (Math.hypot(dx, dy) < dead) { setActive(-1); return; }
+        const dist = Math.hypot(dx, dy);
+        if (dist < dead) { setActive(-1); return; }
+        if (dist > outer && subParent >= 0) {
+            // Out in the submenu band: pick the child by angle; the parent sector stays highlighted.
+            const j = sectorAt(dx, dy, subItems(subParent).length);
+            setSubActive(isSubDisabled(subParent, j) ? -1 : j);
+            return;
+        }
         const idx = sectorAt(dx, dy);
         setActive(isDisabled(idx) ? -1 : idx);
     }
@@ -1700,10 +1848,29 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         if (state === 'pending') { closeMenu(true); return; }       // plain click: let it through
         if (state === 'flick') {
             const dx = e.clientX - origin.x, dy = e.clientY - origin.y;
-            const idx = Math.hypot(dx, dy) >= flickDistance ? sectorAt(dx, dy) : -1;
+            const dist = Math.hypot(dx, dy);
+            const idx = dist >= flickDistance ? sectorAt(dx, dy) : -1;
             const ok = idx >= 0 && !isDisabled(idx);
             const ox = origin.x, oy = origin.y;
             suppressNextClick();
+            if (ok && hasKids(idx)) {
+                if (dist > outer) {
+                    // Flicked clean through to the submenu band: choose the child by angle.
+                    const j = sectorAt(dx, dy, subItems(idx).length);
+                    closeMenu(true);
+                    if (!isSubDisabled(idx, j)) {
+                        ghost(idx, ox, oy, j);
+                        notify('OnSubItemSelected', idx, j);
+                    }
+                } else {
+                    // Stopped on a sector that only opens a submenu: keep the ring open to choose from.
+                    closeMenu(true);
+                    openMenu(ox, oy, 'sticky');
+                    armed = true;
+                    setActive(idx);
+                }
+                return;
+            }
             closeMenu(true);
             if (ok) {
                 ghost(idx, ox, oy);
@@ -1713,7 +1880,7 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         }
         if (state === 'open' && mode === 'hold') {
             suppressNextClick();
-            select(armed ? active : -1);
+            if (armed) finish(); else select(-1);
         }
     }
 
@@ -1731,9 +1898,16 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         e.stopPropagation();
         const dx = e.clientX - centre.x, dy = e.clientY - centre.y;
         const d = Math.hypot(dx, dy);
-        if (e.button === 0 && d >= dead && d <= outer) {
+        if (e.button === 0 && d > outer && d <= reach && subParent >= 0) {
+            const j = sectorAt(dx, dy, subItems(subParent).length);
+            if (!isSubDisabled(subParent, j)) { selectSub(subParent, j); return; }
+        } else if (e.button === 0 && d >= dead && d <= outer) {
             const idx = sectorAt(dx, dy);
-            if (!isDisabled(idx)) { select(idx); return; }
+            if (!isDisabled(idx)) {
+                if (hasKids(idx)) { armed = true; setActive(idx); return; }   // open its submenu, stay open
+                select(idx);
+                return;
+            }
         }
         closeMenu(false);
     }
@@ -1764,6 +1938,29 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         }
     }
 
+    function stepSub(dir) {
+        const n = subItems(subParent).length;
+        let j = subActive;
+        for (let k = 0; k < n; k++) {
+            j = j < 0 ? (dir > 0 ? 0 : n - 1) : (j + dir + n) % n;
+            if (!isSubDisabled(subParent, j)) { setSubActive(j); return; }
+        }
+    }
+
+    function edgeSub(last) {
+        const n = subItems(subParent).length;
+        for (let k = 0; k < n; k++) {
+            const j = last ? n - 1 - k : k;
+            if (!isSubDisabled(subParent, j)) { setSubActive(j); return; }
+        }
+    }
+
+    // Leave the submenu (keyboard): the parent stays highlighted, focus returns to the root ring.
+    function leaveSub() {
+        inSub = false;
+        setSubActive(-1);
+    }
+
     function edge(last) {
         const n = count();
         for (let k = 0; k < n; k++) {
@@ -1785,14 +1982,29 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         if (state !== 'open') return;
         const nav = mode !== 'hold';
         switch (e.key) {
-            case 'Escape': e.preventDefault(); e.stopPropagation(); closeMenu(false); break;
+            case 'Escape':
+                e.preventDefault(); e.stopPropagation();
+                if (inSub) leaveSub(); else closeMenu(false);
+                break;
+            case 'Backspace':
+                if (nav && inSub) { e.preventDefault(); e.stopPropagation(); leaveSub(); }
+                break;
             case 'Tab': closeMenu(false); break;
-            case 'ArrowRight': case 'ArrowDown': if (nav) { e.preventDefault(); armed = true; step(1); } break;
-            case 'ArrowLeft': case 'ArrowUp': if (nav) { e.preventDefault(); armed = true; step(-1); } break;
-            case 'Home': if (nav) { e.preventDefault(); armed = true; edge(false); } break;
-            case 'End': if (nav) { e.preventDefault(); armed = true; edge(true); } break;
+            case 'ArrowRight': case 'ArrowDown': if (nav) { e.preventDefault(); armed = true; if (inSub) stepSub(1); else step(1); } break;
+            case 'ArrowLeft': case 'ArrowUp': if (nav) { e.preventDefault(); armed = true; if (inSub) stepSub(-1); else step(-1); } break;
+            case 'Home': if (nav) { e.preventDefault(); armed = true; if (inSub) edgeSub(false); else edge(false); } break;
+            case 'End': if (nav) { e.preventDefault(); armed = true; if (inSub) edgeSub(true); else edge(true); } break;
             case 'Enter': case ' ':
-                if (nav) { e.preventDefault(); e.stopPropagation(); select(active); }
+                if (!nav) break;
+                e.preventDefault(); e.stopPropagation();
+                if (inSub) { if (subActive >= 0) selectSub(subParent, subActive); }
+                else if (active >= 0 && hasKids(active)) {
+                    // Entering a sector with children descends into its submenu.
+                    inSub = true;
+                    edgeSub(false);
+                    if (subActive < 0) inSub = false;
+                }
+                else select(active);
                 break;
         }
     }

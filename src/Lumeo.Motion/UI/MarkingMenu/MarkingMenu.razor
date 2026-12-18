@@ -24,6 +24,17 @@
             {
                 <path data-mm-wedge data-mm-index="@i" data-disabled="@(_items[i].Disabled ? "true" : null)" fill-rule="evenodd" d="@WedgePath(i)" />
             }
+            @for (var i = 0; i < _items.Count; i++)
+            {
+                var kids = _items[i].Children;
+                if (kids is not { Count: > 0 }) continue;
+                <g data-mm-sub-group data-mm-parent="@i" aria-hidden="true">
+                    @for (var j = 0; j < kids.Count; j++)
+                    {
+                        <path data-mm-sub-wedge data-mm-parent="@i" data-mm-sub-index="@j" data-disabled="@(kids[j].Disabled ? "true" : null)" fill-rule="evenodd" d="@SubWedgePath(kids.Count, j)" />
+                    }
+                </g>
+            }
             <circle data-mm-hub cx="@Half" cy="@Half" r="@Num(DeadRadius)" />
         </svg>
         @for (var i = 0; i < _items.Count; i++)
@@ -34,6 +45,9 @@
                  role="menuitem"
                  data-mm-item
                  data-mm-index="@i"
+                 data-has-children="@(HasChildren(item) ? "true" : null)"
+                 aria-haspopup="@(HasChildren(item) ? "menu" : null)"
+                 aria-expanded="@(HasChildren(item) ? "false" : null)"
                  data-disabled="@(item.Disabled ? "true" : null)"
                  aria-label="@item.Label"
                  aria-disabled="@(item.Disabled ? "true" : null)"
@@ -43,6 +57,34 @@
                     <SvgGlyph Svg="@item.Icon" Class="h-5 w-5" aria-hidden="true" />
                 }
                 <span>@item.Label</span>
+            </div>
+        }
+        @for (var i = 0; i < _items.Count; i++)
+        {
+            var kids = _items[i].Children;
+            if (kids is not { Count: > 0 }) continue;
+            var parent = i;
+            <div role="group" data-mm-sub-group data-mm-parent="@parent" aria-label="@_items[parent].Label">
+                @for (var j = 0; j < kids.Count; j++)
+                {
+                    var child = kids[j];
+                    var (cx, cy) = SubLabelPoint(kids.Count, j);
+                    <div id="@SubItemId(parent, j)"
+                         role="menuitem"
+                         data-mm-sub-item
+                         data-mm-parent="@parent"
+                         data-mm-sub-index="@j"
+                         data-disabled="@(child.Disabled ? "true" : null)"
+                         aria-label="@child.Label"
+                         aria-disabled="@(child.Disabled ? "true" : null)"
+                         style="left:@(Num(cx))px;top:@(Num(cy))px">
+                        @if (child.Icon is not null)
+                        {
+                            <SvgGlyph Svg="@child.Icon" Class="h-4 w-4" aria-hidden="true" />
+                        }
+                        <span>@child.Label</span>
+                    </div>
+                }
             </div>
         }
     </div>
@@ -55,11 +97,14 @@
 
     /// <summary>
     /// The sectors, laid out clockwise from the top in list order. At most <see cref="MaxItems"/> (8)
-    /// entries are supported; a longer list throws <see cref="ArgumentException"/>.
+    /// entries are supported; a longer list throws <see cref="ArgumentException"/>. A sector may carry
+    /// <see cref="MarkingMenuItem.Children"/> (also at most 8, validated the same way) which open as an
+    /// outer second ring; deeper nesting throws <see cref="ArgumentException"/>.
     /// </summary>
     [Parameter] public IReadOnlyList<MarkingMenuItem>? Items { get; set; }
 
-    /// <summary>Raised with the chosen item when a sector is selected (hold-release, flick, click or Enter).</summary>
+    /// <summary>Raised with the chosen item when a sector is selected (hold-release, flick, click or Enter).
+    /// For a submenu entry this is the chosen child.</summary>
     [Parameter] public EventCallback<MarkingMenuItem> OnSelect { get; set; }
 
     /// <summary>Raised with <c>true</c> when the ring opens and <c>false</c> when it closes (selection or cancel).</summary>
@@ -86,9 +131,17 @@
     internal const double OuterRadius = 136;
     internal const double DeadRadius = 34;
     internal const double LabelRadius = 92;
+    /// <summary>Radial thickness of the outer submenu ring.</summary>
+    internal const double SubWidth = 64;
+    private const double SubGap = 3;
     private const double GapDegrees = 2;
-    private static int Size => (int)(OuterRadius * 2);
-    private static int Half => (int)OuterRadius;
+
+    // The ring grows by the submenu band only when some sector actually has children, so a flat menu
+    // keeps its original geometry.
+    private double Reach => _items.Any(HasChildren) ? OuterRadius + SubWidth : OuterRadius;
+    private int Size => (int)(Reach * 2);
+    private int Half => (int)Reach;
+    private static bool HasChildren(MarkingMenuItem item) => item.Children is { Count: > 0 };
 
     private readonly string _elementId = $"lumeo-marking-menu-{Guid.NewGuid():N}";
     private string RingId => EffectiveElementId + "-ring";
@@ -96,6 +149,7 @@
     private DotNetObjectReference<MarkingMenu>? _selfRef;
     private string? _registeredId;
     private int _registeredHold;
+    private double _registeredReach;
     private bool _disposed;
 
     // A consumer-splatted id wins in the DOM (it renders after the explicit one); every interop call must
@@ -109,6 +163,7 @@
 
     private string RingStyle => $"width:{Size}px;height:{Size}px";
     private string ItemId(int i) => $"{EffectiveElementId}-item-{i}";
+    private string SubItemId(int parent, int i) => $"{EffectiveElementId}-item-{parent}-{i}";
 
     protected override void OnParametersSet()
     {
@@ -116,6 +171,16 @@
         if (items.Count > MaxItems)
             throw new ArgumentException(
                 $"MarkingMenu supports at most {MaxItems} items (got {items.Count}).", nameof(Items));
+        foreach (var item in items)
+        {
+            if (item.Children is not { } kids) continue;
+            if (kids.Count > MaxItems)
+                throw new ArgumentException(
+                    $"MarkingMenu supports at most {MaxItems} child items per submenu (item '{item.Id}' has {kids.Count}).", nameof(Items));
+            if (kids.Any(HasChildren))
+                throw new ArgumentException(
+                    $"MarkingMenu supports one level of submenus; a child of '{item.Id}' has children of its own.", nameof(Items));
+        }
         _items = items;
     }
 
@@ -123,7 +188,8 @@
     {
         if (_disposed) return;
         var id = EffectiveElementId;
-        if (_registeredId == id && _registeredHold == HoldDelay) return;
+        var reach = Reach;
+        if (_registeredId == id && _registeredHold == HoldDelay && _registeredReach == reach) return;
         try
         {
             if (_registeredId is not null)
@@ -134,12 +200,14 @@
             {
                 ["holdDelay"] = HoldDelay,
                 ["outerRadius"] = OuterRadius,
+                ["reachRadius"] = Reach,
                 ["deadRadius"] = DeadRadius,
                 ["flickDistance"] = 48,
                 ["moveTolerance"] = 6
             });
             _registeredId = id;
             _registeredHold = HoldDelay;
+            _registeredReach = reach;
         }
         catch (JSDisconnectedException) { }
         catch (ObjectDisposedException) { }
@@ -155,6 +223,18 @@
         await OnSelect.InvokeAsync(item);
     }
 
+    /// <summary>Called by the gesture module when a child of a submenu was chosen.</summary>
+    [JSInvokable]
+    public async Task OnSubItemSelected(int parentIndex, int index)
+    {
+        if (_disposed || parentIndex < 0 || parentIndex >= _items.Count) return;
+        var parent = _items[parentIndex];
+        if (parent.Disabled || parent.Children is not { } kids || index < 0 || index >= kids.Count) return;
+        var child = kids[index];
+        if (child.Disabled) return;
+        await OnSelect.InvokeAsync(child);
+    }
+
     /// <summary>Called by the gesture module when the ring opens or closes.</summary>
     [JSInvokable]
     public async Task OnMenuOpenChanged(bool open)
@@ -167,7 +247,7 @@
 
     private static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static (double x, double y) Polar(double r, double deg)
+    private (double x, double y) Polar(double r, double deg)
     {
         var rad = deg * Math.PI / 180.0;
         return (Half + r * Math.Sin(rad), Half - r * Math.Cos(rad));
@@ -175,26 +255,33 @@
 
     private (double x, double y) LabelPoint(int i) => Polar(LabelRadius, i * 360.0 / _items.Count);
 
-    private string WedgePath(int i)
+    private (double x, double y) SubLabelPoint(int count, int j) =>
+        Polar(OuterRadius + SubGap + (SubWidth - SubGap) / 2, j * 360.0 / count);
+
+    private string WedgePath(int i) => Wedge(_items.Count, i, DeadRadius, OuterRadius);
+
+    private string SubWedgePath(int count, int j) => Wedge(count, j, OuterRadius + SubGap, OuterRadius + SubWidth);
+
+    // One annular sector of an n-way ring between the inner and outer radius.
+    private string Wedge(int n, int i, double innerR, double outerR)
     {
-        var n = _items.Count;
         if (n == 1)
         {
             // A single item owns the whole ring: two half-arc annulus, even-odd fill leaves the hub hole.
             string Ring(double r) =>
                 $"M {Num(Half)} {Num(Half - r)} A {Num(r)} {Num(r)} 0 1 1 {Num(Half)} {Num(Half + r)} A {Num(r)} {Num(r)} 0 1 1 {Num(Half)} {Num(Half - r)} Z";
-            return Ring(OuterRadius) + " " + Ring(DeadRadius);
+            return Ring(outerR) + " " + Ring(innerR);
         }
         var step = 360.0 / n;
         var a0 = i * step - step / 2 + GapDegrees / 2;
         var a1 = i * step + step / 2 - GapDegrees / 2;
         var large = (a1 - a0) > 180 ? 1 : 0;
-        var (ox0, oy0) = Polar(OuterRadius, a0);
-        var (ox1, oy1) = Polar(OuterRadius, a1);
-        var (ix1, iy1) = Polar(DeadRadius, a1);
-        var (ix0, iy0) = Polar(DeadRadius, a0);
-        return $"M {Num(ox0)} {Num(oy0)} A {Num(OuterRadius)} {Num(OuterRadius)} 0 {large} 1 {Num(ox1)} {Num(oy1)} "
-             + $"L {Num(ix1)} {Num(iy1)} A {Num(DeadRadius)} {Num(DeadRadius)} 0 {large} 0 {Num(ix0)} {Num(iy0)} Z";
+        var (ox0, oy0) = Polar(outerR, a0);
+        var (ox1, oy1) = Polar(outerR, a1);
+        var (ix1, iy1) = Polar(innerR, a1);
+        var (ix0, iy0) = Polar(innerR, a0);
+        return $"M {Num(ox0)} {Num(oy0)} A {Num(outerR)} {Num(outerR)} 0 {large} 1 {Num(ox1)} {Num(oy1)} "
+             + $"L {Num(ix1)} {Num(iy1)} A {Num(innerR)} {Num(innerR)} 0 {large} 0 {Num(ix0)} {Num(iy0)} Z";
     }
 
     public async ValueTask DisposeAsync()

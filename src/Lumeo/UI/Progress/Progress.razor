@@ -108,14 +108,14 @@ else
     @if (ShowLabel)
     {
         <div data-slot="progress" class="flex items-center gap-2">
-            <div class="@CssClass" role="progressbar" aria-valuenow="@(Indeterminate ? null : (int?)AriaValue)" aria-valuemin="0" aria-valuemax="@Max" aria-busy="@Indeterminate.ToString().ToLowerInvariant()" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max" data-variant="@VariantName" @attributes="RootAttributes">
+            <div class="@CssClass" role="progressbar" aria-valuetext="@AriaValueText" aria-valuenow="@(Indeterminate ? null : (int?)AriaValue)" aria-valuemin="0" aria-valuemax="@Max" aria-busy="@Indeterminate.ToString().ToLowerInvariant()" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max" data-variant="@VariantName" @attributes="RootAttributes">
                 @if (IsIndeterminate)
                 {
                     <div class="@($"animate-progress-indeterminate rounded-full {VariantClasses}")"></div>
                 }
                 else
                 {
-                    <div class="@IndicatorClasses" style="@IndicatorStyle" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max"></div>
+                    @if (HasSegments) { @SegmentsFill } else { <div class="@IndicatorClasses" style="@IndicatorStyle" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max"></div> }
                 }
             </div>
             <span class="text-sm text-muted-foreground whitespace-nowrap">@(Label ?? $"{Percentage}%")</span>
@@ -123,14 +123,14 @@ else
     }
     else
     {
-        <div data-slot="progress" class="@CssClass" role="progressbar" aria-valuenow="@(Indeterminate ? null : (int?)AriaValue)" aria-valuemin="0" aria-valuemax="@Max" aria-busy="@Indeterminate.ToString().ToLowerInvariant()" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max" data-variant="@VariantName" @attributes="RootAttributes">
+        <div data-slot="progress" class="@CssClass" role="progressbar" aria-valuetext="@AriaValueText" aria-valuenow="@(Indeterminate ? null : (int?)AriaValue)" aria-valuemin="0" aria-valuemax="@Max" aria-busy="@Indeterminate.ToString().ToLowerInvariant()" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max" data-variant="@VariantName" @attributes="RootAttributes">
             @if (IsIndeterminate)
             {
                 <div class="@($"animate-progress-indeterminate rounded-full {VariantClasses}")"></div>
             }
             else
             {
-                <div class="@IndicatorClasses" style="@IndicatorStyle" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max"></div>
+                @if (HasSegments) { @SegmentsFill } else { <div class="@IndicatorClasses" style="@IndicatorStyle" data-state="@ProgressDataState" data-value="@(Indeterminate ? null : (int?)AriaValue)" data-max="@Max"></div> }
             }
         </div>
     }
@@ -182,6 +182,15 @@ else
     /// <c>--lumeo-progress-fill</c> custom property, so any CSS colour value works, including
     /// <c>var(--color-warning)</c>.</summary>
     [Parameter] public IReadOnlyList<ProgressColorRange>? ColorRanges { get; set; }
+    /// <summary>Stacked, multi-part fill for the linear shape, e.g. an AI context meter. Each
+    /// <see cref="ProgressSegment"/> contributes its own <c>Value</c> (in units of <see cref="Max"/>) and the
+    /// segments are laid end to end from the left; a segment that would pass <see cref="Max"/> is cut off
+    /// there. When set (non-empty) it replaces <see cref="Value"/>: the announced and displayed value is the
+    /// sum of the segments. Each segment takes its colour from a role: a <see cref="ProgressVariant"/>, or by
+    /// default the theme variable <c>--lumeo-progress-segment-N</c> (N is the segment's position, cycling
+    /// through 1-6). Labelled segments are announced in <c>aria-valuetext</c>. Ignored by the circular shape,
+    /// <see cref="ColorRanges"/>, gradients and the indeterminate state.</summary>
+    [Parameter] public IReadOnlyList<ProgressSegment>? Segments { get; set; }
     /// <summary>Bar thickness / ring diameter / label text size. Supports all 7
     /// <see cref="Lumeo.Size"/> values (Xxs–Xxl), defaulting to <see cref="Lumeo.Size.Md"/>.
     /// The LINEAR track moved onto shadcn's scale in 5.0 and no longer reproduces the
@@ -198,7 +207,68 @@ else
 
     // Clamp BOTH ends: a negative Value produced `width: -N%`, which browsers
     // drop as invalid — leaving the indicator div un-sized, i.e. a full bar.
-    private int Percentage => Max > 0 ? Math.Clamp((int)((double)Value / Max * 100), 0, 100) : 0;
+    private bool HasSegments => Segments is { Count: > 0 } && Shape == ProgressShape.Linear && !Indeterminate;
+
+    // The Value actually drawn: the sum of the segments when they are in use, else Value.
+    private double EffectiveValue => HasSegments ? SegmentWidths().Sum() * Max / 100.0 : Value;
+
+    private int Percentage => Max > 0 ? Math.Clamp((int)((double)EffectiveValue / Max * 100), 0, 100) : 0;
+
+    // Each segment's width in percent of the track. Negative/NaN values count as 0 and the running
+    // total is capped at 100% so a segment never overflows the track.
+    private List<double> SegmentWidths()
+    {
+        var widths = new List<double>(Segments?.Count ?? 0);
+        if (Segments is null || Max <= 0)
+            return widths;
+        var remaining = 100.0;
+        foreach (var segment in Segments)
+        {
+            var v = segment is null || double.IsNaN(segment.Value) ? 0 : Math.Max(0, segment.Value);
+            var w = Math.Min(v / Max * 100.0, remaining);
+            widths.Add(w);
+            remaining -= w;
+        }
+        return widths;
+    }
+
+    private string? AriaValueText
+    {
+        get
+        {
+            if (!HasSegments || Indeterminate) return null;
+            var parts = Segments!.Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Label))
+                .Select(x => $"{x.Label}: {Math.Max(0, x.Value).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
+            var text = string.Join(", ", parts);
+            return text.Length == 0 ? null : text;
+        }
+    }
+
+    private static string SegmentColorVar(ProgressSegment? segment, int index) => segment?.Variant switch
+    {
+        ProgressVariant.Default => "var(--color-primary)",
+        ProgressVariant.Success => "var(--color-success)",
+        ProgressVariant.Warning => "var(--color-warning)",
+        ProgressVariant.Destructive => "var(--color-destructive)",
+        _ => $"var(--lumeo-progress-segment-{index % 6 + 1})"
+    };
+
+    private RenderFragment SegmentsFill => __builder =>
+    {
+        var widths = SegmentWidths();
+        <div class="flex h-full w-full" data-slot="progress-segments">
+            @for (var i = 0; i < widths.Count; i++)
+            {
+                var segment = Segments![i];
+                if (segment is null || widths[i] <= 0) continue;
+                var index = i;
+                <div class="@Cx.Merge("h-full lumeo-progress-segment shrink-0 transition-all duration-300", segment.Class)"
+                     style="@($"width: {widths[index].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}%; --lumeo-progress-segment-color: {SegmentColorVar(segment, index)}")"
+                     data-slot="progress-segment" data-index="@index" data-value="@segment.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                     title="@segment.Label"></div>
+            }
+        </div>
+    };
 
     private string VariantName => Variant switch
     {
@@ -217,7 +287,7 @@ else
     {
         get
         {
-            if (ColorRanges is null || ColorRanges.Count == 0 || Indeterminate)
+            if (ColorRanges is null || ColorRanges.Count == 0 || Indeterminate || HasSegments)
                 return null;
             var percentage = ExactPercentage;
             ProgressColorRange? best = null;
@@ -260,7 +330,7 @@ else
 
     // Announce the CLAMPED value so a screen reader matches the visually clamped
     // bar — a raw out-of-range Value would otherwise contradict the rendered fill.
-    private int AriaValue => Max > 0 ? Math.Clamp(Value, 0, Max) : 0;
+    private int AriaValue => Max > 0 ? (int)Math.Clamp(Math.Round(EffectiveValue), 0, Max) : 0;
 
     // shadcn/Radix data-state styling hook (mirrors Radix Progress): "indeterminate"
     // when the value is unknown, "complete" when it has reached Max, else "loading".
@@ -389,6 +459,12 @@ else
     /// <paramref name="From"/> percent of <see cref="Max"/> (0-100) upwards. <paramref name="Color"/> is any
     /// CSS colour value, including a theme token such as <c>var(--color-warning)</c>.</summary>
     public record ProgressColorRange(double From, string Color);
+
+    /// <summary>One part of a multi-part <see cref="Segments"/> bar. <paramref name="Value"/> is this part's own
+    /// amount in units of <see cref="Max"/>. <paramref name="Label"/> is announced via aria-valuetext and shown
+    /// as a tooltip. <paramref name="Variant"/> picks a colour role; when null the part uses the theme variable
+    /// <c>--lumeo-progress-segment-N</c> for its position. <paramref name="Class"/> adds CSS classes.</summary>
+    public record ProgressSegment(double Value, string? Label = null, ProgressVariant? Variant = null, string? Class = null);
 
     public enum ProgressVariant { Default, Success, Warning, Destructive }
     public enum ProgressShape { Linear, Circular }

@@ -54,7 +54,31 @@
             <Lumeo.Text Size="sm" Color="muted">Last selection: @(_fewLast ?? "none yet")</Lumeo.Text>
         </Stack>
     </ComponentDemo>
+
+    <ComponentDemo Title="Submenus" Description="Sectors with Children open an outer second ring. Drag through a sector to open it, then on to a child; or focus the surface, press Shift+F10, Enter on a sector to go in, Esc or Backspace to go back." Code="@_subCode">
+        <Stack Gap="3">
+            <MarkingMenu Items="_subItems" OnSelect="HandleSubSelect" AriaLabel="Edit menu"
+                         Class="flex h-64 select-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/30">
+                <div class="pointer-events-none text-center text-sm text-muted-foreground">
+                    <div class="font-medium text-foreground">Press and hold here</div>
+                    <div>Share and Format open submenus</div>
+                </div>
+            </MarkingMenu>
+            <Lumeo.Text Size="sm" Color="muted">Last selection: @(_subLast ?? "none yet")</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
 </Stack>
+
+<div class="mt-8 space-y-3">
+    <Heading Id="submenus" Level="2" Class="scroll-mt-20">Submenus</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Give a <code>MarkingMenuItem</code> a <code>Children</code> list (at most 8, validated like <code>Items</code>) and its sector opens an outer second ring, laid out clockwise from the top. One level of submenus is supported; deeper nesting throws <code>ArgumentException</code>.</li>
+        <li><strong class="text-foreground">Hold</strong> — drag into the sector to light it and show its ring, keep going outward to a child, release to select. Releasing on the parent itself dismisses the menu: a sector with children is not selectable.</li>
+        <li><strong class="text-foreground">Flick</strong> — a flick that ends beyond the first ring picks the child in that direction; one that stops on the parent leaves the ring open to choose from.</li>
+        <li><strong class="text-foreground">Keyboard</strong> — <kbd>Enter</kbd> on a sector with children moves into its submenu (arrow keys, <kbd>Home</kbd>/<kbd>End</kbd> then walk the children, <kbd>Enter</kbd> selects). <kbd>Esc</kbd> or <kbd>Backspace</kbd> goes back one level; <kbd>Esc</kbd> at the first ring closes the menu.</li>
+        <li><code>OnSelect</code> receives the chosen child. Parents carry <code>aria-haspopup="menu"</code> and <code>aria-expanded</code>; each submenu is a labelled group.</li>
+    </ul>
+</div>
 
 <Stack Gap="6" Class="mt-12">
     <Heading Level="2">API Reference</Heading>
@@ -70,8 +94,8 @@
             </thead>
             <tbody class="divide-y divide-border/40">
                 <tr><td class="p-3 font-mono text-xs text-primary">ChildContent</td><td class="p-3 font-mono text-xs text-muted-foreground">RenderFragment?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">The surface the menu opens over.</td></tr>
-                <tr><td class="p-3 font-mono text-xs text-primary">Items</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;MarkingMenuItem&gt;?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">The sectors, clockwise from the top. At most 8; a longer list throws ArgumentException.</td></tr>
-                <tr><td class="p-3 font-mono text-xs text-primary">OnSelect</td><td class="p-3 font-mono text-xs text-muted-foreground">EventCallback&lt;MarkingMenuItem&gt;</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Raised with the chosen item (hold-release, flick, click or Enter).</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Items</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;MarkingMenuItem&gt;?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">The sectors, clockwise from the top. At most 8; a longer list throws ArgumentException. Children are validated the same way.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">OnSelect</td><td class="p-3 font-mono text-xs text-muted-foreground">EventCallback&lt;MarkingMenuItem&gt;</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Raised with the chosen item (hold-release, flick, click or Enter). For a submenu this is the chosen child.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">OnOpenChanged</td><td class="p-3 font-mono text-xs text-muted-foreground">EventCallback&lt;bool&gt;</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Raised with true when the ring opens and false when it closes.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">HoldDelay</td><td class="p-3 font-mono text-xs text-muted-foreground">int</td><td class="p-3 font-mono text-xs text-muted-foreground">250</td><td class="p-3 text-muted-foreground">Milliseconds the pointer must rest before the ring opens. Moving earlier starts a flick.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">AriaLabel</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 font-mono text-xs text-muted-foreground">"Marking menu"</td><td class="p-3 text-muted-foreground">Accessible name of the ring (role="menu").</td></tr>
@@ -96,6 +120,7 @@
                 <tr><td class="p-3 font-mono text-xs text-primary">Label</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 font-mono text-xs text-muted-foreground">-</td><td class="p-3 text-muted-foreground">Visible label and accessible name.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">Icon</td><td class="p-3 font-mono text-xs text-muted-foreground">IconSource?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">Icon shown above the label.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">Disabled</td><td class="p-3 font-mono text-xs text-muted-foreground">bool</td><td class="p-3 font-mono text-xs text-muted-foreground">false</td><td class="p-3 text-muted-foreground">Dims the sector; it can neither be highlighted nor selected.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">Children</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;MarkingMenuItem&gt;?</td><td class="p-3 font-mono text-xs text-muted-foreground">null</td><td class="p-3 text-muted-foreground">Submenu opened as an outer second ring. At most 8, one level deep; the parent sector is then not itself selectable.</td></tr>
             </tbody>
         </table>
     </Stack>
@@ -114,6 +139,28 @@
     private int _count;
     private string? _last;
     private string? _fewLast;
+    private string? _subLast;
+
+    private readonly IReadOnlyList<MarkingMenuItem> _subItems = new List<MarkingMenuItem>
+    {
+        new("copy", "Copy", Lucide.Copy),
+        new("share", "Share", Lucide.Share2, Children: new List<MarkingMenuItem>
+        {
+            new("link", "Link", Lucide.Link),
+            new("mail", "Email", Lucide.Mail),
+            new("download", "Export", Lucide.Download),
+        }),
+        new("rename", "Rename", Lucide.Pencil),
+        new("format", "Format", Lucide.Type, Children: new List<MarkingMenuItem>
+        {
+            new("bold", "Bold", Lucide.Bold),
+            new("italic", "Italic", Lucide.Italic),
+            new("underline", "Underline", Lucide.Underline),
+            new("clear", "Clear", Lucide.Eraser, Disabled: true),
+        }),
+    };
+
+    private void HandleSubSelect(MarkingMenuItem item) => _subLast = item.Label;
 
     private readonly IReadOnlyList<MarkingMenuItem> _items = new List<MarkingMenuItem>
     {
@@ -167,6 +214,24 @@
     };
 
     private void HandleSelect(MarkingMenuItem item) => _last = item.Label;
+}";
+
+    private const string _subCode = @"<MarkingMenu Items=""_items"" OnSelect=""item => _last = item.Label"" />
+
+@code {
+    private string? _last;
+    private readonly IReadOnlyList<MarkingMenuItem> _items = new List<MarkingMenuItem>
+    {
+        new(""copy"", ""Copy"", Lucide.Copy),
+        // A sector with Children opens an outer second ring and is not itself selectable.
+        new(""share"", ""Share"", Lucide.Share2, Children: new List<MarkingMenuItem>
+        {
+            new(""link"", ""Link"", Lucide.Link),
+            new(""mail"", ""Email"", Lucide.Mail),
+            new(""download"", ""Export"", Lucide.Download),
+        }),
+        new(""rename"", ""Rename"", Lucide.Pencil),
+    };
 }";
 
     private const string _fewCode = @"<MarkingMenu Items=""_items"" OnSelect=""item => _last = item.Label"" HoldDelay=""180"">

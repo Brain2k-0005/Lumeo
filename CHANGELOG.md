@@ -5,6 +5,13 @@ All notable changes to Lumeo will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **`Progress` multi-part fill.** New `Segments` parameter (`IReadOnlyList<Progress.ProgressSegment>`): stacked parts in one linear bar, e.g. an AI context meter. Each `ProgressSegment(Value, Label?, Variant?, Class?)` has its own amount in units of `Max`; the colour is a role (`Variant`, or the theme variable `--lumeo-progress-segment-1` to `-6` by position), never a colour string. The sum drives the label and `aria-valuenow`, labelled parts are announced in `aria-valuetext`. Existing `Value`, `ColorRanges` and the rest are unchanged (#700).
+- **`MarkingMenu` submenus.** `MarkingMenuItem` gains `Children` (at most 8, validated like `Items`, one level): a sector with children opens an outer second ring. Drag or flick through a sector to its child, or use the keyboard: Enter goes in, Esc/Backspace goes back. `OnSelect` reports the chosen child (#698).
+- **`NumberTicker` speed blur.** New `BlurStrength` (default 1) and `MaxBlur` (px, default 14): each digit blurs horizontally by how fast it is changing, so the last digits smear longest. Off when `BlurStrength` is 0 and under `prefers-reduced-motion` (#687).
+
 ## [5.21.0] - 2026-12-17
 
 ### Added
