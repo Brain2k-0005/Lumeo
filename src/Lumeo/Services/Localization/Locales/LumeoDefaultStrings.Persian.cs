@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fa = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "کلیدهای جهت‌دار ذره‌بین را جابه‌جا می‌کنند، مثبت و منفی بزرگ‌نمایی را تغییر می‌دهند و Escape آن را پنهان می‌کند.",
+        ["FocusLens.Zoom"] = "بزرگ‌نمایی {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "پاکت",
         ["Envelope.TapToOpen"] = "برای باز کردن ضربه بزنید",

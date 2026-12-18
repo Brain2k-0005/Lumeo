@@ -1,0 +1,126 @@
+@namespace Lumeo
+@typeparam TItem
+
+<div class="@RootClass"
+     style="@RootStyle"
+     role="group"
+     aria-label="@Label"
+     data-direction="@(Direction == OrbitDirection.CounterClockwise ? "ccw" : "cw")"
+     data-paused="@(Paused ? "true" : "false")"
+     data-pause-hover="@(PauseOnHover ? "true" : "false")"
+     data-ring="@(ShowRing ? "true" : "false")"
+     @attributes="_attrs">
+    @if (ShowRing)
+    {
+        <span class="lumeo-orbit-ring" aria-hidden="true"></span>
+    }
+    @if (ChildContent is not null)
+    {
+        <div class="lumeo-orbit-center">@ChildContent</div>
+    }
+    <div class="lumeo-orbit-track" aria-hidden="@(Interactive ? null : "true")">
+        @for (var i = 0; i < _items.Count; i++)
+        {
+            var index = i;
+            var angle = 360d * index / _items.Count;
+            <div class="lumeo-orbit-slot" style="@($"--lumeo-orbit-angle: {angle.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}deg;")">
+                <div class="lumeo-orbit-item">@RenderItem(_items[index])</div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The most items placed on one ring. Anything beyond is ignored.</summary>
+    public const int MaxItems = 64;
+
+    /// <summary>Content rendered at the centre of the orbit. A nested <c>OrbitingIcons</c> here makes a second, inner ring.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The things that orbit, spaced evenly around the ring (at most <see cref="MaxItems"/>).
+    /// Each is drawn by <see cref="ItemTemplate"/>; an item that is itself a <see cref="RenderFragment"/> needs no template.</summary>
+    [Parameter] public IEnumerable<TItem>? Items { get; set; }
+
+    /// <summary>How one entry of <see cref="Items"/> is drawn. Optional when the items are render fragments.</summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+    /// <summary>Orbit radius in pixels, clamped to 8 to 1000. Default 120.</summary>
+    [Parameter] public int Radius { get; set; } = 120;
+
+    /// <summary>Seconds for one revolution, clamped to 0.5 to 600. Default 20.</summary>
+    [Parameter] public double Duration { get; set; } = 20;
+
+    /// <summary>Direction of travel. Default <see cref="OrbitDirection.Clockwise"/>.</summary>
+    [Parameter] public OrbitDirection Direction { get; set; } = OrbitDirection.Clockwise;
+
+    /// <summary>Width and height of each item box in pixels, clamped to 8 to 256. Default 20.</summary>
+    [Parameter] public int ItemSize { get; set; } = 20;
+
+    /// <summary>Draws the circle the items travel on. Default true.</summary>
+    [Parameter] public bool ShowRing { get; set; } = true;
+
+    /// <summary>Freezes the orbit where it is.</summary>
+    [Parameter] public bool Paused { get; set; }
+
+    /// <summary>Freezes the orbit while the pointer rests on it, so an item can be read or clicked.</summary>
+    [Parameter] public bool PauseOnHover { get; set; }
+
+    /// <summary>Square size of the whole component in pixels, clamped to 16 to 2000. By default it is the ring diameter plus one item.</summary>
+    [Parameter] public int? Size { get; set; }
+
+    /// <summary>Accessible name of the whole group. When null the group has no name.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Items are decorative and hidden from assistive technology by default.
+    /// Set this when the items are links or buttons: they are then exposed, and the orbit also pauses while one has focus.</summary>
+    [Parameter] public bool Interactive { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Captures unmatched attributes and applies them to the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private List<TItem> _items = new();
+    private int _radius = 120;
+    private int _itemSize = 20;
+    private double _duration = 20;
+
+    protected override void OnParametersSet()
+    {
+        _radius = Math.Clamp(Radius, 8, 1000);
+        _itemSize = Math.Clamp(ItemSize, 8, 256);
+        _duration = double.IsFinite(Duration) ? Math.Clamp(Duration, 0.5, 600) : 20;
+        // A caller's style="..." is merged after ours instead of replacing it.
+        _userStyle = null;
+        _attrs = AdditionalAttributes;
+        if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var st))
+        {
+            _userStyle = st?.ToString();
+            _attrs = AdditionalAttributes.Where(kv => kv.Key != "style").ToDictionary(kv => kv.Key, kv => kv.Value);
+        }
+        _items = Items is null ? new List<TItem>() : Items.Take(MaxItems).ToList();
+    }
+
+    private Dictionary<string, object>? _attrs;
+    private string? _userStyle;
+
+    private RenderFragment RenderItem(TItem item) => builder =>
+    {
+        if (item is RenderFragment direct) builder.AddContent(0, direct);
+        else if (ItemTemplate is not null) builder.AddContent(1, ItemTemplate(item));
+    };
+
+    private int BoxSize => Math.Clamp(Size ?? (_radius * 2 + _itemSize), 16, 2000);
+
+    private string RootClass => Cx.Merge("lumeo-orbit", Class);
+
+    private string RootStyle
+    {
+        get
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            return $"--lumeo-orbit-radius: {_radius}px; --lumeo-orbit-item-size: {_itemSize}px; --lumeo-orbit-duration: {_duration.ToString("0.###", inv)}s; width: {BoxSize}px; height: {BoxSize}px; {_userStyle}".Trim();
+        }
+    }
+}

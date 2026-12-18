@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Nl = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Pijltjestoetsen verplaatsen de loep, plus en min wijzigen de zoom, Escape verbergt hem.",
+        ["FocusLens.Zoom"] = "Zoom {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Envelop",
         ["Envelope.TapToOpen"] = "Tik om te openen",

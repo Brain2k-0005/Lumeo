@@ -14,6 +14,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Arrow keys move the lens, plus and minus change the zoom, Escape hides it.",
+        ["FocusLens.Zoom"] = "Zoom {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Envelope",
         ["Envelope.TapToOpen"] = "Tap to open",
@@ -1206,6 +1209,9 @@ internal static partial class LumeoDefaultStrings
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Pfeiltasten bewegen die Lupe, Plus und Minus ändern den Zoom, Escape blendet sie aus.",
+        ["FocusLens.Zoom"] = "Zoom {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Umschlag",
         ["Envelope.TapToOpen"] = "Zum Öffnen tippen",

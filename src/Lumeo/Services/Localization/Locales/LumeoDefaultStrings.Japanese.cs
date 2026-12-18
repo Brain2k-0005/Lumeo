@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ja = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "矢印キーでレンズを動かし、プラスとマイナスで倍率を変え、Escapeで隠します。",
+        ["FocusLens.Zoom"] = "倍率 {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "封筒",
         ["Envelope.TapToOpen"] = "タップして開く",

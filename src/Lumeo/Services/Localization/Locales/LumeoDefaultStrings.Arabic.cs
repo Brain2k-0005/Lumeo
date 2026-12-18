@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ar = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "مفاتيح الأسهم تحرك العدسة، وزرا الزائد والناقص يغيران التكبير، وزر Escape يخفيها.",
+        ["FocusLens.Zoom"] = "التكبير {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "مظروف",
         ["Envelope.TapToOpen"] = "اضغط للفتح",

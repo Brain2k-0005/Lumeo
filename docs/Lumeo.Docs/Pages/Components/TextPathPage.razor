@@ -1,0 +1,132 @@
+@page "/components/text-path"
+@using Lumeo.Icons
+
+<PageTitle>TextPath — Lumeo</PageTitle>
+
+<PageHeader Title="TextPath" Description="Text that follows a curve. Pick a circle, arc or wave, or hand it your own SVG path, and let the text sit still or travel along the line." />
+
+<InstallUsage Component="TextPath" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Badges, seals and stamps where the wording wraps a logo; curved section titles; a slogan riding a wave.</li>
+        <li>The drawing scales to its container, and font size is in viewBox units, so the text keeps its proportions at any width.</li>
+        <li>Movement is SVG animation, not Blazor: a small JavaScript module measures one copy of the text once, so the loop is seamless, and pauses it for hover and reduced motion.</li>
+        <li>Screen readers get the text once as real text. The drawn copies, which may repeat many times, are hidden from them.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Arc heading" Description="One copy of the text on a half circle. Repeat=1 is the default while nothing moves." Code="@_arcCode">
+        <div class="mx-auto w-full max-w-md">
+            <TextPath Preset="TextPath.TextPathPreset.Arc" Text="Baked fresh every morning" FontSize="24" FontWeight="600" StartOffset="12" LetterSpacing="0.04em" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Ring that turns" Description="Animated flows the text around the circle. The text repeats until the ring is full, and the loop has no seam." Code="@_ringCode">
+        <div class="relative mx-auto w-full max-w-[18rem]">
+            <TextPath Text="Fresh · Local · Seasonal" Separator="   ✦   " Animated="true" Duration="24" FontSize="15" FontWeight="600" LetterSpacing="0.12em" PauseOnHover="true" />
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center text-primary" aria-hidden="true">
+                <SvgGlyph Svg="@(Lucide.Heart)" class="h-12 w-12" />
+            </div>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Wave" Description="Reverse turns the direction round, Fill spreads copies over the whole line, and ShowPath draws the line itself." Code="@_waveCode">
+        <div class="mx-auto w-full max-w-xl">
+            <TextPath Preset="TextPath.TextPathPreset.Wave" Text="Ride the wave" Fill="true" Animated="true" Duration="16"
+                      Direction="TextPath.TextPathDirection.Reverse" ShowPath="true" FontSize="20" PauseOnHover="true" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own path" Description="Path takes the d attribute of any SVG path, and ViewBox matches its coordinates. Side=Below hangs the text under the line." Code="@_customCode">
+        <div class="mx-auto grid w-full max-w-3xl gap-6 md:grid-cols-2">
+            <TextPath Path="M 10 110 Q 120 -30 230 110 T 450 110" ViewBox="0 0 460 150" Text="A line drawn by hand" Repeat="1" FontSize="26" ShowPath="true" />
+            <TextPath Path="M 10 110 Q 120 -30 230 110 T 450 110" ViewBox="0 0 460 150" Text="Hanging underneath" Repeat="1" FontSize="26" ShowPath="true" Side="TextPath.TextPathSide.Below" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Run once" Description="Loop=false lets the text travel one text length and stop. Paused holds it still." Code="@_onceCode">
+        <div class="mx-auto flex w-full max-w-md items-center gap-4">
+            <div class="min-w-0 flex-1">
+                <TextPath Preset="TextPath.TextPathPreset.Arc" Text="Arrived" Repeat="1" Animated="true" Loop="false" Duration="6" Paused="@_paused" FontSize="30" />
+            </div>
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _paused = !_paused)">@(_paused ? "Resume" : "Pause")</Button>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="safety" Level="2" Class="scroll-mt-20">Paths, safety and accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A custom <code class="text-xs bg-muted px-1 py-0.5 rounded">Path</code> may hold only path commands and numbers (<code class="text-xs bg-muted px-1 py-0.5 rounded">M L H V C S Q T A Z</code>, digits, signs, dots, commas and spaces; at most 4000 characters, starting with a move). Anything else is dropped and the preset is drawn, so a path that comes from user input cannot add markup. <code class="text-xs bg-muted px-1 py-0.5 rounded">TextPath.SanitizePath</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">SanitizeViewBox</code> are public if you want to validate earlier.</li>
+        <li>The text is read once from a visually hidden copy. The animated copies are <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-hidden</code>.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the text stays still at its start offset. It also pauses while it is scrolled out of view.</li>
+        <li>Without JavaScript (or before it loads) the text is drawn as a static run.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <p class="text-sm text-muted-foreground">There are no colour parameters. The font family is inherited; size, weight and letter spacing are parameters. Override these CSS variables from your theme, app CSS or a per-instance <code class="text-xs bg-muted px-1 py-0.5 rounded">style</code>.</p>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[260px]">Variable</TableHead>
+                <TableHead Class="w-[260px]">Default</TableHead>
+                <TableHead>What it colours</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-text-path-color</TableCell><TableCell Class="font-mono text-xs">var(--color-foreground)</TableCell><TableCell>The text.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-text-path-track</TableCell><TableCell Class="font-mono text-xs">the text colour at 30%</TableCell><TableCell>The line drawn by <code>ShowPath</code>.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+    <p class="text-sm text-muted-foreground">Not included: gradient colours along the path, pointer magnify, drag-to-fling and depth shading. For one-off effects, give the root your own class.</p>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">TextPath</Heading>
+            <PropsTable Slug="text-path" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/orbiting-icons" class="text-primary hover:underline">OrbitingIcons</a> — Items travelling around a ring.</li>
+        <li><a href="/components/marquee" class="text-primary hover:underline">Marquee</a> — Text scrolling along a straight band.</li>
+        <li><a href="/components/text-reveal" class="text-primary hover:underline">TextReveal</a> — Text that appears as you scroll.</li>
+    </ul>
+</div>
+
+@code {
+    private bool _paused;
+
+    private readonly string _arcCode = @"<TextPath Preset=""TextPath.TextPathPreset.Arc"" Text=""Baked fresh every morning""
+          FontSize=""24"" FontWeight=""600"" StartOffset=""12"" LetterSpacing=""0.04em"" />";
+
+    private readonly string _ringCode = @"<div class=""relative mx-auto w-full max-w-[18rem]"">
+    <TextPath Text=""Fresh · Local · Seasonal"" Separator=""   ✦   "" Animated=""true"" Duration=""24""
+              FontSize=""15"" FontWeight=""600"" LetterSpacing=""0.12em"" PauseOnHover=""true"" />
+    <div class=""pointer-events-none absolute inset-0 flex items-center justify-center text-primary"" aria-hidden=""true"">
+        <SvgGlyph Svg=""@(Lucide.Heart)"" class=""h-12 w-12"" />
+    </div>
+</div>";
+
+    private readonly string _waveCode = @"<TextPath Preset=""TextPath.TextPathPreset.Wave"" Text=""Ride the wave"" Fill=""true"" Animated=""true""
+          Duration=""16"" Direction=""TextPath.TextPathDirection.Reverse"" ShowPath=""true"" FontSize=""20"" />";
+
+    private readonly string _customCode = @"<TextPath Path=""M 10 110 Q 120 -30 230 110 T 450 110"" ViewBox=""0 0 460 150""
+          Text=""A line drawn by hand"" Repeat=""1"" FontSize=""26"" ShowPath=""true"" />
+<TextPath Path=""M 10 110 Q 120 -30 230 110 T 450 110"" ViewBox=""0 0 460 150""
+          Text=""Hanging underneath"" Repeat=""1"" Side=""TextPath.TextPathSide.Below"" />";
+
+    private readonly string _onceCode = @"<TextPath Preset=""TextPath.TextPathPreset.Arc"" Text=""Arrived"" Repeat=""1""
+          Animated=""true"" Loop=""false"" Duration=""6"" Paused=""@_paused"" FontSize=""30"" />";
+}

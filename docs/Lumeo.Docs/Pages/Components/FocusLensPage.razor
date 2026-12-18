@@ -1,0 +1,143 @@
+@page "/components/focus-lens"
+
+<PageTitle>FocusLens — Lumeo</PageTitle>
+
+<PageHeader Title="FocusLens" Description="A movable magnifier for inspecting fine detail in an image. The picture bends toward the lens rim like real glass. It follows the mouse, a finger or the arrow keys." />
+
+<InstallUsage Component="FocusLens" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Maps, floor plans, diagrams, product shots and screenshots where the interesting part is too small at page size.</li>
+        <li>You want detail on demand without a lightbox: the lens appears over the image and goes away when the pointer leaves.</li>
+        <li>The bend at the rim needs an image the page may read: same origin, or served with CORS headers. Any other image still magnifies, with a flat lens.</li>
+        <li>Drawing happens in a small JavaScript module, outside Blazor. Moving the lens never re-renders the component.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Move the lens" Description="Hover with a mouse, drag with a finger, or focus the image and use the arrow keys. The readout comes from OnPositionChange and ZoomChanged." Code="@_basicCode">
+        <Stack Gap="3" Align="center">
+            <FocusLens Src="images/focus-lens-demo.svg" Alt="A street map of a river town with a park, bridges and small street labels"
+                       MaxWidth="480" @bind-Zoom="_zoom" OnPositionChange="@(p => _point = p)" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Zoom @_zoom.ToString("0.##")x ·
+                @(_point is null ? "lens hidden" : $"lens at {_point.X:0.00}, {_point.Y:0.00}")
+            </Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Rim bend, zoom and size" Description="RimBend 0 is a flat magnifier; higher values squeeze more of the picture into the rim. Each lens below is a separate image." Code="@_bendCode">
+        <Flex Gap="4" Wrap="true" Justify="center">
+            <div class="w-60 space-y-1">
+                <FocusLens Src="images/focus-lens-demo.svg" Alt="The street map, flat lens" MaxWidth="240" RimBend="0" Zoom="3" LensSize="110" />
+                <Lumeo.Text Size="xs" Color="muted">RimBend 0, zoom 3</Lumeo.Text>
+            </div>
+            <div class="w-60 space-y-1">
+                <FocusLens Src="images/focus-lens-demo.svg" Alt="The street map, strongly bent lens" MaxWidth="240" RimBend="0.9" Zoom="3" LensSize="110" />
+                <Lumeo.Text Size="xs" Color="muted">RimBend 0.9, zoom 3</Lumeo.Text>
+            </div>
+            <div class="w-60 space-y-1">
+                <FocusLens Src="images/focus-lens-demo.svg" Alt="The street map, rounded lens" MaxWidth="240" Shape="FocusLens.LensShape.Rounded" Zoom="2.5" LensSize="120" Softness="0" />
+                <Lumeo.Text Size="xs" Color="muted">Rounded, no trailing</Lumeo.Text>
+            </div>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Always visible and disabled" Description="ShowOnHover=false keeps the lens on the image from the start, parked in the centre. Disabled hides it and takes the image out of the tab order." Code="@_modesCode">
+        <Flex Gap="4" Wrap="true" Justify="center">
+            <div class="w-60 space-y-1">
+                <FocusLens Src="images/focus-lens-demo.svg" Alt="The street map, lens always shown" MaxWidth="240" ShowOnHover="false" LensSize="100" />
+                <Lumeo.Text Size="xs" Color="muted">ShowOnHover false</Lumeo.Text>
+            </div>
+            <div class="w-60 space-y-1">
+                <FocusLens Src="images/focus-lens-demo.svg" Alt="The street map, lens disabled" MaxWidth="240" Disabled="true" />
+                <Lumeo.Text Size="xs" Color="muted">Disabled</Lumeo.Text>
+            </div>
+        </Flex>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard and touch</Heading>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[200px]">Key</TableHead>
+                <TableHead>Action</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">Tab</TableCell><TableCell>Focuses the image; the lens appears at its last position, or the centre.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Arrow keys</TableCell><TableCell>Move the lens by 2.5% of the image; hold Shift for 10%.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Home</TableCell><TableCell>Centres the lens.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">+ / -</TableCell><TableCell>Change the zoom in steps of 0.25, between 1.2 and 8. The new value is announced politely.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Escape</TableCell><TableCell>Hides the lens until the next movement.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Touch and pen: press and drag; the lens sits under the finger and hides on release. The image captures touch gestures, so it does not scroll the page while the finger is on it.</li>
+        <li>The control is a labelled group named by <code class="text-xs bg-muted px-1 py-0.5 rounded">Alt</code>, with the keyboard instructions as its description (localised; replace them with <code class="text-xs bg-muted px-1 py-0.5 rounded">Description</code>). The lens itself is drawing only and is hidden from assistive technology, so keep the real information available in text.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the lens snaps to the pointer with no trailing and no fade.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <p class="text-sm text-muted-foreground">No colour parameters; override these CSS variables from your theme, app CSS or a per-instance <code class="text-xs bg-muted px-1 py-0.5 rounded">style</code>.</p>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[280px]">Variable</TableHead>
+                <TableHead Class="w-[260px]">Default</TableHead>
+                <TableHead>What it colours</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-focus-lens-rim</TableCell><TableCell Class="font-mono text-xs">var(--color-background)</TableCell><TableCell>The ring around the lens.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-focus-lens-shadow</TableCell><TableCell Class="font-mono text-xs">foreground at 40%</TableCell><TableCell>The shadow under the lens.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-focus-lens-glare</TableCell><TableCell Class="font-mono text-xs">background at 30%</TableCell><TableCell>The highlight across the glass.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-focus-lens-border</TableCell><TableCell Class="font-mono text-xs">var(--color-border)</TableCell><TableCell>The hairline around the image.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-focus-lens-ring</TableCell><TableCell Class="font-mono text-xs">var(--color-ring)</TableCell><TableCell>The keyboard focus ring.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">FocusLens</Heading>
+            <PropsTable Slug="focus-lens" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/photo-straighten" class="text-primary hover:underline">PhotoStraighten</a> — Level a crooked photo before it is shown.</li>
+        <li><a href="/components/image-compare" class="text-primary hover:underline">ImageCompare</a> — Compare two versions of an image side by side.</li>
+    </ul>
+</div>
+
+@code {
+    private double _zoom = 2;
+    private FocusLens.LensPoint? _point;
+
+    private readonly string _basicCode = @"<FocusLens Src=""images/map.png"" Alt=""A street map of a river town""
+           MaxWidth=""480"" @bind-Zoom=""_zoom"" OnPositionChange=""@(p => _point = p)"" />
+
+@code {
+    private double _zoom = 2;
+    private FocusLens.LensPoint? _point;   // X and Y are fractions of the image, 0 to 1
+}";
+
+    private readonly string _bendCode = @"<FocusLens Src=""images/map.png"" Alt=""..."" RimBend=""0"" Zoom=""3"" LensSize=""110"" />
+<FocusLens Src=""images/map.png"" Alt=""..."" RimBend=""0.9"" Zoom=""3"" LensSize=""110"" />
+<FocusLens Src=""images/map.png"" Alt=""..."" Shape=""FocusLens.LensShape.Rounded"" Zoom=""2.5"" Softness=""0"" />";
+
+    private readonly string _modesCode = @"<FocusLens Src=""images/map.png"" Alt=""..."" ShowOnHover=""false"" LensSize=""100"" />
+<FocusLens Src=""images/map.png"" Alt=""..."" Disabled=""true"" />";
+}

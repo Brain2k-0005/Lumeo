@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ru = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Стрелки двигают лупу, плюс и минус меняют увеличение, Escape скрывает её.",
+        ["FocusLens.Zoom"] = "Увеличение {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Конверт",
         ["Envelope.TapToOpen"] = "Нажмите, чтобы открыть",

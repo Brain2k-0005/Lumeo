@@ -117,6 +117,9 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["PhotoStraighten"] = "Lumeo.Motion",
     ["Envelope"] = "Lumeo.Motion",
     ["SpinViewer"] = "Lumeo.Motion",
+    ["OrbitingIcons"] = "Lumeo.Motion",
+    ["FocusLens"] = "Lumeo.Motion",
+    ["TextPath"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -310,6 +313,9 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["PhotoStraighten"] = "Motion",
     ["Envelope"] = "Motion",
     ["SpinViewer"] = "Motion",
+    ["OrbitingIcons"] = "Motion",
+    ["FocusLens"] = "Motion",
+    ["TextPath"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -458,6 +464,9 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["PhotoStraighten"] = "Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.",
     ["Envelope"] = "A tinted sleeve with a double-sided card that pulls out on hover, slides free on click and flips in 3D; compose it from parts or use one of five ready-made designs.",
     ["SpinViewer"] = "Draggable 3D turntable viewer for glTF/GLB models with momentum, autoplay, pinned hotspots, a tick ring and a contact shadow.",
+    ["OrbitingIcons"] = "Items orbiting a centre point on a circular path, kept upright, with optional ring, direction, pause on hover and nested rings; pure CSS.",
+    ["FocusLens"] = "A movable magnifier over an image that bends the picture near its rim; follows mouse, touch and keyboard.",
+    ["TextPath"] = "Text flowing along a curved SVG path (circle, arc, wave or your own), optionally scrolling and looping; read once by screen readers.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

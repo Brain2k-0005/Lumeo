@@ -578,6 +578,8 @@ public static class LocalizationKeyCatalog
         new("Flow.Ungrouped", "Ungrouped {0} nodes.", "Gruppierung von {0} Knoten aufgehoben.", 14),
         new("Flow.ZoomIn", "Zoom in", "Vergrößern", 14),
         new("Flow.ZoomOut", "Zoom out", "Verkleinern", 14),
+        new("FocusLens.Hint", "Arrow keys move the lens, plus and minus change the zoom, Escape hides it.", "Pfeiltasten bewegen die Lupe, Plus und Minus ändern den Zoom, Escape blendet sie aus.", 15),
+        new("FocusLens.Zoom", "Zoom {0}×", "Zoom {0}×", 15),
         new("Gantt.CollapseRow", "Collapse {0}", "{0} einklappen", 14),
         new("Gantt.Day", "Day", "Tag", 14),
         new("Gantt.DragToReorderRow", "Drag to reorder {0}", "{0} zum Umsortieren ziehen", 14),

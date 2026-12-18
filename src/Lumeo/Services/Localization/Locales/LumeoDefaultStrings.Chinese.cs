@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> ZhCn = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "方向键移动放大镜，加号和减号调整倍数，Esc 键隐藏。",
+        ["FocusLens.Zoom"] = "缩放 {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "信封",
         ["Envelope.TapToOpen"] = "点按打开",

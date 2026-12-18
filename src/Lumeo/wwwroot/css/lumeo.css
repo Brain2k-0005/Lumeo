@@ -5306,6 +5306,139 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 }
 .lumeo-rewrite-diff [data-slot="rewrite-diff-bulk"] { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lumeo-rewrite-diff-live {
+
+/* ===== OrbitingIcons (#672) ===== */
+/* Colours (override from the theme, app CSS or per-instance style):
+     --lumeo-orbit-ring      the orbit circle                (--color-border)
+     --lumeo-orbit-item      colour of the items             (--color-foreground)
+     --lumeo-orbit-item-bg   fill behind each item           (transparent) */
+.lumeo-orbit {
+  --lumeo-orbit-ring: var(--color-border);
+  --lumeo-orbit-item: var(--color-foreground);
+  --lumeo-orbit-item-bg: transparent;
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.lumeo-orbit-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--lumeo-orbit-radius) * 2);
+  height: calc(var(--lumeo-orbit-radius) * 2);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  border: 1px solid var(--lumeo-orbit-ring);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.lumeo-orbit-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lumeo-orbit-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: lumeo-orbit-spin var(--lumeo-orbit-duration) linear infinite;
+}
+.lumeo-orbit-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--lumeo-orbit-item-size);
+  height: var(--lumeo-orbit-item-size);
+  margin: calc(var(--lumeo-orbit-item-size) / -2) 0 0 calc(var(--lumeo-orbit-item-size) / -2);
+  /* turn to the item's angle, move out along the radius, turn back so the slot itself keeps the track's heading */
+  transform: rotate(var(--lumeo-orbit-angle)) translateY(calc(var(--lumeo-orbit-radius) * -1)) rotate(calc(var(--lumeo-orbit-angle) * -1));
+}
+.lumeo-orbit-item {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--lumeo-orbit-item);
+  background: var(--lumeo-orbit-item-bg);
+  pointer-events: auto;
+  /* the track turns by 360deg, the item turns back by the same amount at the same pace, so it stays upright */
+  animation: lumeo-orbit-spin var(--lumeo-orbit-duration) linear infinite reverse;
+}
+.lumeo-orbit-track[aria-hidden="true"] .lumeo-orbit-item { pointer-events: none; }
+.lumeo-orbit-item > svg, .lumeo-orbit-item > img { width: 100%; height: 100%; }
+.lumeo-orbit[data-direction="ccw"] .lumeo-orbit-track { animation-direction: reverse; }
+.lumeo-orbit[data-direction="ccw"] .lumeo-orbit-item { animation-direction: normal; }
+.lumeo-orbit[data-paused="true"] .lumeo-orbit-track,
+.lumeo-orbit[data-paused="true"] .lumeo-orbit-item,
+.lumeo-orbit[data-pause-hover="true"]:hover .lumeo-orbit-track,
+.lumeo-orbit[data-pause-hover="true"]:hover .lumeo-orbit-item,
+.lumeo-orbit:focus-within .lumeo-orbit-track,
+.lumeo-orbit:focus-within .lumeo-orbit-item { animation-play-state: paused; }
+@keyframes lumeo-orbit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-orbit-track, .lumeo-orbit-item { animation: none; }
+}
+/* ===== OrbitingIcons (#672) — end ===== */
+
+/* ===== FocusLens (#673) ===== */
+/* Colours:
+     --lumeo-focus-lens-rim     edge of the lens                (--color-background)
+     --lumeo-focus-lens-shadow  drop shadow under the lens      (foreground at 40%)
+     --lumeo-focus-lens-glare   highlight across the glass      (background at 30%)
+     --lumeo-focus-lens-border  hairline around the image       (--color-border)
+     --lumeo-focus-lens-ring    keyboard focus ring             (--color-ring) */
+.lumeo-focus-lens {
+  --lumeo-focus-lens-rim: var(--color-background);
+  --lumeo-focus-lens-shadow: color-mix(in oklab, var(--color-foreground) 40%, transparent);
+  --lumeo-focus-lens-glare: color-mix(in oklab, var(--color-background) 30%, transparent);
+  --lumeo-focus-lens-border: var(--color-border);
+  --lumeo-focus-lens-ring: var(--color-ring);
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--lumeo-focus-lens-radius);
+  border: 1px solid var(--lumeo-focus-lens-border);
+  box-sizing: border-box;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lumeo-focus-lens[data-disabled="true"] { cursor: default; opacity: 0.6; }
+.lumeo-focus-lens:focus-visible { outline: 2px solid var(--lumeo-focus-lens-ring); outline-offset: 2px; }
+.lumeo-focus-lens-img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.lumeo-focus-lens-glass {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  will-change: transform;
+  box-shadow: 0 0 0 2px var(--lumeo-focus-lens-rim), 0 12px 28px -6px var(--lumeo-focus-lens-shadow);
+}
+.lumeo-focus-lens[data-shape="rounded"] .lumeo-focus-lens-glass { border-radius: 22%; }
+.lumeo-focus-lens-glass[data-visible="true"] { opacity: 1; }
+.lumeo-focus-lens-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 32% 24%, var(--lumeo-focus-lens-glare), transparent 42%);
+}
+.lumeo-focus-lens-canvas { display: block; width: 100%; height: 100%; }
+.lumeo-focus-lens-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -5313,6 +5446,7 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
@@ -5579,3 +5713,34 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   .lumeo-chapter-rail-thumb { transition: none; }
 }
 /* ===== ChapterRail (#693) — end ===== */
+  .lumeo-focus-lens-glass { transition: none; }
+}
+/* ===== FocusLens (#673) — end ===== */
+
+/* ===== TextPath (#684) ===== */
+/* Colours:
+     --lumeo-text-path-color   the text                        (--color-foreground)
+     --lumeo-text-path-track   the optional path line          (the text colour at 30%) */
+.lumeo-text-path {
+  --lumeo-text-path-color: var(--color-foreground);
+  --lumeo-text-path-track: color-mix(in oklab, var(--lumeo-text-path-color) 30%, transparent);
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.lumeo-text-path-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lumeo-text-path-text { fill: var(--lumeo-text-path-color); }
+.lumeo-text-path-probe { visibility: hidden; fill: none; }
+.lumeo-text-path-track { stroke: var(--lumeo-text-path-track); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.lumeo-text-path-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* ===== TextPath (#684) — end ===== */
