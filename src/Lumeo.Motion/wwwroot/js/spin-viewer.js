@@ -223,22 +223,38 @@ const MAX_TEX_PIXELS = 16_000_000;
 const MAX_TEXTURES = 32;
 const MAX_TEX_BYTES = 256 * 1024 * 1024;     // total decoded RGBA bytes
 
-/** Width/height from the PNG IHDR or a JPEG SOF marker without decoding. Null for any other format. */
+/**
+ * Width/height from the PNG IHDR or the JPEG SOF marker without decoding, parsed strictly so the scanner cannot be
+ * desynchronised from the browser's decoder. Anything unusual returns null (the texture is then skipped, never decoded).
+ */
 function imageSize(b) {
-  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+  const n = b.length;
+  // PNG: signature, then the first chunk must be IHDR with length 13
+  if (n >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) {
+    if (n < 24) return null;
     const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (dv.getUint32(8) !== 13 || b[12] !== 0x49 || b[13] !== 0x48 || b[14] !== 0x44 || b[15] !== 0x52) return null;
     return { w: dv.getUint32(16), h: dv.getUint32(20) };
   }
-  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
-    let i = 2;
-    while (i + 9 < b.length) {
-      if (b[i] !== 0xff) { i++; continue; }
-      const m = b[i + 1];
-      if (m === 0xff) { i++; continue; }
-      if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) { i += 2; continue; }
-      const len = (b[i + 2] << 8) | b[i + 3];
-      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
-      i += 2 + len;
+  // JPEG: SOI, then a chain of FF <marker> segments. Only repeated FF fill bytes are tolerated between markers.
+  if (n >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2, dim = null;
+    while (i < n) {
+      if (b[i] !== 0xff) return null;                          // garbage where a marker must be
+      while (i < n && b[i] === 0xff) i++;                      // fill bytes
+      if (i >= n) return null;
+      const m = b[i++];
+      if (m === 0x00) return null;                             // FF 00 is not a marker
+      if (m === 0xd8 || m === 0xd9 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) return null;   // SOI/EOI/TEM/RSTn in the header: refuse
+      if (m === 0xda) return dim;                              // SOS: the frame header must have come first
+      if (i + 2 > n) return null;
+      const len = (b[i] << 8) | b[i + 1];
+      if (len < 2 || i + len > n) return null;
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {   // SOFn
+        if (dim || len < 8) return null;                       // a second frame header, or too short to hold the size
+        dim = { h: (b[i + 3] << 8) | b[i + 4], w: (b[i + 5] << 8) | b[i + 6] };
+      }
+      i += len;
     }
   }
   return null;
@@ -270,7 +286,13 @@ async function loadImage(ctx, index) {
     if (!(dim.w > 0 && dim.h > 0) || dim.w > MAX_TEX_SIDE || dim.h > MAX_TEX_SIDE || dim.w * dim.h > MAX_TEX_PIXELS) throw new SpinError('size', 'texture too large');
     ctx.texBytes += dim.w * dim.h * 4;
     if (ctx.texBytes > MAX_TEX_BYTES) throw new SpinError('size', 'textures too large');
-    return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    // second line of defence: what the decoder produced must match the header and stay inside the caps
+    if (bmp.width !== dim.w || bmp.height !== dim.h || bmp.width > MAX_TEX_SIDE || bmp.height > MAX_TEX_SIDE || bmp.width * bmp.height > MAX_TEX_PIXELS) {
+      bmp.close();
+      throw new SpinError('size', 'decoded texture differs from its header');
+    }
+    return bmp;
   } catch (e) {
     if (e instanceof SpinError) throw e;
     if (e && e.name === 'AbortError') throw e;
