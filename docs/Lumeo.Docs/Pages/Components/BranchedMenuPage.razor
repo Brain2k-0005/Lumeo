@@ -1,0 +1,263 @@
+@page "/components/branched-menu"
+
+<PageTitle>BranchedMenu — Lumeo</PageTitle>
+
+<PageHeader Title="BranchedMenu" Description="A collapsible menu where every section branches from a vertical trunk with curved lines to its entries. An accent line traces from the trunk to your pick. The lines are SVG paths computed in C#." />
+
+<InstallUsage Component="BranchedMenu" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A compact navigation or settings list with a handful of sections, where the tree shape helps to see what belongs together.</li>
+        <li>A picker where the user should see the path from section to entry. For a plain collapsible list use <a href="/components/accordion" class="text-primary hover:underline">Accordion</a>; for a full application sidebar use <a href="/components/sidebar" class="text-primary hover:underline">Sidebar</a>.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="data-model" Level="3" Class="scroll-mt-20 text-sm">Data model</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        <code class="font-mono text-[13px]">Items</code> is a list of <code class="font-mono text-[13px]">BranchedMenuItem(Value, Label, Icon, Children)</code>.
+        An entry with children is a section: it folds and unfolds and never selects. An entry without children is a leaf: it selects, at the top level or as a child.
+        One level of children is shown. <code class="font-mono text-[13px]">Value</code> is what <code class="font-mono text-[13px]">Active</code> and <code class="font-mono text-[13px]">OnSelect</code> report; without one the label is used.
+        There are no sample entries: without items the menu is empty.
+        <code class="font-mono text-[13px]">DefaultOpen</code> takes a list of section indexes (an empty list opens none), <code class="font-mono text-[13px]">DefaultOpenIndex</code> a single one (-1 for none).
+        When neither <code class="font-mono text-[13px]">Active</code> nor <code class="font-mono text-[13px]">DefaultActive</code> is given, the first child of the first open section is shown as selected.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Sections, a leaf and a selection to bind" Code="@_codeBasic">
+        <div class="w-full min-w-0">
+            <BranchedMenu Items="@_items" @bind-Active="_active"
+                          OnSelect="@(a => _lastSelect = $"OnSelect: {a.Value} ({a.Item.Label})")"
+                          OnToggle="@(t => _lastToggle = $"OnToggle: section {t.Index} {(t.Open ? "opened" : "folded")}")" />
+            <Lumeo.Text Size="sm" Color="muted" Class="mt-3">Active: @(_active ?? "none")</Lumeo.Text>
+            <Lumeo.Text Size="sm" Color="muted">@(_lastSelect ?? "OnSelect: nothing yet")</Lumeo.Text>
+            <Lumeo.Text Size="sm" Color="muted">@(_lastToggle ?? "OnToggle: nothing yet")</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Several sections open, a starting pick and icons" Code="@_codeIcons">
+        <div class="w-full min-w-0">
+            <BranchedMenu Items="@_iconItems" DefaultOpen="@(new[] { 0, 1 })" DefaultActive="Notes" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Geometry: row height, indent, trunk, curve and line" Code="@_codeGeometry">
+        <div class="w-full min-w-0">
+            <BranchedMenu Items="@_items" Width="300" RowHeight="44" Indent="56" Trunk="22" Radius="18" LineWidth="2.5" FontSize="15" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Slow draw, slow fold" Code="@_codeTiming">
+        <div class="w-full min-w-0">
+            <BranchedMenu Items="@_items" DrawDuration="1400" FoldDuration="900" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Instant: no draw, no fold" Code="@_codeInstant">
+        <div class="w-full min-w-0">
+            <BranchedMenu Items="@_items" DrawDuration="0" FoldDuration="0" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Colours from one instance" Code="@_codeColours">
+        <div class="w-full min-w-0">
+            <BranchedMenu Items="@_items" DefaultActive="Roadmap"
+                          style="--lumeo-branched-menu-accent: var(--color-success); --lumeo-branched-menu-line: var(--color-muted-foreground); --lumeo-branched-menu-ink: var(--color-foreground)" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        There are no colour parameters. The colours are CSS variables with theme defaults: set them in your stylesheet to change every menu, or in a <code class="font-mono text-[13px]">style</code> attribute to change one.
+        Light and dark come from the theme. Lines are solid colours, so joints between the trunk and a branch do not darken. Idle text is the ink colour at 65 percent.
+    </Lumeo.Text>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[600px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Variable</th>
+                    <th class="text-left p-3 font-medium text-foreground">Default</th>
+                    <th class="text-left p-3 font-medium text-foreground">Controls</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-branched-menu-ink</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-foreground)</td><td class="p-3 text-muted-foreground">Text; idle text and hover are mixes of it.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-branched-menu-accent</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-primary)</td><td class="p-3 text-muted-foreground">The accent line, the active label and the markers.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-branched-menu-line</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-border)</td><td class="p-3 text-muted-foreground">The trunk, the branches and the idle markers.</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+    <Lumeo.Text Size="sm" Color="muted">
+        Sizes and timing are the parameters (<code class="font-mono text-[13px]">Width</code>, <code class="font-mono text-[13px]">RowHeight</code>, <code class="font-mono text-[13px]">Indent</code>, <code class="font-mono text-[13px]">Trunk</code>, <code class="font-mono text-[13px]">Radius</code>, <code class="font-mono text-[13px]">LineWidth</code>, <code class="font-mono text-[13px]">FontSize</code>, <code class="font-mono text-[13px]">DrawDuration</code>, <code class="font-mono text-[13px]">FoldDuration</code>); out-of-range values are clamped.
+        The menu is only as wide as its content, up to <code class="font-mono text-[13px]">Width</code>; long labels are truncated.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[480px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Key</th>
+                    <th class="text-left p-3 font-medium text-foreground">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3"><kbd>Tab</kbd></td><td class="p-3 text-muted-foreground">Enters the menu at the selected entry (or the first row) and leaves it again: one tab stop.</td></tr>
+                <tr><td class="p-3"><kbd>Down</kbd> / <kbd>Up</kbd></td><td class="p-3 text-muted-foreground">Next or previous visible row. Entries of folded sections are skipped.</td></tr>
+                <tr><td class="p-3"><kbd>Home</kbd> / <kbd>End</kbd></td><td class="p-3 text-muted-foreground">First or last visible row.</td></tr>
+                <tr><td class="p-3"><kbd>Right</kbd></td><td class="p-3 text-muted-foreground">On a folded section: unfold it. On an unfolded one: go to its first entry.</td></tr>
+                <tr><td class="p-3"><kbd>Left</kbd></td><td class="p-3 text-muted-foreground">On an entry: go to its section. On an unfolded section: fold it.</td></tr>
+                <tr><td class="p-3"><kbd>Enter</kbd> / <kbd>Space</kbd></td><td class="p-3 text-muted-foreground">Fold or unfold a section, or select an entry.</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The menu is a <code class="font-mono text-[13px]">nav</code> landmark named by <code class="font-mono text-[13px]">AriaLabel</code> (default: the localised "Menu").</li>
+        <li>Section buttons carry <code class="font-mono text-[13px]">aria-expanded</code> and <code class="font-mono text-[13px]">aria-controls</code>; the selected entry has <code class="font-mono text-[13px]">aria-current="true"</code>. The lines and markers are hidden from assistive technology.</li>
+        <li>Folded sections are hidden from the tab order and the accessibility tree once they have finished folding.</li>
+        <li>Under <code class="font-mono text-[13px]">prefers-reduced-motion</code> the accent line appears at once and sections fold without animation, whatever the durations are.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">BranchedMenu</Heading>
+            <PropsTable Slug="branched-menu" />
+        </Stack>
+        <Stack Gap="3">
+            <Heading Level="3">BranchedMenuItem and callback arguments</Heading>
+            <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+                <table class="w-full min-w-[600px] text-sm">
+                    <thead>
+                        <tr class="border-b border-border/40 bg-muted/40">
+                            <th class="text-left p-3 font-medium text-foreground">Member</th>
+                            <th class="text-left p-3 font-medium text-foreground">Type</th>
+                            <th class="text-left p-3 font-medium text-foreground">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border/40">
+                        <tr><td class="p-3 font-mono text-xs text-primary">Value</td><td class="p-3 font-mono text-xs text-muted-foreground">string?</td><td class="p-3 text-muted-foreground">What Active and OnSelect report. Defaults to the label.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Label</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 text-muted-foreground">The text shown.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Icon</td><td class="p-3 font-mono text-xs text-muted-foreground">RenderFragment?</td><td class="p-3 text-muted-foreground">Optional content before the label, such as an SvgGlyph.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Children</td><td class="p-3 font-mono text-xs text-muted-foreground">IReadOnlyList&lt;BranchedMenuItem&gt;?</td><td class="p-3 text-muted-foreground">The entries a section branches into; null or empty makes a leaf.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">BranchedMenu.SelectArgs</td><td class="p-3 font-mono text-xs text-muted-foreground">record(Value, Item)</td><td class="p-3 text-muted-foreground">The argument of OnSelect.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">BranchedMenu.ToggleArgs</td><td class="p-3 font-mono text-xs text-muted-foreground">record(Index, Open)</td><td class="p-3 text-muted-foreground">The argument of OnToggle.</td></tr>
+                    </tbody>
+                </table>
+            </Stack>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/accordion" class="text-primary hover:underline">Accordion</a> — Stacked collapsible sections.</li>
+        <li><a href="/components/tree-view" class="text-primary hover:underline">TreeView</a> — Indented tree with selection and search.</li>
+        <li><a href="/components/sidebar" class="text-primary hover:underline">Sidebar</a> — Application sidebar.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _active = "Roadmap";
+    private string? _lastSelect;
+    private string? _lastToggle;
+
+    private readonly IReadOnlyList<BranchedMenuItem> _items = new BranchedMenuItem[]
+    {
+        new(null, "Planning", null, new BranchedMenuItem[]
+        {
+            new("Roadmap", "Roadmap"),
+            new("Backlog", "Backlog"),
+            new("Milestones", "Milestones"),
+        }),
+        new(null, "Delivery", null, new BranchedMenuItem[]
+        {
+            new("Builds", "Builds"),
+            new("Releases", "Releases"),
+        }),
+        new("Settings", "Settings"),
+    };
+
+    private IReadOnlyList<BranchedMenuItem> _iconItems = default!;
+
+    private static RenderFragment Glyph(IconSource icon) => @<SvgGlyph Svg="@icon" />;
+
+    protected override void OnInitialized()
+    {
+        _iconItems = new BranchedMenuItem[]
+        {
+            new(null, "Workspace", Glyph(LumeoIcons.Folder), new BranchedMenuItem[]
+            {
+                new("Notes", "Notes", Glyph(LumeoIcons.FileText)),
+                new("Files", "Files", Glyph(LumeoIcons.File)),
+                new("Tags", "Tags", Glyph(LumeoIcons.Tag)),
+            }),
+            new(null, "Account", Glyph(LumeoIcons.User), new BranchedMenuItem[]
+            {
+                new("Profile", "Profile", Glyph(LumeoIcons.User)),
+                new("Billing", "Billing", Glyph(LumeoIcons.CreditCard)),
+            }),
+            new("Help", "Help", Glyph(LumeoIcons.Info)),
+        };
+    }
+
+    private readonly string _codeBasic = @"<BranchedMenu Items=""_items"" @bind-Active=""_active""
+              OnSelect=""a => Log(a.Value, a.Item.Label)""
+              OnToggle=""t => Log(t.Index, t.Open)"" />
+
+@code {
+    string? _active = ""Roadmap"";
+
+    IReadOnlyList<BranchedMenuItem> _items = new BranchedMenuItem[]
+    {
+        new(null, ""Planning"", null, new BranchedMenuItem[]
+        {
+            new(""Roadmap"", ""Roadmap""),
+            new(""Backlog"", ""Backlog""),
+        }),
+        new(null, ""Delivery"", null, new BranchedMenuItem[]
+        {
+            new(""Builds"", ""Builds""),
+            new(""Releases"", ""Releases""),
+        }),
+        new(""Settings"", ""Settings""),   // a leaf at the top level
+    };
+}";
+
+    private readonly string _codeIcons = @"<BranchedMenu Items=""_items"" DefaultOpen=""@(new[] { 0, 1 })"" DefaultActive=""Notes"" />
+
+@code {
+    static RenderFragment Glyph(IconSource icon) => @<SvgGlyph Svg=""@icon"" />;
+
+    IReadOnlyList<BranchedMenuItem> _items = new BranchedMenuItem[]
+    {
+        new(null, ""Workspace"", Glyph(LumeoIcons.Folder), new BranchedMenuItem[]
+        {
+            new(""Notes"", ""Notes"", Glyph(LumeoIcons.FileText)),
+            new(""Files"", ""Files"", Glyph(LumeoIcons.File)),
+        }),
+    };
+}";
+
+    private readonly string _codeGeometry = @"<BranchedMenu Items=""_items"" Width=""300"" RowHeight=""44"" Indent=""56""
+              Trunk=""22"" Radius=""18"" LineWidth=""2.5"" FontSize=""15"" />";
+
+    private readonly string _codeTiming = @"<BranchedMenu Items=""_items"" DrawDuration=""1400"" FoldDuration=""900"" />";
+
+    private readonly string _codeInstant = @"<BranchedMenu Items=""_items"" DrawDuration=""0"" FoldDuration=""0"" />";
+
+    private readonly string _codeColours = @"<BranchedMenu Items=""_items"" DefaultActive=""Roadmap""
+              style=""--lumeo-branched-menu-accent: var(--color-success);
+                     --lumeo-branched-menu-line: var(--color-muted-foreground);
+                     --lumeo-branched-menu-ink: var(--color-foreground)"" />";
+}

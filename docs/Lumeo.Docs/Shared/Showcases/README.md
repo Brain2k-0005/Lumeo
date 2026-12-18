@@ -389,6 +389,9 @@ got a showcase (28 total).
 | Field | An email `Field` + a horizontal checkbox `Field` |
 | Icon | 5 icons across sizes/colors in one row |
 | Kbd | `Ctrl`+`K`, `Esc`, `Enter` shortcut glyphs |
+| CronSchedule | Weekday 9:00 expression, summary and the next two runs from a fixed reference date |
+| KeyReveal | Masked API-style key with a toggle reveal and copy button |
+| Testimonial | One testimonial card with a 5-star rating |
 | Label | A `Label`+`Input` pair + a checkbox with its `Label` |
 | SignaturePad | Disabled/read-only with a deterministic captured-signature fixture |
 | SplitButton | "Save" primary half + chevron half; click opens the secondary-actions menu |

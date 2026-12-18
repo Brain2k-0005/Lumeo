@@ -55,6 +55,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **PivotGrid** — Cross-tab / pivot table that summarizes flat data into rows x columns x aggregated measures.
 - **QRCode** — Renders a QR code SVG for a string payload.
 - **RelativeTime** — A <time> element worded relative to now ("3 minutes ago", "in 2 hours") that stays current; localized with plural forms, Jalali dates under fa, absolute dates past a threshold and a full-date tooltip.
+- **RewriteDiff** — Review a rewrite word by word: diffs the original against a suggestion at word and punctuation boundaries, with accept or reject per change, Accept all, Reject all and Undo.
 - **Ribbon** — Wraps content and lays a diagonal corner band with a short uppercase label (new, sale, beta); four corners, theme variants, clipped to the wrapper radius.
 - **Scheduler** **[Scheduler]** — Calendar and agenda scheduler with month, week, day, N-day, agenda, resource and resource-timeline views. _(sub-components: SchedulerAgendaView, SchedulerMonthView, SchedulerResourceView, SchedulerTimeGridView, SchedulerTimelineView, SchedulerToolbar)_
 - **Sparkline** — Inline SVG trend chart primitive — line, area, or bars for tables and KPI strips.
@@ -90,6 +91,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 
 - **Button** — Versatile button with variants, sizes, icons, and loading states.
 - **Cascader** — Multi-level dropdown for hierarchical selection.
+- **ChapterRail** — Chapter timeline and scrubber: a segment per chapter, played fill, playhead, hover/focus/drag preview card with thumbnail, snapping to chapter starts.
 - **Checkbox** — Binary input with indeterminate state and accessible label.
 - **CodeEditor** **[CodeEditor]** — Source-code editor wrapping CodeMirror 6 with on-demand language packs, dark/light/auto theming, and line numbers.
 - **ColorPicker** — Hue + saturation/value picker with hex input.
@@ -126,6 +128,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Toggle** — Two-state button with pressed/unpressed styling.
 - **ToggleGroup** — Group of toggles with single or multiple selection. _(sub-components: ToggleGroupItem)_
 - **TreeSelect** — Select input with a hierarchical tree dropdown.
+- **TrimRange** — Trim a waveform or clip: two grips and a draggable selection, ruler, start/length/end times and an optional preview that plays only the selection.
 - **UploadTrigger** — Upload Trigger component.
 
 ## Layout
@@ -177,6 +180,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **AppBar** — Top application bar with start, center, and end slots; sticky and elevated variants.
 - **BackToTop** — Floating button that scrolls the page back to the top.
 - **BottomNav** — Mobile-first bottom navigation bar with icon items. _(sub-components: BottomNavFab, BottomNavItem)_
+- **BranchedMenu** — Collapsible menu whose sections branch from a vertical trunk with curved lines; an accent line traces from the trunk to the selected entry.
 - **Breadcrumb** — Hierarchical page path with separator characters. _(sub-components: BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator)_
 - **Carousel** — Slide-based content rotator with autoplay and keyboard nav. _(sub-components: CarouselContent, CarouselItem, CarouselNext, CarouselPrevious)_
 - **Collapsible** — Single expandable region with animated height transition. _(sub-components: CollapsibleContent, CollapsibleTrigger)_

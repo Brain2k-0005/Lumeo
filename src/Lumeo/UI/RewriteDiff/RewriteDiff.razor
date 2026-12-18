@@ -1,0 +1,439 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Text
+@using Microsoft.AspNetCore.Components.Web
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<div @attributes="AdditionalAttributes"
+     id="@_rootId"
+     data-slot="rewrite-diff"
+     data-state="@(Remaining == 0 ? "done" : "pending")"
+     data-strike="@(StrikeThrough ? "true" : "false")"
+     role="region"
+     aria-labelledby="@(_rootId)-title"
+     class="@CssClass"
+     style="@RootStyle"
+     @onkeydown="OnRootKeyDown">
+    <div data-slot="rewrite-diff-header">
+        <p id="@(_rootId)-title" data-slot="rewrite-diff-title">
+            @if (_changes.Count > 0 && Remaining == 0)
+            {
+                <SvgGlyph Svg="@(LumeoIcons.CircleCheck)" />
+            }
+            @HeaderText
+        </p>
+        @if (Remaining > 0)
+        {
+            <span data-slot="rewrite-diff-count">@L["RewriteDiff.Remaining", Remaining]</span>
+        }
+    </div>
+
+    <div data-slot="rewrite-diff-text">
+        @foreach (var segment in _segments)
+        {
+            if (segment.Change < 0)
+            {
+                @segment.Text
+                continue;
+            }
+
+            var index = segment.Change;
+            var change = _changes[index];
+            var pending = change.State == Decision.Pending;
+            <span data-slot="rewrite-diff-change"
+                  data-state="@StateKey(change.State)"
+                  data-kind="@KindKey(change)">
+                <span id="@ChangeId(index)"
+                      role="group"
+                      data-slot="rewrite-diff-edit"
+                      aria-label="@ChangeLabel(change)"
+                      tabindex="@(index == _active ? 0 : -1)"
+                      @onfocus="() => _active = index"
+                      @onkeydown="e => OnChangeKeyDown(index, e)">
+                    @if (change.Deleted.Length > 0)
+                    {
+                        <del data-slot="rewrite-diff-removed" aria-hidden="true">@change.Deleted</del>
+                    }
+                    @if (change.Inserted.Length > 0)
+                    {
+                        <ins data-slot="rewrite-diff-added" aria-hidden="true">@change.Inserted</ins>
+                    }
+                </span>
+                @if (pending)
+                {
+                    <span data-slot="rewrite-diff-actions">
+                        <button type="button" data-slot="rewrite-diff-accept" tabindex="-1"
+                                aria-label="@L["RewriteDiff.Accept"]" title="@L["RewriteDiff.Accept"]"
+                                @onclick="() => DecideAsync(index, Decision.Accepted, false)">
+                            <SvgGlyph Svg="@(LumeoIcons.Check)" />
+                        </button>
+                        <button type="button" data-slot="rewrite-diff-reject" tabindex="-1"
+                                aria-label="@L["RewriteDiff.Reject"]" title="@L["RewriteDiff.Reject"]"
+                                @onclick="() => DecideAsync(index, Decision.Rejected, false)">
+                            <SvgGlyph Svg="@(LumeoIcons.X)" />
+                        </button>
+                    </span>
+                }
+            </span>
+        }
+    </div>
+
+    @if (_changes.Count > 0)
+    {
+        <div data-slot="rewrite-diff-footer">
+            <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm"
+                    Disabled="@(_undo.Count == 0)" OnClick="() => UndoAsync()" data-slot="rewrite-diff-undo">
+                <LeftIcon><SvgGlyph Svg="@(LumeoIcons.Undo)" /></LeftIcon>
+                <ChildContent>@L["RewriteDiff.Undo"]</ChildContent>
+            </Button>
+            @if (Remaining > 0)
+            {
+                <div data-slot="rewrite-diff-bulk">
+                    <Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm"
+                            OnClick="() => RejectAllAsync()" data-slot="rewrite-diff-reject-all">@L["RewriteDiff.RejectAll"]</Button>
+                    <Button Variant="Button.ButtonVariant.Default" Size="Button.ButtonSize.Sm"
+                            OnClick="() => AcceptAllAsync()" data-slot="rewrite-diff-accept-all">@L["RewriteDiff.AcceptAll"]</Button>
+                </div>
+            }
+        </div>
+    }
+
+    <div data-slot="rewrite-diff-live" class="lumeo-rewrite-diff-live" role="status" aria-live="polite" aria-atomic="true">@_announce</div>
+</div>
+
+@code {
+    private enum Decision { Pending, Accepted, Rejected }
+
+    private sealed class Change
+    {
+        public Change(int index, string deleted, string inserted)
+        {
+            Index = index;
+            Deleted = deleted;
+            Inserted = inserted;
+        }
+        public int Index { get; }
+        public string Deleted { get; }
+        public string Inserted { get; }
+        public Decision State { get; set; }
+    }
+
+    private readonly record struct Segment(string? Text, int Change);
+
+    /// <summary>The state after a decision: the text so far and how many edits still wait for one.</summary>
+    /// <param name="Text">The reviewed text. Edits without a decision keep the original wording.</param>
+    /// <param name="Remaining">The number of edits without a decision.</param>
+    public sealed record ReviewState(string Text, int Remaining);
+
+    /// <summary>The starting text. A new string resets the review.</summary>
+    [Parameter] public string? Original { get; set; }
+
+    /// <summary>The proposed text, compared with <see cref="Original"/> at word and punctuation boundaries.
+    /// A new string resets the review. There is no sample text: without it nothing is suggested.</summary>
+    [Parameter] public string? Suggestion { get; set; }
+
+    /// <summary>Heading while edits are pending. Default: the localised "Suggested edits".</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Text size of the review pane in pixels (8 to 72).</summary>
+    [Parameter] public int FontSize { get; set; } = 16;
+
+    /// <summary>Strikes through the words that are replaced or removed.</summary>
+    [Parameter] public bool StrikeThrough { get; set; } = true;
+
+    /// <summary>Transition duration in milliseconds (0 to 5000). Zero changes instantly. Also instant under <c>prefers-reduced-motion</c>.</summary>
+    [Parameter] public int Duration { get; set; } = 260;
+
+    /// <summary>Maximum width in pixels (120 to 4000); the component never grows past the space it has.</summary>
+    [Parameter] public int Width { get; set; } = 408;
+
+    /// <summary>Corner radius of the outer surface in pixels (0 to 64).</summary>
+    [Parameter] public int Radius { get; set; } = 22;
+
+    /// <summary>Raised after every decision and every undo with the text so far and the number of edits left.</summary>
+    [Parameter] public EventCallback<ReviewState> OnChange { get; set; }
+
+    /// <summary>Raised with the reviewed text when the last pending edit has a decision.</summary>
+    [Parameter] public EventCallback<string> OnComplete { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root element. A <c>style</c> may set the
+    /// <c>--lumeo-rewrite-diff-*</c> colour variables for this instance.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _rootId = LumeoIds.New("rewrite-diff");
+    private readonly List<Change> _changes = new();
+    private readonly List<Segment> _segments = new();
+    private readonly Stack<List<(int Index, Decision Previous)>> _undo = new();
+    private string? _builtFrom;
+    private string? _builtTo;
+    private bool _built;
+    private int _active;
+    private string _announce = "";
+    private string? _registeredId;
+    private bool _disposed;
+
+    /// <summary>The number of edits without a decision.</summary>
+    public int Remaining => _changes.Count(c => c.State == Decision.Pending);
+
+    /// <summary>The text so far: accepted edits are applied, rejected and pending ones keep the original wording.</summary>
+    public string Text
+    {
+        get
+        {
+            var sb = new StringBuilder();
+            foreach (var segment in _segments)
+            {
+                if (segment.Change < 0) sb.Append(segment.Text);
+                else
+                {
+                    var change = _changes[segment.Change];
+                    sb.Append(change.State == Decision.Accepted ? change.Inserted : change.Deleted);
+                }
+            }
+            return sb.ToString();
+        }
+    }
+
+    private string CssClass => Cx.Merge("lumeo-rewrite-diff", Class);
+
+    private string HeaderText =>
+        _changes.Count == 0 ? L["RewriteDiff.NoChanges"]
+        : Remaining == 0 ? L["RewriteDiff.Done"]
+        : string.IsNullOrWhiteSpace(Title) ? L["RewriteDiff.Title"] : Title!;
+
+    private string RootStyle
+    {
+        get
+        {
+            var parts = new List<string>
+            {
+                $"--lumeo-rewrite-diff-width: {Math.Clamp(Width, 120, 4000)}px",
+                $"--lumeo-rewrite-diff-radius: {Math.Clamp(Radius, 0, 64)}px",
+                $"--lumeo-rewrite-diff-font-size: {Math.Clamp(FontSize, 8, 72)}px",
+                $"--lumeo-rewrite-diff-duration: {Math.Clamp(Duration, 0, 5000)}ms",
+            };
+            if (AdditionalAttributes is not null
+                && AdditionalAttributes.TryGetValue("style", out var caller)
+                && caller?.ToString() is { Length: > 0 } callerStyle)
+                parts.Add(callerStyle);
+            return string.Join("; ", parts);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_built && string.Equals(_builtFrom, Original, StringComparison.Ordinal)
+            && string.Equals(_builtTo, Suggestion, StringComparison.Ordinal))
+            return;
+
+        _built = true;
+        _builtFrom = Original;
+        _builtTo = Suggestion;
+        _changes.Clear();
+        _segments.Clear();
+        _undo.Clear();
+        _active = 0;
+        _announce = "";
+        foreach (var part in RewriteDiffEngine.Diff(Original, Suggestion))
+        {
+            if (!part.IsChange)
+            {
+                _segments.Add(new Segment(part.Original, -1));
+                continue;
+            }
+            _segments.Add(new Segment(null, _changes.Count));
+            _changes.Add(new Change(_changes.Count, part.Original, part.Suggestion));
+        }
+    }
+
+    // --- decisions ---------------------------------------------------------------------------------
+
+    /// <summary>Accepts every edit that still waits for a decision. One Undo takes them all back.</summary>
+    public Task AcceptAllAsync() => DecideAllAsync(Decision.Accepted);
+
+    /// <summary>Rejects every edit that still waits for a decision. One Undo takes them all back.</summary>
+    public Task RejectAllAsync() => DecideAllAsync(Decision.Rejected);
+
+    /// <summary>Takes back the last decision (or the last Accept all / Reject all). Does nothing when there is none.</summary>
+    public async Task UndoAsync()
+    {
+        if (_undo.Count == 0) return;
+        var entry = _undo.Pop();
+        foreach (var (index, previous) in entry) _changes[index].State = previous;
+        _active = entry[0].Index;
+        _announce = L["RewriteDiff.Announce.Undone", Remaining];
+        await NotifyAsync(complete: false);
+    }
+
+    private async Task DecideAsync(int index, Decision decision, bool moveFocus)
+    {
+        if (index < 0 || index >= _changes.Count) return;
+        var change = _changes[index];
+        if (change.State == decision) return;
+
+        _undo.Push(new() { (index, change.State) });
+        change.State = decision;
+        var next = NextPending(index);
+        _active = next >= 0 ? next : index;
+        _announce = L[decision == Decision.Accepted ? "RewriteDiff.Announce.Accepted" : "RewriteDiff.Announce.Rejected", Remaining];
+        await NotifyAsync(complete: Remaining == 0);
+        if (moveFocus) await FocusAsync(_active);
+    }
+
+    private async Task DecideAllAsync(Decision decision)
+    {
+        var entry = new List<(int, Decision)>();
+        foreach (var change in _changes.Where(c => c.State == Decision.Pending))
+        {
+            entry.Add((change.Index, change.State));
+            change.State = decision;
+        }
+        if (entry.Count == 0) return;
+
+        _undo.Push(entry);
+        _announce = L[decision == Decision.Accepted ? "RewriteDiff.Announce.AcceptedAll" : "RewriteDiff.Announce.RejectedAll"];
+        await NotifyAsync(complete: true);
+    }
+
+    private int NextPending(int from)
+    {
+        for (var step = 1; step <= _changes.Count; step++)
+        {
+            var i = (from + step) % _changes.Count;
+            if (_changes[i].State == Decision.Pending) return i;
+        }
+        return -1;
+    }
+
+    private async Task NotifyAsync(bool complete)
+    {
+        var text = Text;
+        var remaining = Remaining;
+        if (OnChange.HasDelegate) await OnChange.InvokeAsync(new ReviewState(text, remaining));
+        if (complete && remaining == 0 && OnComplete.HasDelegate) await OnComplete.InvokeAsync(text);
+    }
+
+    // --- keyboard ----------------------------------------------------------------------------------
+
+    private async Task OnChangeKeyDown(int index, KeyboardEventArgs e)
+    {
+        if (e.CtrlKey || e.MetaKey || e.AltKey) return;
+        switch (e.Key)
+        {
+            case "Enter":
+            case "a":
+            case "A":
+                await DecideAsync(index, Decision.Accepted, true);
+                break;
+            case "Backspace":
+            case "Delete":
+            case "r":
+            case "R":
+                await DecideAsync(index, Decision.Rejected, true);
+                break;
+            case "ArrowRight":
+            case "ArrowDown":
+                await MoveAsync(index + 1);
+                break;
+            case "ArrowLeft":
+            case "ArrowUp":
+                await MoveAsync(index - 1);
+                break;
+            case "Home":
+                await MoveAsync(0);
+                break;
+            case "End":
+                await MoveAsync(_changes.Count - 1);
+                break;
+        }
+    }
+
+    private async Task OnRootKeyDown(KeyboardEventArgs e)
+    {
+        if ((e.CtrlKey || e.MetaKey) && !e.AltKey && !e.ShiftKey && e.Key is "z" or "Z")
+            await UndoAsync();
+    }
+
+    private async Task MoveAsync(int target)
+    {
+        if (_changes.Count == 0) return;
+        _active = Math.Clamp(target, 0, _changes.Count - 1);
+        await FocusAsync(_active);
+    }
+
+    private async Task FocusAsync(int index)
+    {
+        if (_disposed || index < 0 || index >= _changes.Count) return;
+        try { await Interop.FocusElement(ChangeId(index)); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    // --- markup helpers ----------------------------------------------------------------------------
+
+    private string ChangeId(int index) => $"{_rootId}-c{index}";
+
+    private static string StateKey(Decision d) => d switch
+    {
+        Decision.Accepted => "accepted",
+        Decision.Rejected => "rejected",
+        _ => "pending",
+    };
+
+    private static string KindKey(Change c) =>
+        c.Deleted.Length == 0 ? "insert" : c.Inserted.Length == 0 ? "delete" : "replace";
+
+    private string Quote(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Length == 0) return L["RewriteDiff.Whitespace"];
+        return trimmed.Length > 80 ? trimmed[..80] + "…" : trimmed;
+    }
+
+    private string ChangeLabel(Change c)
+    {
+        var label = KindKey(c) switch
+        {
+            "insert" => L["RewriteDiff.Insert", Quote(c.Inserted)],
+            "delete" => L["RewriteDiff.Delete", Quote(c.Deleted)],
+            _ => L["RewriteDiff.Replace", Quote(c.Deleted), Quote(c.Inserted)],
+        };
+        return c.State switch
+        {
+            Decision.Accepted => $"{label}, {L["RewriteDiff.State.Accepted"]}",
+            Decision.Rejected => $"{label}, {L["RewriteDiff.State.Rejected"]}",
+            _ => label,
+        };
+    }
+
+    // Arrow keys and Home/End would scroll the page; the component uses them to move between edits.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed || _registeredId is not null) return;
+        try
+        {
+            await Interop.RegisterPreventDefaultKeys(_rootId,
+                new[] { "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End" }
+                    .Select(k => new Lumeo.Services.PreventDefaultKeyRule(k, RequireNoModifiers: true, SkipEditable: true)).ToArray());
+            _registeredId = _rootId;
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { } // JS interop unavailable during prerender
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_registeredId is null) return;
+        try { await Interop.UnregisterPreventDefaultKeys(_registeredId); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+    }
+}

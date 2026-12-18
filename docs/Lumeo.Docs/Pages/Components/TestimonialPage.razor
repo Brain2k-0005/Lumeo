@@ -1,0 +1,178 @@
+@page "/components/testimonial"
+
+<PageTitle>Testimonial — Lumeo</PageTitle>
+
+<PageHeader Title="Testimonial" Description="Customer testimonials as a single card, a responsive grid or a looping marquee. Semantic figure, blockquote and figcaption markup; the marquee is pure CSS." />
+
+<InstallUsage Component="Testimonial" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>TestimonialCard</strong> for one quote next to a pricing table or a sign-up form.</li>
+        <li><strong>TestimonialGrid</strong> for a social-proof section: one, two or three columns that collapse on small screens.</li>
+        <li><strong>TestimonialMarquee</strong> for a calm, endlessly looping strip on a landing page. It pauses on hover and focus, and does not scroll at all for people who ask for reduced motion.</li>
+    </ul>
+    <Lumeo.Text Size="sm" Color="muted">
+        All three take the same <code class="font-mono text-[13px]">Testimonial</code> record: <code class="font-mono text-[13px]">Quote</code> and <code class="font-mono text-[13px]">Author</code> are required,
+        <code class="font-mono text-[13px]">Role</code>, <code class="font-mono text-[13px]">Company</code>, <code class="font-mono text-[13px]">AvatarUrl</code>, <code class="font-mono text-[13px]">Rating</code> (0 to 5, halves are drawn) and
+        <code class="font-mono text-[13px]">Url</code> are optional. Without an avatar image the author's initials are shown. The names and quotes on this page are made up.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Card" Code="@_codeCard">
+        <div class="w-full max-w-md"><TestimonialCard Testimonial="_items[0]" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Grid" Code="@_codeGrid">
+        <div class="w-full">
+            <Flex Gap="2" Class="mb-4">
+                @foreach (var n in new[] { 1, 2, 3 })
+                {
+                    var columns = n;
+                    <Button Variant="@(_columns == columns ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" Size="Button.ButtonSize.Sm" OnClick="@(() => _columns = columns)">@columns @(columns == 1 ? "column" : "columns")</Button>
+                }
+            </Flex>
+            <TestimonialGrid Testimonials="_items" Columns="_columns" Title="Teams that ship with it" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Marquee" Code="@_codeMarquee">
+        <div class="w-full"><TestimonialMarquee Testimonials="_items" Title="Heard around the studio" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Marquee: right, faster, no pause" Code="@_codeMarqueeRight">
+        <div class="w-full"><TestimonialMarquee Testimonials="_items" Direction="TestimonialMarquee.MarqueeDirection.Right" Speed="2" PauseOnHover="false" /></div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="marquee-timing" Level="2" Class="scroll-mt-20">Marquee timing</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        One full loop takes <code class="font-mono text-[13px]">Duration</code> seconds (default 40, clamped to 1 to 3600), however many cards there are, so more cards means faster movement.
+        <code class="font-mono text-[13px]">Speed</code> is a multiplier on the default 40 seconds and wins over <code class="font-mono text-[13px]">Duration</code>:
+        <code class="font-mono text-[13px]">Speed="2"</code> is 20 seconds, <code class="font-mono text-[13px]">Speed="0.5"</code> is 80 seconds (clamped to 0.05 to 20).
+        The track is duplicated for a seamless loop; the copy is <code class="font-mono text-[13px]">aria-hidden</code> and <code class="font-mono text-[13px]">inert</code>, so screen readers and the Tab key see every card once.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Override the variables in your theme, on an ancestor or per instance with <code class="font-mono text-[13px]">style="..."</code>. Light and dark mode follow the theme.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Effect</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-background</td><td class="p-2 font-mono text-[13px]">var(--color-card)</td><td class="p-2">Card background.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-border</td><td class="p-2 font-mono text-[13px]">var(--color-border)</td><td class="p-2">Card border.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-star</td><td class="p-2 font-mono text-[13px]">var(--color-rating)</td><td class="p-2">Filled stars.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-accent</td><td class="p-2 font-mono text-[13px]">var(--color-primary)</td><td class="p-2">The quotation marks around the quote.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-muted</td><td class="p-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="p-2">Role and company line, empty stars.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-gap</td><td class="p-2 font-mono text-[13px]">1rem</td><td class="p-2">Space between marquee cards.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-testimonial-marquee-duration</td><td class="p-2 font-mono text-[13px]">40s</td><td class="p-2">Set by <code class="font-mono">Duration</code> / <code class="font-mono">Speed</code>; do not set it by hand.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Each card is a <code class="font-mono text-[13px]">&lt;figure&gt;</code> with a <code class="font-mono text-[13px]">&lt;blockquote&gt;</code> and a <code class="font-mono text-[13px]">&lt;figcaption&gt;</code> naming the author; the grid and marquee are labelled lists inside a named section.</li>
+        <li>The only focusable part is the author link, shown when <code class="font-mono text-[13px]">Url</code> is an http, https or relative address. Tab reaches it, and the marquee pauses while focus is inside it.</li>
+        <li>The star row has a text alternative ("Rated 4.5 out of 5"); the stars themselves are hidden from assistive technology. The rating text is localised.</li>
+        <li>With <code class="font-mono text-[13px]">prefers-reduced-motion: reduce</code> the marquee does not scroll: the cards wrap into a static list and the duplicate disappears.</li>
+        <li>Quotes and names are rendered as text, never as markup.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">TestimonialCard</Heading>
+        <PropsTable Slug="testimonial" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">TestimonialGrid</Heading>
+        <PropsTable Slug="testimonial" SubComponent="TestimonialGrid" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">TestimonialMarquee</Heading>
+        <PropsTable Slug="testimonial" SubComponent="TestimonialMarquee" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">Testimonial record</Heading>
+        <div class="overflow-x-auto rounded-lg border border-border/60">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr><th class="px-3 py-2 font-medium">Member</th><th class="px-3 py-2 font-medium">Type</th><th class="px-3 py-2 font-medium">Description</th></tr>
+                </thead>
+                <tbody class="text-muted-foreground">
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">Quote</td><td class="px-3 py-2 font-mono text-xs text-primary/90">string</td><td class="px-3 py-2">What the customer said. Required.</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">Author</td><td class="px-3 py-2 font-mono text-xs text-primary/90">string</td><td class="px-3 py-2">The customer's name. Required.</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">Role</td><td class="px-3 py-2 font-mono text-xs text-primary/90">string?</td><td class="px-3 py-2">Job title.</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">Company</td><td class="px-3 py-2 font-mono text-xs text-primary/90">string?</td><td class="px-3 py-2">Company name.</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">AvatarUrl</td><td class="px-3 py-2 font-mono text-xs text-primary/90">string?</td><td class="px-3 py-2">Portrait image; the initials of <code class="font-mono">Author</code> show when it is missing or fails to load.</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">Rating</td><td class="px-3 py-2 font-mono text-xs text-primary/90">double?</td><td class="px-3 py-2">0 to 5, halves are drawn; null hides the stars.</td></tr>
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-xs">Url</td><td class="px-3 py-2 font-mono text-xs text-primary/90">string?</td><td class="px-3 py-2">Link target for the author name (also the <code class="font-mono">cite</code> of the quote). http, https and relative addresses only.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/avatar" class="text-primary hover:underline">Avatar</a> — The portrait and initials fallback used inside each card.</li>
+        <li><a href="/components/rating" class="text-primary hover:underline">Rating</a> — An interactive star rating input.</li>
+        <li><a href="/components/marquee" class="text-primary hover:underline">Marquee</a> — A general looping strip for any content.</li>
+    </ul>
+</div>
+
+@code {
+    private int _columns = 2;
+
+    private static readonly Testimonial[] _items =
+    {
+        new("The new pipeline view cut our weekly planning meeting from an hour to fifteen minutes. People actually read the board now.", "Maren Okonkwo", "Engineering Manager", "Larkspur Freight", Rating: 5, Url: "https://example.com/stories/larkspur"),
+        new("We moved our internal tools over a long weekend. Nobody asked for the old screens back.", "Tomás Beltrán", "Staff Developer", "Quillon Labs", Rating: 4.5),
+        new("Dark mode and the compact density both just worked. That alone saved us two sprints of fiddling.", "Ingrid Vasseur", "Design Lead", "Harbourlight", Rating: 5),
+        new("Accessible by default is rare. Our audit found almost nothing to fix.", "Deepak Rao", "Accessibility Consultant", "Plainsight", Rating: 4),
+        new("Support answered a layout question in under an hour, with a working snippet.", "Yuki Tanabe", "Founder", "Tidepool Studio", Rating: 4.5),
+    };
+
+    private readonly string _codeCard = @"<TestimonialCard Testimonial=""@(new Testimonial(
+    Quote: ""The new pipeline view cut our weekly planning meeting from an hour to fifteen minutes."",
+    Author: ""Maren Okonkwo"",
+    Role: ""Engineering Manager"",
+    Company: ""Larkspur Freight"",
+    Rating: 5,
+    Url: ""https://example.com/stories/larkspur""))"" />";
+
+    private readonly string _codeGrid = @"<TestimonialGrid Testimonials=""@_testimonials"" Columns=""2"" Title=""Teams that ship with it"" />
+
+@code {
+    private readonly Testimonial[] _testimonials =
+    {
+        new(""Quote one"", ""Author One"", ""Role"", ""Company"", Rating: 5),
+        new(""Quote two"", ""Author Two""),
+    };
+}";
+
+    private readonly string _codeMarquee = @"<TestimonialMarquee Testimonials=""@_testimonials"" Title=""Heard around the studio"" />
+
+<!-- Duration=""40"" seconds per loop, PauseOnHover=""true"" and Direction=""Left"" are the defaults. -->";
+
+    private readonly string _codeMarqueeRight = @"<TestimonialMarquee Testimonials=""@_testimonials""
+                    Direction=""TestimonialMarquee.MarqueeDirection.Right""
+                    Speed=""2""
+                    PauseOnHover=""false"" />
+
+<!-- Speed overrides Duration: 2 is twice as fast as the default 40 second loop. -->";
+}

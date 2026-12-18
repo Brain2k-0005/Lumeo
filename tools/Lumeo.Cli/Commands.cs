@@ -54,6 +54,8 @@ internal static class Commands
         "_content/Lumeo/js/theme.js",
         "_content/Lumeo/js/signature-pad.js",
         "_content/Lumeo/js/toolbar.js",
+        "_content/Lumeo/js/trim-range.js",
+        "_content/Lumeo/js/chapter-rail.js",
         "_content/Lumeo/css/lumeo.css",
         "_content/Lumeo/css/lumeo-utilities.css",
         "_content/Lumeo/css/lumeo-classes.txt",

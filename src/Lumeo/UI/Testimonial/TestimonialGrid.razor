@@ -1,0 +1,48 @@
+@namespace Lumeo
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<section data-slot="testimonial-grid"
+         data-columns="@EffectiveColumns"
+         class="@CssClass"
+         aria-labelledby="@(HasTitle ? _titleId : null)"
+         aria-label="@(HasTitle ? null : L["Testimonial.List"])"
+         @attributes="AdditionalAttributes">
+    @if (HasTitle)
+    {
+        <h2 id="@_titleId" data-slot="testimonial-title" class="lumeo-testimonial-section-title">@Title</h2>
+    }
+    <ul class="lumeo-testimonial-grid-list" role="list">
+        @if (Testimonials is not null)
+        {
+            @foreach (var item in Testimonials)
+            {
+                <li class="lumeo-testimonial-grid-item">
+                    <TestimonialCard Testimonial="@item" />
+                </li>
+            }
+        }
+    </ul>
+</section>
+
+@code {
+    /// <summary>The testimonials to show. Defaults to empty, which renders an empty grid.</summary>
+    [Parameter] public IEnumerable<Testimonial>? Testimonials { get; set; }
+
+    /// <summary>Number of columns on a wide viewport: 1, 2 or 3 (other values are clamped). The grid always collapses to fewer columns on narrow screens. Default 2.</summary>
+    [Parameter] public int Columns { get; set; } = 2;
+
+    /// <summary>Optional heading above the grid.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _titleId = "tg-" + Guid.NewGuid().ToString("N")[..8];
+
+    private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
+    private int EffectiveColumns => Math.Clamp(Columns, 1, 3);
+    private string CssClass => Cx.Merge("lumeo-testimonial-grid", Class);
+}
