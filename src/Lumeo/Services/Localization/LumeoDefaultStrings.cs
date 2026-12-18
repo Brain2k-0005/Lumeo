@@ -14,6 +14,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Arrow keys move the lens, plus and minus change the zoom, Escape hides it.",
+        ["FocusLens.Zoom"] = "Zoom {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Envelope",
         ["Envelope.TapToOpen"] = "Tap to open",
@@ -588,6 +591,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "This model uses a feature that is not supported.",
         ["SpinViewer.ErrorWebGl"] = "3D graphics are not available in this browser.",
         ["SpinViewer.Degrees"] = "degrees",
+        ["CodeMorph.Label"] = "Code window",
+        ["CodeMorph.TabsLabel"] = "Snippets",
+        ["CodeMorph.Copy"] = "Copy code",
+        ["CodeMorph.Copied"] = "Copied",
+        ["CodeMorph.GoTo"] = "Show snippet {0}",
+        ["CodeMorph.Snippet"] = "Snippet {0} of {1}",
         ["Spreadsheet.Label"] = "Spreadsheet",
         ["Spreadsheet.CellReference"] = "Cell reference",
         ["Spreadsheet.CellContents"] = "Cell contents",
@@ -1206,6 +1215,9 @@ internal static partial class LumeoDefaultStrings
 
     internal static readonly IReadOnlyDictionary<string, string> De = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Pfeiltasten bewegen die Lupe, Plus und Minus ändern den Zoom, Escape blendet sie aus.",
+        ["FocusLens.Zoom"] = "Zoom {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Umschlag",
         ["Envelope.TapToOpen"] = "Zum Öffnen tippen",
@@ -1779,6 +1791,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "Dieses Modell nutzt eine nicht unterstützte Funktion.",
         ["SpinViewer.ErrorWebGl"] = "3D-Grafik ist in diesem Browser nicht verfügbar.",
         ["SpinViewer.Degrees"] = "Grad",
+        ["CodeMorph.Label"] = "Code-Fenster",
+        ["CodeMorph.TabsLabel"] = "Snippets",
+        ["CodeMorph.Copy"] = "Code kopieren",
+        ["CodeMorph.Copied"] = "Kopiert",
+        ["CodeMorph.GoTo"] = "Snippet {0} anzeigen",
+        ["CodeMorph.Snippet"] = "Snippet {0} von {1}",
         ["Spreadsheet.Label"] = "Tabelle",
         ["Spreadsheet.CellReference"] = "Zellbezug",
         ["Spreadsheet.CellContents"] = "Zellinhalt",

@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Pl = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Strzałki przesuwają szkło powiększające, plus i minus zmieniają powiększenie, Escape je ukrywa.",
+        ["FocusLens.Zoom"] = "Powiększenie {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Koperta",
         ["Envelope.TapToOpen"] = "Dotknij, aby otworzyć",
@@ -793,6 +796,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "Ten model używa nieobsługiwanej funkcji.",
         ["SpinViewer.ErrorWebGl"] = "Grafika 3D nie jest dostępna w tej przeglądarce.",
         ["SpinViewer.Degrees"] = "stopni",
+        ["CodeMorph.Label"] = "Okno kodu",
+        ["CodeMorph.TabsLabel"] = "Fragmenty",
+        ["CodeMorph.Copy"] = "Kopiuj kod",
+        ["CodeMorph.Copied"] = "Skopiowano",
+        ["CodeMorph.GoTo"] = "Pokaż fragment {0}",
+        ["CodeMorph.Snippet"] = "Fragment {0} z {1}",
         ["Spreadsheet.Label"] = "Arkusz kalkulacyjny",
         ["Spreadsheet.CellReference"] = "Adres komórki",
         ["Spreadsheet.CellContents"] = "Zawartość komórki",

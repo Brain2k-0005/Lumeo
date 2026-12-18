@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Tr = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Ok tuşları büyüteçi hareket ettirir, artı ve eksi yakınlaştırmayı değiştirir, Escape gizler.",
+        ["FocusLens.Zoom"] = "Yakınlaştırma {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Zarf",
         ["Envelope.TapToOpen"] = "Açmak için dokunun",
@@ -832,6 +835,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "Bu model desteklenmeyen bir özellik kullanıyor.",
         ["SpinViewer.ErrorWebGl"] = "3B grafikler bu tarayıcıda kullanılamıyor.",
         ["SpinViewer.Degrees"] = "derece",
+        ["CodeMorph.Label"] = "Kod penceresi",
+        ["CodeMorph.TabsLabel"] = "Parçalar",
+        ["CodeMorph.Copy"] = "Kodu kopyala",
+        ["CodeMorph.Copied"] = "Kopyalandı",
+        ["CodeMorph.GoTo"] = "{0}. parçayı göster",
+        ["CodeMorph.Snippet"] = "Parça {0} / {1}",
         ["Spreadsheet.Label"] = "Elektronik tablo",
         ["Spreadsheet.CellReference"] = "Hücre başvurusu",
         ["Spreadsheet.CellContents"] = "Hücre içeriği",

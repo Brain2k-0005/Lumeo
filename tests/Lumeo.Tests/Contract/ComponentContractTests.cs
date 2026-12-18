@@ -58,6 +58,7 @@ public class ComponentContractTests : IAsyncLifetime
         "DataGrid",     // @typeparam TItem — generic (Lumeo.DataGrid package)
         "DataTable",    // @typeparam TItem — generic (Lumeo.DataGrid package)
         "OrgChart",     // @typeparam TItem — generic
+        "OrbitingIcons", // @typeparam TItem — generic
     };
 
     /// <summary>

@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Pt = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "As setas movem a lupa, mais e menos alteram o zoom, Esc oculta-a.",
+        ["FocusLens.Zoom"] = "Zoom {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Envelope",
         ["Envelope.TapToOpen"] = "Toque para abrir",
@@ -766,6 +769,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "Este modelo usa um recurso não suportado.",
         ["SpinViewer.ErrorWebGl"] = "Os gráficos 3D não estão disponíveis neste navegador.",
         ["SpinViewer.Degrees"] = "graus",
+        ["CodeMorph.Label"] = "Janela de código",
+        ["CodeMorph.TabsLabel"] = "Trechos",
+        ["CodeMorph.Copy"] = "Copiar código",
+        ["CodeMorph.Copied"] = "Copiado",
+        ["CodeMorph.GoTo"] = "Mostrar trecho {0}",
+        ["CodeMorph.Snippet"] = "Trecho {0} de {1}",
         ["Spreadsheet.Label"] = "Planilha",
         ["Spreadsheet.CellReference"] = "Referência da célula",
         ["Spreadsheet.CellContents"] = "Conteúdo da célula",

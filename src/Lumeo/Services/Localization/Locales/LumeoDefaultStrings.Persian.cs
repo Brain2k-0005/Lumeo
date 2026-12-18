@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fa = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "کلیدهای جهت‌دار ذره‌بین را جابه‌جا می‌کنند، مثبت و منفی بزرگ‌نمایی را تغییر می‌دهند و Escape آن را پنهان می‌کند.",
+        ["FocusLens.Zoom"] = "بزرگ‌نمایی {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "پاکت",
         ["Envelope.TapToOpen"] = "برای باز کردن ضربه بزنید",
@@ -81,6 +84,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "این مدل از قابلیتی پشتیبانی‌نشده استفاده می‌کند.",
         ["SpinViewer.ErrorWebGl"] = "گرافیک سه‌بعدی در این مرورگر در دسترس نیست.",
         ["SpinViewer.Degrees"] = "درجه",
+        ["CodeMorph.Label"] = "پنجره کد",
+        ["CodeMorph.TabsLabel"] = "قطعه‌ها",
+        ["CodeMorph.Copy"] = "کپی کد",
+        ["CodeMorph.Copied"] = "کپی شد",
+        ["CodeMorph.GoTo"] = "نمایش قطعه {0}",
+        ["CodeMorph.Snippet"] = "قطعه {0} از {1}",
         ["Spreadsheet.Label"] = "صفحه‌گسترده",
         ["Spreadsheet.CellReference"] = "آدرس سلول",
         ["Spreadsheet.CellContents"] = "محتوای سلول",

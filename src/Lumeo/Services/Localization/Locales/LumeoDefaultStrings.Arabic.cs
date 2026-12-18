@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ar = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "مفاتيح الأسهم تحرك العدسة، وزرا الزائد والناقص يغيران التكبير، وزر Escape يخفيها.",
+        ["FocusLens.Zoom"] = "التكبير {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "مظروف",
         ["Envelope.TapToOpen"] = "اضغط للفتح",
@@ -861,6 +864,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "يستخدم هذا النموذج ميزة غير مدعومة.",
         ["SpinViewer.ErrorWebGl"] = "الرسومات ثلاثية الأبعاد غير متاحة في هذا المتصفح.",
         ["SpinViewer.Degrees"] = "درجة",
+        ["CodeMorph.Label"] = "نافذة الكود",
+        ["CodeMorph.TabsLabel"] = "المقتطفات",
+        ["CodeMorph.Copy"] = "نسخ الكود",
+        ["CodeMorph.Copied"] = "تم النسخ",
+        ["CodeMorph.GoTo"] = "عرض المقتطف {0}",
+        ["CodeMorph.Snippet"] = "المقتطف {0} من {1}",
         ["Spreadsheet.Label"] = "جدول بيانات",
         ["Spreadsheet.CellReference"] = "مرجع الخلية",
         ["Spreadsheet.CellContents"] = "محتوى الخلية",

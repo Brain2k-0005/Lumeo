@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ru = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "Стрелки двигают лупу, плюс и минус меняют увеличение, Escape скрывает её.",
+        ["FocusLens.Zoom"] = "Увеличение {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "Конверт",
         ["Envelope.TapToOpen"] = "Нажмите, чтобы открыть",
@@ -859,6 +862,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "Эта модель использует неподдерживаемую функцию.",
         ["SpinViewer.ErrorWebGl"] = "3D-графика недоступна в этом браузере.",
         ["SpinViewer.Degrees"] = "градусов",
+        ["CodeMorph.Label"] = "Окно кода",
+        ["CodeMorph.TabsLabel"] = "Фрагменты",
+        ["CodeMorph.Copy"] = "Копировать код",
+        ["CodeMorph.Copied"] = "Скопировано",
+        ["CodeMorph.GoTo"] = "Показать фрагмент {0}",
+        ["CodeMorph.Snippet"] = "Фрагмент {0} из {1}",
         ["Spreadsheet.Label"] = "Электронная таблица",
         ["Spreadsheet.CellReference"] = "Адрес ячейки",
         ["Spreadsheet.CellContents"] = "Содержимое ячейки",

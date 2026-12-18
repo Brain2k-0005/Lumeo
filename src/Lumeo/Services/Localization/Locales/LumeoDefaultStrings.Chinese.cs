@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> ZhCn = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "方向键移动放大镜，加号和减号调整倍数，Esc 键隐藏。",
+        ["FocusLens.Zoom"] = "缩放 {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "信封",
         ["Envelope.TapToOpen"] = "点按打开",
@@ -832,6 +835,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "该模型使用了不受支持的功能。",
         ["SpinViewer.ErrorWebGl"] = "此浏览器不支持 3D 图形。",
         ["SpinViewer.Degrees"] = "度",
+        ["CodeMorph.Label"] = "代码窗口",
+        ["CodeMorph.TabsLabel"] = "代码片段",
+        ["CodeMorph.Copy"] = "复制代码",
+        ["CodeMorph.Copied"] = "已复制",
+        ["CodeMorph.GoTo"] = "显示片段 {0}",
+        ["CodeMorph.Snippet"] = "第 {0} 个片段，共 {1} 个",
         ["Spreadsheet.Label"] = "电子表格",
         ["Spreadsheet.CellReference"] = "单元格引用",
         ["Spreadsheet.CellContents"] = "单元格内容",

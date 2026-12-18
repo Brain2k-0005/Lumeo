@@ -167,18 +167,24 @@ No exceptions were needed — every component miniaturises cleanly.
 | Confetti | "Celebrate!" button — click fires a burst |
 | Dock | 4 icons, cursor-proximity magnify on hover |
 | Envelope | A gift-voucher envelope; hover pulls the card out, click flips it |
+| FocusLens | A street-map image with a small lens that follows the pointer |
 | HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
 | LiquidGauge | A draggable gauge at 62% next to a read-only one in the warn state |
 | MarkingMenu | Small surface with a 4-sector ring, hold or flick to pick |
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | MorphPopover | The Feedback button, click morphs it into the form panel |
 | NumberTicker | Two KPI-style counters, count up on mount |
+| OrbitingIcons | Five icons orbiting a centre badge |
 | PageFlip | A small three-spread book, drag or tap to turn |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
 | SpinViewer | A small 3D kettle on a turntable, drag to spin, pinned notes |
+| SplitFlapText | A short departure board flipping through two phrases |
+| Keycaps | Five keys typing a word in a loop |
+| CodeMorph | A tiny code window morphing between two snippets |
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
+| TextPath | A ring of text turning slowly |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |
 | Heading | A compact section header (eyebrow + subheading) |

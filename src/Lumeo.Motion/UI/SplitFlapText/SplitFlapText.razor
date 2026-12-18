@@ -1,0 +1,306 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="split-flap-text"
+     data-tile-style="@(TileStyle == SplitFlapStyle.Minimal ? "minimal" : "board")">
+    <span class="lumeo-split-flap-sr" aria-live="@(Announce ? "polite" : "off")" aria-atomic="true">@_spoken</span>
+    <div class="lumeo-split-flap-board" aria-hidden="true">
+        @for (var r = 0; r < _rows; r++)
+        {
+            <div class="lumeo-split-flap-row">
+                @for (var c = 0; c < _cols; c++)
+                {
+                    <span class="lumeo-sf-cell"></span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Where a phrase that is shorter than the board sits on it.</summary>
+    public enum SplitFlapAlign { Left, Center, Right }
+
+    /// <summary>Where the cascade of flips starts.</summary>
+    public enum SplitFlapOrder { Left, Right, Center, Random }
+
+    /// <summary>Mechanical tiles (<c>Board</c>) or bare characters split by a hinge line (<c>Minimal</c>).</summary>
+    public enum SplitFlapStyle { Board, Minimal }
+
+    /// <summary>A space and the letters A to Z: the drum of an alphabetic board.</summary>
+    public const string AlphaCharacters = " ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    /// <summary>A space and the digits: the drum of a numeric board.</summary>
+    public const string NumericCharacters = " 0123456789";
+
+    /// <summary>A space, the letters A to Z, the digits and common punctuation. The default drum.</summary>
+    public const string DefaultCharacters = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?-+/&@#%'\"()";
+
+    internal const int MaxColumns = 40;
+    internal const int MaxRows = 8;
+    internal const int MaxPhrases = 200;
+
+    /// <summary>A single phrase. When it is not empty it takes precedence over <see cref="Phrases"/>, and changing it flips the board. Defaults to null: an empty board.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Phrases to cycle through like a departure board, used when <see cref="Text"/> is empty. A new line starts a new row. At most 200 are used. Defaults to null.</summary>
+    [Parameter] public IReadOnlyList<string>? Phrases { get; set; }
+
+    /// <summary>Milliseconds a phrase stays on the board before the next one flips in. Clamped to 200 to 600000. Defaults to 2400.</summary>
+    [Parameter] public int Interval { get; set; } = 2400;
+
+    /// <summary>The drum every tile turns through, in order, from the old character to the new one. Null uses <see cref="DefaultCharacters"/>. A character outside the drum flips straight to it.</summary>
+    [Parameter] public string? Characters { get; set; }
+
+    /// <summary>Milliseconds for one flap to turn. Clamped to 20 to 2000. Defaults to 120.</summary>
+    [Parameter] public int FlipDuration { get; set; } = 120;
+
+    /// <summary>Milliseconds between one tile starting and the next. Clamped to 0 to 1000. Defaults to 60.</summary>
+    [Parameter] public int Stagger { get; set; } = 60;
+
+    /// <summary>How many intermediate characters a changed tile turns through at most. Clamped to 1 to 60. Defaults to 8.</summary>
+    [Parameter] public int FlipsPerChar { get; set; } = 8;
+
+    /// <summary>Tiles per row; longer lines are cut, shorter ones padded. 0 fits the longest line. Clamped to 1 to 40. Defaults to 0.</summary>
+    [Parameter] public int Columns { get; set; }
+
+    /// <summary>Rows on the board. 0 fits the phrase with the most lines. Clamped to 1 to 8. Defaults to 0.</summary>
+    [Parameter] public int Rows { get; set; }
+
+    /// <summary>Where a short phrase sits on the board. Defaults to <see cref="SplitFlapAlign.Left"/>.</summary>
+    [Parameter] public SplitFlapAlign Align { get; set; } = SplitFlapAlign.Left;
+
+    /// <summary>Where the cascade starts. Defaults to <see cref="SplitFlapOrder.Left"/>.</summary>
+    [Parameter] public SplitFlapOrder Order { get; set; } = SplitFlapOrder.Left;
+
+    /// <summary>Whether the phrase list repeats after the last phrase. Defaults to true.</summary>
+    [Parameter] public bool Loop { get; set; } = true;
+
+    /// <summary>Starts the board blank and flips it to the first phrase once it is on screen. Defaults to true.</summary>
+    [Parameter] public bool Intro { get; set; } = true;
+
+    /// <summary>Mechanical tiles or bare characters. Defaults to <see cref="SplitFlapStyle.Board"/>.</summary>
+    [Parameter] public SplitFlapStyle TileStyle { get; set; } = SplitFlapStyle.Board;
+
+    /// <summary>Strength, 0 to 1, of the soft sheen that sweeps over a flap as it falls. Defaults to 0.</summary>
+    [Parameter] public double Glare { get; set; }
+
+    /// <summary>How physical the board feels, 0 (flat) to 1: hinge shadow and the shading of a turning flap. Defaults to 0.5.</summary>
+    [Parameter] public double Depth { get; set; } = 0.5;
+
+    /// <summary>Type size of a tile in pixels. Clamped to 8 to 400. Defaults to 52.</summary>
+    [Parameter] public int FontSize { get; set; } = 52;
+
+    /// <summary>Space between tiles in pixels. Clamped to 0 to 64. Defaults to 6.</summary>
+    [Parameter] public int Gap { get; set; } = 6;
+
+    /// <summary>Corner radius of a tile in pixels. Clamped to 0 to 64. Defaults to 8.</summary>
+    [Parameter] public int Radius { get; set; } = 8;
+
+    /// <summary>Announces each new phrase politely to screen readers. Off by default because a cycling board would talk constantly; the current phrase is always readable as text.</summary>
+    [Parameter] public bool Announce { get; set; }
+
+    /// <summary>Called with the phrase (as written, not padded) every time the board starts flipping to a new one.</summary>
+    [Parameter] public EventCallback<string> OnPhraseChange { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<SplitFlapText>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private string? _sentSignature;
+    private List<string> _phrases = new();
+    private string[] _frames = Array.Empty<string>();
+    private int _cols, _rows;
+    private string _spoken = string.Empty;
+
+    private string CssClass => Cx.Merge("lumeo-split-flap", Class);
+
+    private static string Num(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = $"--lumeo-split-flap-size:{Math.Clamp(FontSize, 8, 400)}px;--lumeo-split-flap-gap:{Math.Clamp(Gap, 0, 64)}px;"
+                     + $"--lumeo-split-flap-tile-radius:{Math.Clamp(Radius, 0, 64)}px;--lumeo-split-flap-depth:{Num(Clamp01(Depth))};--lumeo-split-flap-glare:{Num(Clamp01(Glare))};";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    private static double Clamp01(double v) => double.IsFinite(v) ? Math.Clamp(v, 0, 1) : 0;
+
+    private string EffectiveCharacters => string.IsNullOrEmpty(Characters) ? DefaultCharacters : Characters!;
+
+    protected override void OnParametersSet()
+    {
+        var list = new List<string>();
+        if (!string.IsNullOrEmpty(Text)) list.Add(Text!);
+        else if (Phrases is not null)
+        {
+            foreach (var p in Phrases)
+            {
+                if (list.Count >= MaxPhrases) break;
+                list.Add(p ?? string.Empty);
+            }
+        }
+        _phrases = list;
+        var (cols, rows) = Dimensions(list, Columns, Rows);
+        _cols = cols;
+        _rows = rows;
+        var drum = EffectiveCharacters;
+        _frames = list.Select(p => Layout(p, cols, rows, Align, drum)).ToArray();
+        if (!_initialized) _spoken = list.Count > 0 ? list[0].Replace('\n', ' ') : string.Empty;
+    }
+
+    /// <summary>The board size for a phrase list: the requested columns/rows, or the longest line and most lines, clamped.</summary>
+    internal static (int Cols, int Rows) Dimensions(IReadOnlyList<string> phrases, int columns, int rows)
+    {
+        if (phrases.Count == 0) return (0, 0);
+        var maxLen = 0;
+        var maxLines = 0;
+        foreach (var p in phrases)
+        {
+            var lines = SplitLines(p);
+            maxLines = Math.Max(maxLines, lines.Length);
+            foreach (var l in lines) maxLen = Math.Max(maxLen, l.Length);
+        }
+        var c = columns > 0 ? columns : maxLen;
+        var r = rows > 0 ? rows : maxLines;
+        return (Math.Clamp(Math.Max(c, 1), 1, MaxColumns), Math.Clamp(Math.Max(r, 1), 1, MaxRows));
+    }
+
+    private static string[] SplitLines(string s) => s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+
+    /// <summary>
+    /// Lays a phrase out on a cols x rows grid: lines are cut or padded to <paramref name="cols"/> and aligned, extra lines are cut and
+    /// missing ones blank. A letter is switched to the other case when only that case is on the drum.
+    /// The result has exactly cols * rows characters, row after row.
+    /// </summary>
+    internal static string Layout(string phrase, int cols, int rows, SplitFlapAlign align, string drum)
+    {
+        if (cols <= 0 || rows <= 0) return string.Empty;
+        var lines = SplitLines(phrase ?? string.Empty);
+        var sb = new System.Text.StringBuilder(cols * rows);
+        for (var r = 0; r < rows; r++)
+        {
+            var line = r < lines.Length ? lines[r] : string.Empty;
+            if (line.Length > cols) line = line[..cols];
+            var free = cols - line.Length;
+            var left = align switch { SplitFlapAlign.Center => free / 2, SplitFlapAlign.Right => free, _ => 0 };
+            sb.Append(' ', left);
+            foreach (var ch in line) sb.Append(Normalize(ch, drum));
+            sb.Append(' ', free - left);
+        }
+        return sb.ToString();
+    }
+
+    private static char Normalize(char ch, string drum)
+    {
+        if (char.IsControl(ch)) return ' ';
+        if (drum.IndexOf(ch) >= 0) return ch;
+        var up = char.ToUpperInvariant(ch);
+        if (up != ch && drum.IndexOf(up) >= 0) return up;
+        var down = char.ToLowerInvariant(ch);
+        if (down != ch && drum.IndexOf(down) >= 0) return down;
+        return ch;
+    }
+
+    internal Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["frames"] = _frames,
+        ["cols"] = _cols,
+        ["rows"] = _rows,
+        ["interval"] = Math.Clamp(Interval, 200, 600000),
+        ["drum"] = EffectiveCharacters,
+        ["flip"] = Math.Clamp(FlipDuration, 20, 2000),
+        ["stagger"] = Math.Clamp(Stagger, 0, 1000),
+        ["flips"] = Math.Clamp(FlipsPerChar, 1, 60),
+        ["order"] = Order.ToString().ToLowerInvariant(),
+        ["loop"] = Loop,
+        ["intro"] = Intro,
+        ["glare"] = Clamp01(Glare),
+        ["depth"] = Clamp01(Depth),
+    };
+
+    private string Signature(Dictionary<string, object?> o)
+        => string.Join('|', o.Where(kv => kv.Key != "frames").Select(kv => kv.Key + "=" + Convert.ToString(kv.Value, CultureInfo.InvariantCulture)))
+           + "|" + string.Join('\u0001', _frames);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                if (_frames.Length == 0 || _cols == 0) return;
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/split-flap-text.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig == _sentSignature) return;
+            _sentSignature = sig;
+            await _module!.InvokeVoidAsync("configure", _el, next);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo SplitFlapText] {ex.Message}");
+        }
+    }
+
+    /// <summary>Invoked from the JS module when the board starts flipping to phrase <paramref name="index"/>.</summary>
+    [JSInvokable]
+    public async Task NotifyPhrase(int index)
+    {
+        if (_disposed || index < 0 || index >= _phrases.Count) return;
+        var phrase = _phrases[index];
+        _spoken = phrase.Replace('\n', ' ');
+        StateHasChanged();
+        await OnPhraseChange.InvokeAsync(phrase);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

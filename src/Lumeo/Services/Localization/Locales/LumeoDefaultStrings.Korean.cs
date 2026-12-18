@@ -4,6 +4,9 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ko = new Dictionary<string, string>
     {
+        // FocusLens (#673)
+        ["FocusLens.Hint"] = "화살표 키로 돋보기를 움직이고, 더하기와 빼기로 배율을 바꾸며, Esc로 숨깁니다.",
+        ["FocusLens.Zoom"] = "배율 {0}×",
         // Envelope (#704)
         ["Envelope.Label"] = "봉투",
         ["Envelope.TapToOpen"] = "눌러서 열기",
@@ -832,6 +835,12 @@ internal static partial class LumeoDefaultStrings
         ["SpinViewer.ErrorUnsupported"] = "이 모델은 지원되지 않는 기능을 사용합니다.",
         ["SpinViewer.ErrorWebGl"] = "이 브라우저에서는 3D 그래픽을 사용할 수 없습니다.",
         ["SpinViewer.Degrees"] = "도",
+        ["CodeMorph.Label"] = "코드 창",
+        ["CodeMorph.TabsLabel"] = "스니펫",
+        ["CodeMorph.Copy"] = "코드 복사",
+        ["CodeMorph.Copied"] = "복사됨",
+        ["CodeMorph.GoTo"] = "스니펫 {0} 보기",
+        ["CodeMorph.Snippet"] = "스니펫 {0} / {1}",
         ["Spreadsheet.Label"] = "스프레드시트",
         ["Spreadsheet.CellReference"] = "셀 참조",
         ["Spreadsheet.CellContents"] = "셀 내용",

@@ -1,0 +1,202 @@
+@page "/components/split-flap-text"
+
+<PageTitle>SplitFlapText — Lumeo</PageTitle>
+
+<PageHeader Title="SplitFlapText" Description="A mechanical split-flap board. Every tile turns through its drum of characters, in order, until it shows the new phrase, and the top half of each flap falls in 3D." />
+
+<InstallUsage Component="SplitFlapText" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Departure boards, status lines, counters and hero headings that change every few seconds.</li>
+        <li>A single phrase that follows your state: set <code class="text-xs bg-muted px-1 py-0.5 rounded">Text</code> and the board flips when it changes.</li>
+        <li>No sound, no per-frame Blazor renders: a small script sequences the flips with the Web Animations API.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Departure board" Code="@_boardCode">
+        <Stack Gap="3" Align="center" Class="w-full overflow-x-auto py-2">
+            <SplitFlapText Phrases="_departures" Columns="18" FontSize="34" Gap="4" Interval="2600" OnPhraseChange="@(p => _phrase = p)" />
+            <Lumeo.Text Size="sm" Color="muted">Now showing <span class="font-mono text-foreground">@_phrase</span></Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="One phrase that follows your state" Code="@_textCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="flex flex-wrap gap-2">
+                @foreach (var s in _states)
+                {
+                    var state = s;
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_status == state ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _status = state)">@state</Button>
+                }
+            </div>
+            <div class="overflow-x-auto py-2">
+                <SplitFlapText Text="@_status" Columns="10" FontSize="36" Gap="4" Intro="false" Announce="true" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="flex flex-wrap gap-2">
+                <Lumeo.Text Size="sm" Color="muted" Class="self-center">Order</Lumeo.Text>
+                @foreach (var o in Enum.GetValues<SplitFlapText.SplitFlapOrder>())
+                {
+                    var order = o;
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_order == order ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _order = order)">@order</Button>
+                }
+                <Lumeo.Text Size="sm" Color="muted" Class="self-center ml-3">Align</Lumeo.Text>
+                @foreach (var a in Enum.GetValues<SplitFlapText.SplitFlapAlign>())
+                {
+                    var align = a;
+                    <Button Size="Button.ButtonSize.Sm" Variant="@(_align == align ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _align = align)">@align</Button>
+                }
+            </div>
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                <Switch @bind-Checked="_minimal" Label="Minimal tiles" />
+                <Switch @bind-Checked="_loop" Label="Loop" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Depth <span class="font-mono text-foreground">@_depth.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_depth" Min="0" Max="1" Step="0.05" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Glare <span class="font-mono text-foreground">@_glare.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_glare" Min="0" Max="1" Step="0.05" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Flip <span class="font-mono text-foreground">@_flip ms</span></Lumeo.Text><Slider @bind-Value="_flip" Min="40" Max="400" Step="10" /></div>
+            </div>
+            <div class="overflow-x-auto py-2">
+                <SplitFlapText Phrases="_phrasesShort" Columns="12" FontSize="34" Gap="4" Interval="2400"
+                               Order="_order" Align="_align" TileStyle="@(_minimal ? SplitFlapText.SplitFlapStyle.Minimal : SplitFlapText.SplitFlapStyle.Board)"
+                               Loop="_loop" Depth="_depth" Glare="_glare" FlipDuration="@((int)_flip)" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="A numeric drum and two rows" Code="@_numericCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="flex flex-wrap gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="NextPrice">New price</Button>
+            </div>
+            <div class="overflow-x-auto py-2">
+                <SplitFlapText Text="@_price" Characters="@SplitFlapText.NumericCharacters" Columns="6" Align="SplitFlapText.SplitFlapAlign.Right" FontSize="44" Gap="5" FlipsPerChar="12" Stagger="40" Order="SplitFlapText.SplitFlapOrder.Right" Intro="false" />
+            </div>
+            <div class="overflow-x-auto py-2">
+                <SplitFlapText Text="@("GATE C4\nBOARDING")" Columns="8" FontSize="26" Gap="3" Intro="false" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="overflow-x-auto py-2">
+            <SplitFlapText Phrases="_phrasesShort" Columns="12" FontSize="30" Gap="4" Interval="2800"
+                           style="--lumeo-split-flap-surface: var(--color-primary); --lumeo-split-flap-ink: var(--color-primary-foreground); --lumeo-split-flap-seam: var(--color-background); --lumeo-split-flap-tile-radius: 4px" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>The drum.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">Characters</code> is the order of the drum, like a real board. A tile that has to go from <code class="text-xs bg-muted px-1 py-0.5 rounded">A</code> to <code class="text-xs bg-muted px-1 py-0.5 rounded">E</code> turns through <code class="text-xs bg-muted px-1 py-0.5 rounded">B C D E</code>; with a long way to go it shows at most <code class="text-xs bg-muted px-1 py-0.5 rounded">FlipsPerChar</code> of the last characters. A character that is not on the drum flips straight to itself, and a letter is switched to the case the drum has.</li>
+        <li><strong>Columns and rows.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">Columns</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">Rows</code> default to the longest line and the most lines of your phrases. Longer lines are cut, shorter ones are padded and placed by <code class="text-xs bg-muted px-1 py-0.5 rounded">Align</code>. Use <code class="text-xs bg-muted px-1 py-0.5 rounded">\n</code> for a new row. The board is capped at 40 by 8 tiles and 200 phrases.</li>
+        <li><strong>Cycling.</strong> With a list, the board waits <code class="text-xs bg-muted px-1 py-0.5 rounded">Interval</code> after the flips settle and moves on. It waits while the board is off screen or the tab is hidden, and stops on the last phrase when <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> is off. A single <code class="text-xs bg-muted px-1 py-0.5 rounded">Text</code> never cycles and flips whenever it changes.</li>
+        <li><strong>Intro.</strong> The board starts blank and flips to the first phrase when it scrolls into view. With <code class="text-xs bg-muted px-1 py-0.5 rounded">Intro</code> off the first phrase is simply there.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> every tile swaps to its character at once.</li>
+        <li><strong>Accessibility.</strong> The tiles are hidden from assistive technology. The current phrase is exposed once, as text, in a visually hidden element; set <code class="text-xs bg-muted px-1 py-0.5 rounded">Announce</code> to have it read out politely when it changes (off by default so a cycling board stays quiet).</li>
+        <li><strong>Sound.</strong> None.</li>
+    </ul>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the board. Override them for all boards in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-split-flap { --lumeo-split-flap-surface: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-split-flap-surface: ..."</code>. There is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">The flap</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-edge</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-border)</td><td class="px-3 py-2">Outline around each tile (board style)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">The characters</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-seam</td><td class="px-3 py-2 font-mono text-[13px]">foreground at 30%</td><td class="px-3 py-2">The line where the two halves meet</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-background</td><td class="px-3 py-2 font-mono text-[13px]">transparent</td><td class="px-3 py-2">The board behind the tiles</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-shadow</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Hinge shadow (strength set by <code class="font-mono">Depth</code>)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-sheen</td><td class="px-3 py-2 font-mono text-[13px]">white</td><td class="px-3 py-2">The glare on a falling flap (strength set by <code class="font-mono">Glare</code>)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-minimal-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-background)</td><td class="px-3 py-2">Flap of the minimal style: use your page background</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-split-flap-minimal-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Characters and hinge line of the minimal style</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">SplitFlapText</Heading>
+        <PropsTable Slug="split-flap-text" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/number-ticker" class="text-primary hover:underline">NumberTicker</a> — Rolling digits for a number that changes.</li>
+        <li><a href="/components/text-reveal" class="text-primary hover:underline">TextReveal</a> — Reveal a heading word by word as it scrolls in.</li>
+    </ul>
+</div>
+
+@code {
+    private string _phrase = string.Empty;
+    private string _status = "ON TIME";
+    private string _price = "1280";
+    private int _priceStep;
+    private bool _minimal, _loop = true;
+    private double _depth = 0.5, _glare;
+    private double _flip = 120;
+    private SplitFlapText.SplitFlapOrder _order = SplitFlapText.SplitFlapOrder.Left;
+    private SplitFlapText.SplitFlapAlign _align = SplitFlapText.SplitFlapAlign.Left;
+
+    private readonly string[] _states = { "ON TIME", "BOARDING", "DELAYED", "LANDED", "CANCELLED" };
+    private readonly string[] _prices = { "1280", "999", "45", "12300", "7", "860" };
+    private readonly IReadOnlyList<string> _departures = new[] { "GATE B12 BOARDING", "LISBON ON TIME", "OSLO DELAYED 15 MIN", "NOW LANDING FROM ROME" };
+    private readonly IReadOnlyList<string> _phrasesShort = new[] { "HELLO WORLD", "FLIP FLAP", "SEE YOU SOON" };
+
+    private void NextPrice() => _price = _prices[++_priceStep % _prices.Length];
+
+    private const string _boardCode = @"<SplitFlapText Phrases=""_departures"" Columns=""18"" FontSize=""34"" Interval=""2600""
+                OnPhraseChange=""@(p => _phrase = p)"" />
+
+@code {
+    private string _phrase = """";
+    private readonly IReadOnlyList<string> _departures = new[]
+    {
+        ""GATE B12 BOARDING"", ""LISBON ON TIME"", ""OSLO DELAYED 15 MIN"", ""NOW LANDING FROM ROME"",
+    };
+}";
+
+    private const string _textCode = @"<SplitFlapText Text=""@_status"" Columns=""10"" FontSize=""36"" Intro=""false"" Announce=""true"" />
+
+@code { private string _status = ""ON TIME""; }";
+
+    private const string _optionsCode = @"<SplitFlapText Phrases=""_phrases"" Columns=""12""
+                Order=""SplitFlapText.SplitFlapOrder.Center"" Align=""SplitFlapText.SplitFlapAlign.Center""
+                TileStyle=""SplitFlapText.SplitFlapStyle.Minimal""
+                Depth=""0.8"" Glare=""0.4"" FlipDuration=""90"" Stagger=""40"" Loop=""false"" />";
+
+    private const string _numericCode = @"<SplitFlapText Text=""@_price"" Characters=""@SplitFlapText.NumericCharacters""
+                Columns=""6"" Align=""SplitFlapText.SplitFlapAlign.Right"" FlipsPerChar=""12"" />
+
+<!-- A new line in the text starts a new row. -->
+<SplitFlapText Text=""@(""GATE C4\nBOARDING"")"" Columns=""8"" />";
+
+    private const string _themeCode = @"<SplitFlapText Phrases=""_phrases"" Columns=""12""
+                style=""--lumeo-split-flap-surface: var(--color-primary);
+                       --lumeo-split-flap-ink: var(--color-primary-foreground);
+                       --lumeo-split-flap-seam: var(--color-background);
+                       --lumeo-split-flap-tile-radius: 4px"" />";
+}

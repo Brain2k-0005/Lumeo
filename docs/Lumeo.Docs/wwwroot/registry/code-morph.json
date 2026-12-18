@@ -1,0 +1,414 @@
+{
+  "name": "CodeMorph",
+  "category": "Motion",
+  "subcategory": null,
+  "description": "A code window that morphs between snippets token by token: kept tokens glide to their new spot, removed ones fade out, new ones fade in.",
+  "thumbnail": "/preview-cards/code-morph.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo.Motion",
+  "files": [
+    "UI/CodeMorph/CodeMorph.razor",
+    "UI/CodeMorph/CodeMorphEngine.cs"
+  ],
+  "dependencies": [],
+  "packageDependencies": [],
+  "cssVars": [
+    "--radius"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "CodeMorph",
+    "category": "Motion",
+    "subcategory": null,
+    "description": "A code window that morphs between snippets token by token: kept tokens glide to their new spot, removed ones fade out, new ones fade in.",
+    "nugetPackage": "Lumeo.Motion",
+    "files": [
+      "UI/CodeMorph/CodeMorph.razor",
+      "UI/CodeMorph/CodeMorphEngine.cs"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IAsyncDisposable"
+    ],
+    "parameters": [
+      {
+        "name": "Snippets",
+        "type": "IReadOnlyList<CodeSnippet>?",
+        "default": null,
+        "description": "The snippets to morph between. Defaults to null: an empty window.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Index",
+        "type": "int",
+        "default": "-1",
+        "description": "Index of the snippet shown (@bind-Index). IndexChanged reports changes made by tabs, autoplay and the methods. A negative value, the default, leaves the window uncontrolled: it keeps its own index, starting at DefaultIndex.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "IndexChanged",
+        "type": "EventCallback<int>",
+        "default": null,
+        "description": "Called with the new index whenever the window morphs to another snippet.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "DefaultIndex",
+        "type": "int",
+        "default": "0",
+        "description": "Index shown first when Index is not set. Clamped to the snippets. Defaults to 0.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Language",
+        "type": "string?",
+        "default": null,
+        "description": "Language of snippets that do not set their own. It only picks the comment style (#, -- or //). Defaults to null.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Chrome",
+        "type": "CodeMorphChrome",
+        "default": "CodeMorphChrome.Tabs",
+        "description": "Title bar style. Defaults to Tabs.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Frame",
+        "type": "CodeMorphFrame",
+        "default": "CodeMorphFrame.Inset",
+        "description": "Frame style. Defaults to Inset.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Dots",
+        "type": "CodeMorphDots",
+        "default": "CodeMorphDots.Mono",
+        "description": "Dot style of the window title bar. Defaults to Mono.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "FontSize",
+        "type": "int",
+        "default": "13",
+        "description": "Font size in pixels. Clamped to 8 to 32. Defaults to 13.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "LineHeight",
+        "type": "double",
+        "default": "1.7",
+        "description": "Line height as a multiple of the font size. Clamped to 1 to 3. Defaults to 1.7.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Radius",
+        "type": "int",
+        "default": "16",
+        "description": "Corner radius of the window in pixels. Clamped to 0 to 48. Defaults to 16.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Height",
+        "type": "int?",
+        "default": null,
+        "description": "Height of the code area in pixels. Null sizes it to the longest snippet so it never jumps between snippets. Clamped to 40 to 2000.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "LineNumbers",
+        "type": "bool",
+        "default": "true",
+        "description": "Shows line numbers in a gutter. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Focus",
+        "type": "bool",
+        "default": "true",
+        "description": "Dims the lines outside a snippet's Highlight and marks the highlighted lines with a band. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Fit",
+        "type": "bool",
+        "default": "true",
+        "description": "Scales the code down to fit narrow containers (to half its size at most). When off, long lines fade out at the right edge. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Duration",
+        "type": "int",
+        "default": "800",
+        "description": "Length of the morph in milliseconds. Clamped to 0 to 5000. Defaults to 800.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Interval",
+        "type": "int",
+        "default": "4200",
+        "description": "Milliseconds each snippet stays while autoplaying. Clamped to 500 to 600000. Defaults to 4200.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Autoplay",
+        "type": "bool",
+        "default": "true",
+        "description": "Advances through the snippets on its own while the window is in view and the tab is visible. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Loop",
+        "type": "bool",
+        "default": "true",
+        "description": "Returns to the first snippet after the last. Off stops autoplay on the last one. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "PauseOnHover",
+        "type": "bool",
+        "default": "true",
+        "description": "Holds the current snippet while the pointer is over the window or focus is inside it. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Copyable",
+        "type": "bool",
+        "default": "true",
+        "description": "Shows a button that copies the current snippet. Defaults to true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Pagination",
+        "type": "bool",
+        "default": "false",
+        "description": "Shows a row of dots under the code to switch snippets. Defaults to false.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AriaLabel",
+        "type": "string?",
+        "default": null,
+        "description": "Accessible name of the window. Null uses the localised default.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Class",
+        "type": "string?",
+        "default": null,
+        "description": "Additional CSS classes merged onto the root element.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AdditionalAttributes",
+        "type": "Dictionary<string, object>?",
+        "default": null,
+        "description": "Unmatched attributes are splatted onto the root element.",
+        "isCascading": false,
+        "captureUnmatched": true,
+        "isEditorRequired": false
+      }
+    ],
+    "events": [
+      {
+        "name": "IndexChanged",
+        "type": "EventCallback<int>",
+        "description": "Called with the new index whenever the window morphs to another snippet."
+      }
+    ],
+    "enums": [
+      {
+        "name": "CodeMorphChrome",
+        "values": [
+          "Tabs",
+          "Window",
+          "None"
+        ],
+        "description": "Title bar style."
+      },
+      {
+        "name": "CodeMorphFrame",
+        "values": [
+          "Solid",
+          "Inset"
+        ],
+        "description": "How the window is framed."
+      },
+      {
+        "name": "CodeMorphDots",
+        "values": [
+          "Mono",
+          "Color"
+        ],
+        "description": "Window dot style."
+      }
+    ],
+    "records": [
+      {
+        "name": "CodeSnippet",
+        "signature": "CodeSnippet(string Code, string? Language = null, string? Title = null, string? File = null, string? Highlight = null)",
+        "description": "One snippet of the sequence."
+      }
+    ],
+    "gotchas": [],
+    "cssVars": [
+      "--radius"
+    ],
+    "examples": [],
+    "subComponents": {},
+    "a11y": {
+      "roles": [
+        "group",
+        "tab",
+        "tablist",
+        "tabpanel"
+      ],
+      "ariaAttributes": [
+        "aria-atomic",
+        "aria-controls",
+        "aria-current",
+        "aria-hidden",
+        "aria-label",
+        "aria-labelledby",
+        "aria-live",
+        "aria-selected"
+      ],
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "End",
+        "Home"
+      ],
+      "keyboardInteractive": true,
+      "focusManaged": true
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 1,
+    "tests": 33,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": true,
+    "scale": false,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "code-morph",
+  "docsUrl": "https://lumeo.nativ.sh/components/code-morph",
+  "sourceUrl": [
+    {
+      "file": "UI/CodeMorph/CodeMorph.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo.Motion/UI/CodeMorph/CodeMorph.razor"
+    },
+    {
+      "file": "UI/CodeMorph/CodeMorphEngine.cs",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo.Motion/UI/CodeMorph/CodeMorphEngine.cs"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/CodeMorph/CodeMorph.razor",
+      "content": "@namespace Lumeo\n@implements IAsyncDisposable\n@using System.Globalization\n@using Microsoft.AspNetCore.Components.Rendering\n@using Microsoft.JSInterop\n@inject Lumeo.Services.ComponentInteropService Interop\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n<div @ref=\"_el\"\n     @attributes=\"AdditionalAttributes\"\n     class=\"@CssClass\"\n     style=\"@StyleString\"\n     data-slot=\"code-morph\"\n     data-frame=\"@(Frame == CodeMorphFrame.Solid ? \"solid\" : \"inset\")\"\n     data-chrome=\"@ChromeName\"\n     data-dots=\"@(Dots == CodeMorphDots.Color ? \"color\" : \"mono\")\"\n     data-fit=\"@(Fit ? \"on\" : \"off\")\"\n     data-focus=\"@(Focus ? \"on\" : \"off\")\"\n     role=\"group\"\n     aria-label=\"@EffectiveAriaLabel\">\n    @if (Chrome != CodeMorphChrome.None)\n    {\n        <div class=\"lumeo-cm-bar\">\n            @if (Chrome == CodeMorphChrome.Window)\n            {\n                <span class=\"lumeo-cm-dots\" aria-hidden=\"true\"><i></i><i></i><i></i></span>\n                <span class=\"lumeo-cm-file\">@CurrentFile</span>\n            }\n            else\n            {\n                <div class=\"lumeo-cm-tabs\" role=\"tablist\" aria-label=\"@L[\"CodeMorph.TabsLabel\"]\" @onkeydown=\"OnTabKeyDown\">\n                    @for (var i = 0; i < _count; i++)\n                    {\n                        var idx = i;\n                        <button type=\"button\" role=\"tab\" class=\"lumeo-cm-tab\"\n                                @ref=\"_tabRefs[idx]\"\n                                id=\"@(_id)-tab-@idx\"\n                                aria-selected=\"@(idx == _index ? \"true\" : \"false\")\"\n                                aria-controls=\"@(_id)-panel\"\n                                tabindex=\"@(idx == _index ? 0 : -1)\"\n                                data-active=\"@(idx == _index ? \"\" : null)\"\n                                @onclick=\"() => UserGoToAsync(idx)\">@TabLabel(idx)</button>\n                    }\n                </div>\n            }\n            @if (Copyable && _count > 0)\n            {\n                <button type=\"button\" class=\"lumeo-cm-copy\" @onclick=\"CopyAsync\" aria-label=\"@L[\"CodeMorph.Copy\"]\" title=\"@L[\"CodeMorph.Copy\"]\" data-copied=\"@(_copied ? \"\" : null)\">\n                    @if (_copied)\n                    {\n                        <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\" /></svg>\n                        <span>@L[\"CodeMorph.Copied\"]</span>\n                    }\n                    else\n                    {\n                        <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" /><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" /></svg>\n                    }\n                </button>\n            }\n        </div>\n    }\n    <div class=\"lumeo-cm-panel\"\n         id=\"@(_id)-panel\"\n         role=\"@(Chrome == CodeMorphChrome.Tabs && _count > 0 ? \"tabpanel\" : null)\"\n         aria-labelledby=\"@(Chrome == CodeMorphChrome.Tabs && _count > 0 ? _id + \"-tab-\" + _index : null)\">\n        <div class=\"lumeo-cm-body\">\n            <div class=\"lumeo-cm-code\">\n                @for (var l = 0; l < _lines.Count; l++)\n                {\n                    var lineNo = l + 1;\n                    <div class=\"lumeo-cm-line\" data-hl=\"@(_hl.Contains(lineNo) ? \"\" : null)\" data-dim=\"@(Focus && _hl.Count > 0 && !_hl.Contains(lineNo) ? \"\" : null)\">\n                        @if (LineNumbers)\n                        {\n                            <span class=\"lumeo-cm-ln\" aria-hidden=\"true\">@lineNo</span>\n                        }\n                        <span class=\"lumeo-cm-lc\">@Tokens(_lines[l])</span>\n                    </div>\n                }\n            </div>\n            <div class=\"lumeo-cm-ghosts\" aria-hidden=\"true\"></div>\n        </div>\n    </div>\n    @if (Pagination && _count > 1)\n    {\n        <div class=\"lumeo-cm-pager\">\n            @for (var i = 0; i < _count; i++)\n            {\n                var idx = i;\n                <button type=\"button\" class=\"lumeo-cm-pdot\" aria-label=\"@L[\"CodeMorph.GoTo\", idx + 1]\"\n                        aria-current=\"@(idx == _index ? \"true\" : null)\" data-active=\"@(idx == _index ? \"\" : null)\"\n                        @onclick=\"() => UserGoToAsync(idx)\"></button>\n            }\n        </div>\n    }\n    <span class=\"lumeo-cm-sr\" aria-live=\"polite\" aria-atomic=\"true\">@_announce</span>\n</div>\n\n@code {\n    /// <summary>One snippet of the sequence.</summary>\n    /// <param name=\"Code\">The source. Tabs become four spaces; it is cut to 20,000 characters and 400 lines.</param>\n    /// <param name=\"Language\">Overrides <see cref=\"CodeMorph.Language\"/> for this snippet. It only picks the comment style.</param>\n    /// <param name=\"Title\">Names the tab (and the window title when <c>File</c> is null).</param>\n    /// <param name=\"File\">File name shown in the window title bar.</param>\n    /// <param name=\"Highlight\">Lines to focus, as a string such as <c>\"2-4, 7\"</c> (1-based). Null focuses none.</param>\n    public sealed record CodeSnippet(string Code, string? Language = null, string? Title = null, string? File = null, string? Highlight = null);\n\n    /// <summary>Title bar style.</summary>\n    public enum CodeMorphChrome\n    {\n        /// <summary>A clickable tab per snippet.</summary>\n        Tabs,\n        /// <summary>Window dots and the file name.</summary>\n        Window,\n        /// <summary>No title bar.</summary>\n        None,\n    }\n\n    /// <summary>How the window is framed.</summary>\n    public enum CodeMorphFrame\n    {\n        /// <summary>One surface.</summary>\n        Solid,\n        /// <summary>The title bar on a tinted frame, the code in its own rounded panel with concentric corners.</summary>\n        Inset,\n    }\n\n    /// <summary>Window dot style.</summary>\n    public enum CodeMorphDots\n    {\n        /// <summary>Quiet grey dots.</summary>\n        Mono,\n        /// <summary>The classic red, yellow and green.</summary>\n        Color,\n    }\n\n    /// <summary>The snippets to morph between. Defaults to null: an empty window.</summary>\n    [Parameter] public IReadOnlyList<CodeSnippet>? Snippets { get; set; }\n\n    /// <summary>Index of the snippet shown (<c>@bind-Index</c>). <see cref=\"IndexChanged\"/> reports changes made by tabs, autoplay and the methods. A negative value, the default, leaves the window uncontrolled: it keeps its own index, starting at <see cref=\"DefaultIndex\"/>.</summary>\n    [Parameter] public int Index { get; set; } = -1;\n\n    /// <summary>Called with the new index whenever the window morphs to another snippet.</summary>\n    [Parameter] public EventCallback<int> IndexChanged { get; set; }\n\n    /// <summary>Index shown first when <see cref=\"Index\"/> is not set. Clamped to the snippets. Defaults to 0.</summary>\n    [Parameter] public int DefaultIndex { get; set; }\n\n    /// <summary>Language of snippets that do not set their own. It only picks the comment style (<c>#</c>, <c>--</c> or <c>//</c>). Defaults to null.</summary>\n    [Parameter] public string? Language { get; set; }\n\n    /// <summary>Title bar style. Defaults to <see cref=\"CodeMorphChrome.Tabs\"/>.</summary>\n    [Parameter] public CodeMorphChrome Chrome { get; set; } = CodeMorphChrome.Tabs;\n\n    /// <summary>Frame style. Defaults to <see cref=\"CodeMorphFrame.Inset\"/>.</summary>\n    [Parameter] public CodeMorphFrame Frame { get; set; } = CodeMorphFrame.Inset;\n\n    /// <summary>Dot style of the window title bar. Defaults to <see cref=\"CodeMorphDots.Mono\"/>.</summary>\n    [Parameter] public CodeMorphDots Dots { get; set; } = CodeMorphDots.Mono;\n\n    /// <summary>Font size in pixels. Clamped to 8 to 32. Defaults to 13.</summary>\n    [Parameter] public int FontSize { get; set; } = 13;\n\n    /// <summary>Line height as a multiple of the font size. Clamped to 1 to 3. Defaults to 1.7.</summary>\n    [Parameter] public double LineHeight { get; set; } = 1.7;\n\n    /// <summary>Corner radius of the window in pixels. Clamped to 0 to 48. Defaults to 16.</summary>\n    [Parameter] public int Radius { get; set; } = 16;\n\n    /// <summary>Height of the code area in pixels. Null sizes it to the longest snippet so it never jumps between snippets. Clamped to 40 to 2000.</summary>\n    [Parameter] public int? Height { get; set; }\n\n    /// <summary>Shows line numbers in a gutter. Defaults to true.</summary>\n    [Parameter] public bool LineNumbers { get; set; } = true;\n\n    /// <summary>Dims the lines outside a snippet's <c>Highlight</c> and marks the highlighted lines with a band. Defaults to true.</summary>\n    [Parameter] public bool Focus { get; set; } = true;\n\n    /// <summary>Scales the code down to fit narrow containers (to half its size at most). When off, long lines fade out at the right edge. Defaults to true.</summary>\n    [Parameter] public bool Fit { get; set; } = true;\n\n    /// <summary>Length of the morph in milliseconds. Clamped to 0 to 5000. Defaults to 800.</summary>\n    [Parameter] public int Duration { get; set; } = 800;\n\n    /// <summary>Milliseconds each snippet stays while autoplaying. Clamped to 500 to 600000. Defaults to 4200.</summary>\n    [Parameter] public int Interval { get; set; } = 4200;\n\n    /// <summary>Advances through the snippets on its own while the window is in view and the tab is visible. Defaults to true.</summary>\n    [Parameter] public bool Autoplay { get; set; } = true;\n\n    /// <summary>Returns to the first snippet after the last. Off stops autoplay on the last one. Defaults to true.</summary>\n    [Parameter] public bool Loop { get; set; } = true;\n\n    /// <summary>Holds the current snippet while the pointer is over the window or focus is inside it. Defaults to true.</summary>\n    [Parameter] public bool PauseOnHover { get; set; } = true;\n\n    /// <summary>Shows a button that copies the current snippet. Defaults to true.</summary>\n    [Parameter] public bool Copyable { get; set; } = true;\n\n    /// <summary>Shows a row of dots under the code to switch snippets. Defaults to false.</summary>\n    [Parameter] public bool Pagination { get; set; }\n\n    /// <summary>Accessible name of the window. Null uses the localised default.</summary>\n    [Parameter] public string? AriaLabel { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private readonly string _id = \"lumeo-cm-\" + Guid.NewGuid().ToString(\"N\")[..8];\n    private ElementReference _el;\n    private ElementReference[] _tabRefs = Array.Empty<ElementReference>();\n    private IJSObjectReference? _module;\n    private DotNetObjectReference<CodeMorph>? _selfRef;\n    private bool _initialized;\n    private bool _disposed;\n    private bool _morphPending;\n    private bool _copied;\n    private string? _sentSignature;\n    private string _snippetSignature = string.Empty;\n    private int _lastIndexParam = -1;\n    private int _index;\n    private int _count;\n    private int _counter;\n    private int _maxLines = 1;\n    private int _maxCols = 1;\n    private string _announce = string.Empty;\n    private List<List<CodeToken>> _lines = new();\n    private HashSet<int> _hl = new();\n    private IReadOnlyList<CodeSnippet> _snips = Array.Empty<CodeSnippet>();\n\n    private string CssClass => Cx.Merge(\"lumeo-code-morph\", Class);\n\n    private string ChromeName => Chrome switch { CodeMorphChrome.Window => \"window\", CodeMorphChrome.None => \"none\", _ => \"tabs\" };\n\n    private string EffectiveAriaLabel => AriaLabel ?? L[\"CodeMorph.Label\"];\n\n    private static string Num(double v) => v.ToString(\"0.####\", CultureInfo.InvariantCulture);\n\n    private static double Finite(double v, double fallback) => double.IsFinite(v) ? v : fallback;\n\n    private string StyleString\n    {\n        get\n        {\n            var mine = $\"--lumeo-code-morph-font-size:{Math.Clamp(FontSize, 8, 32)}px;--lumeo-code-morph-line-height:{Num(Math.Clamp(Finite(LineHeight, 1.7), 1, 3))};\"\n                     + $\"--lumeo-code-morph-radius:{Math.Clamp(Radius, 0, 48)}px;--lumeo-code-morph-lines:{_maxLines};--lumeo-code-morph-cols:{_maxCols};\"\n                     + (Height is int h ? $\"--lumeo-code-morph-height:{Math.Clamp(h, 40, 2000)}px;\" : string.Empty);\n            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue(\"style\", out var s) && s is string extra && extra.Length > 0)\n                return mine + extra;\n            return mine;\n        }\n    }\n\n    private string CurrentFile => _count == 0 ? string.Empty : (_snips[_index].File ?? _snips[_index].Title ?? string.Empty);\n\n    private string TabLabel(int i) => _snips[i].Title ?? _snips[i].File ?? (i + 1).ToString(CultureInfo.InvariantCulture);\n\n    private string LanguageOf(int i) => _snips[i].Language ?? Language ?? string.Empty;\n\n    private RenderFragment Tokens(List<CodeToken> tokens) => b =>\n    {\n        foreach (var t in tokens)\n        {\n            if (t.Key is null)\n            {\n                b.AddContent(0, t.Text);\n                continue;\n            }\n            b.OpenElement(1, \"span\");\n            b.AddAttribute(2, \"class\", \"lumeo-cm-t\");\n            b.AddAttribute(3, \"data-t\", CodeMorphEngine.KindClass(t.Kind));\n            b.AddAttribute(4, \"data-k\", t.Key);\n            b.AddContent(5, t.Text);\n            b.CloseElement();\n        }\n    };\n\n    protected override async Task OnParametersSetAsync()\n    {\n        var list = Snippets ?? Array.Empty<CodeSnippet>();\n        _snips = list;\n        _count = list.Count;\n        if (_tabRefs.Length != _count) _tabRefs = new ElementReference[_count];\n\n        var sig = string.Join('\\u0002', list.Select(s => (s?.Code ?? string.Empty).Length.ToString(CultureInfo.InvariantCulture) + \":\" + (s?.Code ?? string.Empty).GetHashCode() + \":\" + s?.Language + s?.Highlight)) + \"|\" + Language;\n        var snippetsChanged = sig != _snippetSignature;\n        var firstTime = _snippetSignature.Length == 0 && _lines.Count == 0 && !_initialized;\n        if (snippetsChanged)\n        {\n            _snippetSignature = sig;\n            Measure();\n        }\n\n        var wanted = Index >= 0 ? Index : (firstTime ? DefaultIndex : _index);\n        wanted = _count == 0 ? 0 : Math.Clamp(wanted, 0, _count - 1);\n        var indexParamChanged = Index != _lastIndexParam;\n        _lastIndexParam = Index;\n\n        if (firstTime || snippetsChanged)\n        {\n            _index = wanted;\n            BuildView(null);\n        }\n        else if (Index >= 0 && indexParamChanged && wanted != _index)\n        {\n            await MorphToAsync(wanted, notify: false, announce: false);\n        }\n    }\n\n    // The window is as tall and wide as its longest snippet, so it never jumps between snippets.\n    private void Measure()\n    {\n        var lines = 1;\n        var cols = 1;\n        for (var i = 0; i < _count; i++)\n        {\n            var capped = CodeMorphEngine.Cap(_snips[i]?.Code);\n            var n = 1;\n            var w = 0;\n            foreach (var ch in capped)\n            {\n                if (ch == '\\n') { n++; cols = Math.Max(cols, w); w = 0; }\n                else w++;\n            }\n            cols = Math.Max(cols, w);\n            lines = Math.Max(lines, n);\n        }\n        _maxLines = lines;\n        _maxCols = cols;\n    }\n\n    private void BuildView(List<List<CodeToken>>? previous)\n    {\n        if (_count == 0)\n        {\n            _lines = new();\n            _hl = new();\n            return;\n        }\n        var lines = CodeMorphEngine.Tokenize(_snips[_index].Code, LanguageOf(_index));\n        _counter = CodeMorphEngine.Assign(lines, previous, _counter);\n        _lines = lines;\n        _hl = CodeMorphEngine.ParseHighlight(_snips[_index].Highlight, lines.Count);\n    }\n\n    private async Task MorphToAsync(int target, bool notify, bool announce)\n    {\n        if (_disposed || _count == 0) return;\n        target = Math.Clamp(target, 0, _count - 1);\n        if (target == _index) return;\n        // The snapshot has to be taken while the DOM still shows the old snippet, so it comes before the state changes.\n        await CallAsync(\"snapshot\");\n        if (_disposed || target == _index) return;\n        var previous = _lines;\n        _index = target;\n        BuildView(previous);\n        _morphPending = true;\n        if (announce) _announce = L[\"CodeMorph.Snippet\", _index + 1, _count];\n        if (notify) await IndexChanged.InvokeAsync(_index);\n        await InvokeAsync(StateHasChanged);\n    }\n\n    private Task UserGoToAsync(int index) => MorphToAsync(index, notify: true, announce: true);\n\n    /// <summary>Morphs to a snippet. Out-of-range indexes are clamped.</summary>\n    public Task GoToAsync(int index) => MorphToAsync(index, notify: true, announce: true);\n\n    /// <summary>Morphs to the next snippet; from the last one wraps to the first when <see cref=\"Loop\"/> is on.</summary>\n    public Task NextAsync()\n    {\n        if (_count == 0) return Task.CompletedTask;\n        if (_index + 1 >= _count) return Loop ? MorphToAsync(0, true, true) : Task.CompletedTask;\n        return MorphToAsync(_index + 1, true, true);\n    }\n\n    /// <summary>Morphs to the previous snippet; from the first one wraps to the last when <see cref=\"Loop\"/> is on.</summary>\n    public Task PrevAsync()\n    {\n        if (_count == 0) return Task.CompletedTask;\n        if (_index == 0) return Loop ? MorphToAsync(_count - 1, true, true) : Task.CompletedTask;\n        return MorphToAsync(_index - 1, true, true);\n    }\n\n    /// <summary>Starts autoplay (even when <see cref=\"Autoplay\"/> is false).</summary>\n    public Task PlayAsync() => CallAsync(\"setPlaying\", true);\n\n    /// <summary>Stops autoplay until <see cref=\"PlayAsync\"/> is called.</summary>\n    public Task PauseAsync() => CallAsync(\"setPlaying\", false);\n\n    private async Task OnTabKeyDown(KeyboardEventArgs e)\n    {\n        if (_count < 2) return;\n        var target = e.Key switch\n        {\n            \"ArrowRight\" => (_index + 1) % _count,\n            \"ArrowLeft\" => (_index - 1 + _count) % _count,\n            \"Home\" => 0,\n            \"End\" => _count - 1,\n            _ => -1,\n        };\n        if (target < 0) return;\n        await MorphToAsync(target, true, true);\n        try { await _tabRefs[target].FocusAsync(); } catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException) { }\n    }\n\n    private async Task CopyAsync()\n    {\n        if (_count == 0) return;\n        try { await Interop.CopyToClipboard(CodeMorphEngine.PlainText(_lines)); }\n        catch (JSDisconnectedException) { return; }\n        catch (JSException) { return; }\n        _copied = true;\n        await InvokeAsync(StateHasChanged);\n        await Task.Delay(1600);\n        if (_disposed) return;\n        _copied = false;\n        await InvokeAsync(StateHasChanged);\n    }\n\n    internal Dictionary<string, object?> BuildOptions() => new()\n    {\n        [\"autoplay\"] = Autoplay && _count > 1,\n        [\"interval\"] = Math.Clamp(Interval, 500, 600000),\n        [\"loop\"] = Loop,\n        [\"pauseOnHover\"] = PauseOnHover,\n        [\"duration\"] = Math.Clamp(Duration, 0, 5000),\n        [\"fit\"] = Fit,\n        [\"cols\"] = _maxCols,\n        [\"count\"] = _count,\n    };\n\n    private static string Signature(Dictionary<string, object?> o)\n        => string.Join('|', o.Select(kv => kv.Key + \"=\" + Convert.ToString(kv.Value, CultureInfo.InvariantCulture)));\n\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        if (_disposed) return;\n        try\n        {\n            if (!_initialized)\n            {\n                if (_count == 0) return;\n                _module ??= await Interop.ImportModuleAsync(\"./_content/Lumeo.Motion/js/code-morph.js\");\n                if (_disposed) return;\n                _selfRef ??= DotNetObjectReference.Create(this);\n                var opts = BuildOptions();\n                _sentSignature = Signature(opts);\n                _initialized = true;\n                await _module.InvokeVoidAsync(\"init\", _el, opts, _selfRef);\n                return;\n            }\n            var next = BuildOptions();\n            var sig = Signature(next);\n            if (sig != _sentSignature)\n            {\n                _sentSignature = sig;\n                await _module!.InvokeVoidAsync(\"configure\", _el, next);\n            }\n            if (_morphPending)\n            {\n                _morphPending = false;\n                await _module!.InvokeVoidAsync(\"play\", _el, Math.Clamp(Duration, 0, 5000));\n            }\n        }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (JSException ex)\n        {\n            Console.Error.WriteLine($\"[Lumeo CodeMorph] {ex.Message}\");\n        }\n    }\n\n    private async Task CallAsync(string method, params object?[] extra)\n    {\n        if (!_initialized || _disposed || _module is null) return;\n        try { await _module.InvokeVoidAsync(method, [_el, .. extra]); }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (JSException) { }\n    }\n\n    /// <summary>Invoked from the JS module when the autoplay timer fires.</summary>\n    [JSInvokable]\n    public async Task Advance()\n    {\n        if (_disposed) return;\n        await InvokeAsync(NextAsync);\n    }\n\n    public async ValueTask DisposeAsync()\n    {\n        if (_disposed) return;\n        _disposed = true;\n        if (_module is not null)\n        {\n            try\n            {\n                if (_initialized) await _module.InvokeVoidAsync(\"dispose\", _el);\n                await _module.DisposeAsync();\n            }\n            catch (JSDisconnectedException) { }\n            catch (ObjectDisposedException) { }\n            catch (JSException) { }\n            _module = null;\n        }\n        _selfRef?.Dispose();\n        _selfRef = null;\n    }\n}\n"
+    },
+    {
+      "path": "UI/CodeMorph/CodeMorphEngine.cs",
+      "content": "using System.Text;\n\nnamespace Lumeo;\n\n/// <summary>What a token is, for colouring.</summary>\ninternal enum CodeTokenKind { Plain, Keyword, String, Comment, Number, Type, Punctuation, Whitespace }\n\n/// <summary>One token of a snippet. <c>Key</c> is the identity used to follow a token from one snippet to the next; whitespace has none.</summary>\ninternal sealed record CodeToken(CodeTokenKind Kind, string Text, string? Key = null);\n\n/// <summary>\n/// A small language-agnostic tokenizer and a token diff. Lumeo's core ships no syntax highlighter on purpose, so CodeMorph brings its own:\n/// it is not a parser, it only has to colour common code plausibly and give the diff stable tokens.\n/// </summary>\ninternal static class CodeMorphEngine\n{\n    internal const int MaxLines = 400;\n    internal const int MaxChars = 20_000;\n    // The diff table is (n + 1) * (m + 1) ints; above this many cells tokens in the middle are not matched (they fade instead of move).\n    internal const long MaxDiffCells = 4_000_000;\n\n    private static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)\n    {\n        \"abstract\",\"as\",\"async\",\"await\",\"base\",\"bool\",\"break\",\"case\",\"catch\",\"char\",\"class\",\"const\",\"continue\",\"default\",\"delete\",\"do\",\"double\",\n        \"else\",\"enum\",\"export\",\"extends\",\"false\",\"finally\",\"float\",\"for\",\"foreach\",\"from\",\"function\",\"get\",\"if\",\"implements\",\"import\",\"in\",\n        \"int\",\"interface\",\"internal\",\"is\",\"let\",\"long\",\"namespace\",\"new\",\"null\",\"nil\",\"of\",\"out\",\"override\",\"package\",\"private\",\"protected\",\n        \"public\",\"readonly\",\"record\",\"ref\",\"return\",\"sealed\",\"set\",\"static\",\"string\",\"struct\",\"super\",\"switch\",\"this\",\"throw\",\"true\",\"try\",\n        \"typeof\",\"using\",\"var\",\"virtual\",\"void\",\"while\",\"with\",\"yield\",\"def\",\"elif\",\"except\",\"lambda\",\"pass\",\"raise\",\"None\",\"True\",\"False\",\n        \"and\",\"or\",\"not\",\"fn\",\"impl\",\"mut\",\"pub\",\"match\",\"use\",\"mod\",\"trait\",\"where\",\"select\",\"insert\",\"update\",\"into\",\"values\",\"create\",\"table\",\n        \"func\",\"go\",\"defer\",\"chan\",\"range\",\"type\",\"val\",\"fun\",\"object\",\"when\",\"unit\",\"self\",\"end\",\"then\",\"begin\",\"module\",\"require\",\"unless\",\n    };\n\n    /// <summary>The comment style of a language: <c>\"#\"</c>, <c>\"--\"</c> or <c>\"//\"</c> (also with <c>/* */</c>).</summary>\n    private static string LineComment(string? language) => (language ?? string.Empty).Trim().ToLowerInvariant() switch\n    {\n        \"python\" or \"py\" or \"ruby\" or \"rb\" or \"bash\" or \"sh\" or \"shell\" or \"zsh\" or \"yaml\" or \"yml\" or \"toml\" or \"powershell\" or \"ps1\" or \"r\" or \"perl\" or \"dockerfile\" or \"makefile\" => \"#\",\n        \"sql\" or \"lua\" or \"haskell\" or \"hs\" or \"ada\" => \"--\",\n        _ => \"//\",\n    };\n\n    /// <summary>Normalises line endings and cuts the code to <see cref=\"MaxChars\"/> characters and <see cref=\"MaxLines\"/> lines.</summary>\n    internal static string Cap(string? code)\n    {\n        if (string.IsNullOrEmpty(code)) return string.Empty;\n        var s = code.Replace(\"\\r\\n\", \"\\n\").Replace('\\r', '\\n').Replace(\"\\t\", \"    \");\n        if (s.Length > MaxChars) s = s[..MaxChars];\n        var lines = 0;\n        for (var i = 0; i < s.Length; i++)\n        {\n            if (s[i] != '\\n') continue;\n            if (++lines >= MaxLines) { s = s[..i]; break; }\n        }\n        return s.TrimEnd('\\n');\n    }\n\n    /// <summary>Splits code into lines of tokens (after <see cref=\"Cap\"/>). Concatenating the token texts of a line gives the line back.</summary>\n    internal static List<List<CodeToken>> Tokenize(string? code, string? language)\n    {\n        var src = Cap(code);\n        var lines = new List<List<CodeToken>>();\n        var lc = LineComment(language);\n        var inBlock = false;\n        foreach (var line in src.Split('\\n'))\n        {\n            var toks = new List<CodeToken>();\n            var i = 0;\n            while (i < line.Length)\n            {\n                var c = line[i];\n                if (inBlock)\n                {\n                    var end = line.IndexOf(\"*/\", i, StringComparison.Ordinal);\n                    var stop = end < 0 ? line.Length : end + 2;\n                    toks.Add(new CodeToken(CodeTokenKind.Comment, line[i..stop]));\n                    if (end >= 0) inBlock = false;\n                    i = stop;\n                }\n                else if (char.IsWhiteSpace(c))\n                {\n                    var j = i;\n                    while (j < line.Length && char.IsWhiteSpace(line[j])) j++;\n                    toks.Add(new CodeToken(CodeTokenKind.Whitespace, line[i..j]));\n                    i = j;\n                }\n                else if (string.CompareOrdinal(line, i, lc, 0, lc.Length) == 0)\n                {\n                    toks.Add(new CodeToken(CodeTokenKind.Comment, line[i..]));\n                    i = line.Length;\n                }\n                else if (lc == \"//\" && c == '/' && i + 1 < line.Length && line[i + 1] == '*')\n                {\n                    var end = line.IndexOf(\"*/\", i + 2, StringComparison.Ordinal);\n                    var stop = end < 0 ? line.Length : end + 2;\n                    toks.Add(new CodeToken(CodeTokenKind.Comment, line[i..stop]));\n                    inBlock = end < 0;\n                    i = stop;\n                }\n                else if (c is '\"' or '\\'' or '`')\n                {\n                    var j = i + 1;\n                    while (j < line.Length)\n                    {\n                        if (line[j] == '\\\\') { j += 2; continue; }\n                        if (line[j] == c) { j++; break; }\n                        j++;\n                    }\n                    j = Math.Min(j, line.Length);\n                    toks.Add(new CodeToken(CodeTokenKind.String, line[i..j]));\n                    i = j;\n                }\n                else if (char.IsDigit(c))\n                {\n                    var j = i;\n                    while (j < line.Length && (char.IsLetterOrDigit(line[j]) || line[j] == '.' || line[j] == '_')) j++;\n                    toks.Add(new CodeToken(CodeTokenKind.Number, line[i..j]));\n                    i = j;\n                }\n                else if (char.IsLetter(c) || c == '_' || c == '$' || c == '@')\n                {\n                    var j = i + 1;\n                    while (j < line.Length && (char.IsLetterOrDigit(line[j]) || line[j] == '_' || line[j] == '$')) j++;\n                    var word = line[i..j];\n                    var kind = Keywords.Contains(word) ? CodeTokenKind.Keyword\n                        : char.IsUpper(word[0]) && word.Length > 1 ? CodeTokenKind.Type\n                        : CodeTokenKind.Plain;\n                    toks.Add(new CodeToken(kind, word));\n                    i = j;\n                }\n                else\n                {\n                    toks.Add(new CodeToken(CodeTokenKind.Punctuation, c.ToString()));\n                    i++;\n                }\n            }\n            lines.Add(toks);\n        }\n        return lines;\n    }\n\n    /// <summary>\n    /// Gives every non-whitespace token of <paramref name=\"next\"/> a key. A token that the longest common subsequence pairs with a token\n    /// of <paramref name=\"previous\"/> (same kind and text) takes that token's key, so the page can move it; all others get fresh keys\n    /// <c>n{counter}</c> and fade in. Returns the counter to continue from next time. Tokens in <paramref name=\"previous\"/> without a\n    /// partner are the removed ones.\n    /// </summary>\n    internal static int Assign(List<List<CodeToken>> next, List<List<CodeToken>>? previous, int counter)\n    {\n        var a = Flatten(previous);\n        var b = new List<(int Line, int Index, CodeToken Token)>();\n        for (var l = 0; l < next.Count; l++)\n            for (var t = 0; t < next[l].Count; t++)\n                if (next[l][t].Kind != CodeTokenKind.Whitespace) b.Add((l, t, next[l][t]));\n\n        var match = Lcs(a.Select(x => x.Token).ToList(), b.Select(x => x.Token).ToList());\n        var keyOf = new string?[b.Count];\n        for (var j = 0; j < b.Count; j++)\n            if (match[j] >= 0) keyOf[j] = a[match[j]].Token.Key;\n\n        for (var j = 0; j < b.Count; j++)\n        {\n            var key = keyOf[j] ?? \"n\" + (++counter).ToString();\n            next[b[j].Line][b[j].Index] = b[j].Token with { Key = key };\n        }\n        return counter;\n    }\n\n    private static List<(int Line, int Index, CodeToken Token)> Flatten(List<List<CodeToken>>? lines)\n    {\n        var list = new List<(int, int, CodeToken)>();\n        if (lines is null) return list;\n        for (var l = 0; l < lines.Count; l++)\n            for (var t = 0; t < lines[l].Count; t++)\n                if (lines[l][t].Kind != CodeTokenKind.Whitespace && lines[l][t].Key is not null) list.Add((l, t, lines[l][t]));\n        return list;\n    }\n\n    /// <summary>For each token of <paramref name=\"b\"/>, the index of its partner in <paramref name=\"a\"/> or -1.</summary>\n    internal static int[] Lcs(IReadOnlyList<CodeToken> a, IReadOnlyList<CodeToken> b)\n    {\n        var result = new int[b.Count];\n        Array.Fill(result, -1);\n        // Trim the common prefix and suffix: the usual edit touches a small part of the snippet.\n        var start = 0;\n        while (start < a.Count && start < b.Count && Same(a[start], b[start])) { result[start] = start; start++; }\n        var endA = a.Count - 1;\n        var endB = b.Count - 1;\n        while (endA >= start && endB >= start && Same(a[endA], b[endB])) { result[endB] = endA; endA--; endB--; }\n        var n = endA - start + 1;\n        var m = endB - start + 1;\n        if (n <= 0 || m <= 0) return result;\n        if ((long)(n + 1) * (m + 1) > MaxDiffCells) return result;\n\n        var table = new int[n + 1, m + 1];\n        for (var i = n - 1; i >= 0; i--)\n            for (var j = m - 1; j >= 0; j--)\n                table[i, j] = Same(a[start + i], b[start + j]) ? table[i + 1, j + 1] + 1 : Math.Max(table[i + 1, j], table[i, j + 1]);\n\n        int x = 0, y = 0;\n        while (x < n && y < m)\n        {\n            if (Same(a[start + x], b[start + y])) { result[start + y] = start + x; x++; y++; }\n            else if (table[x + 1, y] >= table[x, y + 1]) x++;\n            else y++;\n        }\n        return result;\n    }\n\n    private static bool Same(CodeToken p, CodeToken q) => p.Kind == q.Kind && string.Equals(p.Text, q.Text, StringComparison.Ordinal);\n\n    /// <summary>Parses a highlight spec such as <c>\"2-4, 7\"</c> into 1-based line numbers within <c>1..lineCount</c>. Bad parts are skipped.</summary>\n    internal static HashSet<int> ParseHighlight(string? spec, int lineCount)\n    {\n        var set = new HashSet<int>();\n        if (string.IsNullOrWhiteSpace(spec) || lineCount <= 0) return set;\n        foreach (var part in spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))\n        {\n            var dash = part.IndexOf('-');\n            if (dash > 0)\n            {\n                if (int.TryParse(part[..dash].Trim(), out var from) && int.TryParse(part[(dash + 1)..].Trim(), out var to))\n                {\n                    if (from > to) (from, to) = (to, from);\n                    for (var l = Math.Max(1, from); l <= Math.Min(to, lineCount); l++) set.Add(l);\n                }\n            }\n            else if (int.TryParse(part, out var one) && one >= 1 && one <= lineCount) set.Add(one);\n        }\n        return set;\n    }\n\n    internal static string KindClass(CodeTokenKind kind) => kind switch\n    {\n        CodeTokenKind.Keyword => \"kw\",\n        CodeTokenKind.String => \"str\",\n        CodeTokenKind.Comment => \"com\",\n        CodeTokenKind.Number => \"num\",\n        CodeTokenKind.Type => \"typ\",\n        CodeTokenKind.Punctuation => \"pun\",\n        _ => \"txt\",\n    };\n\n    /// <summary>The plain text of tokenized lines, for the screen-reader copy and the clipboard.</summary>\n    internal static string PlainText(List<List<CodeToken>> lines)\n    {\n        var sb = new StringBuilder();\n        for (var l = 0; l < lines.Count; l++)\n        {\n            if (l > 0) sb.Append('\\n');\n            foreach (var t in lines[l]) sb.Append(t.Text);\n        }\n        return sb.ToString();\n    }\n}\n"
+    }
+  ],
+  "slots": [],
+  "serviceDependencies": [
+    {
+      "service": "ComponentInteropService",
+      "namespace": "Lumeo.Services"
+    },
+    {
+      "service": "ILumeoLocalizer",
+      "namespace": "Lumeo.Services.Localization"
+    }
+  ],
+  "cascadingDependencies": [],
+  "relatedComponents": [
+    {
+      "name": "List",
+      "reason": "used internally"
+    }
+  ],
+  "keyboardInteractions": [
+    {
+      "key": "ArrowRight",
+      "action": "OnTabKeyDown handles ArrowRight in CodeMorph.razor"
+    },
+    {
+      "key": "ArrowLeft",
+      "action": "OnTabKeyDown handles ArrowLeft in CodeMorph.razor"
+    },
+    {
+      "key": "Home",
+      "action": "OnTabKeyDown handles Home in CodeMorph.razor"
+    },
+    {
+      "key": "End",
+      "action": "OnTabKeyDown handles End in CodeMorph.razor"
+    }
+  ],
+  "tests": [
+    "tests/Lumeo.Tests/Components/CodeMorph/CodeMorphTests.cs"
+  ],
+  "mdSummary": "# CodeMorph\n\nA code window that morphs between snippets token by token: kept tokens glide to their new spot, removed ones fade out, new ones fade in.\n\n**Package:** `Lumeo.Motion` · **Category:** Motion\n**Docs:** https://lumeo.nativ.sh/components/code-morph\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n| CodeMorph | Snippets | `IReadOnlyList<CodeSnippet>?` | `` | The snippets to morph between. Defaults to null: an empty window. |\n| CodeMorph | Index | `int` | `-1` | Index of the snippet shown (@bind-Index). IndexChanged reports changes made by tabs, autoplay and the methods. A negative value, the default, leaves the window uncontrolled: it keeps its own index, starting at DefaultIndex. |\n| CodeMorph | IndexChanged | `EventCallback<int>` | `` | Called with the new index whenever the window morphs to another snippet. |\n| CodeMorph | DefaultIndex | `int` | `0` | Index shown first when Index is not set. Clamped to the snippets. Defaults to 0. |\n| CodeMorph | Language | `string?` | `` | Language of snippets that do not set their own. It only picks the comment style (#, -- or //). Defaults to null. |\n| CodeMorph | Chrome | `CodeMorphChrome` | `CodeMorphChrome.Tabs` | Title bar style. Defaults to Tabs. |\n| CodeMorph | Frame | `CodeMorphFrame` | `CodeMorphFrame.Inset` | Frame style. Defaults to Inset. |\n| CodeMorph | Dots | `CodeMorphDots` | `CodeMorphDots.Mono` | Dot style of the window title bar. Defaults to Mono. |\n| CodeMorph | FontSize | `int` | `13` | Font size in pixels. Clamped to 8 to 32. Defaults to 13. |\n| CodeMorph | LineHeight | `double` | `1.7` | Line height as a multiple of the font size. Clamped to 1 to 3. Defaults to 1.7. |\n| CodeMorph | Radius | `int` | `16` | Corner radius of the window in pixels. Clamped to 0 to 48. Defaults to 16. |\n| CodeMorph | Height | `int?` | `` | Height of the code area in pixels. Null sizes it to the longest snippet so it never jumps between snippets. Clamped to 40 to 2000. |\n| CodeMorph | LineNumbers | `bool` | `true` | Shows line numbers in a gutter. Defaults to true. |\n| CodeMorph | Focus | `bool` | `true` | Dims the lines outside a snippet's Highlight and marks the highlighted lines with a band. Defaults to true. |\n| CodeMorph | Fit | `bool` | `true` | Scales the code down to fit narrow containers (to half its size at most). When off, long lines fade out at the right edge. Defaults to true. |\n| CodeMorph | Duration | `int` | `800` | Length of the morph in milliseconds. Clamped to 0 to 5000. Defaults to 800. |\n| CodeMorph | Interval | `int` | `4200` | Milliseconds each snippet stays while autoplaying. Clamped to 500 to 600000. Defaults to 4200. |\n| CodeMorph | Autoplay | `bool` | `true` | Advances through the snippets on its own while the window is in view and the tab is visible. Defaults to true. |\n| CodeMorph | Loop | `bool` | `true` | Returns to the first snippet after the last. Off stops autoplay on the last one. Defaults to true. |\n| CodeMorph | PauseOnHover | `bool` | `true` | Holds the current snippet while the pointer is over the window or focus is inside it. Defaults to true. |\n| CodeMorph | Copyable | `bool` | `true` | Shows a button that copies the current snippet. Defaults to true. |\n| CodeMorph | Pagination | `bool` | `false` | Shows a row of dots under the code to switch snippets. Defaults to false. |\n| CodeMorph | AriaLabel | `string?` | `` | Accessible name of the window. Null uses the localised default. |\n| CodeMorph | Class | `string?` | `` | Additional CSS classes merged onto the root element. |\n| CodeMorph | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root element. |\n\n## Slots\n- (none)\n\n## Events\n- `IndexChanged` (`EventCallback<int>`) — Called with the new index whenever the window morphs to another snippet.\n\n## Sub-components\n- (none)\n\n## Cascading values it expects\n- (none)\n\n## Services it injects\n- `ComponentInteropService` (Lumeo.Services)\n- `ILumeoLocalizer` (Lumeo.Services.Localization)\n\n## Keyboard\n- `ArrowRight` — OnTabKeyDown handles ArrowRight in CodeMorph.razor\n- `ArrowLeft` — OnTabKeyDown handles ArrowLeft in CodeMorph.razor\n- `Home` — OnTabKeyDown handles Home in CodeMorph.razor\n- `End` — OnTabKeyDown handles End in CodeMorph.razor\n\n## Example\n```razor\n<CodeMorph />\n```\n\n## CSS variables\n`--radius`\n\n## Files\n- `UI/CodeMorph/CodeMorph.razor`\n- `UI/CodeMorph/CodeMorphEngine.cs`\n"
+}
