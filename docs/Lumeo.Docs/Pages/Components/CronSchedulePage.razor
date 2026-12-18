@@ -1,0 +1,208 @@
+@page "/components/cron-schedule"
+@using System.Globalization
+
+<PageTitle>Cron Schedule — Lumeo</PageTitle>
+
+<PageHeader Title="Cron Schedule" Description="A visual display of a standard 5-field cron expression: each field with its raw token and plain-language meaning, a localised summary and an optional list of the next runs." />
+
+<InstallUsage Component="CronSchedule" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Showing what a job schedule or retention rule means, next to the raw expression an operator typed.</li>
+        <li>Giving feedback while someone edits a cron expression: a bad expression shows a clear error instead of throwing.</li>
+        <li>Previewing the next few runs of a schedule from a reference date you control.</li>
+    </ul>
+    <Lumeo.Text Size="sm" Color="muted">
+        The parser is yours too: <code class="font-mono text-[13px]">CronExpression.TryParse</code> and
+        <code class="font-mono text-[13px]">GetNextOccurrences</code> are public, so you can validate input or compute run times without rendering anything.
+        All calculation uses the clock reading and offset of the date you pass in, so there is no time-zone or daylight-saving lookup.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Default" Code="@_codeDefault">
+        <div class="w-full max-w-2xl"><CronSchedule Expression="0 9 * * 1-5" Title="Weekday stand-up reminder" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Next runs" Code="@_codeNext">
+        <div class="w-full max-w-2xl"><CronSchedule Expression="30 2 1,15 * *" Title="Invoice run" ShowNextRuns="5" ReferenceDate="_reference" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Compact: summary only" Code="@_codeCompact">
+        <div class="w-full max-w-md"><CronSchedule Expression="*/15 * * * *" ShowFields="false" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Try your own" Code="@_codeLive">
+        <div class="flex w-full max-w-2xl flex-col gap-3">
+            <Input Value="@_live" OnInput="@(e => _live = e.Value?.ToString() ?? "")" placeholder="*/10 8-17 * * MON-FRI" aria-label="Cron expression" />
+            <div class="flex flex-wrap gap-2">
+                @foreach (var sample in _samples)
+                {
+                    <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _live = sample)">@sample</Button>
+                }
+            </div>
+            <CronSchedule Expression="@_live" ShowNextRuns="3" ReferenceDate="_reference" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Invalid expressions" Code="@_codeInvalid">
+        <div class="grid w-full max-w-3xl gap-3 sm:grid-cols-2">
+            <CronSchedule Expression="*/5 * * *" />
+            <CronSchedule Expression="75 * * * *" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Other cultures" Code="@_codeCulture">
+        <div class="grid w-full max-w-3xl gap-3 sm:grid-cols-2">
+            <CronSchedule Expression="0 8,18 * * MON-FRI" ShowNextRuns="2" ReferenceDate="_reference" Culture="@_de" />
+            <CronSchedule Expression="0 8,18 * * MON-FRI" ShowNextRuns="2" ReferenceDate="_reference" Culture="@_ja" NextRunFormat="yyyy/MM/dd (ddd) HH:mm" />
+        </div>
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-3">
+            Phrases come from the localisation keys (<code class="font-mono text-[13px]">CronSchedule.*</code>) and follow the UI culture of the page;
+            <code class="font-mono text-[13px]">Culture</code> only changes how dates, times, month and weekday names are written.
+        </Lumeo.Text>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="supported-syntax" Level="2" Class="scroll-mt-20">Supported syntax</Heading>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Field</th><th class="p-2 font-medium">Allowed values</th><th class="p-2 font-medium">Names</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2">Minute</td><td class="p-2 font-mono">0-59</td><td class="p-2">-</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2">Hour</td><td class="p-2 font-mono">0-23</td><td class="p-2">-</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2">Day of month</td><td class="p-2 font-mono">1-31</td><td class="p-2">-</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2">Month</td><td class="p-2 font-mono">1-12</td><td class="p-2 font-mono">JAN-DEC</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2">Day of week</td><td class="p-2 font-mono">0-7 (0 and 7 are Sunday)</td><td class="p-2 font-mono">SUN-SAT</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">
+        Each field takes <code class="font-mono text-[13px]">*</code>, a value, a list (<code class="font-mono text-[13px]">1,15</code>), a range
+        (<code class="font-mono text-[13px]">1-5</code>) and steps (<code class="font-mono text-[13px]">*/15</code>, <code class="font-mono text-[13px]">1-10/3</code>,
+        <code class="font-mono text-[13px]">5/20</code>). When both day-of-month and day-of-week are restricted, a day matches when <em>either</em> field matches (the usual cron rule);
+        a field that starts with <code class="font-mono text-[13px]">*</code> keeps the two combined with AND. Extras such as <code class="font-mono text-[13px]">L</code>,
+        <code class="font-mono text-[13px]">#</code>, <code class="font-mono text-[13px]">?</code>, seconds and <code class="font-mono text-[13px]">@@daily</code> shortcuts are not part of the 5-field standard and show the error state.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="parser" Level="2" Class="scroll-mt-20">The CronExpression helper</Heading>
+    <Code Variant="block" Source="@_codeParser" Language="csharp" />
+    <Lumeo.Text Size="sm" Color="muted">
+        <code class="font-mono text-[13px]">GetNextOccurrence</code> returns the first minute strictly after the date you give, or <code class="font-mono text-[13px]">null</code> when nothing fires within
+        <code class="font-mono text-[13px]">CronExpression.SearchHorizonYears</code> (10) years, for example <code class="font-mono text-[13px]">0 0 31 2 *</code>.
+        <code class="font-mono text-[13px]">GetNextOccurrences</code> clamps the count to <code class="font-mono text-[13px]">CronExpression.MaxOccurrences</code> (1000); the component lists at most 50.
+        Errors are structured (<code class="font-mono text-[13px]">CronParseError</code>: kind, field, token, bounds) so you can localise them yourself.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Colours come from theme variables. Override them in your CSS, on an ancestor or per instance with <code class="font-mono text-[13px]">style="..."</code>; light and dark mode need nothing extra.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Effect</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cron-schedule-background</td><td class="p-2 font-mono text-[13px]">var(--color-card)</td><td class="p-2">Card background.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cron-schedule-border</td><td class="p-2 font-mono text-[13px]">var(--color-border)</td><td class="p-2">Border of the card and of each field tile.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cron-schedule-accent</td><td class="p-2 font-mono text-[13px]">var(--color-primary)</td><td class="p-2">The raw expression and the per-field tokens.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cron-schedule-muted</td><td class="p-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="p-2">Title, field names and secondary text.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-cron-schedule-error</td><td class="p-2 font-mono text-[13px]">var(--color-destructive)</td><td class="p-2">The invalid-expression state.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The component is display only: it has no focusable parts and adds no tab stops.</li>
+        <li>The root is a <code class="font-mono text-[13px]">role="group"</code> named by <code class="font-mono text-[13px]">Title</code> (or a localised default); the field breakdown is a description list, the next runs an ordered list of <code class="font-mono text-[13px]">&lt;time&gt;</code> elements with machine-readable <code class="font-mono text-[13px]">datetime</code> values.</li>
+        <li>An invalid expression renders a <code class="font-mono text-[13px]">role="alert"</code> message with the reason, so assistive technology announces it as soon as it appears.</li>
+        <li>Nothing animates, so <code class="font-mono text-[13px]">prefers-reduced-motion</code> needs no special case.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">CronSchedule</Heading>
+        <PropsTable Slug="cron-schedule" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/countdown" class="text-primary hover:underline">Countdown</a> — A live countdown to a single moment.</li>
+        <li><a href="/components/scheduler" class="text-primary hover:underline">Scheduler</a> — A full calendar of events with drag and drop.</li>
+        <li><a href="/components/relative-time" class="text-primary hover:underline">Relative Time</a> — "in 3 hours" style timestamps.</li>
+    </ul>
+</div>
+
+@code {
+    // A fixed Wednesday so the demos read the same on every visit.
+    private static readonly DateTimeOffset _reference = new(2025, 1, 15, 10, 30, 0, TimeSpan.Zero);
+    private static readonly CultureInfo _de = CultureInfo.GetCultureInfo("de-DE");
+    private static readonly CultureInfo _ja = CultureInfo.GetCultureInfo("ja-JP");
+
+    private string _live = "*/10 8-17 * * MON-FRI";
+    private static readonly string[] _samples = { "*/5 * * * *", "0 0 * * 0", "15 3 1 JAN,JUL *", "0 6 1 * MON", "0 0 29 2 *" };
+
+    private readonly string _codeDefault = @"<CronSchedule Expression=""0 9 * * 1-5"" Title=""Weekday stand-up reminder"" />";
+
+    private readonly string _codeNext = @"<CronSchedule Expression=""30 2 1,15 * *""
+              Title=""Invoice run""
+              ShowNextRuns=""5""
+              ReferenceDate=""@(new DateTimeOffset(2025, 1, 15, 10, 30, 0, TimeSpan.Zero))"" />
+
+<!-- ReferenceDate defaults to now. ShowNextRuns is capped at 50. -->";
+
+    private readonly string _codeCompact = @"<CronSchedule Expression=""*/15 * * * *"" ShowFields=""false"" />";
+
+    private readonly string _codeLive = @"<Input Value=""@_expression"" OnInput=""@(e => _expression = e.Value?.ToString() ?? """")"" />
+<CronSchedule Expression=""@_expression"" ShowNextRuns=""3"" />
+
+@code {
+    private string _expression = ""*/10 8-17 * * MON-FRI"";
+}";
+
+    private readonly string _codeInvalid = @"<CronSchedule Expression=""*/5 * * *"" />   <!-- 4 fields -->
+<CronSchedule Expression=""75 * * * *"" />   <!-- minute out of range -->";
+
+    private readonly string _codeCulture = @"<CronSchedule Expression=""0 8,18 * * MON-FRI""
+              ShowNextRuns=""2""
+              Culture=""@CultureInfo.GetCultureInfo(""de-DE"")"" />
+
+<CronSchedule Expression=""0 8,18 * * MON-FRI""
+              ShowNextRuns=""2""
+              Culture=""@CultureInfo.GetCultureInfo(""ja-JP"")""
+              NextRunFormat=""yyyy/MM/dd (ddd) HH:mm"" />";
+
+    private readonly string _codeParser = @"if (CronExpression.TryParse(""0 9 * * MON-FRI"", out var cron, out var error))
+{
+    // The first five runs after a reference moment (its clock reading and offset are used as-is).
+    IReadOnlyList<DateTimeOffset> runs = cron!.GetNextOccurrences(DateTimeOffset.Now, 5);
+
+    DateTimeOffset? next = cron.GetNextOccurrence(DateTimeOffset.Now);
+    bool fires = cron.Matches(new DateTimeOffset(2025, 1, 15, 9, 0, 0, TimeSpan.Zero));
+
+    foreach (CronField field in cron.Fields)
+        Console.WriteLine($""{field.Kind}: {field.Token} -> {string.Join("","", field.Values)}"");
+}
+else
+{
+    // error.Kind: Empty, FieldCount, Syntax or OutOfRange; plus error.Field, error.Token, error.Min / Max.
+    Console.WriteLine(error!.Message);
+}";
+}

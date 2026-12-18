@@ -1,0 +1,446 @@
+@namespace Lumeo
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
+@implements IAsyncDisposable
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject IComponentInteropService Interop
+
+@* KeyReveal: a masked secret with a character-by-character reveal and a copy action.
+   While masked, the DOM only holds the always-visible prefix/suffix characters and bullet glyphs; the
+   complete value is never rendered or stored in an attribute. Copying passes the value from C# straight
+   to the clipboard call. Masking is a shoulder-surfing aid, not security for client-side data. *@
+<div data-slot="key-reveal"
+     data-state="@(_revealed ? "revealed" : "masked")"
+     data-mode="@(Mode == RevealMode.Hold ? "hold" : "toggle")"
+     data-disabled="@(Disabled ? "true" : null)"
+     role="group"
+     aria-label="@EffectiveLabel"
+     class="@CssClass"
+     style="@RootStyle"
+     @onkeydown="HandleRootKeyDown"
+     @attributes="_rest">
+    @if (ShowIcon)
+    {
+        <span data-slot="key-reveal-icon" class="lumeo-keyreveal-icon" aria-hidden="true">
+            <SvgGlyph Svg="@(LumeoIcons.Key)" class="lumeo-keyreveal-glyph" />
+        </span>
+    }
+
+    <span data-slot="key-reveal-value" class="lumeo-keyreveal-value" aria-hidden="@(_revealed ? null : "true")">
+        @if (_revealed || !HasValue)
+        {
+            @if (_chars is { Length: > 0 } && _chars.Length <= MaxAnimatedChars)
+            {
+                @for (var i = 0; i < _chars.Length; i++)
+                {
+                    var idx = i;
+                    @if (IsAlwaysVisible(idx))
+                    {
+                        <span class="lumeo-keyreveal-ch">@_chars[idx]</span>
+                    }
+                    else
+                    {
+                        <span class="lumeo-keyreveal-ch lumeo-keyreveal-ch-rev" style="@DelayStyle(idx)"><span class="lumeo-keyreveal-bullet" aria-hidden="true">@MaskGlyph</span><span class="lumeo-keyreveal-real">@_chars[idx]</span></span>
+                    }
+                }
+            }
+            else if (_chars is { Length: > 0 })
+            {
+                @* Very long values skip the per-character animation. *@
+                <span class="lumeo-keyreveal-ch lumeo-keyreveal-plain">@Value</span>
+            }
+        }
+        else if (_chars.Length <= MaxAnimatedChars)
+        {
+            @for (var i = 0; i < _chars.Length; i++)
+            {
+                var idx = i;
+                <span class="lumeo-keyreveal-ch">@(IsAlwaysVisible(idx) ? _chars[idx].ToString() : MaskGlyph)</span>
+            }
+        }
+        else
+        {
+            <span class="lumeo-keyreveal-ch">@(new string(_chars, 0, _prefix) + new string(MaskGlyph[0], 8) + new string(_chars, _chars.Length - _suffix, _suffix))</span>
+        }
+    </span>
+    @if (!_revealed && HasValue)
+    {
+        <span class="sr-only">@L["KeyReveal.Hidden", EffectiveLabel]</span>
+    }
+
+    <span class="lumeo-keyreveal-actions">
+        <button type="button"
+                data-slot="key-reveal-toggle"
+                class="lumeo-keyreveal-btn"
+                disabled="@(Disabled || !HasValue)"
+                aria-pressed="@(_revealed ? "true" : "false")"
+                aria-label="@ToggleLabel"
+                title="@ToggleLabel"
+                @onpointerdown="HandlePointerDown"
+                @onpointerup="HandlePointerUp"
+                @onpointerleave="HandlePointerUp"
+                @onpointercancel="HandlePointerUp"
+                @onblur="HandleBlur"
+                @onkeydown="HandleToggleKeyDown"
+                @onkeyup="HandleToggleKeyUp"
+                @onclick="HandleToggleClick"
+                @oncontextmenu="HandleContextMenu"
+                @oncontextmenu:preventDefault="Mode == RevealMode.Hold">
+            <SvgGlyph Svg="@(_revealed ? LumeoIcons.EyeOff : LumeoIcons.Eye)" class="lumeo-keyreveal-glyph" />
+        </button>
+        @if (Copyable)
+        {
+            <button type="button"
+                    data-slot="key-reveal-copy"
+                    class="lumeo-keyreveal-btn"
+                    data-copy-state="@CopyStateAttr"
+                    disabled="@(Disabled || !HasValue)"
+                    aria-label="@CopyLabel"
+                    title="@CopyLabel"
+                    @onclick="CopyAsync">
+                <SvgGlyph Svg="@(_copyState == CopyState.Copied ? LumeoIcons.Check : LumeoIcons.Copy)" class="lumeo-keyreveal-glyph" />
+            </button>
+        }
+    </span>
+
+    @if (_revealed && HideAfter > 0)
+    {
+        <span data-slot="key-reveal-countdown" class="lumeo-keyreveal-countdown" aria-hidden="true"
+              style="@($"animation-duration:{EffectiveHideAfter.ToString(CultureInfo.InvariantCulture)}ms")"></span>
+    }
+
+    <span class="sr-only" role="status" aria-live="polite" data-slot="key-reveal-status">@StatusText</span>
+</div>
+
+@code {
+    /// <summary>How the reveal button works.</summary>
+    public enum RevealMode
+    {
+        /// <summary>The value is visible while the button is held with the pointer or Enter / Space (default).</summary>
+        Hold,
+        /// <summary>The button toggles the value, which hides again after <see cref="HideAfter"/>.</summary>
+        Toggle,
+    }
+
+    private enum CopyState { Idle, Copied, Failed }
+
+    /// <summary>The characters rendered one by one before a value falls back to plain text.</summary>
+    public const int MaxAnimatedChars = 128;
+
+    /// <summary>The longest total stagger across all revealed characters, in milliseconds.</summary>
+    public const int MaxTotalStagger = 300;
+
+    private const string MaskGlyph = "•";
+
+    /// <summary>The secret to mask. Defaults to null (nothing to show, both actions disabled). Masking is a shoulder-surfing aid and does not secure data that already reached the client; pass only values the viewer may access.</summary>
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>Accessible label of the field and its buttons. Defaults to the localised "API key".</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Hold (default) or Toggle.</summary>
+    [Parameter] public RevealMode Mode { get; set; } = RevealMode.Hold;
+
+    /// <summary>Maximum time in milliseconds the characters stay visible (in Hold mode, even if still held). 0 or less disables the timer. Default 5000.</summary>
+    [Parameter] public int HideAfter { get; set; } = 5000;
+
+    /// <summary>Number of leading characters that stay visible while masked. Default 3.</summary>
+    [Parameter] public int Prefix { get; set; } = 3;
+
+    /// <summary>Number of trailing characters that stay visible while masked. Default 4. At least one character always stays masked.</summary>
+    [Parameter] public int Suffix { get; set; } = 4;
+
+    /// <summary>Delay between the reveal of consecutive characters, in milliseconds. The total is capped at 300 ms. Default 16.</summary>
+    [Parameter] public int Stagger { get; set; } = 16;
+
+    /// <summary>Maximum width of the control in pixels. 0 or less removes the limit. Default 352.</summary>
+    [Parameter] public int Width { get; set; } = 352;
+
+    /// <summary>Corner radius in pixels. Default 18.</summary>
+    [Parameter] public int Radius { get; set; } = 18;
+
+    /// <summary>Show the key glyph before the value. Default true.</summary>
+    [Parameter] public bool ShowIcon { get; set; } = true;
+
+    /// <summary>Show a copy button that copies the complete value, also while it is masked. Default true.</summary>
+    [Parameter] public bool Copyable { get; set; } = true;
+
+    /// <summary>Keeps the value masked and disables both buttons.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Raised after the browser confirmed a successful copy.</summary>
+    [Parameter] public EventCallback OnCopy { get; set; }
+
+    /// <summary>Raised with the exception when clipboard access fails (permission denied, insecure context, ...).</summary>
+    [Parameter] public EventCallback<Exception> OnCopyError { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root element. A <c>style</c> attribute is merged with the component's own style.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _revealed;
+    private CopyState _copyState;
+    private char[] _chars = Array.Empty<char>();
+    private int _prefix;
+    private int _suffix;
+    private string? _lastValue;
+    private string? _userStyle;
+    private Dictionary<string, object>? _rest;
+    private CancellationTokenSource? _hideCts;
+    private CancellationTokenSource? _copyCts;
+    private bool _disposed;
+
+    private bool HasValue => !string.IsNullOrEmpty(Value);
+    private string EffectiveLabel => string.IsNullOrWhiteSpace(Label) ? L["KeyReveal.Label"] : Label!;
+    private string CssClass => Cx.Merge("lumeo-keyreveal", Class);
+    private int EffectiveHideAfter => Math.Clamp(HideAfter, 0, 3_600_000);
+
+    private string ToggleLabel => Mode == RevealMode.Hold
+        ? L["KeyReveal.HoldToReveal", EffectiveLabel]
+        : _revealed ? L["KeyReveal.Hide", EffectiveLabel] : L["KeyReveal.Reveal", EffectiveLabel];
+
+    private string CopyLabel => L["KeyReveal.Copy", EffectiveLabel];
+
+    private string CopyStateAttr => _copyState switch
+    {
+        CopyState.Copied => "copied",
+        CopyState.Failed => "failed",
+        _ => "idle",
+    };
+
+    private string StatusText => _copyState switch
+    {
+        CopyState.Copied => L["KeyReveal.Copied"],
+        CopyState.Failed => L["KeyReveal.CopyFailed"],
+        _ => string.Empty,
+    };
+
+    private string RootStyle
+    {
+        get
+        {
+            var parts = new List<string>(3);
+            if (Width > 0) parts.Add("max-width:" + Width.ToString(CultureInfo.InvariantCulture) + "px");
+            parts.Add("border-radius:" + Math.Max(0, Radius).ToString(CultureInfo.InvariantCulture) + "px");
+            if (!string.IsNullOrWhiteSpace(_userStyle)) parts.Add(_userStyle!.Trim().TrimEnd(';'));
+            return string.Join(';', parts);
+        }
+    }
+
+    /// <summary>
+    /// Resolves how many leading and trailing characters stay visible for a value of <paramref name="length"/> characters.
+    /// Both are clamped to zero or more, and at least one character always remains masked.
+    /// </summary>
+    internal static (int Prefix, int Suffix) ResolveVisible(int length, int prefix, int suffix)
+    {
+        if (length <= 1) return (0, 0);
+        var p = Math.Clamp(prefix, 0, length - 1);
+        var s = Math.Clamp(suffix, 0, length - 1 - p);
+        return (p, s);
+    }
+
+    /// <summary>The delay in milliseconds before the <paramref name="maskedIndex"/>-th masked character appears, with the total capped at 300 ms.</summary>
+    internal static double StaggerDelay(int maskedIndex, int maskedCount, int stagger)
+    {
+        if (maskedCount <= 1 || stagger <= 0) return 0;
+        var step = Math.Min(stagger, (double)MaxTotalStagger / (maskedCount - 1));
+        return Math.Round(step * maskedIndex, 2);
+    }
+
+    protected override void OnParametersSet()
+    {
+        var current = Value;
+        if (!string.Equals(current, _lastValue, StringComparison.Ordinal))
+        {
+            // A different value must never stay revealed.
+            HideInternal();
+            _lastValue = current;
+        }
+
+        _chars = current is null ? Array.Empty<char>() : current.ToCharArray();
+        (_prefix, _suffix) = ResolveVisible(_chars.Length, Prefix, Suffix);
+
+        if (Disabled) HideInternal();
+
+        // Merge a caller supplied style attribute with ours instead of letting it replace ours.
+        _userStyle = null;
+        _rest = AdditionalAttributes;
+        if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var style))
+        {
+            _userStyle = Convert.ToString(style, CultureInfo.InvariantCulture);
+            _rest = new Dictionary<string, object>(AdditionalAttributes);
+            _rest.Remove("style");
+        }
+    }
+
+    private bool IsAlwaysVisible(int index) => index < _prefix || index >= _chars.Length - _suffix;
+
+    private string DelayStyle(int index)
+    {
+        var maskedCount = _chars.Length - _prefix - _suffix;
+        var delay = StaggerDelay(index - _prefix, maskedCount, Stagger);
+        return "animation-delay:" + delay.ToString("0.##", CultureInfo.InvariantCulture) + "ms";
+    }
+
+    // ---- reveal state --------------------------------------------------------------------
+
+    private void RevealInternal()
+    {
+        if (_disposed || Disabled || !HasValue || _revealed) return;
+        _revealed = true;
+        StartHideTimer();
+    }
+
+    private void HideInternal()
+    {
+        CancelHideTimer();
+        _revealed = false;
+    }
+
+    private void StartHideTimer()
+    {
+        CancelHideTimer();
+        var ms = EffectiveHideAfter;
+        if (ms <= 0) return;
+        var cts = new CancellationTokenSource();
+        _hideCts = cts;
+        _ = HideAfterDelayAsync(ms, cts.Token);
+    }
+
+    private void CancelHideTimer()
+    {
+        var cts = _hideCts;
+        _hideCts = null;
+        try { cts?.Cancel(); cts?.Dispose(); } catch (ObjectDisposedException) { }
+    }
+
+    private async Task HideAfterDelayAsync(int ms, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(ms, token);
+            if (token.IsCancellationRequested || _disposed) return;
+            await InvokeAsync(() =>
+            {
+                if (_disposed || token.IsCancellationRequested) return;
+                _revealed = false;
+                _hideCts = null;
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    // ---- reveal button -------------------------------------------------------------------
+
+    private void HandlePointerDown(PointerEventArgs e)
+    {
+        if (Mode != RevealMode.Hold || e.Button > 0) return;
+        RevealInternal();
+    }
+
+    private void HandlePointerUp(PointerEventArgs e)
+    {
+        if (Mode != RevealMode.Hold) return;
+        HideInternal();
+    }
+
+    private void HandleBlur(FocusEventArgs e)
+    {
+        if (Mode != RevealMode.Hold) return;
+        HideInternal();
+    }
+
+    private void HandleToggleKeyDown(KeyboardEventArgs e)
+    {
+        if (Mode != RevealMode.Hold) return;
+        if (e.Key is "Enter" or " " or "Spacebar") RevealInternal();
+    }
+
+    private void HandleToggleKeyUp(KeyboardEventArgs e)
+    {
+        if (Mode != RevealMode.Hold) return;
+        if (e.Key is "Enter" or " " or "Spacebar") HideInternal();
+    }
+
+    private void HandleToggleClick(MouseEventArgs e)
+    {
+        if (Mode != RevealMode.Toggle) return;
+        if (_revealed) HideInternal(); else RevealInternal();
+    }
+
+    private void HandleContextMenu(MouseEventArgs e) { }
+
+    private void HandleRootKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && _revealed) HideInternal();
+    }
+
+    // ---- copy ----------------------------------------------------------------------------
+
+    private async Task CopyAsync()
+    {
+        if (_disposed || Disabled || !HasValue || !Copyable) return;
+
+        try
+        {
+            await Interop.CopyToClipboard(Value!);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (_disposed) return;
+            _copyState = CopyState.Failed;
+            ScheduleCopyReset();
+            if (OnCopyError.HasDelegate) await OnCopyError.InvokeAsync(ex);
+            return;
+        }
+
+        if (_disposed) return;
+        _copyState = CopyState.Copied;
+        ScheduleCopyReset();
+        if (OnCopy.HasDelegate) await OnCopy.InvokeAsync();
+    }
+
+    private void ScheduleCopyReset()
+    {
+        var old = _copyCts;
+        var cts = new CancellationTokenSource();
+        _copyCts = cts;
+        try { old?.Cancel(); old?.Dispose(); } catch (ObjectDisposedException) { }
+        _ = ResetCopyAsync(cts.Token);
+    }
+
+    private async Task ResetCopyAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(2000, token);
+            if (token.IsCancellationRequested || _disposed) return;
+            await InvokeAsync(() =>
+            {
+                if (_disposed || token.IsCancellationRequested) return;
+                _copyState = CopyState.Idle;
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        CancelHideTimer();
+        var cts = _copyCts;
+        _copyCts = null;
+        try { cts?.Cancel(); cts?.Dispose(); } catch (ObjectDisposedException) { }
+        return ValueTask.CompletedTask;
+    }
+}

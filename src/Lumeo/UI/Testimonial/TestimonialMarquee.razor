@@ -1,0 +1,120 @@
+@namespace Lumeo
+@using System.Globalization
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<section data-slot="testimonial-marquee"
+         data-direction="@(Direction == MarqueeDirection.Right ? "right" : "left")"
+         data-pause-on-hover="@(PauseOnHover ? "true" : "false")"
+         class="@CssClass"
+         style="@RootStyle"
+         aria-labelledby="@(HasTitle ? _titleId : null)"
+         aria-label="@(HasTitle ? null : L["Testimonial.List"])"
+         @attributes="_rest">
+    @if (HasTitle)
+    {
+        <h2 id="@_titleId" data-slot="testimonial-title" class="lumeo-testimonial-section-title">@Title</h2>
+    }
+    <div class="lumeo-testimonial-marquee-viewport">
+        <div data-slot="testimonial-marquee-track" class="lumeo-testimonial-marquee-track">
+            <ul class="lumeo-testimonial-marquee-group" role="list">
+                @if (Testimonials is not null)
+                {
+                    @foreach (var item in Testimonials)
+                    {
+                        <li class="lumeo-testimonial-marquee-item">
+                            <TestimonialCard Testimonial="@item" />
+                        </li>
+                    }
+                }
+            </ul>
+            @* The duplicate makes the loop seamless. It is hidden from assistive technology and inert so it cannot take focus. *@
+            <ul data-slot="testimonial-marquee-clone" class="lumeo-testimonial-marquee-group" role="list" aria-hidden="true" inert>
+                @if (Testimonials is not null)
+                {
+                    @foreach (var item in Testimonials)
+                    {
+                        <li class="lumeo-testimonial-marquee-item">
+                            <TestimonialCard Testimonial="@item" />
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>Which way the cards travel.</summary>
+    public enum MarqueeDirection
+    {
+        /// <summary>Cards move from right to left (default).</summary>
+        Left,
+        /// <summary>Cards move from left to right.</summary>
+        Right,
+    }
+
+    /// <summary>The duration in seconds a <see cref="Speed"/> of 1 corresponds to.</summary>
+    public const double DefaultDuration = 40;
+
+    /// <summary>The testimonials to scroll. Defaults to empty.</summary>
+    [Parameter] public IEnumerable<Testimonial>? Testimonials { get; set; }
+
+    /// <summary>Optional heading above the marquee.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Seconds one full loop takes. Default 40. Clamped to 1..3600. Ignored when <see cref="Speed"/> is set.</summary>
+    [Parameter] public double Duration { get; set; } = DefaultDuration;
+
+    /// <summary>Optional speed multiplier: 2 means twice as fast as the default 40 second loop. When set it overrides <see cref="Duration"/>. Clamped to 0.05..20.</summary>
+    [Parameter] public double? Speed { get; set; }
+
+    /// <summary>Pause the scrolling while the pointer is over the marquee or focus is inside it. Default true.</summary>
+    [Parameter] public bool PauseOnHover { get; set; } = true;
+
+    /// <summary>Scroll direction. Default <see cref="MarqueeDirection.Left"/>.</summary>
+    [Parameter] public MarqueeDirection Direction { get; set; } = MarqueeDirection.Left;
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _titleId = "tm-" + Guid.NewGuid().ToString("N")[..8];
+
+    private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
+    private string CssClass => Cx.Merge("lumeo-testimonial-marquee", Class);
+
+    /// <summary>The loop duration in seconds after applying <see cref="Speed"/>, defaults and clamping.</summary>
+    internal static double ComputeDuration(double duration, double? speed)
+    {
+        double seconds;
+        if (speed is { } s && !double.IsNaN(s) && s > 0)
+            seconds = DefaultDuration / Math.Clamp(s, 0.05, 20);
+        else
+            seconds = double.IsNaN(duration) || duration <= 0 ? DefaultDuration : duration;
+        return Math.Clamp(seconds, 1, 3600);
+    }
+
+    private double EffectiveDuration => ComputeDuration(Duration, Speed);
+
+    private string? _userStyle;
+    private Dictionary<string, object>? _rest;
+
+    private string RootStyle =>
+        "--lumeo-testimonial-marquee-duration:" + EffectiveDuration.ToString("0.###", CultureInfo.InvariantCulture) + "s"
+        + (string.IsNullOrWhiteSpace(_userStyle) ? string.Empty : ";" + _userStyle!.Trim().TrimEnd(';'));
+
+    protected override void OnParametersSet()
+    {
+        // A caller supplied style attribute is merged with ours instead of replacing it (and losing the duration).
+        _userStyle = null;
+        _rest = AdditionalAttributes;
+        if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var style))
+        {
+            _userStyle = Convert.ToString(style, CultureInfo.InvariantCulture);
+            _rest = new Dictionary<string, object>(AdditionalAttributes);
+            _rest.Remove("style");
+        }
+    }
+}
