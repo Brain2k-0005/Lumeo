@@ -128,6 +128,9 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["ClickStack"] = "Lumeo.Motion",
     ["StoryPlayer"] = "Lumeo.Motion",
     ["MorphingDock"] = "Lumeo.Motion",
+    ["CenterFlow"] = "Lumeo.Motion",
+    ["NetworkGraph"] = "Lumeo.Motion",
+    ["Pipeline"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -332,6 +335,9 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["ClickStack"] = "Motion",
     ["StoryPlayer"] = "Motion",
     ["MorphingDock"] = "Motion",
+    ["CenterFlow"] = "Motion",
+    ["NetworkGraph"] = "Motion",
+    ["Pipeline"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -491,6 +497,9 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["ClickStack"] = "A stack of cards you click through: the front card dissolves towards you and the rest step forward with a stagger.",
     ["StoryPlayer"] = "Tap-through stories: segmented progress bars, tap halves to go back or forward, hold to pause, swipe, video slides, soft blur, slide or cube transitions and Ken Burns drift.",
     ["MorphingDock"] = "Icon dock that springs open into the panel of the selected item and resizes as you switch between panels, with a spring built from stiffness and damping.",
+    ["CenterFlow"] = "A central hub with pulses travelling along curved links to two to fourteen surrounding nodes, in, out or both ways; hover lights a route, click sends a pulse.",
+    ["NetworkGraph"] = "A hub-centred node graph with auto-placement on rings, an orbit layout that turns and stops on hover, light flowing along links and arrow-key navigation between connected nodes.",
+    ["Pipeline"] = "A workflow graph where steps run as data flows between them: layered DAG layout, horizontal or vertical, edges that fill, a border beam on running steps and a live-announced step list.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

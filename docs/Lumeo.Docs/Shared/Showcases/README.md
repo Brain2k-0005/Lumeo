@@ -164,6 +164,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | AnimatedBeam | 2 nodes (CPU/Cloud icons), beam animates between them |
 | BlurFade | 3 tiles, staggered `ForceHidden` reveal on mount |
 | BorderBeam | A small pricing card with the beam looping around it |
+| CenterFlow | A hub with six icon nodes around it, pulses travelling into the hub |
 | Confetti | "Celebrate!" button — click fires a burst |
 | Dock | 4 icons, cursor-proximity magnify on hover |
 | ArcList | Eight titles on an arc beside a crossfading preview |
@@ -177,9 +178,11 @@ No exceptions were needed — every component miniaturises cleanly.
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | MorphPopover | The Feedback button, click morphs it into the form panel |
 | MorphingDock | An inline dock of three icons open on a small panel, switch to see it resize |
+| NetworkGraph | A bare hub-and-spoke graph of seven nodes with light along the links |
 | NumberTicker | Two KPI-style counters, count up on mount |
 | OrbitingIcons | Five icons orbiting a centre badge |
 | PageFlip | A small three-spread book, drag or tap to turn |
+| Pipeline | Three steps left to right, a run fills the connections |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
