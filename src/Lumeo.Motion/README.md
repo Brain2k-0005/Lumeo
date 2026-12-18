@@ -1,7 +1,7 @@
 # Lumeo.Motion
 
 Motion primitives for [Lumeo](https://www.nuget.org/packages/Lumeo) —
-`AnimatedBeam`, `BlurFade`, `BorderBeam`, `Confetti`, `Dock`, `HoldButton`, `LiquidGauge`,
+`AnimatedBeam`, `BlurFade`, `BorderBeam`, `Confetti`, `Dock`, `Envelope`, `HoldButton`, `LiquidGauge`,
 `MarkingMenu`, `Marquee`, `MorphPopover`, `NumberTicker`, `PageFlip`, `PhotoStraighten`,
 `ShimmerButton`, `SlideToConfirm`, `Sparkles`, `SpoilerText`, `TextReveal`. Magic UI / Aceternity-style components for
 high-energy Blazor interfaces. Most are pure CSS; a few use a small JS interop module.

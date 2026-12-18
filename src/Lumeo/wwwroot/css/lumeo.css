@@ -4488,3 +4488,218 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   opacity: 0.6;
 }
 /* ===== MarkingMenu submenus (#698) — end ===== */
+/* ===== Envelope (#704) =====
+   A tinted sleeve with a double-sided card inside. Colours, all CSS variables with theme values on the root
+   (override them on the element, with a preset class, or in your own CSS):
+     --lumeo-envelope-accent       sleeve tint, bands, stamps, badges      (--color-primary)
+     --lumeo-envelope-accent-ink   text on the accent                      (--color-primary-foreground)
+     --lumeo-envelope-fill         faces with tone "fill"                  (the accent)
+     --lumeo-envelope-fill-ink     text on a fill face                     (--lumeo-envelope-accent-ink)
+     --lumeo-envelope-flap-tint    how much accent the front flap takes    (8%)
+     --lumeo-envelope-plate-tint   how much accent the back plate takes    (16%)
+     --lumeo-envelope-paper        card stock                              (--color-card)
+     --lumeo-envelope-paper-ink    text on the card stock                  (--color-card-foreground)
+     --lumeo-envelope-dark         faces with tone "dark"
+     --lumeo-envelope-dark-ink     text on a dark face
+     --lumeo-envelope-notch        the colour punched out at a perforation (--color-background)
+   Sizes the component sets from its parameters: --lumeo-envelope-initial-peek, --lumeo-envelope-hover-peek. */
+.lumeo-envelope {
+  --lumeo-envelope-accent: var(--color-primary);
+  --lumeo-envelope-accent-ink: var(--color-primary-foreground);
+  --lumeo-envelope-fill: var(--lumeo-envelope-accent);
+  --lumeo-envelope-fill-ink: var(--lumeo-envelope-accent-ink);
+  --lumeo-envelope-flap-tint: 8%;
+  --lumeo-envelope-plate-tint: 16%;
+  --lumeo-envelope-paper: var(--color-card);
+  --lumeo-envelope-paper-ink: var(--color-card-foreground);
+  --lumeo-envelope-dark: color-mix(in oklab, var(--lumeo-envelope-accent) 14%, oklch(0.2 0.012 265));
+  --lumeo-envelope-dark-ink: oklch(0.97 0.004 265);
+  --lumeo-envelope-notch: var(--color-background);
+  --lumeo-envelope-radius: var(--radius-lg);
+  display: block; width: 100%; max-width: 28rem; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: var(--color-foreground); text-align: start; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
+  border-radius: var(--lumeo-envelope-radius);
+}
+.lumeo-envelope[data-variant="ivory"] {
+  --lumeo-envelope-paper: oklch(0.958 0.024 86);
+  --lumeo-envelope-paper-ink: oklch(0.27 0.022 60);
+}
+.lumeo-envelope:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 4px; }
+
+/* the five ready-made colour sets only switch variables */
+.lumeo-envelope.lumeo-envelope-emerald { --lumeo-envelope-accent: oklch(0.596 0.145 163); --lumeo-envelope-accent-ink: oklch(0.985 0.01 163); }
+.lumeo-envelope.lumeo-envelope-indigo { --lumeo-envelope-accent: oklch(0.511 0.23 277); --lumeo-envelope-accent-ink: oklch(0.985 0.01 277); }
+.lumeo-envelope.lumeo-envelope-rose { --lumeo-envelope-accent: oklch(0.645 0.215 16); --lumeo-envelope-accent-ink: oklch(0.985 0.01 16); }
+.lumeo-envelope.lumeo-envelope-lavender { --lumeo-envelope-accent: oklch(0.74 0.11 300); --lumeo-envelope-accent-ink: oklch(0.24 0.05 300); }
+.lumeo-envelope.lumeo-envelope-zinc { --lumeo-envelope-accent: oklch(0.442 0.017 286); --lumeo-envelope-accent-ink: oklch(0.985 0 0); }
+
+.lumeo-envelope-frame { display: block; container-type: inline-size; padding-top: 1rem; }
+.lumeo-envelope-box {
+  position: relative; display: block; aspect-ratio: 10 / 7; container-type: inline-size;
+  /* the room on the right is where the card pokes out; it never needs more than 23% of the whole width */
+  width: calc(100% - min(var(--lumeo-envelope-hover-peek), 23cqw));
+  font-size: clamp(9px, 2.9cqw, 14px); line-height: 1.3;
+  --lumeo-envelope-scoop: 15cqw;
+}
+.lumeo-envelope-caption { display: block; margin-top: 0.75rem; font-size: 0.75rem; line-height: 1rem; color: var(--color-muted-foreground); text-align: center; }
+
+/* sleeve: plate behind the card, flap in front of it with the thumb scoop */
+.lumeo-envelope-sleeve { display: contents; }
+.lumeo-envelope-plate, .lumeo-envelope-flap, .lumeo-envelope-scoop { position: absolute; inset: 0; display: block; border-radius: var(--lumeo-envelope-radius); pointer-events: none; }
+.lumeo-envelope-plate {
+  z-index: 0; background: color-mix(in oklab, var(--lumeo-envelope-accent) var(--lumeo-envelope-plate-tint), var(--color-card));
+  border: 1px solid color-mix(in oklab, var(--lumeo-envelope-accent) 28%, var(--color-border));
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-foreground) 10%, transparent), 0 8px 22px -10px color-mix(in oklab, var(--color-foreground) 25%, transparent);
+}
+.lumeo-envelope-tab {
+  position: absolute; left: 1.2em; bottom: 100%; width: 32%; height: 1rem; margin-bottom: -1px;
+  background: inherit; border: 1px solid color-mix(in oklab, var(--lumeo-envelope-accent) 28%, var(--color-border)); border-bottom: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+.lumeo-envelope-flap {
+  z-index: 2; background: color-mix(in oklab, var(--lumeo-envelope-accent) var(--lumeo-envelope-flap-tint), var(--color-card));
+  border: 1px solid color-mix(in oklab, var(--lumeo-envelope-accent) 22%, var(--color-border));
+  -webkit-mask-image: radial-gradient(circle at 100% 50%, transparent calc(var(--lumeo-envelope-scoop) - 0.5px), #000 var(--lumeo-envelope-scoop));
+          mask-image: radial-gradient(circle at 100% 50%, transparent calc(var(--lumeo-envelope-scoop) - 0.5px), #000 var(--lumeo-envelope-scoop));
+}
+.lumeo-envelope-scoop {
+  z-index: 2;
+  background: radial-gradient(circle at 100% 50%, transparent calc(var(--lumeo-envelope-scoop) - 1.5px),
+    color-mix(in oklab, var(--lumeo-envelope-accent) 40%, var(--color-border)) calc(var(--lumeo-envelope-scoop) - 1.5px),
+    color-mix(in oklab, var(--lumeo-envelope-accent) 40%, var(--color-border)) var(--lumeo-envelope-scoop), transparent var(--lumeo-envelope-scoop));
+}
+
+.lumeo-envelope-badge, .lumeo-envelope-emblem, .lumeo-envelope-title { position: absolute; z-index: 2; pointer-events: none; }
+.lumeo-envelope-badge {
+  top: 0.9em; left: 0.95em; display: inline-flex; align-items: center; padding: 0.2em 0.75em; border-radius: 999px;
+  background: var(--lumeo-envelope-accent); color: var(--lumeo-envelope-accent-ink);
+  font-size: 0.72em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+.lumeo-envelope-emblem {
+  top: 50%; left: 50%; display: flex; align-items: center; justify-content: center; width: 3.6em; height: 3.6em;
+  transform: translate(-50%, -50%); color: var(--lumeo-envelope-accent); font-size: 1em;
+}
+.lumeo-envelope-emblem > svg { width: 100%; height: 100%; }
+.lumeo-envelope-title { bottom: 0.9em; left: 0.95em; right: 0.95em; display: flex; flex-direction: column; gap: 0.1em; }
+.lumeo-envelope-title-main { font-size: 1.3em; font-weight: 700; line-height: 1.15; color: var(--color-foreground); }
+.lumeo-envelope-title-sub { font-size: 0.82em; color: var(--color-muted-foreground); }
+
+/* card: rests mostly inside the sleeve, pulls out on hover, lands on top when open, flips about its centre */
+.lumeo-envelope-card {
+  position: absolute; z-index: 1; top: 6%; left: 8%; width: 84%; height: 88%; display: block; perspective: 1100px;
+  transform: translateX(calc(8cqw + min(var(--lumeo-envelope-initial-peek), 14cqw)));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), z-index 0s linear 0.22s;
+}
+@media (hover: hover) {
+  .lumeo-envelope[data-stage="closed"]:hover .lumeo-envelope-card { transform: translateX(calc(8cqw + min(var(--lumeo-envelope-hover-peek), 30cqw))); }
+}
+.lumeo-envelope[data-stage="closed"]:focus-visible .lumeo-envelope-card { transform: translateX(calc(8cqw + min(var(--lumeo-envelope-hover-peek), 30cqw))); }
+.lumeo-envelope[data-stage="open"] .lumeo-envelope-card,
+.lumeo-envelope[data-stage="flipped"] .lumeo-envelope-card { z-index: 3; transform: translateX(0) scale(1.025); }
+.lumeo-envelope-flipper {
+  position: absolute; inset: 0; display: block; transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.lumeo-envelope[data-stage="flipped"] .lumeo-envelope-flipper { transform: rotateY(180deg); }
+/* auto-flip: the card first slides out, then turns */
+.lumeo-envelope[data-mode="auto-flip"][data-stage="flipped"] .lumeo-envelope-flipper { transition-delay: 0.32s; }
+
+.lumeo-envelope-face {
+  --lumeo-envelope-face-bg: var(--lumeo-envelope-paper);
+  --lumeo-envelope-face-ink: var(--lumeo-envelope-paper-ink);
+  --lumeo-envelope-face-accent: var(--lumeo-envelope-accent);
+  --lumeo-envelope-face-pad: 0.95em;
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0.45em; overflow: hidden;
+  border-radius: var(--lumeo-envelope-radius); background: var(--lumeo-envelope-face-bg); color: var(--lumeo-envelope-face-ink);
+  border: 1px solid color-mix(in oklab, var(--lumeo-envelope-face-ink) 16%, transparent);
+  box-shadow: 0 10px 28px -12px color-mix(in oklab, var(--color-foreground) 45%, transparent);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.lumeo-envelope-face-back { transform: rotateY(180deg); }
+.lumeo-envelope-face[data-tone="fill"] {
+  --lumeo-envelope-face-bg: var(--lumeo-envelope-fill); --lumeo-envelope-face-ink: var(--lumeo-envelope-fill-ink);
+  --lumeo-envelope-face-accent: var(--lumeo-envelope-fill-ink);
+}
+.lumeo-envelope-face[data-tone="dark"] {
+  --lumeo-envelope-face-bg: var(--lumeo-envelope-dark); --lumeo-envelope-face-ink: var(--lumeo-envelope-dark-ink);
+  --lumeo-envelope-face-accent: color-mix(in oklab, var(--lumeo-envelope-accent) 55%, var(--lumeo-envelope-dark-ink));
+}
+.lumeo-envelope-face > * { flex: none; min-width: 0; margin-inline: var(--lumeo-envelope-face-pad); }
+.lumeo-envelope-face > .lumeo-envelope-band, .lumeo-envelope-face > .lumeo-envelope-perforation, .lumeo-envelope-face > .lumeo-envelope-stripe { margin-inline: 0; }
+.lumeo-envelope-face > :first-child:not(.lumeo-envelope-band):not(.lumeo-envelope-stripe) { margin-top: var(--lumeo-envelope-face-pad); }
+.lumeo-envelope-face > :last-child { margin-bottom: var(--lumeo-envelope-face-pad); }
+.lumeo-envelope-face > .lumeo-envelope-perforation { margin-top: auto; }
+.lumeo-envelope-face .lumeo-envelope-title { position: static; pointer-events: auto; }
+.lumeo-envelope-face .lumeo-envelope-title-main { color: inherit; }
+.lumeo-envelope-face .lumeo-envelope-title-sub { color: inherit; opacity: 0.7; }
+.lumeo-envelope-card-title .lumeo-envelope-title-main { font-size: 1.45em; }
+
+/* parts */
+.lumeo-envelope-band {
+  display: flex; align-items: center; gap: 0.55em; padding: 0.6em var(--lumeo-envelope-face-pad);
+  background: var(--lumeo-envelope-accent); color: var(--lumeo-envelope-accent-ink);
+  font-size: 0.82em; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+}
+.lumeo-envelope-face[data-tone="fill"] > .lumeo-envelope-band { background: color-mix(in oklab, var(--lumeo-envelope-fill-ink) 16%, transparent); color: var(--lumeo-envelope-fill-ink); }
+.lumeo-envelope-band-icon { display: inline-flex; width: 1.2em; height: 1.2em; }
+.lumeo-envelope-band-icon > svg { width: 100%; height: 100%; }
+.lumeo-envelope-band-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lumeo-envelope-band-aside { flex: none; opacity: 0.9; font-variant-numeric: tabular-nums; }
+.lumeo-envelope-stat { display: flex; flex-direction: column; gap: 0.1em; min-width: 0; }
+.lumeo-envelope-stat-label { font-size: 0.62em; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; opacity: 0.6; }
+.lumeo-envelope-stat-value { font-size: 0.98em; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lumeo-envelope-stat-list {
+  display: flex; flex-direction: column; gap: 0.3em; padding: 0.5em 0.7em; border-radius: 0.5em;
+  background: color-mix(in oklab, var(--lumeo-envelope-face-ink) 8%, transparent);
+}
+.lumeo-envelope-stat-list > .lumeo-envelope-stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 0.8em; margin: 0; }
+.lumeo-envelope-stamp {
+  align-self: flex-start; display: inline-flex; flex-direction: column; align-items: center; gap: 0.05em; padding: 0.2em 0.7em;
+  border: 0.16em double var(--lumeo-envelope-face-accent); border-radius: 0.3em; color: var(--lumeo-envelope-face-accent);
+  transform: rotate(-6deg); text-transform: uppercase; letter-spacing: 0.14em; font-weight: 800; font-size: 1.05em; line-height: 1.2;
+}
+.lumeo-envelope-stamp-note { font-size: 0.55em; font-weight: 600; letter-spacing: 0.1em; opacity: 0.85; }
+.lumeo-envelope-perforation { position: relative; display: block; height: 0; border-top: 0.14em dashed color-mix(in oklab, var(--lumeo-envelope-face-ink) 35%, transparent); }
+.lumeo-envelope-perforation::before, .lumeo-envelope-perforation::after {
+  content: ""; position: absolute; top: 50%; width: 1.2em; height: 1.2em; margin-top: -0.6em; border-radius: 50%;
+  background: var(--lumeo-envelope-notch);
+}
+.lumeo-envelope-perforation::before { left: -0.6em; }
+.lumeo-envelope-perforation::after { right: -0.6em; }
+.lumeo-envelope-label { font-size: 0.64em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.65; }
+.lumeo-envelope-live-dot { position: relative; display: inline-block; flex: none; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--lumeo-envelope-face-accent); }
+.lumeo-envelope-live-dot::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit;
+  animation: lumeo-envelope-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes lumeo-envelope-ping { 0% { transform: scale(1); opacity: 0.7; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+.lumeo-envelope-barcode { display: flex; flex-direction: column; gap: 0.25em; min-width: 0; }
+.lumeo-envelope-barcode-bars { display: block; width: 100%; height: 2.3em; }
+.lumeo-envelope-barcode-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6em; letter-spacing: 0.22em; text-align: center; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* layout helpers the ready-made designs use */
+.lumeo-envelope-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5em 0.9em; }
+.lumeo-envelope-row > .lumeo-envelope-barcode { flex: 1 1 8em; }
+.lumeo-envelope-inline { display: inline-flex; align-items: center; gap: 0.45em; }
+.lumeo-envelope-route { font-size: 1.35em; font-weight: 700; line-height: 1.15; }
+.lumeo-envelope-route-pair { display: flex; align-items: center; gap: 0.6em; font-size: 1.9em; letter-spacing: 0.03em; }
+.lumeo-envelope-route-line { flex: 1 1 auto; height: 0; border-top: 0.09em dashed currentColor; opacity: 0.45; }
+.lumeo-envelope-text { font-size: 0.82em; line-height: 1.45; opacity: 0.85; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.lumeo-envelope-quote { padding-inline-start: 0.7em; border-inline-start: 0.22em solid var(--lumeo-envelope-face-accent); font-size: 0.95em; font-weight: 600; font-style: italic; line-height: 1.35; }
+.lumeo-envelope-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72em; letter-spacing: 0.08em; overflow-wrap: anywhere; }
+.lumeo-envelope-muted { opacity: 0.6; }
+.lumeo-envelope-chip {
+  width: 2.8em; height: 2.1em; border-radius: 0.4em;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--lumeo-envelope-face-accent) 85%, transparent), color-mix(in oklab, var(--lumeo-envelope-face-accent) 45%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lumeo-envelope-face-ink) 35%, transparent);
+  background-image: linear-gradient(90deg, transparent 32%, color-mix(in oklab, var(--lumeo-envelope-face-bg) 55%, transparent) 33% 34%, transparent 35% 65%, color-mix(in oklab, var(--lumeo-envelope-face-bg) 55%, transparent) 66% 67%, transparent 68%),
+    linear-gradient(135deg, color-mix(in oklab, var(--lumeo-envelope-face-accent) 85%, transparent), color-mix(in oklab, var(--lumeo-envelope-face-accent) 45%, transparent));
+}
+.lumeo-envelope-stripe { height: 1.9em; margin-top: 1.1em; background: color-mix(in oklab, var(--lumeo-envelope-face-ink) 14%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-envelope-card, .lumeo-envelope-flipper { transition: none !important; }
+  .lumeo-envelope-live-dot::after { animation: none; }
+}
+/* ===== Envelope (#704) — end ===== */

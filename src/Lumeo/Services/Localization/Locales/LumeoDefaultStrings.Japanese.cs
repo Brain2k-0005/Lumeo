@@ -4,6 +4,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ja = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "封筒",
+        ["Envelope.TapToOpen"] = "タップして開く",
+        ["Envelope.TapToFlip"] = "タップして裏返す",
+        ["Envelope.TapToClose"] = "タップして閉じる",
+        ["Envelope.Passenger"] = "乗客",
+        ["Envelope.Date"] = "日付",
+        ["Envelope.Departs"] = "出発",
+        ["Envelope.Seat"] = "座席",
+        ["Envelope.Train"] = "列車",
+        ["Envelope.Flight"] = "便名",
+        ["Envelope.Gate"] = "ゲート",
+        ["Envelope.Boarding"] = "搭乗",
+        ["Envelope.Cabin"] = "クラス",
+        ["Envelope.ETicket"] = "eチケット",
+        ["Envelope.SmartCard.AccessId"] = "ID",
+        ["Envelope.SmartCard.Expires"] = "有効期限",
+        ["Envelope.SmartCard.Chip"] = "チップ",
         // DataGrid
         ["DataGrid.NoData"] = "データがありません",
         ["DataGrid.NoDataFiltered"] = "現在のフィルターに一致する行がありません",

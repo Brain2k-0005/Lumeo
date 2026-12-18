@@ -4,6 +4,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fa = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "پاکت",
+        ["Envelope.TapToOpen"] = "برای باز کردن ضربه بزنید",
+        ["Envelope.TapToFlip"] = "برای چرخاندن ضربه بزنید",
+        ["Envelope.TapToClose"] = "برای بستن ضربه بزنید",
+        ["Envelope.Passenger"] = "مسافر",
+        ["Envelope.Date"] = "تاریخ",
+        ["Envelope.Departs"] = "حرکت",
+        ["Envelope.Seat"] = "صندلی",
+        ["Envelope.Train"] = "قطار",
+        ["Envelope.Flight"] = "پرواز",
+        ["Envelope.Gate"] = "گیت",
+        ["Envelope.Boarding"] = "سوار شدن",
+        ["Envelope.Cabin"] = "کلاس",
+        ["Envelope.ETicket"] = "بلیت الکترونیکی",
+        ["Envelope.SmartCard.AccessId"] = "شناسه",
+        ["Envelope.SmartCard.Expires"] = "انقضا",
+        ["Envelope.SmartCard.Chip"] = "تراشه",
         // SelectionBar / SlashMenu
         ["SelectionBar.Selected"] = "انتخاب شده",
         ["SelectionBar.Deselect"] = "لغو انتخاب",

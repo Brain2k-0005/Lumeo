@@ -4,6 +4,24 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Tr = new Dictionary<string, string>
     {
+        // Envelope (#704)
+        ["Envelope.Label"] = "Zarf",
+        ["Envelope.TapToOpen"] = "Açmak için dokunun",
+        ["Envelope.TapToFlip"] = "Çevirmek için dokunun",
+        ["Envelope.TapToClose"] = "Kapatmak için dokunun",
+        ["Envelope.Passenger"] = "Yolcu",
+        ["Envelope.Date"] = "Tarih",
+        ["Envelope.Departs"] = "Kalkış",
+        ["Envelope.Seat"] = "Koltuk",
+        ["Envelope.Train"] = "Tren",
+        ["Envelope.Flight"] = "Uçuş",
+        ["Envelope.Gate"] = "Kapı",
+        ["Envelope.Boarding"] = "Biniş",
+        ["Envelope.Cabin"] = "Sınıf",
+        ["Envelope.ETicket"] = "E-bilet",
+        ["Envelope.SmartCard.AccessId"] = "Kimlik",
+        ["Envelope.SmartCard.Expires"] = "Bitiş",
+        ["Envelope.SmartCard.Chip"] = "Çip",
         // DataGrid
         ["DataGrid.NoData"] = "Veri yok",
         ["DataGrid.NoDataFiltered"] = "Geçerli filtrelerle eşleşen satır yok",

@@ -1,0 +1,35 @@
+@namespace Lumeo
+
+@if (_rows.Count > 0)
+{
+    <span class="@CssClass" data-slot="envelope-stat-list" @attributes="AdditionalAttributes">
+        @foreach (var item in _rows)
+        {
+            <EnvelopeStat Label="@item.Label" Value="@item.Value" />
+        }
+    </span>
+}
+
+@code {
+    /// <summary>One row of an <see cref="EnvelopeStatList"/>.</summary>
+    public record EnvelopeStatItem(string? Label, string? Value);
+
+    /// <summary>The rows. Rows without a value are skipped; nothing renders without rows.</summary>
+    [Parameter] public IEnumerable<EnvelopeStatItem>? Items { get; set; }
+
+    /// <summary>Additional CSS classes.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private List<EnvelopeStatItem> _rows = new();
+
+    private string CssClass => Cx.Merge("lumeo-envelope-stat-list", Class);
+
+    protected override void OnParametersSet()
+        => _rows = (Items ?? Enumerable.Empty<EnvelopeStatItem>())
+            .Where(i => i is not null && !string.IsNullOrWhiteSpace(i.Value))
+            .Take(12)
+            .ToList();
+}
