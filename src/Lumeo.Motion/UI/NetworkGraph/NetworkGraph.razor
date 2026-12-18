@@ -1,0 +1,398 @@
+@namespace Lumeo
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+@inject Lumeo.Services.IComponentInteropService Interop
+
+<div @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="network-graph"
+     data-layout="@(Layout == GraphLayout.Orbit ? "orbit" : "web")"
+     data-variant="@(Variant == GraphVariant.Bare ? "bare" : "tray")"
+     data-flow="@(Flow ? "true" : "false")"
+     data-active="@(_active >= 0 ? "true" : "false")">
+    <div class="lumeo-network-graph-stage" role="list" aria-label="@EffectiveAriaLabel">
+        @if (Layout == GraphLayout.Orbit)
+        {
+            @for (var ring = 0; ring < _ringCount; ring++)
+            {
+                var r = ring;
+                <div @key="r" class="lumeo-network-graph-ring" role="presentation" style="@RingStyle(r)">
+                    <svg class="lumeo-network-graph-lines" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                        @foreach (var link in _links.Where(x => x.Ring == r))
+                        {
+                            @LineMarkup(link)
+                        }
+                    </svg>
+                    @foreach (var n in _nodes.Where(x => x.Ring == r && !x.IsHub))
+                    {
+                        @NodeMarkup(n)
+                    }
+                </div>
+            }
+            @foreach (var n in _nodes.Where(x => x.IsHub))
+            {
+                @NodeMarkup(n)
+            }
+        }
+        else
+        {
+            <svg class="lumeo-network-graph-lines" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                @foreach (var link in _links)
+                {
+                    @LineMarkup(link)
+                }
+            </svg>
+            @foreach (var n in _nodes)
+            {
+                @NodeMarkup(n)
+            }
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>How the nodes are arranged.</summary>
+    public enum GraphLayout
+    {
+        /// <summary>A still map.</summary>
+        Web,
+        /// <summary>Rings that turn, and stop on hover or focus.</summary>
+        Orbit,
+    }
+
+    /// <summary>The surface behind the graph.</summary>
+    public enum GraphVariant
+    {
+        /// <summary>A lit card.</summary>
+        Tray,
+        /// <summary>No surface.</summary>
+        Bare,
+    }
+
+    /// <summary>Size of a node's face.</summary>
+    public enum NodeFaceSize
+    {
+        /// <summary>Small.</summary>
+        Sm,
+        /// <summary>Medium (the default).</summary>
+        Md,
+        /// <summary>Large (the default for the hub).</summary>
+        Lg,
+    }
+
+    /// <summary>One node of the graph.</summary>
+    /// <param name="Id">Unique id; links refer to it. A repeated id is ignored.</param>
+    /// <param name="Label">Accessible name, shown on hover and focus.</param>
+    /// <param name="Role">Optional second line of the label, shown from small screens up.</param>
+    /// <param name="ImageUrl">Face image. Wins over <paramref name="Icon"/> and <paramref name="Fallback"/>.</param>
+    /// <param name="Icon">Face content when there is no image.</param>
+    /// <param name="Fallback">Face text when there is neither; initials of the label when null.</param>
+    /// <param name="X">Web layout only: position in percent (0-100). Give both X and Y, or neither to auto-place.</param>
+    /// <param name="Y">Web layout only: position in percent (0-100).</param>
+    /// <param name="Size">Face size. Null picks one from the node's role in the graph.</param>
+    public sealed record NetworkNode(string Id, string Label, string? Role = null, string? ImageUrl = null,
+        RenderFragment? Icon = null, string? Fallback = null, double? X = null, double? Y = null, NodeFaceSize? Size = null);
+
+    /// <summary>A connection between two nodes, by id. The direction is irrelevant; unknown ids are ignored.</summary>
+    public sealed record NetworkLink(string Source, string Target);
+
+    /// <summary>The nodes. At most 200 are drawn; ones with a missing or repeated id are skipped. Defaults to none.</summary>
+    [Parameter] public IReadOnlyList<NetworkNode>? Nodes { get; set; }
+
+    /// <summary>The links. At most 1000 are used; ones with an unknown id, a self loop or a repeat are skipped. Defaults to none.</summary>
+    [Parameter] public IReadOnlyList<NetworkLink>? Links { get; set; }
+
+    /// <summary>Id of the node placed in the centre, drawn larger with a soft pulse. Leave it null for a map without a hub.</summary>
+    [Parameter] public string? HubId { get; set; }
+
+    /// <summary>A still map, or rings that turn. Defaults to <see cref="GraphLayout.Web"/>.</summary>
+    [Parameter] public GraphLayout Layout { get; set; } = GraphLayout.Web;
+
+    /// <summary>A lit card, or no surface. Defaults to <see cref="GraphVariant.Tray"/>.</summary>
+    [Parameter] public GraphVariant Variant { get; set; } = GraphVariant.Tray;
+
+    /// <summary>Light travelling along the links. Off with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Flow { get; set; } = true;
+
+    /// <summary>Turning speed multiplier for the orbit layout. Clamped to 0.1-10. Defaults to 1.</summary>
+    [Parameter] public double OrbitSpeed { get; set; } = 1;
+
+    /// <summary>Accessible name of the graph. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called with the node's id when it is clicked or activated by keyboard.</summary>
+    [Parameter] public EventCallback<string> OnNodeClick { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int MaxNodes = 200;
+    internal const int MaxLinks = 1000;
+
+    internal sealed record NodePlacement(int Index, NetworkNode Source, double X, double Y, int Ring, bool IsHub, NodeFaceSize Size, bool AutoPlaced);
+
+    internal sealed record LinkEdge(int From, int To, int Ring);
+
+    private readonly string _id = "lumeo-ng-" + Guid.NewGuid().ToString("N")[..8];
+    private List<NodePlacement> _nodes = new();
+    private List<LinkEdge> _links = new();
+    private List<List<int>> _neighbours = new();
+    private int _ringCount;
+    private int _active = -1;
+    private int _tab;
+
+    /// <summary>The nodes as placed (after caps, duplicate removal and auto-placement). For tests and tooling.</summary>
+    internal IReadOnlyList<NodePlacement> PlacedNodes => _nodes;
+
+    /// <summary>The links that were kept, as node indices.</summary>
+    internal IReadOnlyList<LinkEdge> KeptLinks => _links;
+
+    private string CssClass => Cx.Merge("lumeo-network-graph", Class);
+    private string EffectiveAriaLabel => AriaLabel ?? L["NetworkGraph.AriaLabel"];
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = "--lumeo-network-graph-speed:" + GraphGeometry.F(Math.Clamp(GraphGeometry.Finite(OrbitSpeed, 1), 0.1, 10)) + ";";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    private string RingStyle(int ring)
+    {
+        var speed = Math.Clamp(GraphGeometry.Finite(OrbitSpeed, 1), 0.1, 10);
+        var seconds = 70 * (1 + 0.45 * ring) / speed;
+        return $"--lumeo-ng-duration:{GraphGeometry.F(seconds)}s;--lumeo-ng-dir:{(ring % 2 == 0 ? "normal" : "reverse")};";
+    }
+
+    protected override void OnParametersSet()
+    {
+        // 1. nodes: caps, skip blanks and repeats
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var source = new List<NetworkNode>();
+        foreach (var n in Nodes ?? [])
+        {
+            if (source.Count >= MaxNodes) break;
+            if (n is null || string.IsNullOrEmpty(n.Id) || !seen.TryAdd(n.Id, source.Count)) continue;
+            source.Add(n);
+        }
+
+        var hub = !string.IsNullOrEmpty(HubId) && seen.TryGetValue(HubId, out var h) ? h : -1;
+        var orbit = Layout == GraphLayout.Orbit;
+
+        // 2. placement: hub in the centre, explicit X/Y (web only), the rest on rings
+        var auto = new List<int>();
+        for (var i = 0; i < source.Count; i++)
+        {
+            if (i == hub) continue;
+            var n = source[i];
+            var explicitPos = !orbit && n.X is { } x && n.Y is { } y && double.IsFinite(x) && double.IsFinite(y);
+            if (!explicitPos) auto.Add(i);
+        }
+        var ringRadius = 40.0;
+        var rings = GraphGeometry.PlaceRings(auto.Count, 50, 50, ringRadius);
+        var ringCount = auto.Count == 0 ? 0 : GraphGeometry.RingCountFor(auto.Count);
+        var counts = GraphGeometry.RingCounts(auto.Count);
+        ringCount = counts.Length;
+
+        var placed = new NodePlacement?[source.Count];
+        for (var k = 0; k < auto.Count; k++)
+        {
+            var i = auto[k];
+            var p = rings[k];
+            var size = source[i].Size ?? (ringCount >= 3 && p.Ring == ringCount - 1 ? NodeFaceSize.Sm : NodeFaceSize.Md);
+            placed[i] = new NodePlacement(i, source[i], p.X, p.Y, p.Ring, false, size, true);
+        }
+        for (var i = 0; i < source.Count; i++)
+        {
+            if (placed[i] is not null) continue;
+            var n = source[i];
+            if (i == hub)
+                placed[i] = new NodePlacement(i, n, 50, 50, -1, true, n.Size ?? NodeFaceSize.Lg, false);
+            else
+                placed[i] = new NodePlacement(i, n, Math.Clamp(n.X!.Value, 0, 100), Math.Clamp(n.Y!.Value, 0, 100), -1, false, n.Size ?? NodeFaceSize.Md, false);
+        }
+        _nodes = placed.Select(p => p!).ToList();
+        _ringCount = orbit ? ringCount : 0;
+
+        // 3. links: unknown ids, self loops and repeats are dropped; capped
+        var neighbours = Enumerable.Range(0, source.Count).Select(_ => new List<int>()).ToList();
+        var links = new List<LinkEdge>();
+        var pairs = new HashSet<(int, int)>();
+        foreach (var l in Links ?? [])
+        {
+            if (links.Count >= MaxLinks) break;
+            if (l is null || l.Source is null || l.Target is null) continue;
+            if (!seen.TryGetValue(l.Source, out var a) || !seen.TryGetValue(l.Target, out var b) || a == b) continue;
+            if (!pairs.Add((Math.Min(a, b), Math.Max(a, b)))) continue;
+            // orbit: a link turns with its ring, so only links inside one ring or between a ring and the hub can be drawn
+            var ra = _nodes[a].Ring;
+            var rb = _nodes[b].Ring;
+            int ring;
+            if (!orbit) ring = -1;
+            else if (a == hub) ring = rb;
+            else if (b == hub) ring = ra;
+            else ring = ra == rb ? ra : -2;
+            links.Add(new LinkEdge(a, b, ring));
+            neighbours[a].Add(b);
+            neighbours[b].Add(a);
+        }
+        _links = links;
+        _neighbours = neighbours;
+        if (_active >= _nodes.Count) _active = -1;
+        if (_tab >= _nodes.Count) _tab = 0;
+    }
+
+    private RenderFragment LineMarkup(LinkEdge link) => builder =>
+    {
+        // rendered through markup below so lit/dim state stays in one place
+        var a = _nodes[link.From];
+        var b = _nodes[link.To];
+        var state = LinkState(link);
+        var seq = 0;
+        builder.OpenElement(seq++, "line");
+        builder.AddAttribute(seq++, "class", "lumeo-network-graph-line");
+        builder.AddAttribute(seq++, "x1", GraphGeometry.F(a.X));
+        builder.AddAttribute(seq++, "y1", GraphGeometry.F(a.Y));
+        builder.AddAttribute(seq++, "x2", GraphGeometry.F(b.X));
+        builder.AddAttribute(seq++, "y2", GraphGeometry.F(b.Y));
+        builder.AddAttribute(seq++, "data-state", state);
+        builder.CloseElement();
+        if (Flow)
+        {
+            builder.OpenElement(seq++, "line");
+            builder.AddAttribute(seq++, "class", "lumeo-network-graph-flow");
+            builder.AddAttribute(seq++, "x1", GraphGeometry.F(a.X));
+            builder.AddAttribute(seq++, "y1", GraphGeometry.F(a.Y));
+            builder.AddAttribute(seq++, "x2", GraphGeometry.F(b.X));
+            builder.AddAttribute(seq++, "y2", GraphGeometry.F(b.Y));
+            builder.AddAttribute(seq++, "pathLength", "100");
+            builder.AddAttribute(seq++, "data-state", state);
+            builder.AddAttribute(seq++, "style", $"animation-delay:-{GraphGeometry.F(link.From * 0.7 % 6)}s;animation-duration:{GraphGeometry.F(4 + link.To * 0.37 % 3)}s;");
+            builder.CloseElement();
+        }
+    };
+
+    private string LinkState(LinkEdge link)
+    {
+        if (_active < 0) return "idle";
+        return link.From == _active || link.To == _active ? "lit" : "dim";
+    }
+
+    private string NodeState(int index)
+    {
+        if (_active < 0) return "idle";
+        return index == _active ? "active" : _neighbours[_active].Contains(index) ? "lit" : "dim";
+    }
+
+    private RenderFragment NodeMarkup(NodePlacement n) => __builder =>
+    {
+        var label = n.Source.Label ?? string.Empty;
+        var count = _neighbours[n.Index].Count;
+        var domId = $"{_id}-{n.Index}";
+        var size = n.Size.ToString().ToLowerInvariant();
+        <div @key="n.Index" class="lumeo-network-graph-node" role="listitem" data-hub="@(n.IsHub ? "true" : "false")" data-size="@size"
+             data-state="@NodeState(n.Index)"
+             style="@($"left:{GraphGeometry.F(n.X)}%;top:{GraphGeometry.F(n.Y)}%;")">
+            <button type="button" id="@domId" class="lumeo-network-graph-face"
+                    tabindex="@(n.Index == _tab ? 0 : -1)"
+                    aria-label="@label"
+                    aria-describedby="@(domId)-d"
+                    @onpointerenter="() => SetActive(n.Index)"
+                    @onpointerleave="() => SetActive(-1)"
+                    @onfocus="() => OnFocused(n.Index)"
+                    @onblur="() => SetActive(-1)"
+                    @onclick="() => OnNodeClick.InvokeAsync(n.Source.Id)"
+                    @onkeydown="e => OnKey(n.Index, e)">
+                @if (!string.IsNullOrEmpty(n.Source.ImageUrl))
+                {
+                    <img class="lumeo-network-graph-image" src="@n.Source.ImageUrl" alt="" loading="lazy" draggable="false" />
+                }
+                else if (n.Source.Icon is not null)
+                {
+                    <span class="lumeo-network-graph-icon" aria-hidden="true">@n.Source.Icon</span>
+                }
+                else
+                {
+                    <span class="lumeo-network-graph-initials" aria-hidden="true">@(n.Source.Fallback ?? Initials(label))</span>
+                }
+            </button>
+            <span id="@(domId)-d" class="lumeo-network-graph-sr">@string.Format(CultureInfo.CurrentCulture, L["NetworkGraph.Connections"], count)</span>
+            <span class="lumeo-network-graph-label" aria-hidden="true">
+                <span class="lumeo-network-graph-label-name">@label</span>
+                @if (!string.IsNullOrWhiteSpace(n.Source.Role))
+                {
+                    <span class="lumeo-network-graph-label-role">@n.Source.Role</span>
+                }
+            </span>
+        </div>
+    };
+
+    internal static string Initials(string label)
+    {
+        var parts = (label ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0) return string.Empty;
+        var first = char.ToUpperInvariant(parts[0][0]).ToString();
+        return parts.Length == 1 ? first : first + char.ToUpperInvariant(parts[^1][0]);
+    }
+
+    private void SetActive(int index) => _active = index;
+
+    private void OnFocused(int index)
+    {
+        _active = index;
+        _tab = index;
+    }
+
+    /// <summary>The connected node nearest to the direction (dx, dy) from <paramref name="from"/>, or -1.</summary>
+    internal int Neighbour(int from, double dx, double dy)
+    {
+        var best = -1;
+        var bestScore = 0.35; // at least ~70 degrees of agreement
+        var bestDist = double.MaxValue;
+        foreach (var to in _neighbours[from])
+        {
+            var ox = _nodes[to].X - _nodes[from].X;
+            var oy = _nodes[to].Y - _nodes[from].Y;
+            var d = Math.Sqrt(ox * ox + oy * oy);
+            if (d < 0.0001) continue;
+            var score = (ox * dx + oy * dy) / d;
+            if (score > bestScore + 1e-9 || (Math.Abs(score - bestScore) <= 1e-9 && best >= 0 && d < bestDist))
+            {
+                best = to;
+                bestScore = score;
+                bestDist = d;
+            }
+        }
+        return best;
+    }
+
+    private async Task OnKey(int index, KeyboardEventArgs e)
+    {
+        double dx, dy;
+        switch (e.Key)
+        {
+            case "ArrowRight": dx = 1; dy = 0; break;
+            case "ArrowLeft": dx = -1; dy = 0; break;
+            case "ArrowDown": dx = 0; dy = 1; break;
+            case "ArrowUp": dx = 0; dy = -1; break;
+            case "Escape": _active = -1; return;
+            default: return;
+        }
+        var to = Neighbour(index, dx, dy);
+        if (to < 0) return;
+        _tab = to;
+        _active = to;
+        try { await Interop.FocusElement($"{_id}-{to}"); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+}

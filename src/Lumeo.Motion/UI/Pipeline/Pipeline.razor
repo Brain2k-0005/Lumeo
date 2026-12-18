@@ -1,0 +1,609 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Diagnostics
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="pipeline"
+     data-direction="@(_vertical ? "vertical" : "horizontal")"
+     data-beam="@(Beam ? "true" : "false")"
+     data-grid="@(Grid ? "true" : "false")"
+     data-interactive="@(Interactive ? "true" : "false")"
+     data-active="@(_active >= 0 ? "true" : "false")"
+     data-running="@(_running ? "true" : "false")">
+    <div class="lumeo-pipeline-viewport">
+        <div class="lumeo-pipeline-canvas" style="@CanvasStyle">
+            <svg class="lumeo-pipeline-edges" viewBox="0 0 @GraphGeometry.F(_width) @GraphGeometry.F(_height)" aria-hidden="true" focusable="false">
+                @foreach (var edge in _edgePaths)
+                {
+                    <path class="lumeo-pipeline-edge" d="@edge.Path" pathLength="1" data-state="@EdgeStateName(edge.Index)" data-dim="@(IsEdgeDim(edge) ? "true" : "false")" />
+                    <path class="lumeo-pipeline-edge-fill" d="@edge.Path" pathLength="1" data-state="@EdgeStateName(edge.Index)" data-dim="@(IsEdgeDim(edge) ? "true" : "false")" />
+                }
+            </svg>
+            <ol class="lumeo-pipeline-steps" role="list" aria-label="@EffectiveAriaLabel">
+                @foreach (var n in _ordered)
+                {
+                    var state = StateName(n.Index);
+                    <li @key="n.Index"
+                        class="lumeo-pipeline-node"
+                        style="@($"left:{GraphGeometry.F(n.X)}px;top:{GraphGeometry.F(n.Y)}px;width:{GraphGeometry.F(n.W)}px;height:{GraphGeometry.F(NodeHeight)}px;")"
+                        data-state="@state"
+                        data-compact="@(n.Compact ? "true" : "false")"
+                        data-dim="@(IsNodeDim(n.Index) ? "true" : "false")"
+                        tabindex="@(Interactive ? 0 : null)"
+                        @onpointerenter="() => SetActive(n.Index)"
+                        @onpointerleave="() => SetActive(-1)"
+                        @onfocus="() => SetActive(n.Index)"
+                        @onblur="() => SetActive(-1)">
+                        <span class="lumeo-pipeline-beam" aria-hidden="true"></span>
+                        @if (n.Source.Icon is not null)
+                        {
+                            <span class="lumeo-pipeline-icon" aria-hidden="true">@n.Source.Icon</span>
+                        }
+                        <span class="lumeo-pipeline-text">
+                            <span class="lumeo-pipeline-title">@n.Source.Title</span>
+                            @if (SubText(n.Source, state) is { Length: > 0 } sub)
+                            {
+                                <span class="lumeo-pipeline-sub" data-done="@(state == "done" && !string.IsNullOrEmpty(n.Source.Status) ? "true" : "false")">@sub</span>
+                            }
+                        </span>
+                        <svg class="lumeo-pipeline-check" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <span class="lumeo-pipeline-sr">@StateText(state)</span>
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+    <div class="lumeo-pipeline-sr" role="status" aria-live="polite" aria-atomic="true">@_live</div>
+</div>
+
+@code {
+    /// <summary>Which way the steps flow.</summary>
+    public enum PipelineDirection
+    {
+        /// <summary>Left to right when there is room, top to bottom in narrow containers (needs JS to measure the container).</summary>
+        Auto,
+        /// <summary>Always left to right; scrolls sideways when the container is too narrow.</summary>
+        Horizontal,
+        /// <summary>Always top to bottom; parallel steps become compact tiles side by side.</summary>
+        Vertical,
+    }
+
+    /// <summary>One step of the pipeline.</summary>
+    /// <param name="Id">Unique id; edges refer to it. A repeated id is ignored.</param>
+    /// <param name="Title">The step's name.</param>
+    /// <param name="Description">Shown under the title while the step waits or runs.</param>
+    /// <param name="Status">Replaces the description once the step is done.</param>
+    /// <param name="Icon">Content of the icon slot.</param>
+    /// <param name="Duration">How long the step runs; null uses 1100 ms. Multiplied by <see cref="Pipeline.Pace"/>.</param>
+    public sealed record PipelineNode(string Id, string Title, string? Description = null, string? Status = null,
+        RenderFragment? Icon = null, TimeSpan? Duration = null);
+
+    /// <summary>The steps. At most 100 are used; ones with a blank or repeated id are skipped. Defaults to none.</summary>
+    [Parameter] public IReadOnlyList<PipelineNode>? Nodes { get; set; }
+
+    /// <summary>Connections as (from, to) pairs of node ids. Unknown ids, self loops and repeats are ignored; an edge that closes a cycle is ignored too, so a cyclic graph still renders. A step with several inputs waits until all of them have arrived. Defaults to none.</summary>
+    [Parameter] public IReadOnlyList<(string From, string To)>? Edges { get; set; }
+
+    /// <summary>The flow direction. Defaults to <see cref="PipelineDirection.Auto"/>.</summary>
+    [Parameter] public PipelineDirection Direction { get; set; } = PipelineDirection.Auto;
+
+    /// <summary>Preferred node width in pixels. Clamped to 96-480. Defaults to 188.</summary>
+    [Parameter] public double NodeWidth { get; set; } = 188;
+
+    /// <summary>Minimum height in pixels; the graph is centred inside it. Null fits the content.</summary>
+    [Parameter] public double? Height { get; set; }
+
+    /// <summary>Corner radius of the nodes in pixels. Clamped to 0-48. Defaults to 14.</summary>
+    [Parameter] public double Radius { get; set; } = 14;
+
+    /// <summary>How fast data fills the connections between steps. Clamped to 0.1-10. Defaults to 1.</summary>
+    [Parameter] public double Speed { get; set; } = 1;
+
+    /// <summary>How long each step runs, as a multiple of its duration. Clamped to 0.01-10. Defaults to 1.</summary>
+    [Parameter] public double Pace { get; set; } = 1;
+
+    /// <summary>Milliseconds the finished run stays on screen before the next one starts. Clamped to 0-60000. Defaults to 2200.</summary>
+    [Parameter] public int Rest { get; set; } = 2200;
+
+    /// <summary>Runs the pipeline while it is in view (and stops while it is not). With prefers-reduced-motion it shows the finished state instead. Defaults to true.</summary>
+    [Parameter] public bool Autoplay { get; set; } = true;
+
+    /// <summary>Starts a new run after each one finishes. Defaults to true.</summary>
+    [Parameter] public bool Loop { get; set; } = true;
+
+    /// <summary>A light runs around the border of each running step; off shows a solid ring instead. Defaults to true.</summary>
+    [Parameter] public bool Beam { get; set; } = true;
+
+    /// <summary>A faint dot grid behind the graph. Defaults to false.</summary>
+    [Parameter] public bool Grid { get; set; }
+
+    /// <summary>Hovering or focusing a step highlights everything upstream and downstream of it. Steps are then focusable. Defaults to true.</summary>
+    [Parameter] public bool Interactive { get; set; } = true;
+
+    /// <summary>Accessible name of the list of steps. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called with the step's id when it finishes.</summary>
+    [Parameter] public EventCallback<string> OnNodeComplete { get; set; }
+
+    /// <summary>Called when every step of a run has finished.</summary>
+    [Parameter] public EventCallback OnRunComplete { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int MaxNodes = 100;
+    internal const double NodeHeight = 68;
+    private const double Pad = 16;
+    private const double DefaultStepMs = 1100;
+    private const double EdgeMs = 700;
+
+    internal sealed record PlacedStep(int Index, PipelineNode Source, int Layer, int Row, double X, double Y, double W, bool Compact);
+    internal sealed record EdgeRoute(int Index, int From, int To, string Path);
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Pipeline>? _selfRef;
+    private bool _jsStarted;
+    private bool _disposed;
+
+    private List<PipelineNode> _source = new();
+    private GraphGeometry.LayeredGraph _dag = new([], [], 0, [], [], []);
+    private PipelineSimulation _sim = new(0, [], [], EdgeMs);
+    private List<PlacedStep> _placed = new();
+    private List<PlacedStep> _ordered = new();
+    private List<EdgeRoute> _edgePaths = new();
+    private double _width, _height, _horizontalWidth;
+    private bool _vertical;
+    private bool _narrow, _visible, _reduced;
+    private string _signature = "";
+    private string _jsSignature = "";
+
+    private int _active = -1;
+    private HashSet<int>? _related;
+
+    private CancellationTokenSource? _cts;
+    private int _generation;
+    private bool _loopActive;
+    private bool _userPaused;
+    private bool _running;
+    private double _restLeft;
+    private bool _announcedFinish;
+    private string _live = "";
+    private readonly List<string> _pending = new();
+    private readonly Stopwatch _lastFlush = Stopwatch.StartNew();
+
+    /// <summary>The nodes as placed (layer, row, position). For tests and tooling.</summary>
+    internal IReadOnlyList<PlacedStep> PlacedNodes => _placed;
+
+    /// <summary>The simulation. For tests and tooling.</summary>
+    internal PipelineSimulation Simulation => _sim;
+
+    /// <summary>Edges that were ignored (self loops, back edges closing a cycle). For tests and tooling.</summary>
+    internal IReadOnlyList<(int From, int To)> IgnoredEdges => _dag.Ignored;
+
+    private string CssClass => Cx.Merge("lumeo-pipeline", Class);
+    private string EffectiveAriaLabel => AriaLabel ?? L["Pipeline.AriaLabel"];
+
+    private double Speeds => Math.Clamp(GraphGeometry.Finite(Speed, 1), 0.1, 10);
+    private double PaceFactor => Math.Clamp(GraphGeometry.Finite(Pace, 1), 0.01, 10);
+    private double RestMs => Math.Clamp(Rest, 0, 60000);
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = $"--lumeo-pipeline-radius:{GraphGeometry.F(Math.Clamp(GraphGeometry.Finite(Radius, 14), 0, 48))}px;"
+                     + $"--lumeo-pipeline-fill:{GraphGeometry.F(EdgeMs / Speeds)}ms;"
+                     + (Height is { } h && double.IsFinite(h) && h > 0 ? $"min-height:{GraphGeometry.F(Math.Min(h, 4000))}px;" : "");
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    private string CanvasStyle => $"width:{GraphGeometry.F(_width)}px;height:{GraphGeometry.F(_height)}px;";
+
+    // ---- layout ---------------------------------------------------------------
+
+    protected override void OnParametersSet()
+    {
+        var nodes = new List<PipelineNode>();
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var n in Nodes ?? [])
+        {
+            if (nodes.Count >= MaxNodes) break;
+            if (n is null || string.IsNullOrEmpty(n.Id) || !ids.TryAdd(n.Id, nodes.Count)) continue;
+            nodes.Add(n);
+        }
+        var edges = new List<(int, int)>();
+        foreach (var (f, t) in Edges ?? [])
+            if (f is not null && t is not null && ids.TryGetValue(f, out var a) && ids.TryGetValue(t, out var b)) edges.Add((a, b));
+
+        var width = Math.Clamp(GraphGeometry.Finite(NodeWidth, 188), 96, 480);
+        var signature = string.Join('|', nodes.Select(n => n.Id + ":" + (n.Duration?.TotalMilliseconds ?? -1)))
+                      + "#" + string.Join(',', edges.Select(e => e.Item1 + ">" + e.Item2))
+                      + "#" + GraphGeometry.F(width) + "#" + GraphGeometry.F(PaceFactor) + "#" + GraphGeometry.F(Speeds);
+        var changed = signature != _signature;
+        _signature = signature;
+        _source = nodes;
+
+        _dag = GraphGeometry.Layer(nodes.Count, edges);
+        _vertical = Direction == PipelineDirection.Vertical || (Direction == PipelineDirection.Auto && _narrow);
+        Layout(width);
+
+        if (changed)
+        {
+            var stepMs = nodes.Select(n => (n.Duration?.TotalMilliseconds ?? DefaultStepMs) * PaceFactor).ToArray();
+            var wasStarted = _sim.Started;
+            StopLoop();
+            _sim = new PipelineSimulation(nodes.Count, _dag.Forward, stepMs, EdgeMs / Speeds);
+            _sim.Reset();
+            _active = -1;
+            _related = null;
+            _running = false;
+            _announcedFinish = false;
+            _restLeft = RestMs;
+            if (wasStarted && Autoplay && _visible && !_userPaused && !_disposed) _ = InvokeAsync(StartLoop);
+        }
+    }
+
+    private void Layout(double nodeWidth)
+    {
+        var n = _source.Count;
+        var layers = _dag.LayerCount;
+        var placed = new List<PlacedStep>(n);
+        const double gapColumn = 64, gapRow = 20, gapLayer = 44, gapTile = 16;
+
+        // The size of the horizontal layout, used by the container query in JS to decide when to go vertical.
+        var maxRows = _dag.RowsPerLayer.Length == 0 ? 0 : _dag.RowsPerLayer.Max();
+        _horizontalWidth = layers == 0 ? 0 : layers * nodeWidth + (layers - 1) * gapColumn + 2 * Pad;
+
+        if (!_vertical)
+        {
+            var innerH = maxRows * NodeHeight + Math.Max(maxRows - 1, 0) * gapRow;
+            _width = _horizontalWidth;
+            _height = n == 0 ? 0 : innerH + 2 * Pad;
+            for (var i = 0; i < n; i++)
+            {
+                var rows = _dag.RowsPerLayer[_dag.Layer[i]];
+                var layerH = rows * NodeHeight + (rows - 1) * gapRow;
+                var x = Pad + _dag.Layer[i] * (nodeWidth + gapColumn);
+                var y = Pad + (innerH - layerH) / 2 + _dag.Row[i] * (NodeHeight + gapRow);
+                placed.Add(new PlacedStep(i, _source[i], _dag.Layer[i], _dag.Row[i], x, y, nodeWidth, false));
+            }
+        }
+        else
+        {
+            double TileWidth(int layer) => _dag.RowsPerLayer[layer] > 1 ? Math.Min(nodeWidth, 148) : nodeWidth;
+            double LayerWidth(int layer) => _dag.RowsPerLayer[layer] * TileWidth(layer) + (_dag.RowsPerLayer[layer] - 1) * gapTile;
+            var innerW = layers == 0 ? 0 : Enumerable.Range(0, layers).Max(LayerWidth);
+            _width = n == 0 ? 0 : innerW + 2 * Pad;
+            _height = n == 0 ? 0 : layers * NodeHeight + (layers - 1) * gapLayer + 2 * Pad;
+            for (var i = 0; i < n; i++)
+            {
+                var layer = _dag.Layer[i];
+                var tile = TileWidth(layer);
+                var x = Pad + (innerW - LayerWidth(layer)) / 2 + _dag.Row[i] * (tile + gapTile);
+                var y = Pad + layer * (NodeHeight + gapLayer);
+                placed.Add(new PlacedStep(i, _source[i], layer, _dag.Row[i], x, y, tile, _dag.RowsPerLayer[layer] > 1));
+            }
+        }
+        _placed = placed;
+        _ordered = placed.OrderBy(p => p.Layer).ThenBy(p => p.Row).ToList();
+
+        var paths = new List<EdgeRoute>(_dag.Forward.Count);
+        for (var e = 0; e < _dag.Forward.Count; e++)
+        {
+            var (f, t) = _dag.Forward[e];
+            var a = placed[f];
+            var b = placed[t];
+            string d;
+            if (!_vertical)
+            {
+                var x1 = a.X + a.W; var y1 = a.Y + NodeHeight / 2;
+                var x2 = b.X; var y2 = b.Y + NodeHeight / 2;
+                var k = Math.Max((x2 - x1) / 2, 12);
+                d = $"M {GraphGeometry.F(x1)} {GraphGeometry.F(y1)} C {GraphGeometry.F(x1 + k)} {GraphGeometry.F(y1)} {GraphGeometry.F(x2 - k)} {GraphGeometry.F(y2)} {GraphGeometry.F(x2)} {GraphGeometry.F(y2)}";
+            }
+            else
+            {
+                var x1 = a.X + a.W / 2; var y1 = a.Y + NodeHeight;
+                var x2 = b.X + b.W / 2; var y2 = b.Y;
+                var k = Math.Max((y2 - y1) / 2, 12);
+                d = $"M {GraphGeometry.F(x1)} {GraphGeometry.F(y1)} C {GraphGeometry.F(x1)} {GraphGeometry.F(y1 + k)} {GraphGeometry.F(x2)} {GraphGeometry.F(y2 - k)} {GraphGeometry.F(x2)} {GraphGeometry.F(y2)}";
+            }
+            paths.Add(new EdgeRoute(e, f, t, d));
+        }
+        _edgePaths = paths;
+    }
+
+    // ---- state shown ----------------------------------------------------------
+
+    private string StateName(int i) => _sim.Nodes.Length > i ? _sim.Nodes[i] switch
+    {
+        PipelineSimulation.NodeState.Running => "running",
+        PipelineSimulation.NodeState.Done => "done",
+        _ => "waiting",
+    } : "waiting";
+
+    private string EdgeStateName(int e) => _sim.Edges.Length > e ? _sim.Edges[e] switch
+    {
+        PipelineSimulation.EdgeState.Filling => "filling",
+        PipelineSimulation.EdgeState.Full => "full",
+        _ => "idle",
+    } : "idle";
+
+    private string StateText(string state) => state switch
+    {
+        "running" => L["Pipeline.StateRunning"],
+        "done" => L["Pipeline.StateDone"],
+        _ => L["Pipeline.StateWaiting"],
+    };
+
+    private string SubText(PipelineNode node, string state)
+        => state == "done" && !string.IsNullOrEmpty(node.Status) ? node.Status! : node.Description ?? string.Empty;
+
+    private bool IsNodeDim(int i) => _related is not null && !_related.Contains(i);
+
+    private bool IsEdgeDim(EdgeRoute e) => _related is not null && !(_related.Contains(e.From) && _related.Contains(e.To));
+
+    private void SetActive(int index)
+    {
+        if (!Interactive) return;
+        _active = index;
+        _related = index >= 0 && index < _source.Count ? _sim.Related(index) : null;
+    }
+
+    // ---- JS environment (visibility, container width, reduced motion) ---------
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            var opts = new Dictionary<string, object?> { ["minWidth"] = Direction == PipelineDirection.Auto ? Math.Round(_horizontalWidth) : 0 };
+            var sig = string.Join('|', opts.Values.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture)));
+            if (!_jsStarted)
+            {
+                if (_source.Count == 0) return;
+                _jsStarted = true;
+                _jsSignature = sig;
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/pipeline.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                await _module.InvokeVoidAsync("observe", _el, opts, _selfRef);
+                return;
+            }
+            if (sig != _jsSignature && _module is not null)
+            {
+                _jsSignature = sig;
+                await _module.InvokeVoidAsync("configure", _el, opts);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo Pipeline] {ex.Message}");
+        }
+    }
+
+    /// <summary>Invoked from the JS module when visibility, the container being too narrow, or reduced motion changes.</summary>
+    [JSInvokable]
+    public async Task OnEnvironment(bool visible, bool narrow, bool reduced)
+    {
+        if (_disposed) return;
+        _visible = visible;
+        _reduced = reduced;
+        var relayout = _narrow != narrow;
+        _narrow = narrow;
+        if (relayout && Direction == PipelineDirection.Auto)
+        {
+            _vertical = narrow;
+            Layout(Math.Clamp(GraphGeometry.Finite(NodeWidth, 188), 96, 480));
+        }
+
+        if (!Autoplay) { StateHasChanged(); return; }
+        if (reduced)
+        {
+            // no motion wanted: show the finished picture instead of playing
+            StopLoop();
+            if (!_userPaused) _sim.CompleteAll();
+        }
+        else if (visible && !_userPaused)
+        {
+            if (!_loopActive) StartLoop();
+        }
+        else if (!visible)
+        {
+            StopLoop();
+        }
+        StateHasChanged();
+        await Task.CompletedTask;
+    }
+
+    // ---- public control -------------------------------------------------------
+
+    /// <summary>Starts a fresh run now, whatever <see cref="Autoplay"/> and visibility say.</summary>
+    public Task RunAsync()
+    {
+        if (_disposed) return Task.CompletedTask;
+        _userPaused = false;
+        StopLoop();
+        _sim.Start();
+        _announcedFinish = false;
+        _restLeft = RestMs;
+        StartLoop();
+        return InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Continues a paused run, or starts a new one when there is none or the last one is over (and <see cref="Loop"/> is off).</summary>
+    public Task PlayAsync()
+    {
+        if (_disposed) return Task.CompletedTask;
+        _userPaused = false;
+        if (!_sim.Started || (_sim.Finished && !Loop && !_loopActive)) return RunAsync();
+        StartLoop();
+        return InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Freezes the run where it is; <see cref="PlayAsync"/> continues it.</summary>
+    public Task PauseAsync()
+    {
+        _userPaused = true;
+        StopLoop();
+        return _disposed ? Task.CompletedTask : InvokeAsync(StateHasChanged);
+    }
+
+    // ---- the run --------------------------------------------------------------
+
+    private void StartLoop()
+    {
+        if (_disposed || _loopActive || _source.Count == 0) return;
+        _loopActive = true;                // set before the first await: a second call must not start a second loop
+        _running = true;
+        var generation = ++_generation;
+        _cts = new CancellationTokenSource();
+        _ = LoopAsync(generation, _cts.Token);
+    }
+
+    private void StopLoop()
+    {
+        _generation++;
+        _loopActive = false;
+        _running = false;
+        try { _cts?.Cancel(); } catch (ObjectDisposedException) { }
+        _cts?.Dispose();
+        _cts = null;
+    }
+
+    /// <summary>Waits for <paramref name="ms"/>; returns the time actually waited, or a negative number when cancelled (minus the time waited).</summary>
+    private static async Task<double> WaitAsync(double ms, CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(ms, 1)), ct);
+            return ms;
+        }
+        catch (OperationCanceledException)
+        {
+            return -Math.Max(sw.Elapsed.TotalMilliseconds, 0.0001);
+        }
+    }
+
+    private async Task LoopAsync(int generation, CancellationToken ct)
+    {
+        try
+        {
+            while (generation == _generation && !_disposed)
+            {
+                if (!_sim.Started)
+                {
+                    _sim.Start();
+                    _announcedFinish = false;
+                    await Render();
+                }
+
+                while (!_sim.Finished && generation == _generation && !_disposed)
+                {
+                    var next = _sim.NextEventMs;
+                    if (next is null) break;
+                    var waited = await WaitAsync(next.Value, ct);
+                    if (generation != _generation || _disposed) return;
+                    var finished = _sim.Step(waited < 0 ? Math.Min(-waited, next.Value) : next.Value);
+                    if (waited < 0) { await Render(); return; }
+                    foreach (var i in finished)
+                    {
+                        Announce(string.Format(CultureInfo.CurrentCulture, L["Pipeline.AnnounceDone"], _source[i].Title));
+                        await OnNodeComplete.InvokeAsync(_source[i].Id);
+                        if (generation != _generation || _disposed) return;
+                    }
+                    await Render();
+                }
+
+                if (generation != _generation || _disposed) return;
+                if (_sim.Finished && !_announcedFinish)
+                {
+                    _announcedFinish = true;
+                    Announce(L["Pipeline.AnnounceComplete"], force: true);
+                    await OnRunComplete.InvokeAsync();
+                    await Render();
+                }
+
+                if (!Loop)
+                {
+                    _loopActive = false;
+                    _running = false;
+                    await Render();
+                    return;
+                }
+
+                var left = _restLeft;
+                var rested = await WaitAsync(left, ct);
+                if (generation != _generation || _disposed) return;
+                if (rested < 0)
+                {
+                    _restLeft = Math.Max(left + rested, 0);
+                    return;
+                }
+                _restLeft = RestMs;
+                _sim.Reset();
+                _announcedFinish = false;
+                await Render();
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException) { }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[Lumeo Pipeline] {ex.Message}");
+            if (generation == _generation) { _loopActive = false; _running = false; }
+        }
+    }
+
+    private Task Render() => _disposed ? Task.CompletedTask : InvokeAsync(StateHasChanged);
+
+    /// <summary>Queues a status announcement; at most one update a second reaches the live region (a run finish is always sent).</summary>
+    private void Announce(string message, bool force = false)
+    {
+        _pending.Add(message);
+        if (!force && _lastFlush.ElapsedMilliseconds < 1000) return;
+        _live = string.Join(". ", _pending);
+        _pending.Clear();
+        _lastFlush.Restart();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        StopLoop();
+        if (_module is not null)
+        {
+            try
+            {
+                if (_jsStarted) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

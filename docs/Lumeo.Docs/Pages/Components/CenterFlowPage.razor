@@ -1,0 +1,264 @@
+@page "/components/center-flow"
+
+<PageTitle>CenterFlow — Lumeo</PageTitle>
+
+<PageHeader Title="CenterFlow" Description="A central hub with pulses travelling along curved links to the nodes around it. Hover a node to light its route, click it to send a pulse." />
+
+<InstallUsage Component="CenterFlow" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Integration diagrams: your product in the middle, the services it talks to around it.</li>
+        <li>Hero and feature sections that show data arriving from, or fanning out to, several sources.</li>
+        <li>Anywhere a small, decorative "everything connects here" picture is enough. For a larger graph with many nodes use <a href="/components/network-graph" class="text-primary hover:underline">NetworkGraph</a>.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Pulses into the hub" Code="@_basicCode">
+        <div class="w-full max-w-md mx-auto">
+            <CenterFlow Nodes="_nodes" OnNodeClick="@(i => _last = _nodes[i].Label)">
+                <CenterContent><SvgGlyph Svg="@(Lucide.Layers)" class="h-full w-full" /></CenterContent>
+            </CenterFlow>
+        </div>
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-2 text-center">Last clicked: <span class="font-mono text-foreground">@(_last ?? "none")</span></Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Direction and options" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="flex flex-wrap items-center gap-3">
+                <ToggleGroup Type="ToggleGroup.ToggleGroupType.Single" @bind-Value="_direction" Variant="ToggleGroup.ToggleGroupVariant.Outline">
+                    <ToggleGroupItem Value="in">In</ToggleGroupItem>
+                    <ToggleGroupItem Value="out">Out</ToggleGroupItem>
+                    <ToggleGroupItem Value="both">Both</ToggleGroupItem>
+                </ToggleGroup>
+                <Switch @bind-Checked="_paused" Label="Paused" />
+                <Switch @bind-Checked="_blinkOff" Label="No hub flash" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Nodes <span class="font-mono text-foreground">@_count</span></Lumeo.Text><Slider @bind-Value="_count" Min="2" Max="14" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Curvature <span class="font-mono text-foreground">@_curvature.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_curvature" Min="-2" Max="2" Step="0.1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Pulse every <span class="font-mono text-foreground">@_interval s</span></Lumeo.Text><Slider @bind-Value="_interval" Min="1" Max="15" Step="1" /></div>
+            </div>
+            <div class="w-full max-w-md mx-auto">
+                <CenterFlow Nodes="_manyNodes.Take((int)_count).ToList()" Direction="@Dir" Curvature="_curvature" PulseInterval="_interval" PulseDuration="3"
+                            Paused="_paused" DisableBlinking="_blinkOff" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Pulse colour roles" Code="@_toneCode">
+        <div class="w-full max-w-sm mx-auto">
+            <CenterFlow Nodes="_toneNodes" Direction="CenterFlow.PulseDirection.Out" PulseInterval="2" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="w-full max-w-sm mx-auto">
+            <CenterFlow Nodes="_nodes" CenterSize="140" BorderRadius="70" NodeSize="56"
+                        style="--lumeo-center-flow-pulse: var(--color-chart-2); --lumeo-center-flow-glow: var(--color-chart-2); --lumeo-center-flow-line: color-mix(in oklab, var(--color-chart-2) 25%, transparent); --lumeo-center-flow-hub-surface: var(--color-muted)">
+                <CenterContent><SvgGlyph Svg="@(Lucide.Zap)" class="h-full w-full" /></CenterContent>
+            </CenterFlow>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Layout.</strong> The figure is drawn on a 400-unit square that scales with its container, so the container sets the size and <code class="text-xs bg-muted px-1 py-0.5 rounded">CenterSize</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">NodeSize</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">BorderRadius</code> and the line widths are fractions of that square. Nodes sit on a ring, clockwise from 12 o'clock; the tile size is capped by the room between neighbours. At most 14 nodes are drawn.</li>
+        <li><strong>Pulses.</strong> The link paths are computed in C#; the pulses are CSS animations of the stroke dash offset, so there is no script, no Blazor render per frame and nothing to pause when the page is hidden. <code class="text-xs bg-muted px-1 py-0.5 rounded">PulseDuration</code> is the seconds one pulse takes to cross a link, <code class="text-xs bg-muted px-1 py-0.5 rounded">PulseInterval</code> the seconds before the next one on the same link. Links are staggered so the pulses do not all start together.</li>
+        <li><strong>Hub flash.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">In</code> or <code class="text-xs bg-muted px-1 py-0.5 rounded">Both</code> the hub glows briefly when a pulse arrives, up to <code class="text-xs bg-muted px-1 py-0.5 rounded">MaxGlowIntensity</code> percent. <code class="text-xs bg-muted px-1 py-0.5 rounded">DisableBlinking</code> keeps it constant.</li>
+        <li><strong>Interactive.</strong> Hover or focus a node to light its route and dim the others. Clicking it, or pressing Enter or Space, sends one extra pulse along its link and raises <code class="text-xs bg-muted px-1 py-0.5 rounded">OnNodeClick</code>. With <code class="text-xs bg-muted px-1 py-0.5 rounded">Interactive="false"</code> the nodes are plain list items.</li>
+        <li><strong>Accessibility.</strong> The nodes are a list with each node's <code class="text-xs bg-muted px-1 py-0.5 rounded">Label</code> as its accessible name; the drawing and the pulses are hidden from assistive technology. Always give nodes a label, their content is treated as decoration.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the pulses and the hub flash are not shown: the links stay as still lines, and the route highlighting still works. <code class="text-xs bg-muted px-1 py-0.5 rounded">Paused</code> freezes the pulses.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd> / <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd></TableCell><TableCell>Move between nodes; the focused node's route is lit.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Send a pulse along the node's link and raise <code class="text-xs bg-muted px-1 py-0.5 rounded">OnNodeClick</code>.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the figure. Override them for all instances in your
+        own CSS (<code class="font-mono text-[13px]">.lumeo-center-flow { --lumeo-center-flow-pulse: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-center-flow-pulse: ..."</code>. There is no colour parameter and no theme parameter. A node's
+        <code class="font-mono text-[13px]">PulseTone</code> (1 to 5) picks one of the five tone variables instead of the default pulse colour.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var v in _vars)
+                {
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">@v.Name</td><td class="px-3 py-2 font-mono text-[13px]">@v.Default</td><td class="px-3 py-2">@v.Controls</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The default accessible name of the list comes from Lumeo's localization (<code class="font-mono text-[13px]">CenterFlow.AriaLabel</code>, shipped for every Lumeo locale);
+        <code class="font-mono text-[13px]">AriaLabel</code> overrides it for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">CenterFlow</Heading>
+            <PropsTable Slug="center-flow" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">CenterFlow.CenterFlowNode</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Label</code>: the node's accessible name.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment? Content</code>: what the tile shows (an icon, a logo, initials).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">int? PulseTone</code>: pulse colour role 1 to 5 (<code class="text-xs bg-muted px-1 py-0.5 rounded">--lumeo-center-flow-tone-N</code>); null uses the default pulse colour.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">CenterFlow.PulseDirection</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">In</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Out</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Both</code>.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/network-graph" class="text-primary hover:underline">NetworkGraph</a> — Many nodes with their own links, auto-placed on rings.</li>
+        <li><a href="/components/animated-beam" class="text-primary hover:underline">AnimatedBeam</a> — A single animated beam between two elements.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _last;
+    private string _direction = "in";
+    private bool _paused, _blinkOff;
+    private double _count = 8, _curvature = 1, _interval = 4;
+
+    private CenterFlow.PulseDirection Dir => _direction switch
+    {
+        "out" => CenterFlow.PulseDirection.Out,
+        "both" => CenterFlow.PulseDirection.Both,
+        _ => CenterFlow.PulseDirection.In,
+    };
+
+    private static RenderFragment Glyph(IconSource svg) => b =>
+    {
+        b.OpenComponent<SvgGlyph>(0);
+        b.AddAttribute(1, "Svg", svg);
+        b.AddAttribute(2, "Class", "h-full w-full");
+        b.CloseComponent();
+    };
+
+    private readonly IReadOnlyList<CenterFlow.CenterFlowNode> _nodes =
+    [
+        new("Mail", Glyph(Lucide.Mail)), new("Database", Glyph(Lucide.Database)), new("Cloud", Glyph(Lucide.Cloud)),
+        new("Search", Glyph(Lucide.Search)), new("Notifications", Glyph(Lucide.Bell)), new("Users", Glyph(Lucide.Users)),
+    ];
+
+    private readonly IReadOnlyList<CenterFlow.CenterFlowNode> _manyNodes =
+    [
+        new("Mail", Glyph(Lucide.Mail)), new("Database", Glyph(Lucide.Database)), new("Cloud", Glyph(Lucide.Cloud)),
+        new("Search", Glyph(Lucide.Search)), new("Notifications", Glyph(Lucide.Bell)), new("Users", Glyph(Lucide.Users)),
+        new("Server", Glyph(Lucide.Server)), new("Package", Glyph(Lucide.Package)), new("Web", Glyph(Lucide.Globe)),
+        new("Compute", Glyph(Lucide.Cpu)), new("Security", Glyph(Lucide.Shield)), new("Downloads", Glyph(Lucide.Download)),
+        new("Settings", Glyph(Lucide.Settings)), new("Deploys", Glyph(Lucide.Rocket)),
+    ];
+
+    private readonly IReadOnlyList<CenterFlow.CenterFlowNode> _toneNodes =
+    [
+        new("Payments", Glyph(Lucide.CreditCard), 1), new("Search", Glyph(Lucide.Search), 2), new("Email", Glyph(Lucide.Mail), 3),
+        new("Storage", Glyph(Lucide.HardDrive), 4), new("Alerts", Glyph(Lucide.Bell), 5), new("Default", Glyph(Lucide.Globe)),
+    ];
+
+    private sealed record Var(string Name, string Default, string Controls);
+
+    private readonly Var[] _vars =
+    [
+        new("--lumeo-center-flow-line", "color-mix(in oklab, var(--color-foreground) 18%, transparent)", "The links"),
+        new("--lumeo-center-flow-pulse", "var(--color-primary)", "The pulses and a lit route"),
+        new("--lumeo-center-flow-glow", "var(--color-primary)", "The hub flash when a pulse arrives"),
+        new("--lumeo-center-flow-hub-surface", "var(--color-card)", "Hub background"),
+        new("--lumeo-center-flow-hub-border", "var(--color-border)", "Hub border"),
+        new("--lumeo-center-flow-hub-ink", "var(--color-foreground)", "Hub content colour"),
+        new("--lumeo-center-flow-node-surface", "var(--color-card)", "Node tile background"),
+        new("--lumeo-center-flow-node-border", "var(--color-border)", "Node tile border"),
+        new("--lumeo-center-flow-node-ink", "var(--color-muted-foreground)", "Node content colour"),
+        new("--lumeo-center-flow-tone-1 … -5", "var(--color-chart-1 … 5)", "Pulse colour roles chosen with a node's PulseTone"),
+    ];
+
+    private const string _basicCode = @"<CenterFlow Nodes=""_nodes"" OnNodeClick=""@(i => _last = _nodes[i].Label)"">
+    <CenterContent><SvgGlyph Svg=""@(Lucide.Layers)"" class=""h-full w-full"" /></CenterContent>
+</CenterFlow>
+
+@code {
+    // Two to fourteen nodes, clockwise from 12 o'clock. Label is the accessible name.
+    private readonly IReadOnlyList<CenterFlow.CenterFlowNode> _nodes = new List<CenterFlow.CenterFlowNode>
+    {
+        new(""Mail"", Glyph(Lucide.Mail)),
+        new(""Database"", Glyph(Lucide.Database)),
+        new(""Cloud"", Glyph(Lucide.Cloud)),
+    };
+
+    private static RenderFragment Glyph(IconSource svg) => b =>
+    {
+        b.OpenComponent<SvgGlyph>(0);
+        b.AddAttribute(1, ""Svg"", svg);
+        b.AddAttribute(2, ""Class"", ""h-full w-full"");
+        b.CloseComponent();
+    };
+}";
+
+    private const string _optionsCode = @"<CenterFlow Nodes=""_nodes"" Direction=""CenterFlow.PulseDirection.Both""
+            Curvature=""1"" PulseDuration=""3"" PulseInterval=""4""
+            PulseLength=""0.56"" PulseSoftness=""10"" LineWidth=""2"" PulseWidth=""2""
+            CenterSize=""120"" NodeSize=""60"" NodeDistance=""0.7"" BorderRadius=""35""
+            MaxGlowIntensity=""25"" DisableBlinking=""false""
+            Interactive=""true"" Paused=""false"" />";
+
+    private const string _toneCode = @"<CenterFlow Direction=""CenterFlow.PulseDirection.Out"" Nodes=""_nodes"" />
+
+@code {
+    // PulseTone picks --lumeo-center-flow-tone-1 .. 5 from your theme; there is no colour parameter.
+    private readonly IReadOnlyList<CenterFlow.CenterFlowNode> _nodes = new List<CenterFlow.CenterFlowNode>
+    {
+        new(""Payments"", Glyph(Lucide.CreditCard), 1),
+        new(""Search"", Glyph(Lucide.Search), 2),
+        new(""Default"", Glyph(Lucide.Globe)),
+    };
+}";
+
+    private const string _themeCode = @"<CenterFlow Nodes=""_nodes"" CenterSize=""140"" BorderRadius=""70"" NodeSize=""56""
+            style=""--lumeo-center-flow-pulse: var(--color-chart-2);
+                   --lumeo-center-flow-glow: var(--color-chart-2);
+                   --lumeo-center-flow-hub-surface: var(--color-muted)"">
+    <CenterContent><SvgGlyph Svg=""@(Lucide.Zap)"" class=""h-full w-full"" /></CenterContent>
+</CenterFlow>";
+}

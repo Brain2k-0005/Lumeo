@@ -164,6 +164,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | AnimatedBeam | 2 nodes (CPU/Cloud icons), beam animates between them |
 | BlurFade | 3 tiles, staggered `ForceHidden` reveal on mount |
 | BorderBeam | A small pricing card with the beam looping around it |
+| CenterFlow | A hub with six icon nodes around it, pulses travelling into the hub |
 | Confetti | "Celebrate!" button — click fires a burst |
 | Dock | 4 icons, cursor-proximity magnify on hover |
 | ArcList | Eight titles on an arc beside a crossfading preview |
@@ -177,12 +178,15 @@ No exceptions were needed — every component miniaturises cleanly.
 | Marquee | 4 brand chips scrolling left, pauses on hover |
 | MorphPopover | The Feedback button, click morphs it into the form panel |
 | MorphingDock | An inline dock of three icons open on a small panel, switch to see it resize |
+| NetworkGraph | A bare hub-and-spoke graph of seven nodes with light along the links |
 | NumberTicker | Two KPI-style counters, count up on mount |
 | OrbitingIcons | Five icons orbiting a centre badge |
 | PageFlip | A small three-spread book, drag or tap to turn |
+| Pipeline | Three steps left to right, a run fills the connections |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
+| ReceiptPrinter | A small printer feeding a two-item receipt, tear it off |
 | SpinViewer | A small 3D kettle on a turntable, drag to spin, pinned notes |
 | SplitFlapText | A short departure board flipping through two phrases |
 | Keycaps | Five keys typing a word in a loop |
@@ -190,6 +194,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextPath | A ring of text turning slowly |
 | StoryPlayer | A small 9:16 story with three drawn slides, progress bars run on their own |
+| TearTicket | A small concert ticket, drag the stub to tear it off |
 | TextReveal | One heading line, word-by-word reveal on scroll-into-view |
 | Code | Inline + block code snippet |
 | Heading | A compact section header (eyebrow + subheading) |

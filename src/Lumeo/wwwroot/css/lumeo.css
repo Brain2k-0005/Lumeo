@@ -5733,6 +5733,538 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 .lumeo-text-path-probe { visibility: hidden; fill: none; }
 .lumeo-text-path-track { stroke: var(--lumeo-text-path-track); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .lumeo-text-path-sr {
+/* ===== CenterFlow, NetworkGraph, Pipeline (#685, #703, #676) ===== */
+/* --- CenterFlow ------------------------------------------------------------ */
+.lumeo-center-flow {
+  --lumeo-center-flow-line: color-mix(in oklab, var(--color-foreground) 18%, transparent);
+  --lumeo-center-flow-pulse: var(--color-primary);
+  --lumeo-center-flow-glow: var(--color-primary);
+  --lumeo-center-flow-hub-surface: var(--color-card);
+  --lumeo-center-flow-hub-border: var(--color-border);
+  --lumeo-center-flow-hub-ink: var(--color-foreground);
+  --lumeo-center-flow-node-surface: var(--color-card);
+  --lumeo-center-flow-node-border: var(--color-border);
+  --lumeo-center-flow-node-ink: var(--color-muted-foreground);
+  --lumeo-center-flow-tone-1: var(--color-chart-1);
+  --lumeo-center-flow-tone-2: var(--color-chart-2);
+  --lumeo-center-flow-tone-3: var(--color-chart-3);
+  --lumeo-center-flow-tone-4: var(--color-chart-4);
+  --lumeo-center-flow-tone-5: var(--color-chart-5);
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.lumeo-center-flow-list {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.lumeo-center-flow-item {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.25s ease;
+}
+.lumeo-center-flow-item[data-tone="1"] { --lumeo-center-flow-pulse: var(--lumeo-center-flow-tone-1); }
+.lumeo-center-flow-item[data-tone="2"] { --lumeo-center-flow-pulse: var(--lumeo-center-flow-tone-2); }
+.lumeo-center-flow-item[data-tone="3"] { --lumeo-center-flow-pulse: var(--lumeo-center-flow-tone-3); }
+.lumeo-center-flow-item[data-tone="4"] { --lumeo-center-flow-pulse: var(--lumeo-center-flow-tone-4); }
+.lumeo-center-flow-item[data-tone="5"] { --lumeo-center-flow-pulse: var(--lumeo-center-flow-tone-5); }
+.lumeo-center-flow-link {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lumeo-center-flow-line {
+  fill: none;
+  stroke: var(--lumeo-center-flow-line);
+  stroke-width: var(--lumeo-center-flow-line-width);
+  stroke-linecap: round;
+  transition: stroke 0.25s ease;
+}
+.lumeo-center-flow-pulse {
+  fill: none;
+  stroke: var(--lumeo-center-flow-pulse);
+  stroke-width: var(--lumeo-center-flow-pulse-width);
+  stroke-linecap: round;
+  filter: blur(var(--lumeo-center-flow-soft));
+  animation-name: lumeo-center-flow-travel;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.lumeo-center-flow-burst {
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+@keyframes lumeo-center-flow-travel {
+  from { stroke-dashoffset: var(--lumeo-cf-from); }
+  to { stroke-dashoffset: var(--lumeo-cf-to); }
+}
+.lumeo-center-flow[data-paused="true"] .lumeo-center-flow-pulse,
+.lumeo-center-flow[data-paused="true"] .lumeo-center-flow-glow { animation-play-state: paused; }
+.lumeo-center-flow-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  box-shadow: 0 0 22px 5px color-mix(in oklab, var(--lumeo-center-flow-glow) var(--lumeo-center-flow-glow-peak), transparent);
+  animation-name: lumeo-center-flow-glow;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  pointer-events: none;
+}
+@keyframes lumeo-center-flow-glow {
+  0% { opacity: 1; }
+  7%, 100% { opacity: 0; }
+}
+.lumeo-center-flow-node {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--lumeo-center-flow-node-border);
+  background: var(--lumeo-center-flow-node-surface);
+  color: var(--lumeo-center-flow-node-ink);
+  pointer-events: auto;
+  transition: border-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+button.lumeo-center-flow-node { cursor: pointer; font: inherit; }
+button.lumeo-center-flow-node:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-center-flow-node-content {
+  display: grid;
+  place-items: center;
+  width: 54%;
+  height: 54%;
+  font-size: 0.8em;
+  line-height: 1;
+}
+.lumeo-center-flow-node-content > svg,
+.lumeo-center-flow-hub-content > svg { width: 100%; height: 100%; }
+.lumeo-center-flow-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--lumeo-center-flow-hub-border);
+  background: var(--lumeo-center-flow-hub-surface);
+  color: var(--lumeo-center-flow-hub-ink);
+  pointer-events: none;
+}
+.lumeo-center-flow-hub-content {
+  display: grid;
+  place-items: center;
+  width: 50%;
+  height: 50%;
+}
+.lumeo-center-flow[data-interactive="true"] .lumeo-center-flow-list:has(.lumeo-center-flow-item:is(:hover, :focus-within)) .lumeo-center-flow-item:not(:hover):not(:focus-within) { opacity: 0.35; }
+.lumeo-center-flow[data-interactive="true"] .lumeo-center-flow-item:is(:hover, :focus-within) .lumeo-center-flow-line {
+  stroke: color-mix(in oklab, var(--lumeo-center-flow-pulse) 70%, transparent);
+}
+.lumeo-center-flow[data-interactive="true"] .lumeo-center-flow-item:is(:hover, :focus-within) .lumeo-center-flow-node {
+  border-color: color-mix(in oklab, var(--lumeo-center-flow-pulse) 70%, var(--lumeo-center-flow-node-border));
+  color: var(--lumeo-center-flow-pulse);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-center-flow-pulse,
+  .lumeo-center-flow-glow { display: none; }
+  .lumeo-center-flow-item,
+  .lumeo-center-flow-line,
+  .lumeo-center-flow-node { transition: none; }
+}
+
+/* --- NetworkGraph ---------------------------------------------------------- */
+.lumeo-network-graph {
+  --lumeo-network-graph-surface: var(--color-card);
+  --lumeo-network-graph-glow: color-mix(in oklab, var(--color-primary) 9%, var(--color-card));
+  --lumeo-network-graph-border: var(--color-border);
+  --lumeo-network-graph-line: color-mix(in oklab, var(--color-foreground) 22%, transparent);
+  --lumeo-network-graph-line-active: var(--color-primary);
+  --lumeo-network-graph-flow: var(--color-primary);
+  --lumeo-network-graph-node-surface: var(--color-background);
+  --lumeo-network-graph-node-border: var(--color-border);
+  --lumeo-network-graph-node-ink: var(--color-foreground);
+  --lumeo-network-graph-hub-ring: var(--color-primary);
+  --lumeo-network-graph-label-surface: var(--color-popover);
+  --lumeo-network-graph-label-ink: var(--color-popover-foreground);
+  --lumeo-network-graph-radius: var(--radius-xl);
+  position: relative;
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+.lumeo-network-graph[data-variant="tray"] {
+  box-sizing: border-box;
+  padding: 1rem;
+  border: 1px solid var(--lumeo-network-graph-border);
+  border-radius: var(--lumeo-network-graph-radius);
+  background: radial-gradient(circle at 50% 50%, var(--lumeo-network-graph-glow), var(--lumeo-network-graph-surface) 70%);
+}
+.lumeo-network-graph-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.lumeo-network-graph-ring {
+  position: absolute;
+  inset: 0;
+  animation: lumeo-network-graph-spin var(--lumeo-ng-duration) linear infinite;
+  animation-direction: var(--lumeo-ng-dir);
+}
+@keyframes lumeo-network-graph-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes lumeo-network-graph-spin-node {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(-360deg); }
+}
+.lumeo-network-graph-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lumeo-network-graph-line {
+  stroke: var(--lumeo-network-graph-line);
+  stroke-width: 0.3;
+  stroke-linecap: round;
+  transition: stroke 0.2s ease, opacity 0.2s ease;
+}
+.lumeo-network-graph-line[data-state="lit"] { stroke: var(--lumeo-network-graph-line-active); stroke-width: 0.45; }
+.lumeo-network-graph-line[data-state="dim"] { opacity: 0.18; }
+.lumeo-network-graph-flow {
+  display: none;
+  stroke: var(--lumeo-network-graph-flow);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  stroke-dasharray: 7 93;
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+.lumeo-network-graph[data-flow="true"] .lumeo-network-graph-flow {
+  display: inline;
+  animation: lumeo-network-graph-flow 5s linear infinite;
+}
+.lumeo-network-graph-flow[data-state="dim"] { opacity: 0.1; }
+@keyframes lumeo-network-graph-flow {
+  from { stroke-dashoffset: 7; }
+  to { stroke-dashoffset: -93; }
+}
+.lumeo-network-graph-node {
+  position: absolute;
+  width: 11%;
+  min-width: 26px;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.2s ease;
+}
+.lumeo-network-graph-node[data-size="sm"] { width: 8%; min-width: 22px; }
+.lumeo-network-graph-node[data-size="lg"] { width: 18%; min-width: 40px; }
+.lumeo-network-graph[data-layout="orbit"] .lumeo-network-graph-ring > .lumeo-network-graph-node {
+  animation: lumeo-network-graph-spin-node var(--lumeo-ng-duration) linear infinite;
+  animation-direction: var(--lumeo-ng-dir);
+}
+.lumeo-network-graph[data-layout="orbit"]:is(:hover, :focus-within) :is(.lumeo-network-graph-ring, .lumeo-network-graph-node) { animation-play-state: paused; }
+.lumeo-network-graph-node:is(:hover, :focus-within) { z-index: 6; }
+.lumeo-network-graph-node[data-state="dim"] { opacity: 0.3; }
+.lumeo-network-graph-face {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--lumeo-network-graph-node-border);
+  border-radius: 9999px;
+  background: var(--lumeo-network-graph-node-surface);
+  color: var(--lumeo-network-graph-node-ink);
+  font: inherit;
+  font-size: clamp(0.55rem, 2.6cqw, 0.95rem);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lumeo-network-graph-node[data-size="lg"] .lumeo-network-graph-face { font-size: clamp(0.75rem, 4cqw, 1.5rem); }
+.lumeo-network-graph-face:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-network-graph-node[data-state="active"] .lumeo-network-graph-face,
+.lumeo-network-graph-node[data-state="lit"] .lumeo-network-graph-face { border-color: var(--lumeo-network-graph-line-active); }
+.lumeo-network-graph-node[data-state="active"] .lumeo-network-graph-face { transform: scale(1.1); }
+.lumeo-network-graph-node[data-hub="true"] .lumeo-network-graph-face {
+  border-color: var(--lumeo-network-graph-hub-ring);
+  animation: lumeo-network-graph-pulse 3.2s ease-out infinite;
+}
+@keyframes lumeo-network-graph-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--lumeo-network-graph-hub-ring) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--lumeo-network-graph-hub-ring) 0%, transparent); }
+}
+.lumeo-network-graph-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lumeo-network-graph-icon { display: grid; place-items: center; width: 56%; height: 56%; }
+.lumeo-network-graph-icon > svg { width: 100%; height: 100%; }
+.lumeo-network-graph-sr,
+.lumeo-pipeline-sr {
+
+/* ===== TearTicket (#689) =====
+   A perforated ticket whose stub tears off by hand. The piece outlines (holes, notches, jitter) are computed in C#
+   and arrive as the variables --lumeo-tear-ticket-body-clip / -stub-clip plus the geometry variables below; the
+   gesture lives in tear-ticket.js. Colours, all CSS variables with theme values (override them in your own CSS or
+   per instance with style=""):
+     --lumeo-tear-ticket-background        paper colour, also used by the stretching fibres   (--color-card)
+     --lumeo-tear-ticket-color             text colour                                        (--color-card-foreground)
+     --lumeo-tear-ticket-border-color      hairline along the cut edge of each piece          (22% of the text colour)
+     --lumeo-tear-ticket-stub-background   stub paper colour                                  (the paper colour) */
+.lumeo-tear-ticket {
+  --lumeo-tear-ticket-background: var(--color-card);
+  --lumeo-tear-ticket-color: var(--color-card-foreground);
+  --lumeo-tear-ticket-border-color: color-mix(in oklab, var(--lumeo-tear-ticket-color) 22%, transparent);
+  --lumeo-tear-ticket-stub-background: var(--lumeo-tear-ticket-background);
+  position: relative;
+  display: block;
+  width: var(--lumeo-tear-ticket-w);
+  max-width: 100%;
+  aspect-ratio: var(--lumeo-tear-ticket-ratio);
+  color: var(--lumeo-tear-ticket-color);
+  -webkit-tap-highlight-color: transparent;
+}
+.lumeo-tear-ticket[data-disabled="true"] { opacity: 0.55; }
+.lumeo-tear-ticket .lumeo-tt-scale {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--lumeo-tear-ticket-w);
+  height: var(--lumeo-tear-ticket-h);
+  transform-origin: 0 0;
+  filter: drop-shadow(0 1px 1px color-mix(in oklab, black 16%, transparent)) drop-shadow(0 10px 16px color-mix(in oklab, black 18%, transparent));
+}
+.lumeo-tear-ticket .lumeo-tt-tilt {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.lumeo-tear-ticket .lumeo-tt-piece {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--lumeo-tear-ticket-background);
+}
+.lumeo-tear-ticket .lumeo-tt-body {
+  left: var(--lumeo-tear-ticket-body-x);
+  top: var(--lumeo-tear-ticket-body-y);
+  width: var(--lumeo-tear-ticket-body-w);
+  height: var(--lumeo-tear-ticket-body-h);
+  clip-path: var(--lumeo-tear-ticket-body-clip);
+  transition: transform 0.75s cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+.lumeo-tear-ticket .lumeo-tt-stub {
+  left: var(--lumeo-tear-ticket-stub-x);
+  top: var(--lumeo-tear-ticket-stub-y);
+  width: var(--lumeo-tear-ticket-stub-w);
+  height: var(--lumeo-tear-ticket-stub-h);
+  clip-path: var(--lumeo-tear-ticket-stub-clip);
+  background: var(--lumeo-tear-ticket-stub-background);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.lumeo-tear-ticket .lumeo-tt-stub:active { cursor: grabbing; }
+.lumeo-tear-ticket[data-disabled="true"] .lumeo-tt-stub { cursor: not-allowed; }
+.lumeo-tear-ticket .lumeo-tt-body-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--lumeo-tear-ticket-content-w);
+  height: var(--lumeo-tear-ticket-content-h);
+  box-sizing: border-box;
+  padding: 1rem;
+  z-index: 2;
+}
+.lumeo-tear-ticket[data-image="true"] .lumeo-tt-body-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.lumeo-tear-ticket .lumeo-tt-stub-content {
+  position: absolute;
+  left: var(--lumeo-tear-ticket-stub-content-x);
+  top: var(--lumeo-tear-ticket-stub-content-y);
+  width: var(--lumeo-tear-ticket-stub-content-w);
+  height: var(--lumeo-tear-ticket-stub-content-h);
+  box-sizing: border-box;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 0.625rem;
+}
+.lumeo-tear-ticket .lumeo-tt-stub:focus-visible .lumeo-tt-stub-content {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -6px;
+}
+.lumeo-tear-ticket .lumeo-tt-art {
+  position: absolute;
+  left: var(--lumeo-tear-ticket-art-x);
+  top: var(--lumeo-tear-ticket-art-y);
+  width: var(--lumeo-tear-ticket-art-w);
+  height: var(--lumeo-tear-ticket-art-h);
+  border-radius: var(--lumeo-tear-ticket-art-radius);
+  overflow: hidden;
+}
+.lumeo-tear-ticket .lumeo-tt-img {
+  position: absolute;
+  left: calc(var(--lumeo-tear-ticket-parallax) * -1);
+  top: calc(var(--lumeo-tear-ticket-parallax) * -1);
+  width: calc(100% + var(--lumeo-tear-ticket-parallax) * 2);
+  height: calc(100% + var(--lumeo-tear-ticket-parallax) * 2);
+  max-width: none;
+  object-fit: cover;
+  transform: translate(var(--lumeo-tt-px, 0px), var(--lumeo-tt-py, 0px));
+  transition: filter 0.8s ease;
+  pointer-events: none;
+}
+.lumeo-tear-ticket .lumeo-tt-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--lumeo-tear-ticket-background) 0%, color-mix(in oklab, var(--lumeo-tear-ticket-background) 72%, transparent) 40%, transparent 85%);
+  pointer-events: none;
+}
+.lumeo-tear-ticket .lumeo-tt-edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+.lumeo-tear-ticket .lumeo-tt-edge path { stroke: var(--lumeo-tear-ticket-border-color); }
+.lumeo-tear-ticket .lumeo-tt-bridges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
+}
+.lumeo-tear-ticket .lumeo-tt-bridge {
+  fill: var(--lumeo-tear-ticket-background);
+  stroke: var(--lumeo-tear-ticket-border-color);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+}
+.lumeo-tear-ticket .lumeo-tt-fibres {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lumeo-tear-ticket-color) 38%, transparent);
+  stroke-width: 0.75px;
+}
+.lumeo-tear-ticket[data-state="torn"] .lumeo-tt-stub,
+.lumeo-tear-ticket[data-phase="gone"] .lumeo-tt-stub { visibility: hidden; pointer-events: none; }
+.lumeo-tear-ticket[data-recenter][data-state="torn"] .lumeo-tt-body,
+.lumeo-tear-ticket[data-recenter][data-phase="gone"] .lumeo-tt-body {
+  transform: translate(var(--lumeo-tear-ticket-shift-x), var(--lumeo-tear-ticket-shift-y));
+}
+.lumeo-tear-ticket[data-state="torn"] .lumeo-tt-img,
+.lumeo-tear-ticket[data-phase="gone"] .lumeo-tt-img { filter: grayscale(1) contrast(0.92); }
+.lumeo-tear-ticket .lumeo-tt-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-tear-ticket .lumeo-tt-body,
+  .lumeo-tear-ticket .lumeo-tt-img { transition: none; }
+}
+/* ===== TearTicket (#689) — end ===== */
+
+/* ===== ReceiptPrinter (#679) =====
+   A thermal printer whose receipt feeds out of the slot line by line and can be torn off or printed on paper.
+   Colours, all CSS variables with theme values (override them in your own CSS or per instance with style=""):
+     --lumeo-receipt-printer-paper        the paper                                   (--color-card)
+     --lumeo-receipt-printer-ink          the print                                   (--color-card-foreground)
+     --lumeo-receipt-printer-body         the printer body                            (graphite, mixed from the theme)
+     --lumeo-receipt-printer-light        the status light                            (--color-success)
+     --lumeo-receipt-printer-print-paper  paper colour on a real printout             (white)
+     --lumeo-receipt-printer-print-ink    ink colour on a real printout               (black)
+   The paper width is set by the component through --lumeo-receipt-printer-w. */
+.lumeo-receipt-printer,
+.lumeo-rp-print-root {
+  --lumeo-receipt-printer-paper: var(--color-card);
+  --lumeo-receipt-printer-ink: var(--color-card-foreground);
+  --lumeo-receipt-printer-body: color-mix(in oklab, var(--color-foreground) 78%, var(--color-background));
+  --lumeo-receipt-printer-light: var(--color-success);
+  --lumeo-receipt-printer-print-paper: white;
+  --lumeo-receipt-printer-print-ink: black;
+}
+.lumeo-receipt-printer {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: calc(var(--lumeo-receipt-printer-w) + 3.5rem);
+  max-width: 100%;
+}
+.lumeo-receipt-printer .lumeo-rp-stage { position: relative; }
+.lumeo-receipt-printer .lumeo-rp-window {
+  position: relative;
+  margin-inline: 1.75rem;
+  clip-path: inset(-9999px -9999px 0 -9999px);
+  perspective: 900px;
+}
+.lumeo-receipt-printer .lumeo-rp-window::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: linear-gradient(to top, color-mix(in oklab, black 38%, transparent), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+.lumeo-receipt-printer .lumeo-rp-paper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 3px color-mix(in oklab, black 18%, transparent));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+.lumeo-receipt-printer[data-phase="pull"] .lumeo-rp-paper { cursor: grabbing; }
+.lumeo-receipt-printer:not([data-phase="ready"]):not([data-phase="pull"]) .lumeo-rp-paper { cursor: default; }
+.lumeo-receipt-printer .lumeo-rp-paper:has(.lumeo-rp-tear-btn:focus-visible) { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+.lumeo-receipt-printer .lumeo-rp-tear-btn {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -6416,3 +6948,384 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
   .lumeo-mdock-panel[data-state="active"], .lumeo-mdock-panel[data-state="leaving"] { animation: none; }
 }
 /* ===== MorphingDock (#682) — end ===== */
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.lumeo-network-graph-label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.35rem);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--lumeo-network-graph-node-border);
+  border-radius: var(--radius-md);
+  background: var(--lumeo-network-graph-label-surface);
+  color: var(--lumeo-network-graph-label-ink);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px -6px color-mix(in oklab, var(--color-foreground) 35%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.lumeo-network-graph-label-name { font-weight: 600; }
+.lumeo-network-graph-label-role { display: none; opacity: 0.7; font-size: 0.6875rem; }
+@container (min-width: 28rem) {
+  .lumeo-network-graph-label-role { display: block; }
+}
+.lumeo-network-graph-node:is(:hover, :focus-within) .lumeo-network-graph-label { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-network-graph-ring,
+  .lumeo-network-graph[data-layout="orbit"] .lumeo-network-graph-ring > .lumeo-network-graph-node,
+  .lumeo-network-graph-node[data-hub="true"] .lumeo-network-graph-face { animation: none; }
+  .lumeo-network-graph[data-flow="true"] .lumeo-network-graph-flow { display: none; }
+  .lumeo-network-graph-node,
+  .lumeo-network-graph-face,
+  .lumeo-network-graph-line { transition: none; }
+}
+
+/* --- Pipeline -------------------------------------------------------------- */
+@property --lumeo-pipeline-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.lumeo-pipeline {
+  --lumeo-pipeline-accent: var(--color-primary);
+  --lumeo-pipeline-node: var(--color-card);
+  --lumeo-pipeline-text: var(--color-foreground);
+  --lumeo-pipeline-muted: var(--color-muted-foreground);
+  --lumeo-pipeline-border: var(--color-border);
+  --lumeo-pipeline-track: color-mix(in oklab, var(--color-foreground) 16%, transparent);
+  --lumeo-pipeline-grid: color-mix(in oklab, var(--color-foreground) 14%, transparent);
+  --lumeo-pipeline-radius: 14px;
+  --lumeo-pipeline-fill: 700ms;
+  position: relative;
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+}
+.lumeo-pipeline-viewport {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.lumeo-pipeline[data-grid="true"] .lumeo-pipeline-viewport {
+  background-image: radial-gradient(circle, var(--lumeo-pipeline-grid) 1px, transparent 1.6px);
+  background-size: 18px 18px;
+}
+.lumeo-pipeline-canvas {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+.lumeo-pipeline-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lumeo-pipeline-edge {
+  fill: none;
+  stroke: var(--lumeo-pipeline-track);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: opacity 0.2s ease;
+}
+.lumeo-pipeline-edge-fill {
+  fill: none;
+  stroke: var(--lumeo-pipeline-accent);
+  stroke-width: 2.5;
+  stroke-linecap: butt;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: opacity 0.2s ease;
+}
+.lumeo-pipeline-edge-fill[data-state="filling"] {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--lumeo-pipeline-fill) linear, opacity 0.2s ease;
+}
+.lumeo-pipeline-edge-fill[data-state="full"] { stroke-dashoffset: 0; }
+.lumeo-pipeline-edge[data-dim="true"],
+.lumeo-pipeline-edge-fill[data-dim="true"] { opacity: 0.2; }
+.lumeo-pipeline-steps {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lumeo-pipeline-node {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--lumeo-pipeline-border);
+  border-radius: var(--lumeo-pipeline-radius);
+  background: var(--lumeo-pipeline-node);
+  color: var(--lumeo-pipeline-text);
+  list-style: none;
+  transition: opacity 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.lumeo-pipeline-node:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.lumeo-pipeline-node[data-dim="true"] { opacity: 0.35; }
+.lumeo-pipeline-node[data-state="running"] { border-color: var(--lumeo-pipeline-accent); }
+.lumeo-pipeline[data-beam="false"] .lumeo-pipeline-node[data-state="running"] {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--lumeo-pipeline-accent) 55%, transparent);
+}
+.lumeo-pipeline-node[data-state="done"] { border-color: color-mix(in oklab, var(--lumeo-pipeline-accent) 45%, var(--lumeo-pipeline-border)); }
+.lumeo-pipeline-beam {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--lumeo-pipeline-angle), transparent 0 62%, var(--lumeo-pipeline-accent) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+.lumeo-pipeline[data-beam="true"] .lumeo-pipeline-node[data-state="running"] .lumeo-pipeline-beam {
+  opacity: 1;
+  animation: lumeo-pipeline-beam 1.8s linear infinite;
+}
+@keyframes lumeo-pipeline-beam {
+  to { --lumeo-pipeline-angle: 360deg; }
+}
+.lumeo-pipeline-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: calc(var(--lumeo-pipeline-radius) * 0.55);
+  background: color-mix(in oklab, var(--lumeo-pipeline-accent) 12%, transparent);
+  color: var(--lumeo-pipeline-accent);
+}
+.lumeo-pipeline-icon > svg { width: 1rem; height: 1rem; }
+.lumeo-pipeline-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0.1rem;
+}
+.lumeo-pipeline-title {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lumeo-pipeline-sub {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--lumeo-pipeline-muted);
+}
+.lumeo-pipeline-sub[data-done="true"] { color: var(--lumeo-pipeline-text); }
+.lumeo-pipeline-node[data-compact="true"] .lumeo-pipeline-sub,
+.lumeo-pipeline-node[data-compact="true"] .lumeo-pipeline-icon { display: none; }
+.lumeo-pipeline-node[data-compact="true"] .lumeo-pipeline-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+.lumeo-pipeline-check {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--lumeo-pipeline-accent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.lumeo-pipeline-node[data-state="done"] .lumeo-pipeline-check { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-pipeline[data-beam="true"] .lumeo-pipeline-node[data-state="running"] .lumeo-pipeline-beam { animation: none; opacity: 0; }
+  .lumeo-pipeline[data-beam="true"] .lumeo-pipeline-node[data-state="running"] { box-shadow: 0 0 0 2px color-mix(in oklab, var(--lumeo-pipeline-accent) 55%, transparent); }
+  .lumeo-pipeline-edge-fill[data-state="filling"] { transition: none; }
+  .lumeo-pipeline-node,
+  .lumeo-pipeline-check { transition: none; }
+}
+/* ===== CenterFlow, NetworkGraph, Pipeline — end ===== */
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.lumeo-rp-sheet {
+  --color-receipt-ink: var(--lumeo-receipt-printer-ink);
+  --color-receipt-paper: var(--lumeo-receipt-printer-paper);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1.5rem 1.125rem 1.5rem;
+  background: var(--lumeo-receipt-printer-paper);
+  color: var(--lumeo-receipt-printer-ink);
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  -webkit-mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 16px 8px repeat-x,
+    linear-gradient(#000 0 0) 0 8px / 100% calc(100% - 16px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 16px 8px repeat-x,
+    linear-gradient(#000 0 0) 0 8px / 100% calc(100% - 16px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x;
+}
+.lumeo-rp-sheet .lumeo-rp-line { display: block; overflow-wrap: anywhere; }
+.lumeo-rp-sheet .lumeo-rp-title {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+.lumeo-rp-sheet .lumeo-rp-text[data-align="center"] { text-align: center; }
+.lumeo-rp-sheet .lumeo-rp-text[data-align="right"] { text-align: right; }
+.lumeo-rp-sheet .lumeo-rp-text[data-bold="true"] { font-weight: 700; }
+.lumeo-rp-sheet .lumeo-rp-row { display: flex; justify-content: space-between; gap: 0.75rem; }
+.lumeo-rp-sheet .lumeo-rp-row[data-bold="true"] { font-weight: 700; font-size: 0.875rem; }
+.lumeo-rp-sheet .lumeo-rp-row-label { min-width: 0; }
+.lumeo-rp-sheet .lumeo-rp-row-value { flex: none; text-align: right; }
+.lumeo-rp-sheet .lumeo-rp-divider {
+  height: 0;
+  margin-block: 0.4375rem;
+  border-top: 1px dashed currentColor;
+  opacity: 0.55;
+}
+.lumeo-rp-sheet .lumeo-rp-divider[data-kind="dotted"] { border-top-style: dotted; }
+.lumeo-rp-sheet .lumeo-rp-divider[data-kind="solid"] { border-top-style: solid; }
+.lumeo-rp-sheet .lumeo-rp-divider[data-kind="double"] { height: 3px; border-top-style: solid; border-bottom: 1px solid currentColor; }
+.lumeo-rp-sheet .lumeo-rp-code { display: flex; justify-content: center; max-width: 100%; overflow: hidden; }
+.lumeo-rp-sheet .lumeo-rp-code svg { max-width: 100%; height: auto; }
+
+/* the printer body */
+.lumeo-receipt-printer .lumeo-rp-body {
+  position: relative;
+  z-index: 2;
+  height: 5.5rem;
+  margin-top: -14px;
+  border-radius: 1.25rem 1.25rem 1rem 1rem;
+  background:
+    linear-gradient(to bottom, color-mix(in oklab, white 14%, transparent), transparent 40%),
+    var(--lumeo-receipt-printer-body);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
+    inset 0 -3px 0 color-mix(in oklab, black 22%, transparent),
+    0 14px 24px -10px color-mix(in oklab, black 45%, transparent);
+}
+.lumeo-receipt-printer .lumeo-rp-slot {
+  position: absolute;
+  left: 0.875rem;
+  right: 0.875rem;
+  top: 0.5rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, black 62%, var(--lumeo-receipt-printer-body));
+  box-shadow: inset 0 2px 3px color-mix(in oklab, black 55%, transparent), 0 1px 0 color-mix(in oklab, white 12%, transparent);
+}
+.lumeo-receipt-printer .lumeo-rp-light {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 1.375rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--lumeo-receipt-printer-light) 28%, var(--lumeo-receipt-printer-body));
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.lumeo-receipt-printer[data-phase="feed"] .lumeo-rp-light,
+.lumeo-receipt-printer[data-phase="ready"] .lumeo-rp-light,
+.lumeo-receipt-printer[data-phase="pull"] .lumeo-rp-light,
+.lumeo-receipt-printer[data-phase="tear"] .lumeo-rp-light,
+.lumeo-receipt-printer[data-phase="torn"] .lumeo-rp-light,
+.lumeo-receipt-printer[data-phase="fade"] .lumeo-rp-light {
+  background: var(--lumeo-receipt-printer-light);
+  box-shadow: 0 0 8px 1px color-mix(in oklab, var(--lumeo-receipt-printer-light) 70%, transparent);
+}
+.lumeo-receipt-printer[data-phase="feed"] .lumeo-rp-light { animation: lumeo-rp-blink 0.5s steps(2, jump-none) infinite; }
+.lumeo-receipt-printer .lumeo-rp-vents {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.25rem;
+  display: flex;
+  gap: 0.375rem;
+}
+.lumeo-receipt-printer .lumeo-rp-vents i {
+  display: block;
+  width: 0.1875rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, black 40%, var(--lumeo-receipt-printer-body));
+}
+.lumeo-receipt-printer .lumeo-rp-actions { display: flex; justify-content: center; margin-top: 1rem; }
+.lumeo-receipt-printer .lumeo-rp-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (scripting: enabled) {
+  .lumeo-receipt-printer[data-intro]:not([data-phase]) .lumeo-rp-body { opacity: 0; transform: translateY(28px); }
+}
+.lumeo-receipt-printer[data-phase="intro"] .lumeo-rp-body { animation: lumeo-rp-rise 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.lumeo-receipt-printer[data-phase="intro"] .lumeo-rp-light { animation: lumeo-rp-blink 0.35s steps(2, jump-none) 3; }
+@keyframes lumeo-rp-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes lumeo-rp-blink { 50% { background: color-mix(in oklab, var(--lumeo-receipt-printer-light) 28%, var(--lumeo-receipt-printer-body)); box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lumeo-receipt-printer .lumeo-rp-body,
+  .lumeo-receipt-printer .lumeo-rp-light { animation: none !important; transition: none; }
+  .lumeo-receipt-printer[data-intro]:not([data-phase]) .lumeo-rp-body { opacity: 1; transform: none; }
+}
+
+/* printing on paper: the receipt is copied into .lumeo-rp-print-root at the end of <body>, everything else is hidden */
+.lumeo-rp-print-root { display: none; }
+@media print {
+  html.lumeo-rp-printing body > *:not(.lumeo-rp-print-root) { display: none !important; }
+  html.lumeo-rp-printing,
+  html.lumeo-rp-printing body { background: white !important; margin: 0 !important; padding: 0 !important; }
+  html.lumeo-rp-printing .lumeo-rp-print-root { display: block; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .lumeo-rp-print-root .lumeo-rp-sheet {
+    --color-receipt-ink: var(--lumeo-receipt-printer-print-ink);
+    --color-receipt-paper: var(--lumeo-receipt-printer-print-paper);
+    background: var(--lumeo-receipt-printer-print-paper);
+    color: var(--lumeo-receipt-printer-print-ink);
+    -webkit-mask: none;
+    mask: none;
+    margin: 0 auto;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .lumeo-rp-print-root .lumeo-rp-sheet,
+  .lumeo-rp-print-root .lumeo-rp-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { margin: 10mm; }
+}
+.dark .lumeo-receipt-printer { --lumeo-receipt-printer-body: color-mix(in oklab, var(--color-foreground) 24%, var(--color-background)); }
+/* ===== ReceiptPrinter (#679) — end ===== */

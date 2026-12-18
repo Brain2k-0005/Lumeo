@@ -1,0 +1,259 @@
+@namespace Lumeo
+@using System.Globalization
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="center-flow"
+     data-direction="@DirectionName"
+     data-interactive="@(Interactive ? "true" : "false")"
+     data-paused="@(Paused ? "true" : "false")"
+     data-blink="@(DisableBlinking ? "false" : "true")">
+    <ol class="lumeo-center-flow-list" role="list" aria-label="@EffectiveAriaLabel">
+        @foreach (var item in _items)
+        {
+            <li @key="item.Index"
+                class="lumeo-center-flow-item"
+                style="@item.ItemStyle"
+                data-tone="@item.Tone"
+                aria-label="@(Interactive ? null : item.Label)">
+                <svg class="lumeo-center-flow-link" viewBox="0 0 @GraphGeometry.F(Space) @GraphGeometry.F(Space)" aria-hidden="true" focusable="false">
+                    <path class="lumeo-center-flow-line" d="@item.Forward" />
+                    @if (_showIn)
+                    {
+                        <path class="lumeo-center-flow-pulse" d="@item.Inward" pathLength="100" style="@item.InStyle" />
+                    }
+                    @if (_showOut)
+                    {
+                        <path class="lumeo-center-flow-pulse" d="@item.Outward" pathLength="100" style="@item.OutStyle" />
+                    }
+                    @if (_bursts.TryGetValue(item.Index, out var burst) && burst > 0)
+                    {
+                        <path @key="@("b" + burst)" class="lumeo-center-flow-pulse lumeo-center-flow-burst"
+                              d="@(Direction == PulseDirection.Out ? item.Outward : item.Inward)" pathLength="100" style="@item.BurstStyle" />
+                    }
+                </svg>
+                @if (_showIn && !DisableBlinking)
+                {
+                    <span class="lumeo-center-flow-glow" style="@item.GlowStyle" aria-hidden="true"></span>
+                }
+                @if (Interactive)
+                {
+                    <button type="button" class="lumeo-center-flow-node" style="@item.NodeStyle" aria-label="@item.Label"
+                            @onclick="() => OnNodeActivated(item.Index)">
+                        <span class="lumeo-center-flow-node-content" aria-hidden="true">@item.Content</span>
+                    </button>
+                }
+                else
+                {
+                    <div class="lumeo-center-flow-node" style="@item.NodeStyle">
+                        <span class="lumeo-center-flow-node-content" aria-hidden="true">@item.Content</span>
+                    </div>
+                }
+            </li>
+        }
+    </ol>
+    <div class="lumeo-center-flow-hub" style="@HubStyle">
+        <div class="lumeo-center-flow-hub-content">@CenterContent</div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Which way the pulses travel.</summary>
+    public enum PulseDirection
+    {
+        /// <summary>From each node to the hub.</summary>
+        In,
+        /// <summary>From the hub to each node.</summary>
+        Out,
+        /// <summary>Both ways, the two pulses half a cycle apart.</summary>
+        Both,
+    }
+
+    /// <summary>One surrounding node.</summary>
+    /// <param name="Label">Accessible name of the node (the visible content is decorative). Always set it.</param>
+    /// <param name="Content">What the tile shows: an icon, a logo, initials.</param>
+    /// <param name="PulseTone">Optional pulse colour role, 1 to 5. The pulse, the lit route and the tile accent then use <c>--lumeo-center-flow-tone-N</c>, so the colour comes from your theme, not from a parameter.</param>
+    public sealed record CenterFlowNode(string Label, RenderFragment? Content = null, int? PulseTone = null);
+
+    /// <summary>The surrounding nodes in clockwise order, starting at 12 o'clock. At most 14 are drawn; two to fourteen is the designed range. Defaults to none.</summary>
+    [Parameter] public IReadOnlyList<CenterFlowNode>? Nodes { get; set; }
+
+    /// <summary>Content of the hub, laid out in its middle half. Defaults to nothing.</summary>
+    [Parameter] public RenderFragment? CenterContent { get; set; }
+
+    /// <summary>Hub size. The whole figure is drawn on a 400-unit square that scales with its container, so sizes are fractions of that square. Clamped to 40-220. Defaults to 120.</summary>
+    [Parameter] public double CenterSize { get; set; } = 120;
+
+    /// <summary>Tile size, limited by the room between neighbouring tiles. Clamped to 24-120. Defaults to 60.</summary>
+    [Parameter] public double NodeSize { get; set; } = 60;
+
+    /// <summary>Corner radius of the hub, in the same units as <see cref="CenterSize"/>; tiles use 60% of it. Defaults to 35.</summary>
+    [Parameter] public double BorderRadius { get; set; } = 35;
+
+    /// <summary>Radius of the ring as a fraction of the room between the hub and the edge of the figure. Clamped to 0.3-1. Defaults to 0.7.</summary>
+    [Parameter] public double NodeDistance { get; set; } = 0.7;
+
+    /// <summary>Which way the pulses travel. Defaults to <see cref="PulseDirection.In"/>.</summary>
+    [Parameter] public PulseDirection Direction { get; set; } = PulseDirection.In;
+
+    /// <summary>How far each link bends; 0 draws straight lines. Clamped to -3 to 3. Defaults to 1.</summary>
+    [Parameter] public double Curvature { get; set; } = 1;
+
+    /// <summary>Seconds one pulse takes to cross a link. Clamped to 0.2-60. Defaults to 5.</summary>
+    [Parameter] public double PulseDuration { get; set; } = 5;
+
+    /// <summary>Seconds between launches on the same link. Clamped to 0-120. Defaults to 8.</summary>
+    [Parameter] public double PulseInterval { get; set; } = 8;
+
+    /// <summary>Length of a pulse as a fraction of the link. Clamped to 0.05-0.95. Defaults to 0.56.</summary>
+    [Parameter] public double PulseLength { get; set; } = 0.56;
+
+    /// <summary>Taper of each pulse, 0 for hard ends to 10 for soft ends. Defaults to 10.</summary>
+    [Parameter] public double PulseSoftness { get; set; } = 10;
+
+    /// <summary>Stroke width of the links, in 400-unit-square units. Clamped to 0.5-12. Defaults to 2.</summary>
+    [Parameter] public double LineWidth { get; set; } = 2;
+
+    /// <summary>Stroke width of the pulses, in 400-unit-square units. Clamped to 0.5-12. Defaults to 2.</summary>
+    [Parameter] public double PulseWidth { get; set; } = 2;
+
+    /// <summary>Peak brightness the hub gains when a pulse arrives, 0 to 100. Defaults to 25.</summary>
+    [Parameter] public double MaxGlowIntensity { get; set; } = 25;
+
+    /// <summary>Keeps the hub brightness constant instead of flashing as pulses arrive.</summary>
+    [Parameter] public bool DisableBlinking { get; set; }
+
+    /// <summary>Hover or focus a node to light its route and dim the rest. Click, tap, Enter or Space sends a pulse and raises <see cref="OnNodeClick"/>. Defaults to true.</summary>
+    [Parameter] public bool Interactive { get; set; } = true;
+
+    /// <summary>Freezes the pulses. With prefers-reduced-motion the figure is static too, with the route highlighting kept.</summary>
+    [Parameter] public bool Paused { get; set; }
+
+    /// <summary>Accessible name of the list of nodes. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called with the node's index when it is clicked or activated by keyboard.</summary>
+    [Parameter] public EventCallback<int> OnNodeClick { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int MaxNodes = 14;
+    internal const double Space = 400;
+
+    internal sealed record CenterFlowItem(int Index, string Label, RenderFragment? Content, string Tone,
+        string Forward, string Inward, string Outward, string InStyle, string OutStyle, string BurstStyle,
+        string GlowStyle, string NodeStyle, string ItemStyle);
+
+    private List<CenterFlowItem> _items = new();
+    private readonly Dictionary<int, int> _bursts = new();
+    private bool _showIn;
+    private bool _showOut;
+
+    private string CssClass => Cx.Merge("lumeo-center-flow", Class);
+    private string EffectiveAriaLabel => AriaLabel ?? L["CenterFlow.AriaLabel"];
+    private string DirectionName => Direction.ToString().ToLowerInvariant();
+
+    private static double Clamp(double v, double min, double max, double fallback)
+        => Math.Clamp(GraphGeometry.Finite(v, fallback), min, max);
+
+    private double Hub => Clamp(CenterSize, 40, 220, 120);
+
+    private string HubStyle
+    {
+        get
+        {
+            var hub = Hub;
+            var radius = Math.Clamp(GraphGeometry.Finite(BorderRadius, 35), 0, hub / 2);
+            return $"width:{GraphGeometry.F(hub / Space * 100)}%;border-radius:{GraphGeometry.F(hub <= 0 ? 0 : radius / hub * 100)}%;";
+        }
+    }
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = $"--lumeo-center-flow-line-width:{GraphGeometry.F(Clamp(LineWidth, 0.5, 12, 2))};"
+                     + $"--lumeo-center-flow-pulse-width:{GraphGeometry.F(Clamp(PulseWidth, 0.5, 12, 2))};"
+                     + $"--lumeo-center-flow-soft:{GraphGeometry.F(Clamp(PulseSoftness, 0, 10, 10) * 0.12)}px;"
+                     + $"--lumeo-center-flow-glow-peak:{GraphGeometry.F(Clamp(MaxGlowIntensity, 0, 100, 25))}%;";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        _showIn = Direction is PulseDirection.In or PulseDirection.Both;
+        _showOut = Direction is PulseDirection.Out or PulseDirection.Both;
+
+        var nodes = (Nodes ?? []).Where(n => n is not null).Take(MaxNodes).ToList();
+        var count = nodes.Count;
+        var hub = Hub;
+        var tileCap = Clamp(NodeSize, 24, 120, 60);
+        var center = Space / 2;
+        var reach = center - tileCap / 2;                                   // room between the hub centre and the edge for a tile centre
+        var near = Math.Min(hub / 2 + tileCap / 2, reach);               // tiles just touching the hub
+        var radius = near + (reach - near) * Clamp(NodeDistance, 0.3, 1, 0.7);
+        var tile = tileCap;
+        if (count > 1) tile = Math.Min(tileCap, 2 * radius * Math.Sin(Math.PI / count) * 0.92);
+        tile = Math.Max(tile, 12);
+        var nodeRadius = Math.Clamp(GraphGeometry.Finite(BorderRadius, 35), 0, 1000) * 0.6;
+        var tileRadiusPct = GraphGeometry.F(Math.Min(50, nodeRadius / tile * 100));
+
+        var duration = Clamp(PulseDuration, 0.2, 60, 5);
+        var interval = Clamp(PulseInterval, 0, 120, 8);
+        var cycle = duration + interval;
+        var length = Clamp(PulseLength, 0.05, 0.95, 0.56) * 100;
+        var period = (100 + length) * cycle / duration;
+        var curvature = Clamp(Curvature, -3, 3, 1);
+
+        var items = new List<CenterFlowItem>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var angle = -Math.PI / 2 + i * 2 * Math.PI / count;
+            var x = center + radius * Math.Cos(angle);
+            var y = center + radius * Math.Sin(angle);
+            var delay = -(i * cycle / Math.Max(count, 1));
+            string PulseStyle(double extraDelay) =>
+                $"stroke-dasharray:{GraphGeometry.F(length)} {GraphGeometry.F(Math.Max(period - length, 1))};"
+              + $"--lumeo-cf-from:{GraphGeometry.F(length)};--lumeo-cf-to:{GraphGeometry.F(length - period)};"
+              + $"animation-duration:{GraphGeometry.F(cycle)}s;animation-delay:{GraphGeometry.F(delay - extraDelay)}s;";
+            var node = nodes[i];
+            var tone = node.PulseTone is >= 1 and <= 5 ? node.PulseTone.Value.ToString(CultureInfo.InvariantCulture) : "";
+            // The hub flashes when a pulse lands: duration after launch, modulo the cycle.
+            var glowDelay = delay + duration;
+            items.Add(new CenterFlowItem(
+                i, node.Label ?? string.Empty, node.Content, tone,
+                Forward: GraphGeometry.CurvePath(center, center, x, y, curvature),
+                Inward: GraphGeometry.CurvePath(center, center, x, y, curvature, reverse: true),
+                Outward: GraphGeometry.CurvePath(center, center, x, y, curvature),
+                InStyle: PulseStyle(0),
+                OutStyle: PulseStyle(Direction == PulseDirection.Both ? cycle / 2 : 0),
+                BurstStyle: $"stroke-dasharray:{GraphGeometry.F(length)} 300;--lumeo-cf-from:{GraphGeometry.F(length)};--lumeo-cf-to:-100;animation-duration:{GraphGeometry.F(duration)}s;",
+                GlowStyle: $"width:{GraphGeometry.F(hub / Space * 100)}%;border-radius:{HubRadiusPct()}%;animation-duration:{GraphGeometry.F(cycle)}s;animation-delay:{GraphGeometry.F(glowDelay)}s;",
+                NodeStyle: $"left:{GraphGeometry.F(x / Space * 100)}%;top:{GraphGeometry.F(y / Space * 100)}%;width:{GraphGeometry.F(tile / Space * 100)}%;border-radius:{tileRadiusPct}%;",
+                ItemStyle: string.Empty));
+        }
+        _items = items;
+        foreach (var k in _bursts.Keys.Where(k => k >= count).ToList()) _bursts.Remove(k);
+    }
+
+    private string HubRadiusPct()
+    {
+        var hub = Hub;
+        return GraphGeometry.F(Math.Min(50, Math.Clamp(GraphGeometry.Finite(BorderRadius, 35), 0, hub / 2) / hub * 100));
+    }
+
+    private async Task OnNodeActivated(int index)
+    {
+        _bursts[index] = _bursts.GetValueOrDefault(index) + 1;
+        await OnNodeClick.InvokeAsync(index);
+    }
+}
