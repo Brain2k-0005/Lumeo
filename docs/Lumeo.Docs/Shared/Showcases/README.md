@@ -193,6 +193,9 @@ No exceptions were needed — every component miniaturises cleanly.
 | SplitFlapText | A short departure board flipping through two phrases |
 | Keycaps | Five keys typing a word in a loop |
 | CodeMorph | A tiny code window morphing between two snippets |
+| MoodSlider | The face and label at the default value, drag to change the mood |
+| PatternLock | A 3 x 3 pad, draw through the dots |
+| RubberStamp | A short document with Approve and Reject buttons |
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextPath | A ring of text turning slowly |
 | StoryPlayer | A small 9:16 story with three drawn slides, progress bars run on their own |

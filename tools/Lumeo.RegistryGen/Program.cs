@@ -135,6 +135,9 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     ["Pipeline"] = "Lumeo.Motion",
     ["TearTicket"] = "Lumeo.Motion",
     ["ReceiptPrinter"] = "Lumeo.Motion",
+    ["MoodSlider"] = "Lumeo.Motion",
+    ["PatternLock"] = "Lumeo.Motion",
+    ["RubberStamp"] = "Lumeo.Motion",
 };
 
 // Category map derived from README.md structure.
@@ -346,6 +349,9 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Pipeline"] = "Motion",
     ["TearTicket"] = "Motion",
     ["ReceiptPrinter"] = "Motion",
+    ["MoodSlider"] = "Motion",
+    ["PatternLock"] = "Motion",
+    ["RubberStamp"] = "Motion",
     // Dashboard
     ["Bento"] = "Dashboard",
     ["KpiCard"] = "Dashboard",
@@ -512,6 +518,9 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["CenterFlow"] = "A central hub with pulses travelling along curved links to two to fourteen surrounding nodes, in, out or both ways; hover lights a route, click sends a pulse.",
     ["NetworkGraph"] = "A hub-centred node graph with auto-placement on rings, an orbit layout that turns and stops on hover, light flowing along links and arrow-key navigation between connected nodes.",
     ["Pipeline"] = "A workflow graph where steps run as data flows between them: layered DAG layout, horizontal or vertical, edges that fill, a border beam on running steps and a live-announced step list.",
+    ["MoodSlider"] = "Feedback slider from 0 to 100 with a drawn face whose brows, eyelids, mouth, cheeks and skin colour change with the value; keyboard and touch.",
+    ["PatternLock"] = "Draw-through-the-dots unlock pad with skipped-dot logic, success and error feedback, keyboard control and a server-check mode.",
+    ["RubberStamp"] = "A document with approve and reject buttons; a rubber stamp drops in perspective and leaves an uneven ink impression with the date, and can be withdrawn.",
     ["Marquee"] = "Infinitely scrolling horizontal band of children.",
     ["MorphPopover"] = "Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.",
     ["MegaMenu"] = "Full-width dropdown for site-wide navigation with columns.",

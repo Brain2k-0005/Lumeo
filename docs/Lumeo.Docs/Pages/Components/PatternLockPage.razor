@@ -1,0 +1,197 @@
+@page "/components/pattern-lock"
+
+<PageTitle>PatternLock — Lumeo</PageTitle>
+
+<PageHeader Title="PatternLock" Description="Draw through the dots to unlock. Dots you pass over in a straight line are added for you, a correct pattern pulses and a wrong one shakes. It also works with the arrow keys and Enter." />
+
+<InstallUsage Component="PatternLock" Package="Lumeo.Motion" />
+
+<div class="mt-8">
+    <Alert Variant="Alert.AlertVariant.Warning">
+        <Heading Level="5" Size="sm" Weight="medium" Class="mb-1 leading-none tracking-tight">Checking a pattern in the browser is not security</Heading>
+        <Lumeo.Text Size="sm" Leading="relaxed">
+            With the <code class="text-xs bg-muted px-1 py-0.5 rounded">Pattern</code> parameter the correct pattern is part of the page your visitor receives, so anyone can read it and
+            <code class="text-xs bg-muted px-1 py-0.5 rounded">OnComplete(true, ...)</code> can be forged. Use that only for demos, games and screen-lock style conveniences. To protect anything real,
+            <strong>do not pass a Pattern</strong>: the component then never sees the secret, reports each attempt through <code class="text-xs bg-muted px-1 py-0.5 rounded">OnAttempt</code>,
+            you check it on your server and answer with <code class="text-xs bg-muted px-1 py-0.5 rounded">SetResultAsync(success)</code>. We recommend this mode (see the second demo).
+        </Lumeo.Text>
+    </Alert>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A second step that is quicker than typing a password, as long as the pattern is verified on a server.</li>
+        <li>Games, puzzles and kiosk screens where the pattern is part of the fun and not a secret.</li>
+        <li>Any place you want a "connect the dots" gesture with a proper keyboard equivalent.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Demo only: the pattern lives in the page" Code="@_clientCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <PatternLock Pattern="_demoPattern" Title="Draw the secret shape" Hint="Hint: it is a letter L." OnComplete="OnDemoComplete" />
+            <Lumeo.Text Size="sm" Color="muted">@_demoMessage</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Recommended: the server decides" Code="@_serverCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <PatternLock @ref="_server" Size="4" MinLength="5" Title="Confirm it is you" Hint="This demo 'server' accepts the pattern 0, 5, 10, 15." OnAttempt="OnAttemptAsync" />
+            <Lumeo.Text Size="sm" Color="muted">@_serverMessage</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Sizes" Code="@_sizeCode">
+        <div class="grid w-full grid-cols-1 gap-8 sm:grid-cols-2">
+            <PatternLock Size="3" Title="3 x 3" />
+            <PatternLock Size="5" MinLength="6" Title="5 x 5, at least 6 dots" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <PatternLock Title="Brand colours"
+                     style="--lumeo-pattern-lock-active: var(--color-primary); --lumeo-pattern-lock-success: var(--color-info, var(--color-success)); --lumeo-pattern-lock-surface: var(--color-muted)" />
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Numbering.</strong> Dots are numbered row by row from the top left, starting at 0: the centre of a 3 x 3 pad is 4, the bottom right is 8.</li>
+        <li><strong>Skipped dots.</strong> Going from one dot to another in a straight line through unused dots adds them (0 to 2 passes 1, 0 to 8 passes 4), found with the greatest common divisor of the step. A dot already in the pattern is not added again. Patterns you give are normalised the same way, so <code class="text-xs bg-muted px-1 py-0.5 rounded">[0, 2, 8]</code> equals <code class="text-xs bg-muted px-1 py-0.5 rounded">[0, 1, 2, 5, 8]</code>. Order matters.</li>
+        <li><strong>States.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">idle</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">drawing</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">short</code> (fewer than <code class="text-xs bg-muted px-1 py-0.5 rounded">MinLength</code> dots, not reported), <code class="text-xs bg-muted px-1 py-0.5 rounded">error</code> (shake), <code class="text-xs bg-muted px-1 py-0.5 rounded">success</code> (pulse) and <code class="text-xs bg-muted px-1 py-0.5 rounded">pending</code> (waiting for your server). The state is on the root as <code class="text-xs bg-muted px-1 py-0.5 rounded">data-state</code>. The "short" and error states clear themselves after <code class="text-xs bg-muted px-1 py-0.5 rounded">ResultDuration</code>; success stays until <code class="text-xs bg-muted px-1 py-0.5 rounded">ResetAsync()</code>.</li>
+        <li><strong>Failures.</strong> Every failed attempt is counted and shown under the pad; read it with <code class="text-xs bg-muted px-1 py-0.5 rounded">Failures</code>. Lock the pad out yourself with <code class="text-xs bg-muted px-1 py-0.5 rounded">Disabled</code> after too many.</li>
+        <li><strong>Pointer.</strong> Drawing is handled by <code class="text-xs bg-muted px-1 py-0.5 rounded">pattern-lock.js</code> with pointer capture, so mouse, pen and touch work and the stroke keeps going outside the pad. A line trails the pointer without any Blazor render per move; only each new dot goes to C#.</li>
+        <li><strong>Server calls.</strong> The calls from the browser are validated: dots must be in range and are never added twice, a stroke does nothing when the pad is disabled, and attempts only count at <code class="text-xs bg-muted px-1 py-0.5 rounded">MinLength</code> dots or more.</li>
+        <li><strong>Reduced motion.</strong> No shake, no pulse and the trailing line follows the pointer without easing.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The dots are a grid of buttons with one tab stop. Tab into the pad, then:</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[220px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>←</Kbd> <Kbd>→</Kbd> <Kbd>↑</Kbd> <Kbd>↓</Kbd></TableCell><TableCell>Move to the next dot (they do not add it).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd> / <Kbd>End</Kbd></TableCell><TableCell>First or last dot of the row.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Add the dot (with skipped dots). On a dot that is already selected: check the pattern.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Backspace</Kbd></TableCell><TableCell>Remove the last dot.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Esc</Kbd></TableCell><TableCell>Clear the pattern.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+    <p class="text-sm text-muted-foreground">Selected dots are <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-pressed</code>, each dot is named with its row and column, and the number of dots and the result are announced in a polite live region. Leaving the pad drops an unfinished keyboard pattern.</p>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Colours are CSS variables with theme tokens as defaults (<code class="font-mono text-[13px]">.lumeo-pattern-lock { --lumeo-pattern-lock-active: ... }</code> or per instance with <code class="font-mono text-[13px]">style</code>). There is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-pattern-lock-dot</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Unselected dot ring</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-pattern-lock-active</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-primary)</td><td class="px-3 py-2">Selected dots, the line and the trailing line while drawing</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-pattern-lock-success</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-success)</td><td class="px-3 py-2">Everything after a correct pattern</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-pattern-lock-error</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-destructive)</td><td class="px-3 py-2">Everything after a wrong pattern</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-pattern-lock-short</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-warning)</td><td class="px-3 py-2">Everything after a too short pattern</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-pattern-lock-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card)</td><td class="px-3 py-2">Pad background</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The default title, the keyboard hint, the dot names and the status texts come from Lumeo's localization (<code class="font-mono text-[13px]">PatternLock.*</code> keys, shipped for every Lumeo locale). <code class="font-mono text-[13px]">Title</code> overrides the title for one instance.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">PatternLock</Heading>
+            <PropsTable Slug="pattern-lock" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods and members</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task SetResultAsync(bool success)</code>: answers a reported attempt when no <code class="text-xs bg-muted px-1 py-0.5 rounded">Pattern</code> is set. Does nothing when no attempt is waiting.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task ResetAsync(bool clearFailures = false)</code>: clears the pad, optionally the failure count.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">int Failures</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">PatternLockState State</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">IReadOnlyList&lt;int&gt; CurrentPath</code>: read-only state.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">PatternLock.PatternResult(bool Success, IReadOnlyList&lt;int&gt; Attempt)</code>: what <code class="text-xs bg-muted px-1 py-0.5 rounded">OnComplete</code> receives; the attempt includes the dots that were filled in.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/input-otp" class="text-primary hover:underline">InputOTP</a> — One-time codes typed digit by digit.</li>
+        <li><a href="/components/slide-to-confirm" class="text-primary hover:underline">SlideToConfirm</a> — Another gesture for a deliberate confirmation.</li>
+    </ul>
+</div>
+
+@code {
+    private PatternLock? _server;
+    private string _demoMessage = "Draw the shape to see the result.";
+    private string _serverMessage = "Draw at least 5 dots. The pad waits while the server answers.";
+
+    // 0 3 6 7 8: down the left column and along the bottom row.
+    private readonly IReadOnlyList<int> _demoPattern = new[] { 0, 6, 8 };
+
+    private void OnDemoComplete(PatternLock.PatternResult r)
+        => _demoMessage = r.Success ? "Unlocked." : $"Not that one. You drew {string.Join(" - ", r.Attempt)}.";
+
+    private async Task OnAttemptAsync(IReadOnlyList<int> attempt)
+    {
+        _serverMessage = "Checking...";
+        StateHasChanged();
+        await Task.Delay(700); // a real app would call its API here
+        var ok = attempt.SequenceEqual(new[] { 0, 5, 10, 15 });
+        _serverMessage = ok ? "The server accepted it." : "The server said no.";
+        if (_server is not null) await _server.SetResultAsync(ok);
+    }
+
+    private const string _clientCode = @"<!-- Demo only: the pattern is in the page, so anyone can read it. -->
+<PatternLock Pattern=""_pattern"" Hint=""Hint: it is a letter L.""
+             OnComplete=""@(r => _message = r.Success ? ""Unlocked."" : ""Not that one."")"" />
+
+@code {
+    // dots are numbered row by row; 0, 6, 8 passes 3 and 7 on the way
+    private readonly IReadOnlyList<int> _pattern = new[] { 0, 6, 8 };
+}";
+
+    private const string _serverCode = @"<!-- No Pattern: the component never sees the secret. -->
+<PatternLock @ref=""_lock"" Size=""4"" MinLength=""5"" OnAttempt=""OnAttemptAsync"" />
+
+@code {
+    private PatternLock? _lock;
+
+    private async Task OnAttemptAsync(IReadOnlyList<int> attempt)
+    {
+        var ok = await Api.CheckPatternAsync(attempt);   // your server decides
+        await _lock!.SetResultAsync(ok);                 // success pulse or error shake
+    }
+}";
+
+    private const string _sizeCode = @"<PatternLock Size=""3"" />
+<PatternLock Size=""5"" MinLength=""6"" />";
+
+    private const string _themeCode = @"<PatternLock Title=""Brand colours""
+             style=""--lumeo-pattern-lock-active: var(--color-primary);
+                    --lumeo-pattern-lock-surface: var(--color-muted)"" />";
+}
