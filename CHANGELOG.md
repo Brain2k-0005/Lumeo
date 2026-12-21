@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.22.0] - 2026-12-21
+
 ### Added
 - **`FolderFloat`** in `Lumeo.Motion`: a folder whose notes spring out into a floating cloud on hover or press (#690). `Items` (strings or `FolderFloatItem(Label, Value)`), `Label`/`Sublabel` (empty counts the notes, localised), `Trigger` Hover/Click, `Open`/`OpenChanged`/`DefaultOpen`, `CloseOnSelect`, `OnSelect`/`OnOpenChange`, size and motion knobs (`Width`, `Height`, `Radius`, `Spread`, `Lift`, `Tilt`, `FlapAngle`, `RestAngle`, `OpenDuration`, `Stagger`, `Bounce`). With `Physics` the landed pills drift, collide and can be dragged and thrown (own 2D physics in a JS module, capped at 40 pills, paused off screen, off with reduced motion); `Drift` scales the currents. Pills are packed into rows deterministically (`FolderFloat.ComputeLayout`); arrow keys step through them, Escape closes. Colours are `--lumeo-folder-float-*` variables.
 - **`Shredder`** in `Lumeo.Motion`: a list with a paper shredder at the bottom (#692). Drag a row (mouse, pen or touch) into the slit and it is cloned once per strip column, clipped, pulled through and dropped as curling strips (at most 64, no canvas or libraries); drop it elsewhere to reorder. Generic `TItem` with `Items`, `ItemTemplate`, `KeySelector`, `OnShred`, `OnReorder`, `Width`/`Height`/`Inset`/`Gap`/`SlitHeight`/`FallHeight`/`FeedSpeed`/`Bite`/`AutoFeed`/`StripWidth`/`Curl`/`DragTilt`/`Lift`/`Disabled`, and the `AutoAnimate`, `Loop` and `LoopAfterDelete` replay modes. Keyboard: Alt+Up/Down reorder, Enter picks up and drops, Delete or Backspace shreds, all announced; reduced motion fades the row out. Colours are `--lumeo-shredder-*` variables.

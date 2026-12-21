@@ -1,6 +1,6 @@
 # Lumeo component catalog
 
-All 196 components by category, plus 21 full-page patterns and the 58 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
+All 226 components by category, plus 21 full-page patterns and the 60 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
 
 > This is the **offline fallback**. When the `lumeo-mcp` server is connected, prefer `lumeo_search` / `lumeo_get_component` / `lumeo_get_example` — they give the live, complete per-parameter API.
 
@@ -32,6 +32,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **Chart** **[Charts]** — Declarative chart wrapper over ECharts — 30+ types supported. _(sub-components: AreaChart, BarChart, BoxPlotChart, CalendarHeatmapChart, CandlestickChart, ChartReferenceZone, ChartSkeleton, ChartThreshold, ChartTooltip, DonutChart, EffectScatterChart, FunnelChart, GaugeChart, GeoMapChart, GraphChart, HeatmapChart, LineChart, LiquidFillChart, MixedChart, NightingaleChart, ParallelChart, PictorialBarChart, PieChart, PolarBarChart, RadarChart, RadialChart, SankeyChart, ScatterChart, SunburstChart, ThemeRiverChart, TreeChart, TreemapChart, WaterfallChart, WordCloudChart)_
 - **Chip** — Compact removable tag, optionally toggleable. _(sub-components: ChipGroup)_
 - **Countdown** — Counts down to a date and time in whole seconds: boxes, inline or flip appearance, selectable units that roll into the next, localized labels, a completion callback and an accessible timer name.
+- **CronSchedule** — Visual display of a standard 5-field cron expression: per-field breakdown, a localised plain-language summary and an optional list of upcoming runs. Ships the CronExpression parser.
 - **DataGrid** **[DataGrid]** — Enterprise grid: sort, filter, inline edit, multi-level group (client + server), pin, virtualize, export. _(sub-components: DataGridBody, DataGridCell, DataGridColumnDef, DataGridColumnFilter, DataGridColumnGroup, DataGridColumnVisibility, DataGridDetailRow, DataGridFooter, DataGridGroupRow, DataGridHeader, DataGridHeaderCell, DataGridPagination, DataGridRow, DataGridToolbar, DataGridToolbarColumns, DataGridToolbarCopySelected, DataGridToolbarExport, DataGridToolbarFullscreen, DataGridToolbarLayouts, ToolbarContent)_
 - **DataTable** **[DataGrid]** — Table with sorting, pagination, and row selection built in. _(sub-components: DataTableSortableHeader)_
 - **Descriptions** — Key-value pair list for read-only entity details. _(sub-components: DescriptionsItem)_
@@ -64,6 +65,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **StatusDot** — Inline coloured status dot with an optional label: theme variants, soft glow, pulse (reduced-motion safe), uppercase micro-label and live-region mode.
 - **Steps** — Numbered step indicator for wizards and progress flows. _(sub-components: StepsItem)_
 - **Table** — Minimal styled HTML table with header, row, cell components. _(sub-components: TableBody, TableCaption, TableCell, TableEmpty, TableFooter, TableHead, TableHeader, TableRow, TableSkeleton)_
+- **Testimonial** — Customer testimonials as a standalone card, a responsive grid or a pure-CSS looping marquee with semantic figure/blockquote markup. _(sub-components: TestimonialGrid, TestimonialMarquee)_
 - **Timeline** — Vertical event timeline with icons and connectors. _(sub-components: TimelineItem)_
 - **TreeView** — Hierarchical tree with expand/collapse and selection. _(sub-components: TreeViewNode)_
 - **UptimeCard** — Status-page card: per-service day bars coloured by status, uptime percentage, date axis and a click-through incident log; Gregorian or Jalali.
@@ -107,6 +109,7 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 - **InplaceEditor** — Click-to-edit text/number field that swaps in an input.
 - **Input** — Styled text input with label, prefix/suffix, icons, error state.
 - **InputMask** — Masked input for phone numbers, dates, and custom patterns.
+- **KeyReveal** — Masked secret with a character-by-character reveal (hold or toggle), a countdown and a copy action that never reads the value from the DOM.
 - **Mention** — Textarea that suggests people or tags after a trigger such as @ or #; several triggers, async search, option template.
 - **MentionText** — Shows text written in a Mention with each @name marked or linked, line breaks kept; MentionText.Parse finds the mentions.
 - **NumberInput** — Numeric input with stepper buttons and locale formatting.
@@ -155,22 +158,45 @@ Satellite packages: a component tagged **[Charts]** needs `Lumeo.Charts`, **[Dat
 ## Motion
 
 - **AnimatedBeam** **[Motion]** — SVG beam that traces an animated gradient path between two DOM elements.
+- **ArcList** **[Motion]** — A list of titles that turns along an arc beside a crossfading preview, with wheel, drag, keyboard and optional autoplay.
 - **BlurFade** **[Motion]** — Motion primitive: blur + fade-in on mount or when in view.
 - **BorderBeam** **[Motion]** — Animated gradient border beam effect for hero elements.
+- **CenterFlow** **[Motion]** — A central hub with pulses travelling along curved links to two to fourteen surrounding nodes, in, out or both ways; hover lights a route, click sends a pulse.
+- **ClickStack** **[Motion]** — A stack of cards you click through: the front card dissolves towards you and the rest step forward with a stagger.
+- **CodeMorph** **[Motion]** — A code window that morphs between snippets token by token: kept tokens glide to their new spot, removed ones fade out, new ones fade in.
 - **Confetti** **[Motion]** — Burst of colored particles on demand via imperative Fire() method.
 - **Dock** **[Motion]** — macOS-style icon dock with cursor-proximity magnification.
+- **Envelope** **[Motion]** — A tinted sleeve with a double-sided card that pulls out on hover, slides free on click and flips in 3D; compose it from parts or use one of five ready-made designs. _(sub-components: BoardingPassEnvelope, EnvelopeBack, EnvelopeBadge, EnvelopeBand, EnvelopeBarcode, EnvelopeCard, EnvelopeEmblem, EnvelopeFront, EnvelopeLabel, EnvelopeLiveDot, EnvelopePerforation, EnvelopeSleeve, EnvelopeStamp, EnvelopeStat, EnvelopeStatList, EnvelopeTitle, FolderEnvelope, SmartCardEnvelope, TrainTicketEnvelope, VoucherEnvelope)_
+- **FanHover** **[Motion]** — Decks of cards that fan open on hover or focus while neighbouring decks fall back; pure CSS with an optional tap-to-open on touch.
+- **FocusLens** **[Motion]** — A movable magnifier over an image that bends the picture near its rim; follows mouse, touch and keyboard.
+- **FolderFloat** **[Motion]** — A folder whose notes spring out into a floating cloud on hover or press, then drift, collide and can be dragged and thrown in a zero-gravity world; keyboard operable.
 - **HoldButton** **[Motion]** — Press-and-hold-to-confirm button with a sweeping fill, smooth early-release drain and a drawn check.
+- **Keycaps** **[Motion]** — Mechanical keycaps that type out text with springy presses; type, wave or combo animation, real keyboard presses and click to press.
 - **LiquidGauge** **[Motion]** — Usage meter filled with liquid that ripples, sloshes on change and bubbles; draggable or read-only.
 - **MarkingMenu** **[Motion]** — Radial pie menu over a surface: press-and-hold to browse, or flick in a direction to select blind.
 - **Marquee** **[Motion]** — Infinitely scrolling horizontal band of children.
+- **MoodSlider** **[Motion]** — Feedback slider from 0 to 100 with a drawn face whose brows, eyelids, mouth, cheeks and skin colour change with the value; keyboard and touch.
+- **MorphingDock** **[Motion]** — Icon dock that springs open into the panel of the selected item and resizes as you switch between panels, with a spring built from stiffness and damping. _(sub-components: MorphingDockItem)_
 - **MorphPopover** **[Motion]** — Button that morphs into a feedback-form panel and back, with a sending state and a thank-you pill.
+- **NetworkGraph** **[Motion]** — A hub-centred node graph with auto-placement on rings, an orbit layout that turns and stops on hover, light flowing along links and arrow-key navigation between connected nodes.
 - **NumberTicker** **[Motion]** — Animated count-up from zero to target number.
+- **OrbitingIcons** **[Motion]** — Items orbiting a centre point on a circular path, kept upright, with optional ring, direction, pause on hover and nested rings; pure CSS.
 - **PageFlip** **[Motion]** — A book of pages turned by dragging the corner, with two-page spreads, keyboard turning and a single-page layout on narrow screens.
+- **PatternLock** **[Motion]** — Draw-through-the-dots unlock pad with skipped-dot logic, success and error feedback, keyboard control and a server-check mode.
 - **PhotoStraighten** **[Motion]** — Photo-levelling dial: drag or flick a ruler to straighten a photo, with auto-zoom and a thirds grid.
+- **Pipeline** **[Motion]** — A workflow graph where steps run as data flows between them: layered DAG layout, horizontal or vertical, edges that fill, a border beam on running steps and a live-announced step list.
+- **ReceiptPrinter** **[Motion]** — A thermal printer that feeds a receipt out line by line, lets you tear it off, and prints just the receipt on paper; items and totals or your own lines, culture-aware amounts.
+- **RubberStamp** **[Motion]** — A document with approve and reject buttons; a rubber stamp drops in perspective and leaves an uneven ink impression with the date, and can be withdrawn.
 - **ShimmerButton** **[Motion]** — Button with animated shimmer border beam.
+- **Shredder** **[Motion]** — A list with a paper shredder at the bottom: drag a row into the slit and it is cut into curling strips; reorder by drag or keyboard, loop and auto-play modes.
 - **SlideToConfirm** **[Motion]** — Slide-to-confirm track with a draggable thumb for irreversible actions.
 - **Sparkles** **[Motion]** — Decorative sparkle particle animation.
+- **SpinViewer** **[Motion]** — Draggable 3D turntable viewer for glTF/GLB models with momentum, autoplay, pinned hotspots, a tick ring and a contact shadow.
+- **SplitFlapText** **[Motion]** — Mechanical split-flap board that flips through its drum of characters to each new phrase, with stagger, cascade order and reduced-motion support.
 - **SpoilerText** **[Motion]** — Inline text hidden under drifting particles until clicked; the particles scatter from the click point.
+- **StoryPlayer** **[Motion]** — Tap-through stories: segmented progress bars, tap halves to go back or forward, hold to pause, swipe, video slides, soft blur, slide or cube transitions and Ken Burns drift.
+- **TearTicket** **[Motion]** — A perforated ticket whose stub tears off by hand: paper bridges stretch and snap one by one, the stub drops away, and the ticket tilts toward the cursor.
+- **TextPath** **[Motion]** — Text flowing along a curved SVG path (circle, arc, wave or your own), optionally scrolling and looping; read once by screen readers.
 - **TextReveal** **[Motion]** — Word-by-word reveal animation on scroll.
 
 ## Navigation
@@ -314,6 +340,8 @@ The ONLY legal colours. Use as Tailwind-style utilities: `bg-{token}`, `text-{to
 - `radius-sm` → `--radius-sm`
 - `radius-xl` → `--radius-xl`
 - `rating` → `--color-rating`
+- `receipt-ink` → `--color-receipt-ink`
+- `receipt-paper` → `--color-receipt-paper`
 - `ring` → `--color-ring`
 - `secondary` → `--color-secondary`
 - `secondary-foreground` → `--color-secondary-foreground`
