@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ja = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} 件のメモ",
+        ["FolderFloat.Notes.Other"] = "{0} 件のメモ",
+        ["FolderFloat.Group"] = "メモ",
+        ["Shredder.Label"] = "行",
+        ["Shredder.Hint"] = "Alt と矢印キーで行を並べ替え、Delete で裁断、Enter で持ち上げて置き、Escape で取り消します。",
+        ["Shredder.Grabbed"] = "{1} 行中 {0} 行目を持ち上げました。矢印キーで移動、Enter で置く、Delete で裁断します。",
+        ["Shredder.Moved"] = "{1} 行中 {0} 番目に移動しました。",
+        ["Shredder.Dropped"] = "{1} 行中 {0} 番目に置きました。",
+        ["Shredder.Shredded"] = "裁断しました：{0}",
+        ["Shredder.Reordered"] = "順序が変わりました。",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "矢印キーでレンズを動かし、プラスとマイナスで倍率を変え、Escapeで隠します。",
         ["FocusLens.Zoom"] = "倍率 {0}×",
@@ -1002,5 +1013,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "再生位置",
         ["ChapterRail.ValueText"] = "{0} / {1}、チャプター: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} / {1}",
+        ["MoodSlider.Frustrated"] = "不満",
+        ["MoodSlider.Disappointed"] = "がっかり",
+        ["MoodSlider.Okay"] = "まあまあ",
+        ["MoodSlider.Pleased"] = "満足",
+        ["MoodSlider.Delighted"] = "大満足",
+        ["MoodSlider.ValueText"] = "{0}、100点中{1}",
+        ["PatternLock.Title"] = "ロック解除パターンを描いてください",
+        ["PatternLock.KeyboardHint"] = "矢印キーで移動、EnterまたはSpaceで点を追加、Backspaceで取り消し、Escapeでクリアします。",
+        ["PatternLock.Dot"] = "点 {0}、{1}行{2}列",
+        ["PatternLock.Selected"] = "{0}個の点を選択中",
+        ["PatternLock.Short"] = "{0}個以上の点を使ってください",
+        ["PatternLock.Error"] = "パターンが違います。もう一度お試しください",
+        ["PatternLock.Success"] = "パターンが承認されました",
+        ["PatternLock.Checking"] = "パターンを確認中",
+        ["PatternLock.Failures"] = "失敗した回数：{0}",
+        ["RubberStamp.Approve"] = "承認",
+        ["RubberStamp.Reject"] = "却下",
+        ["RubberStamp.Withdraw"] = "取り消す",
+        ["RubberStamp.Approved"] = "承認済み",
+        ["RubberStamp.Rejected"] = "却下",
+        ["RubberStamp.Department"] = "経理部",
+        ["RubberStamp.Decision"] = "決定",
+        ["RubberStamp.Announce"] = "{1}による{0}",
     };
 }

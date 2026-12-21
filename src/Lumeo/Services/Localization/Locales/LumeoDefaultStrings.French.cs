@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fr = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} note",
+        ["FolderFloat.Notes.Other"] = "{0} notes",
+        ["FolderFloat.Group"] = "Notes",
+        ["Shredder.Label"] = "Lignes",
+        ["Shredder.Hint"] = "Alt plus les flèches réordonnent une ligne, Suppr la déchiquette, Entrée la saisit ou la dépose, Échap annule.",
+        ["Shredder.Grabbed"] = "Ligne {0} sur {1} saisie. Les flèches la déplacent, Entrée la dépose, Suppr la déchiquette.",
+        ["Shredder.Moved"] = "Ligne déplacée à la position {0} sur {1}.",
+        ["Shredder.Dropped"] = "Ligne déposée à la position {0} sur {1}.",
+        ["Shredder.Shredded"] = "Déchiqueté : {0}",
+        ["Shredder.Reordered"] = "Ordre modifié.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Les flèches déplacent la loupe, plus et moins changent le zoom, Échap la masque.",
         ["FocusLens.Zoom"] = "Zoom {0}×",
@@ -1002,5 +1013,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Position de lecture",
         ["ChapterRail.ValueText"] = "{0} sur {1}, chapitre : {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} sur {1}",
+        ["MoodSlider.Frustrated"] = "Frustré",
+        ["MoodSlider.Disappointed"] = "Déçu",
+        ["MoodSlider.Okay"] = "Correct",
+        ["MoodSlider.Pleased"] = "Satisfait",
+        ["MoodSlider.Delighted"] = "Ravi",
+        ["MoodSlider.ValueText"] = "{0}, {1} sur 100",
+        ["PatternLock.Title"] = "Dessinez votre schéma de déverrouillage",
+        ["PatternLock.KeyboardHint"] = "Les flèches déplacent, Entrée ou Espace ajoute un point, Retour arrière annule, Échap efface.",
+        ["PatternLock.Dot"] = "Point {0}, ligne {1}, colonne {2}",
+        ["PatternLock.Selected"] = "{0} points sélectionnés",
+        ["PatternLock.Short"] = "Utilisez au moins {0} points",
+        ["PatternLock.Error"] = "Schéma incorrect, réessayez",
+        ["PatternLock.Success"] = "Schéma accepté",
+        ["PatternLock.Checking"] = "Vérification du schéma",
+        ["PatternLock.Failures"] = "Tentatives échouées : {0}",
+        ["RubberStamp.Approve"] = "Approuver",
+        ["RubberStamp.Reject"] = "Rejeter",
+        ["RubberStamp.Withdraw"] = "Retirer",
+        ["RubberStamp.Approved"] = "APPROUVÉ",
+        ["RubberStamp.Rejected"] = "REJETÉ",
+        ["RubberStamp.Department"] = "Finance",
+        ["RubberStamp.Decision"] = "Décision",
+        ["RubberStamp.Announce"] = "{0} par {1}",
     };
 }

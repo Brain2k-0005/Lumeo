@@ -1,0 +1,165 @@
+@page "/components/folder-float"
+
+<PageTitle>FolderFloat — Lumeo</PageTitle>
+
+<PageHeader Title="FolderFloat" Description="A folder whose notes spring out into a floating cloud when it opens. Once the pills land they drift in zero gravity: they bump into each other and can be dragged and thrown." />
+
+<InstallUsage Component="FolderFloat" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>A compact entry point to a short list of named things: recent notes, saved filters, templates, shortcuts.</li>
+        <li>You want the list to feel like objects rather than a menu. For a plain list of actions use a dropdown or a menu.</li>
+        <li>Up to 40 pills are shown. Pills pack into centred rows within <code class="text-xs bg-muted px-1 py-0.5 rounded">Spread</code>; the layout is computed, so it never depends on measuring.</li>
+        <li>The physics runs in a small JavaScript module with <code class="text-xs bg-muted px-1 py-0.5 rounded">requestAnimationFrame</code>, outside Blazor. It pauses while the folder is closed, off screen or the tab is hidden, and never runs with reduced motion.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Hover to open" Description="Move the pointer over the folder. Pills rise in sequence, then float; drag one and let go to throw it. Pick one to close the folder." Code="@_hoverCode">
+        <Stack Gap="3" Align="center" Class="py-2">
+            <FolderFloat Items="@_notes" Label="Meeting notes" OnSelect="@(s => _picked = s.Value + " (#" + s.Index + ")")" />
+            <Lumeo.Text Size="sm" Color="muted">Picked: @(_picked ?? "nothing yet")</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Press to toggle, controlled" Description="Trigger Click toggles on press and closes on a press outside. Two-way binding on Open and OnOpenChange report the state; items can be records with a separate value." Code="@_clickCode">
+        <Stack Gap="3" Align="center" Class="py-2">
+            <FolderFloat Items="@_filters" Label="Saved filters" Sublabel="Tap to browse" Trigger="FolderFloat.FolderTrigger.Click"
+                         @bind-Open="_open" CloseOnSelect="false" OnSelect="@(s => _filter = s.Value)" Width="220" Spread="150" />
+            <Lumeo.Text Size="sm" Color="muted">@(_open ? "Open" : "Closed") · filter: @(_filter ?? "none")</Lumeo.Text>
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _open = !_open)">Toggle from outside</Button>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Physics, drift and shape" Description="Physics=false keeps the pills where they land. Drift scales the currents (0 holds still, only throws move). Bounce, Tilt and the flap angles shape the opening." Code="@_shapeCode">
+        <Flex Gap="10" Wrap="true" Justify="center" Class="py-2">
+            <div class="space-y-1">
+                <FolderFloat Items="@_tags" Label="No physics" Physics="false" Spread="120" />
+            </div>
+            <div class="space-y-1">
+                <FolderFloat Items="@_tags" Label="Strong drift" Drift="2.5" Spread="120" Bounce="0.7" Tilt="14" />
+            </div>
+            <div class="space-y-1">
+                <FolderFloat Items="@_tags" Label="Calm" Drift="0" Spread="120" FlapAngle="50" RestAngle="6" OpenDuration="800" Stagger="90" />
+            </div>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your colours" Description="No colour parameters: set the CSS variables on the component, a parent, or your theme." Code="@_colourCode">
+        <div class="flex justify-center py-2">
+            <FolderFloat Items="@_tags" Label="Warm folder" Spread="130"
+                         style="--lumeo-folder-float-folder: var(--color-warning); --lumeo-folder-float-front: var(--color-warning-light); --lumeo-folder-float-label: var(--color-warning-text); --lumeo-folder-float-item: var(--color-foreground); --lumeo-folder-float-item-text: var(--color-background);" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard and accessibility</Heading>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[200px]">Key</TableHead>
+                <TableHead>Action</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">Enter / Space</TableCell><TableCell>On the folder: open or close. On a pill: pick it.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Arrow keys</TableCell><TableCell>From the folder, move into the cloud; between pills, step through them in reading order. This works while the pills are drifting.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Home / End</TableCell><TableCell>First or last pill.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Escape</TableCell><TableCell>Close the folder and return focus to it.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The folder is a button with <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-expanded</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">aria-controls</code>; the pills are buttons in a group named by the label. Closed pills are hidden from the accessibility tree.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">Trigger="Hover"</code> a mouse hover opens the folder; touch and keyboard always press to toggle.</li>
+        <li>A drag never counts as a pick. Touch drags move the pill and do not scroll the page while the folder is open.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> there is no spring and no physics: the pills appear and disappear at once.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <p class="text-sm text-muted-foreground">No colour parameters; override these CSS variables from your theme, app CSS or a per-instance <code class="text-xs bg-muted px-1 py-0.5 rounded">style</code>.</p>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[300px]">Variable</TableHead>
+                <TableHead Class="w-[220px]">Default</TableHead>
+                <TableHead>What it colours</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-folder</TableCell><TableCell Class="font-mono text-xs">var(--color-muted)</TableCell><TableCell>The back panel and its tab.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-front</TableCell><TableCell Class="font-mono text-xs">var(--color-card)</TableCell><TableCell>The flap.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-paper</TableCell><TableCell Class="font-mono text-xs">var(--color-background)</TableCell><TableCell>The paper edge that rises as it opens.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-item</TableCell><TableCell Class="font-mono text-xs">var(--color-primary)</TableCell><TableCell>The pills.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-item-text</TableCell><TableCell Class="font-mono text-xs">var(--color-primary-foreground)</TableCell><TableCell>The pill text.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-label</TableCell><TableCell Class="font-mono text-xs">var(--color-foreground)</TableCell><TableCell>The flap text (the sublabel is a dimmer mix of it).</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-border</TableCell><TableCell Class="font-mono text-xs">var(--color-border)</TableCell><TableCell>Hairlines on the flap and paper.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-folder-float-ring</TableCell><TableCell Class="font-mono text-xs">var(--color-ring)</TableCell><TableCell>The keyboard focus ring.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">FolderFloat</Heading>
+            <PropsTable Slug="folder-float" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/shredder" class="text-primary hover:underline">Shredder</a> — Drag rows into a paper shredder.</li>
+        <li><a href="/components/morph-popover" class="text-primary hover:underline">MorphPopover</a> — A button that morphs into a panel.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _picked;
+    private bool _open;
+    private string? _filter;
+
+    private readonly string[] _notes = { "Standup recap", "Roadmap Q3", "Hiring loop", "Retro actions", "Design review", "Launch plan", "Customer calls" };
+    private readonly string[] _tags = { "Idea", "Draft", "Review", "Done", "Later", "Urgent" };
+    private readonly FolderFloat.FolderFloatItem[] _filters =
+    {
+        new("Assigned to me", "mine"), new("Due this week", "week"), new("Unreviewed", "unreviewed"),
+        new("Blocked", "blocked"), new("Archived", "archived"),
+    };
+
+    private readonly string _hoverCode = @"<FolderFloat Items=""@_notes"" Label=""Meeting notes""
+             OnSelect=""@(s => _picked = s.Value)"" />
+
+@code {
+    private string[] _notes = { ""Standup recap"", ""Roadmap Q3"", ""Hiring loop"" };
+}";
+
+    private readonly string _clickCode = @"<FolderFloat Items=""@_filters"" Label=""Saved filters"" Sublabel=""Tap to browse""
+             Trigger=""FolderFloat.FolderTrigger.Click"" @bind-Open=""_open""
+             CloseOnSelect=""false"" OnSelect=""@(s => _filter = s.Value)"" />
+
+@code {
+    private bool _open;
+    private FolderFloat.FolderFloatItem[] _filters =
+    {
+        new(""Assigned to me"", ""mine""), new(""Due this week"", ""week""),
+    };
+}";
+
+    private readonly string _shapeCode = @"<FolderFloat Items=""@_tags"" Label=""No physics"" Physics=""false"" Spread=""120"" />
+<FolderFloat Items=""@_tags"" Label=""Strong drift"" Drift=""2.5"" Bounce=""0.7"" Tilt=""14"" />
+<FolderFloat Items=""@_tags"" Label=""Calm"" Drift=""0"" FlapAngle=""50"" RestAngle=""6"" OpenDuration=""800"" Stagger=""90"" />";
+
+    private readonly string _colourCode = @"<FolderFloat Items=""@_tags"" Label=""Warm folder""
+             style=""--lumeo-folder-float-folder: var(--color-warning);
+                    --lumeo-folder-float-front: var(--color-warning-light);
+                    --lumeo-folder-float-item: var(--color-foreground);
+                    --lumeo-folder-float-item-text: var(--color-background);"" />";
+}

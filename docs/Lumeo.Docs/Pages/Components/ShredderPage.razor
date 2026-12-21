@@ -1,0 +1,185 @@
+@page "/components/shredder"
+@using Lumeo.Icons
+
+<PageTitle>Shredder — Lumeo</PageTitle>
+
+<PageHeader Title="Shredder" Description="A list with a paper shredder at the bottom. Drag a row into the slit and the rollers cut it into curling strips that fall away. Rows can also be reordered by dragging or with the keyboard." />
+
+<InstallUsage Component="Shredder" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Clearing out a short list in a way the user feels: discarding drafts, dismissing notifications, deleting sensitive items for good.</li>
+        <li>Any row markup works. The rendered row is cloned once per strip column and clipped to its column in the browser, with no canvas and no extra libraries.</li>
+        <li>The list owns no data: you remove the item in <code class="text-xs bg-muted px-1 py-0.5 rounded">OnShred</code> and store the new order from <code class="text-xs bg-muted px-1 py-0.5 rounded">OnReorder</code>. If you do nothing, the component still keeps its own order and hides the shredded row.</li>
+        <li>A row is cut into at most 64 strips. Size <code class="text-xs bg-muted px-1 py-0.5 rounded">Height</code> to fit your rows; rows that do not fit are cut off at the top.</li>
+        <li>Clones are inert copies: inputs, canvases and playing media in a row are not carried into the strips.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Drag a row into the slit" Description="Push a row past the slit and the rollers take it. Drop it elsewhere in the list to reorder. The counters come from OnShred and OnReorder." Code="@_basicCode">
+        <Stack Gap="3" Align="center" Class="py-2">
+            <Shredder TItem="Draft" Items="@_drafts" KeySelector="@(d => d.Id)" Width="360" Height="440"
+                      OnShred="@(d => { _drafts.Remove(d); _shredded++; })"
+                      OnReorder="@(l => { _drafts = l.ToList(); _reorders++; })">
+                <ItemTemplate Context="d">@Row(d)</ItemTemplate>
+            </Shredder>
+            <Lumeo.Text Size="sm" Color="muted">@_drafts.Count rows left · @_shredded shredded · @_reorders reorders</Lumeo.Text>
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@ResetDrafts">Reset</Button>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Plays by itself" Description="AutoAnimate shreds the rows bottom to top, brings them back and starts over. The rows stay in your list; OnShred still fires." Code="@_autoCode">
+        <Stack Gap="3" Align="center" Class="py-2">
+            <Shredder TItem="Draft" Items="@_loopDrafts" KeySelector="@(d => d.Id)" Width="320" Height="360" AutoAnimate="true" Curl="1.6" StripWidth="8"
+                      OnShred="@(_ => _autoCount++)">
+                <ItemTemplate Context="d">@Row(d)</ItemTemplate>
+            </Shredder>
+            <Lumeo.Text Size="sm" Color="muted">@_autoCount shredded so far</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Strips, curl and feeding" Description="Wide straight strips that feed only when released over the slit, next to a fast, finely cut machine. LoopAfterDelete brings a row back at a random spot." Code="@_tuneCode">
+        <Flex Gap="6" Wrap="true" Justify="center" Class="py-2">
+            <Shredder TItem="Draft" Items="@_a" KeySelector="@(d => d.Id)" Width="300" Height="330" StripWidth="28" Curl="0" AutoFeed="false" FeedSpeed="120"
+                      LoopAfterDelete="true">
+                <ItemTemplate Context="d">@Row(d)</ItemTemplate>
+            </Shredder>
+            <Shredder TItem="Draft" Items="@_b" KeySelector="@(d => d.Id)" Width="300" Height="330" StripWidth="4" Curl="2.5" FeedSpeed="420" DragTilt="14" Lift="1.06"
+                      Loop="true">
+                <ItemTemplate Context="d">@Row(d)</ItemTemplate>
+            </Shredder>
+        </Flex>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Colours" Description="The slit and the text colour are CSS variables." Code="@_colourCode">
+        <div class="flex justify-center py-2">
+            <Shredder TItem="Draft" Items="@_c" KeySelector="@(d => d.Id)" Width="300" Height="300" Loop="true"
+                      style="--lumeo-shredder-slit: var(--color-destructive); --lumeo-shredder-row: var(--color-muted);">
+                <ItemTemplate Context="d">@Row(d)</ItemTemplate>
+            </Shredder>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard and accessibility</Heading>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[200px]">Key</TableHead>
+                <TableHead>Action</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">Up / Down</TableCell><TableCell>Move focus between rows.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Alt + Up / Down</TableCell><TableCell>Move the focused row one place and raise OnReorder.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Enter / Space</TableCell><TableCell>Pick the row up. While it is picked up Up and Down move it; Enter or Space drops it, Escape puts the list back as it was.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">Delete / Backspace</TableCell><TableCell>Shred the focused row. Focus moves to a neighbour.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The rows are a list of focusable items. Every pick up, move, drop and shred is announced through a polite live region; the keyboard hint is the list's description, localised through the usual <code class="text-xs bg-muted px-1 py-0.5 rounded">Shredder.*</code> keys.</li>
+        <li>Rows use pointer events with pointer capture, so mouse, pen and touch all drag. Rows disable touch scrolling on themselves while the shredder is on screen; keep the machine narrow enough to scroll past it.</li>
+        <li>Controls inside a row (inputs, selects, anything with <code class="text-xs bg-muted px-1 py-0.5 rounded">data-shredder-nodrag</code>) do not start a drag. A drag never counts as a click.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> a shredded row just fades out; OnShred fires as usual.</li>
+        <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Disabled</code> turns off dragging, shredding and the keyboard shortcuts and removes the rows from the tab order.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <p class="text-sm text-muted-foreground">No colour parameters; override these CSS variables from your theme, app CSS or a per-instance <code class="text-xs bg-muted px-1 py-0.5 rounded">style</code>.</p>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[300px]">Variable</TableHead>
+                <TableHead Class="w-[260px]">Default</TableHead>
+                <TableHead>What it colours</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-shredder-slit</TableCell><TableCell Class="font-mono text-xs">foreground at 85%</TableCell><TableCell>The slit.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-shredder-color</TableCell><TableCell Class="font-mono text-xs">var(--color-foreground)</TableCell><TableCell>Text colour the rows inherit.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-shredder-row</TableCell><TableCell Class="font-mono text-xs">var(--color-card)</TableCell><TableCell>Row background.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-shredder-row-border</TableCell><TableCell Class="font-mono text-xs">var(--color-border)</TableCell><TableCell>Row border.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-shredder-ring</TableCell><TableCell Class="font-mono text-xs">var(--color-ring)</TableCell><TableCell>The keyboard focus ring and the picked-up outline.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">Shredder</Heading>
+            <PropsTable Slug="shredder" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/sortable-list" class="text-primary hover:underline">SortableList</a> — Reorder items by dragging.</li>
+        <li><a href="/components/folder-float" class="text-primary hover:underline">FolderFloat</a> — A folder whose notes float out.</li>
+    </ul>
+</div>
+
+@code {
+    private record Draft(int Id, string Title, string Meta);
+
+    private RenderFragment<Draft> Row => d => @<div class="px-4 py-3">
+        <p class="truncate text-sm font-medium">@d.Title</p>
+        <p class="truncate text-xs text-muted-foreground">@d.Meta</p>
+    </div>;
+
+    private List<Draft> _drafts = Seed(1);
+    private int _shredded, _reorders, _autoCount;
+
+    private readonly List<Draft> _loopDrafts = Seed(20, 4);
+    private readonly List<Draft> _a = Seed(40, 3);
+    private readonly List<Draft> _b = Seed(60, 3);
+    private readonly List<Draft> _c = Seed(80, 3);
+
+    private static readonly (string Title, string Meta)[] Titles =
+    {
+        ("Quarterly report", "Edited 2 hours ago"), ("Offer letter, v3", "Edited yesterday"), ("Launch checklist", "Edited Monday"),
+        ("Meeting minutes", "Edited last week"), ("Budget draft", "Edited 3 weeks ago"), ("Press release", "Edited last month"),
+    };
+
+    private static List<Draft> Seed(int start, int count = 5)
+        => Enumerable.Range(0, count).Select(i => new Draft(start + i, Titles[i % Titles.Length].Title, Titles[i % Titles.Length].Meta)).ToList();
+
+    private void ResetDrafts() { _drafts = Seed(1); _shredded = 0; _reorders = 0; }
+
+    private readonly string _basicCode = @"<Shredder TItem=""Draft"" Items=""@_drafts"" KeySelector=""@(d => d.Id)"" Width=""360"" Height=""440""
+          OnShred=""@(d => _drafts.Remove(d))""
+          OnReorder=""@(list => _drafts = list.ToList())"">
+    <ItemTemplate Context=""d"">
+        <div class=""px-4 py-3"">
+            <p class=""text-sm font-medium"">@d.Title</p>
+            <p class=""text-xs text-muted-foreground"">@d.Meta</p>
+        </div>
+    </ItemTemplate>
+</Shredder>
+
+@code {
+    record Draft(int Id, string Title, string Meta);
+    List<Draft> _drafts = new() { new(1, ""Quarterly report"", ""Edited 2 hours ago"") };
+}";
+
+    private readonly string _autoCode = @"<Shredder TItem=""Draft"" Items=""@_drafts"" KeySelector=""@(d => d.Id)""
+          AutoAnimate=""true"" Curl=""1.6"" StripWidth=""8""
+          OnShred=""@(_ => _count++)"">
+    <ItemTemplate Context=""d"">...</ItemTemplate>
+</Shredder>";
+
+    private readonly string _tuneCode = @"<Shredder ... StripWidth=""28"" Curl=""0"" AutoFeed=""false"" FeedSpeed=""120"" LoopAfterDelete=""true"" />
+<Shredder ... StripWidth=""4"" Curl=""2.5"" FeedSpeed=""420"" DragTilt=""14"" Lift=""1.06"" Loop=""true"" />";
+
+    private readonly string _colourCode = @"<Shredder ... style=""--lumeo-shredder-slit: var(--color-destructive);
+                           --lumeo-shredder-row: var(--color-muted);"" />";
+}

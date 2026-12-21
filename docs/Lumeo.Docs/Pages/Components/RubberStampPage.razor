@@ -1,0 +1,178 @@
+@page "/components/rubber-stamp"
+
+<PageTitle>RubberStamp — Lumeo</PageTitle>
+
+<PageHeader Title="RubberStamp" Description="Approving or rejecting a document brings a rubber stamp down onto the page in perspective. It leaves an uneven ink impression with the date, and Withdraw takes the decision back." />
+
+<InstallUsage Component="RubberStamp" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Sign-off steps for expense reports, purchase orders, contracts or content reviews.</li>
+        <li>Anywhere a decision should feel final and visible, with the person, department and time on it, but can still be withdrawn.</li>
+        <li>The stamp is decoration of a real decision: save the outcome from <code class="text-xs bg-muted px-1 py-0.5 rounded">OnDecision</code> on your server, the date on the stamp is only for show.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Approve, reject, withdraw" Code="@_basicCode">
+        <Stack Gap="3" Class="w-full items-center">
+            <RubberStamp Title="Travel expenses, March" Reference="EXP-2026-0318" Approver="M. Okafor" OnDecision="@(d => _last = d)">
+                <table class="w-full text-sm">
+                    <tbody>
+                        <tr><td class="py-0.5">Train, Berlin to Hamburg</td><td class="py-0.5 text-right tabular-nums">84.00</td></tr>
+                        <tr><td class="py-0.5">Hotel, 2 nights</td><td class="py-0.5 text-right tabular-nums">236.50</td></tr>
+                        <tr><td class="py-0.5">Meals</td><td class="py-0.5 text-right tabular-nums">41.20</td></tr>
+                        <tr class="border-t border-border font-medium"><td class="pt-1">Total</td><td class="pt-1 text-right tabular-nums">361.70</td></tr>
+                    </tbody>
+                </table>
+            </RubberStamp>
+            <Lumeo.Text Size="sm" Color="muted">Last decision: <span class="font-mono text-foreground">@(_last?.ToString() ?? "none")</span></Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Bound decision and department" Code="@_boundCode">
+        <Stack Gap="3" Class="w-full items-center">
+            <RubberStamp Title="Supplier contract renewal" Approver="L. Brandt" Department="Legal" @bind-Decision="_decision" Seed="7">
+                <p class="text-sm">The renewal runs for 24 months at the current rate. Termination needs three months' notice.</p>
+            </RubberStamp>
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _decision = RubberStamp.StampDecision.Approved)">Set approved from code</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _decision = null)">Clear from code</Button>
+            </Stack>
+            <Lumeo.Text Size="sm" Color="muted">Bound value: <span class="font-mono text-foreground">@(_decision?.ToString() ?? "null")</span></Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Read-only, already decided" Code="@_readOnlyCode">
+        <RubberStamp Title="Press release draft" Reference="PR-77" Approver="S. Nguyen" Department="Communications"
+                     Decision="RubberStamp.StampDecision.Rejected" ReadOnly="true" Seed="3">
+            <p class="text-sm">Needs a second pass on the quotes before it can go out.</p>
+        </RubberStamp>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <RubberStamp Title="Theme review" Approver="A. Weber" Decision="RubberStamp.StampDecision.Approved" Seed="21"
+                     style="--lumeo-rubber-stamp-approved: var(--color-primary); --lumeo-rubber-stamp-paper: var(--color-muted)">
+            <p class="text-sm">Ink and paper both come from your theme.</p>
+        </RubberStamp>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>The stamp.</strong> It drops in perspective (CSS 3D keyframes), squashes slightly on impact and leaves the ink. The impression is an SVG text with a turbulence filter: <code class="text-xs bg-muted px-1 py-0.5 rounded">feTurbulence</code> warps the letters a little and a second noise layer makes the ink patchy. Rotation (at least 2 degrees either way), offset and the noise seed all come from one seed, so <code class="text-xs bg-muted px-1 py-0.5 rounded">Seed="7"</code> always looks the same; leave it unset for a new look each time.</li>
+        <li><strong>Date and time.</strong> The moment of the decision, formatted with <code class="text-xs bg-muted px-1 py-0.5 rounded">Culture</code> (or the current culture): day, abbreviated month and year in capitals, and the short time. The words APPROVED and REJECTED are localised.</li>
+        <li><strong>Withdraw.</strong> Fades the ink for 0.3 seconds, clears the decision, raises <code class="text-xs bg-muted px-1 py-0.5 rounded">OnDecision(null)</code> and moves focus back to the Approve button. After a decision, focus moves to Withdraw so keyboard users do not lose their place.</li>
+        <li><strong>Bound or not.</strong> Without <code class="text-xs bg-muted px-1 py-0.5 rounded">Decision</code> the component keeps its own state and a parent re-render does not undo it. A value you pass in is shown without raising <code class="text-xs bg-muted px-1 py-0.5 rounded">OnDecision</code>; changing it from code stamps or clears the page.</li>
+        <li><strong>Disabled and ReadOnly.</strong> Both lock approve, reject and withdraw; <code class="text-xs bg-muted px-1 py-0.5 rounded">ReadOnly</code> keeps the buttons readable for showing a finished decision, <code class="text-xs bg-muted px-1 py-0.5 rounded">Disabled</code> dims the whole control.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the stamp appears without the drop and the ink disappears without the fade.</li>
+        <li><strong>Screen readers.</strong> The impression is an image named "APPROVED, name, date time" and the decision is announced in a polite live region.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[220px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Move between Approve, Reject and Withdraw.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Press the focused button: stamp the page or withdraw the decision.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Colours are CSS variables with theme tokens as defaults (<code class="font-mono text-[13px]">.lumeo-rubber-stamp { --lumeo-rubber-stamp-approved: ... }</code> or per instance with <code class="font-mono text-[13px]">style</code>). There is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-rubber-stamp-approved</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-success)</td><td class="px-3 py-2">Ink of an approval and the Approve button</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-rubber-stamp-rejected</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-destructive)</td><td class="px-3 py-2">Ink of a rejection and the Reject button</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-rubber-stamp-paper</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card)</td><td class="px-3 py-2">Page background</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-rubber-stamp-paper-foreground</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card-foreground)</td><td class="px-3 py-2">Page text</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-rubber-stamp-border</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-border)</td><td class="px-3 py-2">Page border and header rule</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-rubber-stamp-width</td><td class="px-3 py-2 font-mono text-[13px]">11rem</td><td class="px-3 py-2">Size of the stamp</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The button labels, the stamp words, the default department ("Finance") and the announcement come from Lumeo's localization (<code class="font-mono text-[13px]">RubberStamp.*</code> keys, shipped for every Lumeo locale). <code class="font-mono text-[13px]">Department</code> overrides the department.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">RubberStamp</Heading>
+            <PropsTable Slug="rubber-stamp" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods and types</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task WithdrawAsync()</code>: withdraws the decision from your own code (same as the button).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">RubberStamp.StampDecision</code>: <code class="text-xs bg-muted px-1 py-0.5 rounded">Approved</code> or <code class="text-xs bg-muted px-1 py-0.5 rounded">Rejected</code>; a nullable one is "no decision".</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/slide-to-confirm" class="text-primary hover:underline">SlideToConfirm</a> — A deliberate gesture to confirm an action.</li>
+        <li><a href="/components/hold-button" class="text-primary hover:underline">HoldButton</a> — Hold to confirm.</li>
+    </ul>
+</div>
+
+@code {
+    private RubberStamp.StampDecision? _last;
+    private RubberStamp.StampDecision? _decision;
+
+    private const string _basicCode = @"<RubberStamp Title=""Travel expenses, March"" Reference=""EXP-2026-0318"" Approver=""M. Okafor""
+             OnDecision=""@(d => _last = d)"">
+    <p>Train 84.00, hotel 236.50, meals 41.20. Total 361.70.</p>
+</RubberStamp>
+
+@code {
+    private RubberStamp.StampDecision? _last;   // null after a withdrawal
+}";
+
+    private const string _boundCode = @"<RubberStamp Title=""Supplier contract renewal"" Approver=""L. Brandt"" Department=""Legal""
+             @bind-Decision=""_decision"" Seed=""7"">
+    <p>The renewal runs for 24 months at the current rate.</p>
+</RubberStamp>
+
+@code {
+    private RubberStamp.StampDecision? _decision;
+}";
+
+    private const string _readOnlyCode = @"<RubberStamp Title=""Press release draft"" Reference=""PR-77"" Approver=""S. Nguyen""
+             Decision=""RubberStamp.StampDecision.Rejected"" ReadOnly=""true"" Seed=""3"">
+    <p>Needs a second pass on the quotes.</p>
+</RubberStamp>";
+
+    private const string _themeCode = @"<RubberStamp Title=""Theme review"" Approver=""A. Weber"" Decision=""RubberStamp.StampDecision.Approved""
+             style=""--lumeo-rubber-stamp-approved: var(--color-primary);
+                    --lumeo-rubber-stamp-paper: var(--color-muted)"">
+    <p>Ink and paper both come from your theme.</p>
+</RubberStamp>";
+}

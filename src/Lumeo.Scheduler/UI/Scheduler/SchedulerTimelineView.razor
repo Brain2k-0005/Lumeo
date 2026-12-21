@@ -57,7 +57,7 @@
                         <div class="@ColumnHeaderClasses(col)"
                              style="@ColumnStyle()"
                              data-timeline-column="@col.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
-                            @SchedulerTimelineScale.ColumnLabel(Unit, col, CultureInfo.CurrentUICulture, CalendarSystem)
+                            @SchedulerTimelineScale.ColumnLabel(Unit, col, Ui, CalendarSystem)
                         </div>
                     }
                 </div>
@@ -156,6 +156,13 @@
 
     /// <summary>Calendar system of the month columns, their labels and boundaries. Event data stays Gregorian. Default Gregorian.</summary>
     [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;
+    /// <summary>
+    /// Culture for month names, weekday names, AM/PM designators and digits. Null uses
+    /// <see cref="CultureInfo.CurrentUICulture"/>. A Persian culture (<c>fa-IR</c>) gets Persian names even
+    /// when the runtime has no culture data (Blazor WebAssembly with InvariantGlobalization).
+    /// </summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+    private CultureInfo Ui => CalendarSystemMath.Localized(Culture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>
     /// Marks the column containing this date. Defaults to today; a caller can pin it so a
@@ -383,8 +390,8 @@
     // The END matters (Codex review, P2): a bar's width conveys duration visually, and without
     // it two bookings starting at the same time are indistinguishable to a screen reader.
     private string BarAriaLabel(SchedulerResource res, Bar bar) =>
-        $"{bar.Source.Title}, {res.Title}, {bar.Instance.Start.ToString("g", CultureInfo.CurrentUICulture)}"
-        + $" – {bar.Instance.End.ToString("g", CultureInfo.CurrentUICulture)}";
+        $"{bar.Source.Title}, {res.Title}, {bar.Instance.Start.ToString("g", Ui)}"
+        + $" – {bar.Instance.End.ToString("g", Ui)}";
 
     private async Task OnEventClickAsync(SchedulerEvent ev)
     {

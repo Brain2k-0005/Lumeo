@@ -249,6 +249,11 @@
     [Parameter] public EventCallback<bool> ColorByGroupChanged { get; set; }
 
     /// <summary>Additional CSS classes merged onto the popover panel's inner content wrapper.</summary>
+    /// <summary>Culture for the weekday names in the first-day / off-day pickers. Null uses
+    /// <see cref="CultureInfo.CurrentCulture"/>. Pass the same value as <c>GanttChart.Culture</c>.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+    private CultureInfo MenuCulture => CalendarSystemMath.Localized(Culture);
+
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Captures unmatched attributes and applies them to the popover panel.</summary>
@@ -309,8 +314,8 @@
     // itself would apply (GanttScale.DefaultOffDays; DateTimeFormatInfo's own
     // FirstDayOfWeek), so the menu never visually LIES about which day/days
     // are actually in effect just because nobody has touched Region yet.
-    private DayOfWeek DisplayFirstDayOfWeek => EffectiveFirstDayOfWeek ?? CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
-    private IReadOnlySet<DayOfWeek> DisplayOffDays => EffectiveOffDays ?? GanttScale.DefaultOffDays(CultureInfo.CurrentCulture);
+    private DayOfWeek DisplayFirstDayOfWeek => EffectiveFirstDayOfWeek ?? MenuCulture.DateTimeFormat.FirstDayOfWeek;
+    private IReadOnlySet<DayOfWeek> DisplayOffDays => EffectiveOffDays ?? GanttScale.DefaultOffDays(MenuCulture);
 
     private static readonly DayOfWeek[] WeekDays =
     {
@@ -318,8 +323,8 @@
         DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday,
     };
 
-    private static string AbbreviatedDayName(DayOfWeek day) => CalendarSystemMath.AbbreviatedDayNames(CultureInfo.CurrentCulture)[(int)day];
-    private static string FullDayName(DayOfWeek day) => CalendarSystemMath.DayNames(CultureInfo.CurrentCulture)[(int)day];
+    private string AbbreviatedDayName(DayOfWeek day) => CalendarSystemMath.AbbreviatedDayNames(MenuCulture)[(int)day];
+    private string FullDayName(DayOfWeek day) => CalendarSystemMath.DayNames(MenuCulture)[(int)day];
 
     // Forces the popover BODY's @key to change on every COMMITTED toggle
     // attempt (see the markup's own remarks) — a real Blazor rendering

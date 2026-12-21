@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Es = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} nota",
+        ["FolderFloat.Notes.Other"] = "{0} notas",
+        ["FolderFloat.Group"] = "Notas",
+        ["Shredder.Label"] = "Filas",
+        ["Shredder.Hint"] = "Alt más las flechas reordena una fila, Supr la tritura, Intro la recoge o la suelta, Esc cancela.",
+        ["Shredder.Grabbed"] = "Fila {0} de {1} recogida. Las flechas la mueven, Intro la suelta, Supr la tritura.",
+        ["Shredder.Moved"] = "Fila movida a la posición {0} de {1}.",
+        ["Shredder.Dropped"] = "Fila soltada en la posición {0} de {1}.",
+        ["Shredder.Shredded"] = "Triturado: {0}",
+        ["Shredder.Reordered"] = "Orden cambiado.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Las flechas mueven la lupa, más y menos cambian el zoom, Escape la oculta.",
         ["FocusLens.Zoom"] = "Zoom {0}×",
@@ -1002,5 +1013,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Posición de reproducción",
         ["ChapterRail.ValueText"] = "{0} de {1}, capítulo: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} de {1}",
+        ["MoodSlider.Frustrated"] = "Frustrado",
+        ["MoodSlider.Disappointed"] = "Decepcionado",
+        ["MoodSlider.Okay"] = "Normal",
+        ["MoodSlider.Pleased"] = "Satisfecho",
+        ["MoodSlider.Delighted"] = "Encantado",
+        ["MoodSlider.ValueText"] = "{0}, {1} de 100",
+        ["PatternLock.Title"] = "Dibuja tu patrón de desbloqueo",
+        ["PatternLock.KeyboardHint"] = "Las flechas se mueven, Intro o Espacio añade un punto, Retroceso deshace, Escape borra.",
+        ["PatternLock.Dot"] = "Punto {0}, fila {1}, columna {2}",
+        ["PatternLock.Selected"] = "{0} puntos seleccionados",
+        ["PatternLock.Short"] = "Usa al menos {0} puntos",
+        ["PatternLock.Error"] = "Patrón incorrecto, inténtalo de nuevo",
+        ["PatternLock.Success"] = "Patrón aceptado",
+        ["PatternLock.Checking"] = "Comprobando el patrón",
+        ["PatternLock.Failures"] = "Intentos fallidos: {0}",
+        ["RubberStamp.Approve"] = "Aprobar",
+        ["RubberStamp.Reject"] = "Rechazar",
+        ["RubberStamp.Withdraw"] = "Retirar",
+        ["RubberStamp.Approved"] = "APROBADO",
+        ["RubberStamp.Rejected"] = "RECHAZADO",
+        ["RubberStamp.Department"] = "Finanzas",
+        ["RubberStamp.Decision"] = "Decisión",
+        ["RubberStamp.Announce"] = "{0} por {1}",
     };
 }

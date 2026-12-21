@@ -13,9 +13,9 @@ public class PipelineSimulationTests
     {
         var sim = Sim(3, [(0, 2)]);
         sim.Start();
-        Assert.Equal(PipelineSimulation.NodeState.Running, sim.Nodes[0]);
-        Assert.Equal(PipelineSimulation.NodeState.Running, sim.Nodes[1]);
-        Assert.Equal(PipelineSimulation.NodeState.Waiting, sim.Nodes[2]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Running, sim.Nodes[0]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Running, sim.Nodes[1]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Waiting, sim.Nodes[2]);
     }
 
     [Fact]
@@ -26,10 +26,10 @@ public class PipelineSimulationTests
         var done = sim.Step(100);
         Assert.Equal([0], done);
         Assert.Equal(PipelineSimulation.EdgeState.Filling, sim.Edges[0]);
-        Assert.Equal(PipelineSimulation.NodeState.Waiting, sim.Nodes[1]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Waiting, sim.Nodes[1]);
         sim.Step(50);
         Assert.Equal(PipelineSimulation.EdgeState.Full, sim.Edges[0]);
-        Assert.Equal(PipelineSimulation.NodeState.Running, sim.Nodes[1]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Running, sim.Nodes[1]);
         Assert.Equal([1], sim.Step(100));
         Assert.True(sim.Finished);
     }
@@ -43,11 +43,11 @@ public class PipelineSimulationTests
         sim.Step(100);
         sim.Step(50);
         Assert.Equal(PipelineSimulation.EdgeState.Full, sim.Edges[0]);
-        Assert.Equal(PipelineSimulation.NodeState.Waiting, sim.Nodes[2]);   // the other input has not arrived
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Waiting, sim.Nodes[2]);   // the other input has not arrived
         sim.Step(150);                                                       // step 1 done at 300
-        Assert.Equal(PipelineSimulation.NodeState.Waiting, sim.Nodes[2]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Waiting, sim.Nodes[2]);
         sim.Step(50);                                                        // its edge is full at 350
-        Assert.Equal(PipelineSimulation.NodeState.Running, sim.Nodes[2]);
+        Assert.Equal(PipelineSimulation.PipelineNodeState.Running, sim.Nodes[2]);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class PipelineSimulationTests
         sim.Step(1000);
         sim.Reset();
         Assert.False(sim.Started);
-        Assert.All(sim.Nodes, n => Assert.Equal(PipelineSimulation.NodeState.Waiting, n));
+        Assert.All(sim.Nodes, n => Assert.Equal(PipelineSimulation.PipelineNodeState.Waiting, n));
         Assert.All(sim.Edges, e => Assert.Equal(PipelineSimulation.EdgeState.Idle, e));
         Assert.False(sim.Finished);
     }

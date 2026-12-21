@@ -1,0 +1,222 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@{
+    var imp = _impression;
+    var word = imp is null ? string.Empty : (imp.Kind == StampDecision.Approved ? L["RubberStamp.Approved"] : L["RubberStamp.Rejected"]);
+}
+<section @attributes="AdditionalAttributes"
+         class="@CssClass"
+         style="@StyleString"
+         data-slot="rubber-stamp"
+         data-decision="@(imp is null ? "none" : imp.Kind.ToString().ToLowerInvariant())"
+         data-leaving="@(_leaving ? "" : null)"
+         data-disabled="@(Disabled ? "" : null)"
+         aria-labelledby="@_titleId">
+    <article class="lumeo-rs-paper" data-part="paper">
+        <header class="lumeo-rs-head">
+            <h3 id="@_titleId" class="lumeo-rs-title">@Title</h3>
+            @if (!string.IsNullOrEmpty(Reference))
+            {
+                <span class="lumeo-rs-ref" data-part="reference">@Reference</span>
+            }
+        </header>
+        <div class="lumeo-rs-body">@ChildContent</div>
+
+        @if (imp is not null)
+        {
+            <div class="lumeo-rs-impression"
+                 data-part="impression"
+                 @key="imp.Id"
+                 style="--lumeo-rs-rot:@Num(imp.Look.Rotation)deg;--lumeo-rs-x:@Num(imp.Look.OffsetX)px;--lumeo-rs-y:@Num(imp.Look.OffsetY)px">
+                <div class="lumeo-rs-stamp" data-ink="@imp.Kind.ToString().ToLowerInvariant()">
+                    <svg class="lumeo-rs-mark" viewBox="0 0 240 120" role="img" aria-label="@(word + ", " + Approver + ", " + imp.DateText + " " + imp.TimeText)" focusable="false">
+                        <defs>
+                            <filter id="@(_filterId + imp.Id)" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+                                <feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="2" seed="@imp.Look.NoiseSeed" result="warp" />
+                                <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="shaken" />
+                                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="@(imp.Look.NoiseSeed + 7)" result="grain" />
+                                <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.85" result="mottle" />
+                                <feComposite in="shaken" in2="mottle" operator="in" />
+                            </filter>
+                        </defs>
+                        <g filter="url(#@(_filterId + imp.Id))" fill="currentColor" stroke="currentColor">
+                            <rect x="6" y="6" width="228" height="108" rx="10" fill="none" stroke-width="5" />
+                            <rect x="13" y="13" width="214" height="94" rx="6" fill="none" stroke-width="1.5" />
+                            <text x="120" y="55" text-anchor="middle" class="lumeo-rs-word" stroke="none" textLength="@Fit(word, 21, 188)" lengthAdjust="spacingAndGlyphs">@word</text>
+                            <text x="120" y="77" text-anchor="middle" class="lumeo-rs-line" stroke="none" textLength="@Fit(Approver + " · " + EffectiveDepartment, 7.4, 190)" lengthAdjust="spacingAndGlyphs">@Approver.ToUpper(imp.Culture) · @EffectiveDepartment.ToUpper(imp.Culture)</text>
+                            <text x="120" y="96" text-anchor="middle" class="lumeo-rs-line" stroke="none">@imp.DateText · @imp.TimeText</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        }
+    </article>
+
+    <div class="lumeo-rs-actions" data-part="actions" role="group" aria-label="@L["RubberStamp.Decision"]">
+        <button type="button" @ref="_approveBtn" class="lumeo-rs-btn" data-kind="approve"
+                disabled="@(Disabled || ReadOnly || imp is not null)" aria-pressed="@(imp?.Kind == StampDecision.Approved ? "true" : "false")"
+                @onclick="@(() => DecideAsync(StampDecision.Approved))">@L["RubberStamp.Approve"]</button>
+        <button type="button" class="lumeo-rs-btn" data-kind="reject"
+                disabled="@(Disabled || ReadOnly || imp is not null)" aria-pressed="@(imp?.Kind == StampDecision.Rejected ? "true" : "false")"
+                @onclick="@(() => DecideAsync(StampDecision.Rejected))">@L["RubberStamp.Reject"]</button>
+        @if (imp is not null)
+        {
+            <button type="button" @ref="_withdrawBtn" class="lumeo-rs-btn" data-kind="withdraw"
+                    disabled="@(Disabled || ReadOnly || _leaving)"
+                    @onclick="WithdrawAsync">@L["RubberStamp.Withdraw"]</button>
+        }
+    </div>
+    <p class="lumeo-rs-sr" role="status" aria-live="polite">@(imp is null ? string.Empty : string.Format(CultureInfo.CurrentCulture, L["RubberStamp.Announce"], word, Approver))</p>
+</section>
+
+@code {
+    /// <summary>The outcome of a sign-off.</summary>
+    public enum StampDecision { Approved, Rejected }
+
+    internal sealed record Impression(int Id, StampDecision Kind, DateTimeOffset Date, StampLook Look, CultureInfo Culture)
+    {
+        internal string DateText => StampLook.DateText(Date, Culture);
+        internal string TimeText => StampLook.TimeText(Date, Culture);
+    }
+
+    /// <summary>Document title. Required.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Reference printed in the corner of the page, for example an invoice number. Defaults to null.</summary>
+    [Parameter] public string? Reference { get; set; }
+
+    /// <summary>The document itself. Required.</summary>
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Name printed on the stamp. Required.</summary>
+    [Parameter, EditorRequired] public string Approver { get; set; } = string.Empty;
+
+    /// <summary>Department printed on the stamp. Null uses the localised default ("Finance").</summary>
+    [Parameter] public string? Department { get; set; }
+
+    private string EffectiveDepartment => Department ?? L["RubberStamp.Department"];
+
+    /// <summary>The decision. Bind with <c>@bind-Decision</c>. A value you pass in stamps (or clears) the page without raising <see cref="OnDecision"/>; without a binding the component keeps its own state and a re-render of the parent does not undo it.</summary>
+    [Parameter] public StampDecision? Decision { get; set; }
+
+    /// <summary>Raised with the new decision, or null when it is withdrawn (the pair of <see cref="Decision"/>).</summary>
+    [Parameter] public EventCallback<StampDecision?> DecisionChanged { get; set; }
+
+    /// <summary>Raised when a visitor approves, rejects or withdraws, with null for a withdrawal.</summary>
+    [Parameter] public EventCallback<StampDecision?> OnDecision { get; set; }
+
+    /// <summary>Fixes the random tilt, offset and ink noise of the impression, so the same seed always looks the same. Null picks a new one each time. Defaults to null.</summary>
+    [Parameter] public int? Seed { get; set; }
+
+    /// <summary>Culture for the date and time on the stamp. Null uses the current culture.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    /// <summary>The buttons are inactive and dimmed. Defaults to false.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Shows the decision but the visitor cannot change it. Defaults to false.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = Guid.NewGuid().ToString("N")[..8];
+    private string _titleId => "lumeo-rs-t-" + _id;
+    private string _filterId => "lumeo-rs-f-" + _id + "-";
+    private Microsoft.AspNetCore.Components.ElementReference _approveBtn;
+    private Microsoft.AspNetCore.Components.ElementReference _withdrawBtn;
+    private bool _focusWithdraw;
+
+    /// <summary>A fixed text length (SVG units) when the text would not fit at the given width per character, so long words are squeezed instead of overflowing the stamp; null leaves natural spacing.</summary>
+    internal static int? Fit(string text, double perChar, double max)
+        => text.Length * perChar > max ? (int)max : null;
+    private Impression? _impression;
+    private StampDecision? _lastParam;
+    private bool _first = true;
+    private bool _leaving;
+    private bool _focusPending;
+    private bool _disposed;
+    private int _counter;
+    private CancellationTokenSource? _leave;
+
+    private string CssClass => Cx.Merge("lumeo-rubber-stamp", Class);
+    private static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string StyleString
+        => AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0 ? extra : string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        // The parameter wins only when the parent actually changed it; an unchanged value never rewinds the component's own state.
+        if (_first || Decision != _lastParam)
+        {
+            _first = false;
+            _lastParam = Decision;
+            if (Decision != _impression?.Kind || (Decision is null) != (_impression is null))
+                _impression = Decision is { } d ? Make(d) : null;
+        }
+    }
+
+    private Impression Make(StampDecision kind)
+    {
+        var seed = Seed ?? Random.Shared.Next();
+        return new Impression(++_counter, kind, DateTimeOffset.Now, StampLook.From(seed), Culture ?? CultureInfo.CurrentCulture);
+    }
+
+    private async Task DecideAsync(StampDecision kind)
+    {
+        if (_disposed || Disabled || ReadOnly || _impression is not null) return;
+        _impression = Make(kind);
+        _focusWithdraw = true;
+        await DecisionChanged.InvokeAsync(kind);
+        await OnDecision.InvokeAsync(kind);
+    }
+
+    /// <summary>Fades the ink out, clears the decision, raises the callbacks with null and returns focus to the decision buttons. Does nothing without a decision, or when disabled or read-only.</summary>
+    public async Task WithdrawAsync()
+    {
+        if (_disposed || Disabled || ReadOnly || _impression is null || _leaving) return;
+        _leaving = true;
+        _leave?.Dispose();
+        _leave = new CancellationTokenSource();
+        var token = _leave.Token;
+        await InvokeAsync(StateHasChanged);
+        try { await Task.Delay(320, token); }
+        catch (OperationCanceledException) { return; }
+        if (_disposed) return;
+        _leaving = false;
+        _impression = null;
+        _focusPending = true;
+        await DecisionChanged.InvokeAsync(null);
+        await OnDecision.InvokeAsync(null);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed || (!_focusPending && !_focusWithdraw)) return;
+        var toWithdraw = _focusWithdraw && !_focusPending;
+        _focusPending = false;
+        _focusWithdraw = false;
+        try { await (toWithdraw ? _withdrawBtn : _approveBtn).FocusAsync(); }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+        catch (Microsoft.JSInterop.JSException) { }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try { _leave?.Cancel(); } catch (ObjectDisposedException) { }
+        _leave?.Dispose();
+        _leave = null;
+        return ValueTask.CompletedTask;
+    }
+}

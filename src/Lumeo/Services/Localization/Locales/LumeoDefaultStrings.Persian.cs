@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Fa = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} یادداشت",
+        ["FolderFloat.Notes.Other"] = "{0} یادداشت",
+        ["FolderFloat.Group"] = "یادداشت‌ها",
+        ["Shredder.Label"] = "ردیف‌ها",
+        ["Shredder.Hint"] = "Alt به‌همراه کلیدهای جهت‌دار ردیف را جابه‌جا می‌کند، Delete آن را خرد می‌کند، Enter ردیف را برمی‌دارد یا رها می‌کند، Escape لغو می‌کند.",
+        ["Shredder.Grabbed"] = "ردیف {0} از {1} برداشته شد. کلیدهای جهت‌دار آن را جابه‌جا می‌کنند، Enter رها می‌کند، Delete خرد می‌کند.",
+        ["Shredder.Moved"] = "ردیف به جایگاه {0} از {1} منتقل شد.",
+        ["Shredder.Dropped"] = "ردیف در جایگاه {0} از {1} رها شد.",
+        ["Shredder.Shredded"] = "خرد شد: {0}",
+        ["Shredder.Reordered"] = "ترتیب تغییر کرد.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "کلیدهای جهت‌دار ذره‌بین را جابه‌جا می‌کنند، مثبت و منفی بزرگ‌نمایی را تغییر می‌دهند و Escape آن را پنهان می‌کند.",
         ["FocusLens.Zoom"] = "بزرگ‌نمایی {0}×",
@@ -364,5 +375,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "موقعیت پخش",
         ["ChapterRail.ValueText"] = "{0} از {1}، فصل: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} از {1}",
+        ["MoodSlider.Frustrated"] = "ناامید",
+        ["MoodSlider.Disappointed"] = "ناراضی",
+        ["MoodSlider.Okay"] = "معمولی",
+        ["MoodSlider.Pleased"] = "راضی",
+        ["MoodSlider.Delighted"] = "بسیار خوشحال",
+        ["MoodSlider.ValueText"] = "{0}، {1} از ۱۰۰",
+        ["PatternLock.Title"] = "الگوی بازگشایی را بکشید",
+        ["PatternLock.KeyboardHint"] = "کلیدهای جهت‌دار حرکت می‌دهند، Enter یا Space نقطه اضافه می‌کند، Backspace لغو می‌کند، Escape پاک می‌کند.",
+        ["PatternLock.Dot"] = "نقطه {0}، ردیف {1}، ستون {2}",
+        ["PatternLock.Selected"] = "{0} نقطه انتخاب شد",
+        ["PatternLock.Short"] = "دست‌کم از {0} نقطه استفاده کنید",
+        ["PatternLock.Error"] = "الگوی اشتباه است، دوباره تلاش کنید",
+        ["PatternLock.Success"] = "الگو پذیرفته شد",
+        ["PatternLock.Checking"] = "در حال بررسی الگو",
+        ["PatternLock.Failures"] = "تلاش‌های ناموفق: {0}",
+        ["RubberStamp.Approve"] = "تأیید",
+        ["RubberStamp.Reject"] = "رد",
+        ["RubberStamp.Withdraw"] = "پس گرفتن",
+        ["RubberStamp.Approved"] = "تأیید شد",
+        ["RubberStamp.Rejected"] = "رد شد",
+        ["RubberStamp.Department"] = "مالی",
+        ["RubberStamp.Decision"] = "تصمیم",
+        ["RubberStamp.Announce"] = "{0} توسط {1}",
     };
 }

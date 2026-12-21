@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ru = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} заметка",
+        ["FolderFloat.Notes.Other"] = "{0} заметок",
+        ["FolderFloat.Group"] = "Заметки",
+        ["Shredder.Label"] = "Строки",
+        ["Shredder.Hint"] = "Alt и стрелки меняют порядок строки, Delete измельчает её, Enter берёт и отпускает строку, Escape отменяет.",
+        ["Shredder.Grabbed"] = "Взята строка {0} из {1}. Стрелки перемещают её, Enter отпускает, Delete измельчает.",
+        ["Shredder.Moved"] = "Строка перемещена на позицию {0} из {1}.",
+        ["Shredder.Dropped"] = "Строка отпущена на позиции {0} из {1}.",
+        ["Shredder.Shredded"] = "Измельчено: {0}",
+        ["Shredder.Reordered"] = "Порядок изменён.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Стрелки двигают лупу, плюс и минус меняют увеличение, Escape скрывает её.",
         ["FocusLens.Zoom"] = "Увеличение {0}×",
@@ -1095,5 +1106,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Позиция воспроизведения",
         ["ChapterRail.ValueText"] = "{0} из {1}, глава: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} из {1}",
+        ["MoodSlider.Frustrated"] = "Раздражён",
+        ["MoodSlider.Disappointed"] = "Разочарован",
+        ["MoodSlider.Okay"] = "Нормально",
+        ["MoodSlider.Pleased"] = "Доволен",
+        ["MoodSlider.Delighted"] = "В восторге",
+        ["MoodSlider.ValueText"] = "{0}, {1} из 100",
+        ["PatternLock.Title"] = "Нарисуйте графический ключ",
+        ["PatternLock.KeyboardHint"] = "Стрелки перемещают, Enter или пробел добавляет точку, Backspace отменяет, Escape очищает.",
+        ["PatternLock.Dot"] = "Точка {0}, строка {1}, столбец {2}",
+        ["PatternLock.Selected"] = "Выбрано точек: {0}",
+        ["PatternLock.Short"] = "Используйте не менее {0} точек",
+        ["PatternLock.Error"] = "Неверный ключ, попробуйте ещё раз",
+        ["PatternLock.Success"] = "Ключ принят",
+        ["PatternLock.Checking"] = "Проверка ключа",
+        ["PatternLock.Failures"] = "Неудачных попыток: {0}",
+        ["RubberStamp.Approve"] = "Утвердить",
+        ["RubberStamp.Reject"] = "Отклонить",
+        ["RubberStamp.Withdraw"] = "Отозвать",
+        ["RubberStamp.Approved"] = "УТВЕРЖДЕНО",
+        ["RubberStamp.Rejected"] = "ОТКЛОНЕНО",
+        ["RubberStamp.Department"] = "Финансы",
+        ["RubberStamp.Decision"] = "Решение",
+        ["RubberStamp.Announce"] = "{0}: {1}",
     };
 }

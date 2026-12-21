@@ -8,7 +8,7 @@ namespace Lumeo;
 /// </summary>
 internal sealed class PipelineSimulation
 {
-    internal enum NodeState { Waiting, Running, Done }
+    internal enum PipelineNodeState { Waiting, Running, Done }
     internal enum EdgeState { Idle, Filling, Full }
 
     private readonly int _count;
@@ -20,7 +20,7 @@ internal sealed class PipelineSimulation
     private readonly double[] _nodeLeft;
     private readonly double[] _edgeLeft;
 
-    internal NodeState[] Nodes { get; }
+    internal PipelineNodeState[] Nodes { get; }
     internal EdgeState[] Edges { get; }
 
     /// <summary>True from <see cref="Start"/> until <see cref="Reset"/>.</summary>
@@ -32,7 +32,7 @@ internal sealed class PipelineSimulation
         _edges = edges.ToArray();
         _stepMs = stepMs;
         _edgeMs = Math.Max(edgeMs, 1);
-        Nodes = new NodeState[count];
+        Nodes = new PipelineNodeState[count];
         Edges = new EdgeState[_edges.Length];
         _nodeLeft = new double[count];
         _edgeLeft = new double[_edges.Length];
@@ -49,7 +49,7 @@ internal sealed class PipelineSimulation
     internal void Reset()
     {
         Started = false;
-        Array.Fill(Nodes, NodeState.Waiting);
+        Array.Fill(Nodes, PipelineNodeState.Waiting);
         Array.Fill(Edges, EdgeState.Idle);
         Array.Clear(_nodeLeft);
         Array.Clear(_edgeLeft);
@@ -68,13 +68,13 @@ internal sealed class PipelineSimulation
     internal void CompleteAll()
     {
         Started = true;
-        Array.Fill(Nodes, NodeState.Done);
+        Array.Fill(Nodes, PipelineNodeState.Done);
         Array.Fill(Edges, EdgeState.Full);
         Array.Clear(_nodeLeft);
         Array.Clear(_edgeLeft);
     }
 
-    internal bool Finished => Started && _count > 0 && Nodes.All(n => n == NodeState.Done) && Edges.All(e => e == EdgeState.Full);
+    internal bool Finished => Started && _count > 0 && Nodes.All(n => n == PipelineNodeState.Done) && Edges.All(e => e == EdgeState.Full);
 
     /// <summary>Milliseconds until the next step or edge completes, or null when nothing is moving.</summary>
     internal double? NextEventMs
@@ -83,7 +83,7 @@ internal sealed class PipelineSimulation
         {
             double? best = null;
             for (var i = 0; i < _count; i++)
-                if (Nodes[i] == NodeState.Running) best = Math.Min(best ?? double.MaxValue, _nodeLeft[i]);
+                if (Nodes[i] == PipelineNodeState.Running) best = Math.Min(best ?? double.MaxValue, _nodeLeft[i]);
             for (var e = 0; e < _edges.Length; e++)
                 if (Edges[e] == EdgeState.Filling) best = Math.Min(best ?? double.MaxValue, _edgeLeft[e]);
             return best;
@@ -105,14 +105,14 @@ internal sealed class PipelineSimulation
             var dt = Math.Min(ms, next.Value);
             ms -= dt;
             for (var i = 0; i < _count; i++)
-                if (Nodes[i] == NodeState.Running) _nodeLeft[i] -= dt;
+                if (Nodes[i] == PipelineNodeState.Running) _nodeLeft[i] -= dt;
             for (var e = 0; e < _edges.Length; e++)
                 if (Edges[e] == EdgeState.Filling) _edgeLeft[e] -= dt;
 
             for (var i = 0; i < _count; i++)
             {
-                if (Nodes[i] != NodeState.Running || _nodeLeft[i] > 1e-6) continue;
-                Nodes[i] = NodeState.Done;
+                if (Nodes[i] != PipelineNodeState.Running || _nodeLeft[i] > 1e-6) continue;
+                Nodes[i] = PipelineNodeState.Done;
                 completed.Add(i);
                 foreach (var e in _outgoing[i])
                 {
@@ -125,7 +125,7 @@ internal sealed class PipelineSimulation
                 if (Edges[e] != EdgeState.Filling || _edgeLeft[e] > 1e-6) continue;
                 Edges[e] = EdgeState.Full;
                 var to = _edges[e].To;
-                if (Nodes[to] == NodeState.Waiting && _incoming[to].All(x => Edges[x] == EdgeState.Full)) BeginNode(to);
+                if (Nodes[to] == PipelineNodeState.Waiting && _incoming[to].All(x => Edges[x] == EdgeState.Full)) BeginNode(to);
             }
         }
         return completed;
@@ -133,7 +133,7 @@ internal sealed class PipelineSimulation
 
     private void BeginNode(int i)
     {
-        Nodes[i] = NodeState.Running;
+        Nodes[i] = PipelineNodeState.Running;
         _nodeLeft[i] = Math.Max(_stepMs[i], 1);
     }
 

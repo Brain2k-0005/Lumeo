@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ar = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} ملاحظة",
+        ["FolderFloat.Notes.Other"] = "{0} ملاحظات",
+        ["FolderFloat.Group"] = "الملاحظات",
+        ["Shredder.Label"] = "الصفوف",
+        ["Shredder.Hint"] = "Alt مع مفاتيح الأسهم لإعادة ترتيب الصف، Delete لتمزيقه، Enter لالتقاطه أو إفلاته، Escape للإلغاء.",
+        ["Shredder.Grabbed"] = "تم التقاط الصف {0} من {1}. مفاتيح الأسهم تحركه، Enter يفلته، Delete يمزقه.",
+        ["Shredder.Moved"] = "نُقل الصف إلى الموضع {0} من {1}.",
+        ["Shredder.Dropped"] = "أُفلت الصف في الموضع {0} من {1}.",
+        ["Shredder.Shredded"] = "تم التمزيق: {0}",
+        ["Shredder.Reordered"] = "تغير الترتيب.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "مفاتيح الأسهم تحرك العدسة، وزرا الزائد والناقص يغيران التكبير، وزر Escape يخفيها.",
         ["FocusLens.Zoom"] = "التكبير {0}×",
@@ -1097,5 +1108,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "موضع التشغيل",
         ["ChapterRail.ValueText"] = "{0} من {1}، الفصل: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} من {1}",
+        ["MoodSlider.Frustrated"] = "محبط",
+        ["MoodSlider.Disappointed"] = "خائب الأمل",
+        ["MoodSlider.Okay"] = "مقبول",
+        ["MoodSlider.Pleased"] = "راضٍ",
+        ["MoodSlider.Delighted"] = "مسرور جدًا",
+        ["MoodSlider.ValueText"] = "{0}، {1} من 100",
+        ["PatternLock.Title"] = "ارسم نمط فتح القفل",
+        ["PatternLock.KeyboardHint"] = "الأسهم للتنقل، Enter أو المسافة لإضافة نقطة، Backspace للتراجع، Escape للمسح.",
+        ["PatternLock.Dot"] = "النقطة {0}، الصف {1}، العمود {2}",
+        ["PatternLock.Selected"] = "تم تحديد {0} نقاط",
+        ["PatternLock.Short"] = "استخدم {0} نقاط على الأقل",
+        ["PatternLock.Error"] = "نمط خاطئ، حاول مرة أخرى",
+        ["PatternLock.Success"] = "تم قبول النمط",
+        ["PatternLock.Checking"] = "جارٍ التحقق من النمط",
+        ["PatternLock.Failures"] = "المحاولات الفاشلة: {0}",
+        ["RubberStamp.Approve"] = "موافقة",
+        ["RubberStamp.Reject"] = "رفض",
+        ["RubberStamp.Withdraw"] = "سحب",
+        ["RubberStamp.Approved"] = "تمت الموافقة",
+        ["RubberStamp.Rejected"] = "مرفوض",
+        ["RubberStamp.Department"] = "المالية",
+        ["RubberStamp.Decision"] = "القرار",
+        ["RubberStamp.Announce"] = "{0} بواسطة {1}",
     };
 }

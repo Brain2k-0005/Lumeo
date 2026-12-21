@@ -172,6 +172,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | FanHover | Three decks that fan open on hover |
 | Envelope | A gift-voucher envelope; hover pulls the card out, click flips it |
 | FocusLens | A street-map image with a small lens that follows the pointer |
+| FolderFloat | A small folder; hover opens it and four pills float out |
 | HoldButton | 2 hold-to-confirm buttons (destructive + secondary) |
 | LiquidGauge | A draggable gauge at 62% next to a read-only one in the warn state |
 | MarkingMenu | Small surface with a 4-sector ring, hold or flick to pick |
@@ -184,6 +185,7 @@ No exceptions were needed — every component miniaturises cleanly.
 | PageFlip | A small three-spread book, drag or tap to turn |
 | Pipeline | Three steps left to right, a run fills the connections |
 | ShimmerButton | 2 buttons with the looping shimmer sweep |
+| Shredder | Three small rows that are shredded in a loop |
 | SlideToConfirm | A single "Slide to pay" track, drag the thumb to the end |
 | Sparkles | Looping sparkle field around two short labels |
 | ReceiptPrinter | A small printer feeding a two-item receipt, tear it off |
@@ -191,6 +193,9 @@ No exceptions were needed — every component miniaturises cleanly.
 | SplitFlapText | A short departure board flipping through two phrases |
 | Keycaps | Five keys typing a word in a loop |
 | CodeMorph | A tiny code window morphing between two snippets |
+| MoodSlider | The face and label at the default value, drag to change the mood |
+| PatternLock | A 3 x 3 pad, draw through the dots |
+| RubberStamp | A short document with Approve and Reject buttons |
 | SpoilerText | One sentence with an inline spoiler, click to reveal |
 | TextPath | A ring of text turning slowly |
 | StoryPlayer | A small 9:16 story with three drawn slides, progress bars run on their own |

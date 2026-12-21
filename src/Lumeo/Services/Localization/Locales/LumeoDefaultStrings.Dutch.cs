@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Nl = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} notitie",
+        ["FolderFloat.Notes.Other"] = "{0} notities",
+        ["FolderFloat.Group"] = "Notities",
+        ["Shredder.Label"] = "Rijen",
+        ["Shredder.Hint"] = "Alt plus pijltjestoetsen verplaatst een rij, Delete versnippert hem, Enter pakt een rij op en legt hem neer, Escape annuleert.",
+        ["Shredder.Grabbed"] = "Rij {0} van {1} opgepakt. Pijltjestoetsen verplaatsen hem, Enter legt hem neer, Delete versnippert hem.",
+        ["Shredder.Moved"] = "Rij verplaatst naar positie {0} van {1}.",
+        ["Shredder.Dropped"] = "Rij neergelegd op positie {0} van {1}.",
+        ["Shredder.Shredded"] = "Versnipperd: {0}",
+        ["Shredder.Reordered"] = "Volgorde gewijzigd.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Pijltjestoetsen verplaatsen de loep, plus en min wijzigen de zoom, Escape verbergt hem.",
         ["FocusLens.Zoom"] = "Zoom {0}×",
@@ -1199,5 +1210,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Afspeelpositie",
         ["ChapterRail.ValueText"] = "{0} van {1}, hoofdstuk: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} van {1}",
+        ["MoodSlider.Frustrated"] = "Gefrustreerd",
+        ["MoodSlider.Disappointed"] = "Teleurgesteld",
+        ["MoodSlider.Okay"] = "Oké",
+        ["MoodSlider.Pleased"] = "Tevreden",
+        ["MoodSlider.Delighted"] = "Enthousiast",
+        ["MoodSlider.ValueText"] = "{0}, {1} van 100",
+        ["PatternLock.Title"] = "Teken je ontgrendelpatroon",
+        ["PatternLock.KeyboardHint"] = "Pijltjes verplaatsen, Enter of Spatie voegt een punt toe, Backspace maakt ongedaan, Escape wist.",
+        ["PatternLock.Dot"] = "Punt {0}, rij {1}, kolom {2}",
+        ["PatternLock.Selected"] = "{0} punten geselecteerd",
+        ["PatternLock.Short"] = "Gebruik minstens {0} punten",
+        ["PatternLock.Error"] = "Verkeerd patroon, probeer opnieuw",
+        ["PatternLock.Success"] = "Patroon geaccepteerd",
+        ["PatternLock.Checking"] = "Patroon controleren",
+        ["PatternLock.Failures"] = "Mislukte pogingen: {0}",
+        ["RubberStamp.Approve"] = "Goedkeuren",
+        ["RubberStamp.Reject"] = "Afwijzen",
+        ["RubberStamp.Withdraw"] = "Intrekken",
+        ["RubberStamp.Approved"] = "GOEDGEKEURD",
+        ["RubberStamp.Rejected"] = "AFGEWEZEN",
+        ["RubberStamp.Department"] = "Financiën",
+        ["RubberStamp.Decision"] = "Beslissing",
+        ["RubberStamp.Announce"] = "{0} door {1}",
     };
 }

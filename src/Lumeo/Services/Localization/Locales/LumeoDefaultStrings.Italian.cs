@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> It = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} nota",
+        ["FolderFloat.Notes.Other"] = "{0} note",
+        ["FolderFloat.Group"] = "Note",
+        ["Shredder.Label"] = "Righe",
+        ["Shredder.Hint"] = "Alt più i tasti freccia riordina una riga, Canc la distrugge, Invio la prende o la rilascia, Esc annulla.",
+        ["Shredder.Grabbed"] = "Riga {0} di {1} presa. I tasti freccia la spostano, Invio la rilascia, Canc la distrugge.",
+        ["Shredder.Moved"] = "Riga spostata alla posizione {0} di {1}.",
+        ["Shredder.Dropped"] = "Riga rilasciata alla posizione {0} di {1}.",
+        ["Shredder.Shredded"] = "Distrutto: {0}",
+        ["Shredder.Reordered"] = "Ordine modificato.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Le frecce spostano la lente, più e meno cambiano lo zoom, Esc la nasconde.",
         ["FocusLens.Zoom"] = "Zoom {0}×",
@@ -1002,5 +1013,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Posizione di riproduzione",
         ["ChapterRail.ValueText"] = "{0} di {1}, capitolo: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} di {1}",
+        ["MoodSlider.Frustrated"] = "Frustrato",
+        ["MoodSlider.Disappointed"] = "Deluso",
+        ["MoodSlider.Okay"] = "Così così",
+        ["MoodSlider.Pleased"] = "Soddisfatto",
+        ["MoodSlider.Delighted"] = "Entusiasta",
+        ["MoodSlider.ValueText"] = "{0}, {1} su 100",
+        ["PatternLock.Title"] = "Disegna il tuo schema di sblocco",
+        ["PatternLock.KeyboardHint"] = "Le frecce si spostano, Invio o Spazio aggiunge un punto, Backspace annulla, Esc cancella.",
+        ["PatternLock.Dot"] = "Punto {0}, riga {1}, colonna {2}",
+        ["PatternLock.Selected"] = "{0} punti selezionati",
+        ["PatternLock.Short"] = "Usa almeno {0} punti",
+        ["PatternLock.Error"] = "Schema errato, riprova",
+        ["PatternLock.Success"] = "Schema accettato",
+        ["PatternLock.Checking"] = "Verifica dello schema",
+        ["PatternLock.Failures"] = "Tentativi falliti: {0}",
+        ["RubberStamp.Approve"] = "Approva",
+        ["RubberStamp.Reject"] = "Rifiuta",
+        ["RubberStamp.Withdraw"] = "Ritira",
+        ["RubberStamp.Approved"] = "APPROVATO",
+        ["RubberStamp.Rejected"] = "RIFIUTATO",
+        ["RubberStamp.Department"] = "Finanza",
+        ["RubberStamp.Decision"] = "Decisione",
+        ["RubberStamp.Announce"] = "{0} da {1}",
     };
 }

@@ -1,0 +1,177 @@
+@page "/components/mood-slider"
+
+<PageTitle>MoodSlider — Lumeo</PageTitle>
+
+<PageHeader Title="MoodSlider" Description="A feedback slider from 0 to 100 with a drawn face. Brows, eyelids, mouth, cheeks and skin colour change smoothly with the value, and the face stops leaning with reduced motion." />
+
+<InstallUsage Component="MoodSlider" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>One-question feedback after a support chat, a checkout or an onboarding step, where five stars feel too cold.</li>
+        <li>Anywhere you want a number but also want the visitor to see what the number means.</li>
+        <li>The slider is one real <code class="text-xs bg-muted px-1 py-0.5 rounded">role="slider"</code>: the question labels it, and the current label is part of its spoken value.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Basic" Code="@_basicCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <MoodSlider Question="How did the setup go?" Context="There is no wrong answer." @bind-Value="_value" />
+            <Lumeo.Text Size="sm" Color="muted">Value in your code: <span class="font-mono text-foreground">@(_value?.ToString() ?? "not changed yet")</span></Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own levels" Code="@_levelsCode">
+        <MoodSlider Question="How clear was the invoice?" Levels="_levels" DefaultValue="75" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Controlled value" Code="@_controlledCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <MoodSlider Question="How is the team feeling?" Value="_team" ValueChanged="@(v => _team = v ?? 50)" />
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _team = 0)">Reset to 0</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _team = 100)">Jump to 100</Button>
+            </Stack>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <MoodSlider Question="How was the workshop?" DefaultValue="85"
+                    style="--lumeo-mood-slider-low: var(--color-primary); --lumeo-mood-slider-mid: var(--color-accent); --lumeo-mood-slider-high: var(--color-warning)" />
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Value.</strong> A whole number from 0 to 100; anything else you pass is rounded and clamped. Leave <code class="text-xs bg-muted px-1 py-0.5 rounded">Value</code> unset and the component keeps its own value starting at <code class="text-xs bg-muted px-1 py-0.5 rounded">DefaultValue</code>; a parent re-render never sets it back.</li>
+        <li><strong>Levels.</strong> The label shown is the last level whose <code class="text-xs bg-muted px-1 py-0.5 rounded">From</code> is at or below the value. Levels are sorted for you; the first and last label are shown under the ends of the slider. The default labels are localised.</li>
+        <li><strong>How the face follows a drag.</strong> The face is drawn from pure functions in C# (<code class="text-xs bg-muted px-1 py-0.5 rounded">MoodFace</code>, covered by unit tests), so server rendering, keyboard changes and parameter changes use them. While you drag, the same keyframe tables run in <code class="text-xs bg-muted px-1 py-0.5 rounded">mood-slider.js</code> and update the SVG attributes directly, so the face keeps up with the pointer without a Blazor render per move. C# is told the value at most about 15 times a second while dragging and once on release, and does not re-render until the release.</li>
+        <li><strong>Colour.</strong> The skin is mixed in CSS with <code class="text-xs bg-muted px-1 py-0.5 rounded">color-mix()</code> from three variables (low, mid, high) by the position of the slider; the features are a dark shade of the skin. There is no colour parameter.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the face does not lean and nothing is animated; the face and label still change with the value.</li>
+        <li><strong>Pointer.</strong> Pointer events with capture and <code class="text-xs bg-muted px-1 py-0.5 rounded">touch-action: none</code> on the track, so mouse, pen and touch drag it; the slider also works right to left.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[220px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>←</Kbd> <Kbd>↓</Kbd> / <Kbd>→</Kbd> <Kbd>↑</Kbd></TableCell><TableCell>Lower or raise the value by 1 (by 10 with <Kbd>Shift</Kbd>).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Page Down</Kbd> / <Kbd>Page Up</Kbd></TableCell><TableCell>Lower or raise the value by 10.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd> / <Kbd>End</Kbd></TableCell><TableCell>Go to 0 or 100.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a CSS variable with a theme token as its default, so light and dark mode follow your theme. Override them in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-mood-slider { --lumeo-mood-slider-high: ... }</code>) or per instance with <code class="font-mono text-[13px]">style="..."</code>.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-low</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-destructive)</td><td class="px-3 py-2">Skin colour at 0</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-mid</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-warning)</td><td class="px-3 py-2">Skin colour at 50</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-high</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-success)</td><td class="px-3 py-2">Skin colour at 100</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-ink</td><td class="px-3 py-2 font-mono text-[13px]">dark shade of the skin</td><td class="px-3 py-2">Eyes, brows and mouth</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-cheek</td><td class="px-3 py-2 font-mono text-[13px]">red mixed into the skin</td><td class="px-3 py-2">Cheeks</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-track</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Empty part of the track</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-thumb</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-background)</td><td class="px-3 py-2">Thumb fill</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-label</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Current label</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-mood-slider-muted</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Context and end labels</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The five default labels and the spoken value ("Okay, 50 out of 100") come from Lumeo's localization (<code class="font-mono text-[13px]">MoodSlider.*</code> keys, shipped for every Lumeo locale). Pass <code class="font-mono text-[13px]">Levels</code> to use your own words.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">MoodSlider</Heading>
+            <PropsTable Slug="mood-slider" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">MoodSlider.MoodLevel</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">int From</code>: the lowest value the label applies to.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Label</code>: the text shown.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/slider" class="text-primary hover:underline">Slider</a> — The plain numeric slider.</li>
+        <li><a href="/components/rating" class="text-primary hover:underline">Rating</a> — Star ratings for the same kind of feedback.</li>
+    </ul>
+</div>
+
+@code {
+    private int? _value;
+    private int _team = 50;
+
+    private readonly IReadOnlyList<MoodSlider.MoodLevel> _levels = new List<MoodSlider.MoodLevel>
+    {
+        new(0, "Confusing"),
+        new(34, "Mostly clear"),
+        new(67, "Crystal clear"),
+    };
+
+    private const string _basicCode = @"<MoodSlider Question=""How did the setup go?""
+            Context=""There is no wrong answer.""
+            @bind-Value=""_value"" />
+
+@code {
+    private int? _value;   // null until the visitor moves the slider
+}";
+
+    private const string _levelsCode = @"<MoodSlider Question=""How clear was the invoice?"" Levels=""_levels"" DefaultValue=""75"" />
+
+@code {
+    // lowest first; a label applies from its From value up to the next level
+    private readonly IReadOnlyList<MoodSlider.MoodLevel> _levels = new List<MoodSlider.MoodLevel>
+    {
+        new(0, ""Confusing""),
+        new(34, ""Mostly clear""),
+        new(67, ""Crystal clear""),
+    };
+}";
+
+    private const string _controlledCode = @"<MoodSlider Question=""How is the team feeling?""
+            Value=""_team"" ValueChanged=""@(v => _team = v ?? 50)"" />
+
+<Button OnClick=""@(() => _team = 0)"">Reset to 0</Button>
+
+@code {
+    private int _team = 50;
+}";
+
+    private const string _themeCode = @"<MoodSlider Question=""How was the workshop?"" DefaultValue=""85""
+            style=""--lumeo-mood-slider-low: var(--color-primary);
+                   --lumeo-mood-slider-mid: var(--color-accent);
+                   --lumeo-mood-slider-high: var(--color-warning)"" />";
+}

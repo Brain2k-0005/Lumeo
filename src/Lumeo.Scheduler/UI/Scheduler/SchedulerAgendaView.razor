@@ -19,7 +19,7 @@
             {
                 <div class="p-3">
                     <div class="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
-                        @SchedulerCalendarMath.LongDate(CalendarSystem, day.Date, CultureInfo.CurrentUICulture)
+                        @SchedulerCalendarMath.LongDate(CalendarSystem, day.Date, Ui)
                     </div>
                     @foreach (var row in day.Rows)
                     {
@@ -53,6 +53,13 @@
 
     /// <summary>Calendar system for the day headings and time labels. Event data stays Gregorian. Default Gregorian.</summary>
     [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;
+    /// <summary>
+    /// Culture for month names, weekday names, AM/PM designators and digits. Null uses
+    /// <see cref="CultureInfo.CurrentUICulture"/>. A Persian culture (<c>fa-IR</c>) gets Persian names even
+    /// when the runtime has no culture data (Blazor WebAssembly with InvariantGlobalization).
+    /// </summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+    private CultureInfo Ui => CalendarSystemMath.Localized(Culture ?? CultureInfo.CurrentUICulture);
 
     [Parameter] public EventCallback<SchedulerEvent> OnEventClick { get; set; }
     [Parameter] public Func<SchedulerEvent, string?>? ResolveEventColor { get; set; }
@@ -95,11 +102,11 @@
 
     private string TimeLabel(AgendaRow row) => row.Source.AllDay
         ? "—"
-        : SchedulerCalendarMath.Time(CalendarSystem, row.Instance.Start, CultureInfo.CurrentUICulture);
+        : SchedulerCalendarMath.Time(CalendarSystem, row.Instance.Start, Ui);
 
     private string RowAriaLabel(AgendaRow row) => row.Source.AllDay
         ? row.Source.Title
-        : $"{row.Source.Title}, {SchedulerCalendarMath.Time(CalendarSystem, row.Instance.Start, SchedulerCalendarMath.TimeCulture(CalendarSystem))}";
+        : $"{row.Source.Title}, {SchedulerCalendarMath.Time(CalendarSystem, row.Instance.Start, SchedulerCalendarMath.TimeCulture(CalendarSystem, Culture))}";
 
     private async Task OnEventClickAsync(SchedulerEvent ev)
     {

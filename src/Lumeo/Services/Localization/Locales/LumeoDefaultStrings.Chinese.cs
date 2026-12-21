@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> ZhCn = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} 条笔记",
+        ["FolderFloat.Notes.Other"] = "{0} 条笔记",
+        ["FolderFloat.Group"] = "笔记",
+        ["Shredder.Label"] = "行",
+        ["Shredder.Hint"] = "Alt 加方向键重新排序，Delete 粉碎，Enter 拾起或放下，Escape 取消。",
+        ["Shredder.Grabbed"] = "已拾起第 {0} 行，共 {1} 行。方向键移动，Enter 放下，Delete 粉碎。",
+        ["Shredder.Moved"] = "该行已移到第 {0} 位，共 {1} 位。",
+        ["Shredder.Dropped"] = "该行已放在第 {0} 位，共 {1} 位。",
+        ["Shredder.Shredded"] = "已粉碎：{0}",
+        ["Shredder.Reordered"] = "顺序已更改。",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "方向键移动放大镜，加号和减号调整倍数，Esc 键隐藏。",
         ["FocusLens.Zoom"] = "缩放 {0}×",
@@ -1068,5 +1079,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "播放位置",
         ["ChapterRail.ValueText"] = "{0} / {1}，章节：{2}",
         ["ChapterRail.ValueTextPlain"] = "{0} / {1}",
+        ["MoodSlider.Frustrated"] = "沮丧",
+        ["MoodSlider.Disappointed"] = "失望",
+        ["MoodSlider.Okay"] = "一般",
+        ["MoodSlider.Pleased"] = "满意",
+        ["MoodSlider.Delighted"] = "非常满意",
+        ["MoodSlider.ValueText"] = "{0}，{1}（满分100）",
+        ["PatternLock.Title"] = "请绘制解锁图案",
+        ["PatternLock.KeyboardHint"] = "方向键移动，Enter 或空格添加点，Backspace 撤销，Esc 清除。",
+        ["PatternLock.Dot"] = "点 {0}，第 {1} 行第 {2} 列",
+        ["PatternLock.Selected"] = "已选择 {0} 个点",
+        ["PatternLock.Short"] = "至少使用 {0} 个点",
+        ["PatternLock.Error"] = "图案错误，请重试",
+        ["PatternLock.Success"] = "图案已通过",
+        ["PatternLock.Checking"] = "正在验证图案",
+        ["PatternLock.Failures"] = "失败次数：{0}",
+        ["RubberStamp.Approve"] = "批准",
+        ["RubberStamp.Reject"] = "拒绝",
+        ["RubberStamp.Withdraw"] = "撤回",
+        ["RubberStamp.Approved"] = "已批准",
+        ["RubberStamp.Rejected"] = "已拒绝",
+        ["RubberStamp.Department"] = "财务部",
+        ["RubberStamp.Decision"] = "决定",
+        ["RubberStamp.Announce"] = "{1}{0}",
     };
 }

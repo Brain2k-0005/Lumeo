@@ -1,0 +1,274 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@{
+    var t = _value / 100.0;
+    var label = CurrentLabel;
+}
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="mood-slider"
+     data-dragging="@(_dragging ? "" : null)">
+    <p id="@_questionId" class="lumeo-mood-question" data-part="question">@Question</p>
+    @if (!string.IsNullOrEmpty(Context))
+    {
+        <p id="@_contextId" class="lumeo-mood-context" data-part="context">@Context</p>
+    }
+
+    <svg class="lumeo-mood-face" viewBox="0 0 200 200" aria-hidden="true" focusable="false" data-part="face">
+        <g class="lumeo-mood-lean">
+            <circle class="lumeo-mood-skin" cx="100" cy="100" r="84" />
+            <ellipse class="lumeo-mood-cheek" data-face="cheek-l" cx="54" cy="118" rx="@MoodFace.N(MoodFace.CheekRadiusAt(t))" ry="@MoodFace.N(MoodFace.CheekRadiusAt(t) * .7)" style="opacity:@Op(t)" />
+            <ellipse class="lumeo-mood-cheek" data-face="cheek-r" cx="146" cy="118" rx="@MoodFace.N(MoodFace.CheekRadiusAt(t))" ry="@MoodFace.N(MoodFace.CheekRadiusAt(t) * .7)" style="opacity:@Op(t)" />
+            <path class="lumeo-mood-eye" data-face="eye-l" d="@MoodFace.Eye(70, t)" />
+            <path class="lumeo-mood-eye" data-face="eye-r" d="@MoodFace.Eye(130, t)" />
+            <path class="lumeo-mood-lid" data-face="lid-l" d="@MoodFace.EyeLid(70, t, 1)" />
+            <path class="lumeo-mood-lid" data-face="lid-r" d="@MoodFace.EyeLid(130, t, -1)" />
+            <path class="lumeo-mood-brow" data-face="brow-l" d="@MoodFace.Brow(50, 88, t)" />
+            <path class="lumeo-mood-brow" data-face="brow-r" d="@MoodFace.Brow(150, 112, t)" />
+            <path class="lumeo-mood-mouth" data-face="mouth" d="@MoodFace.MouthPath(t)" />
+        </g>
+    </svg>
+
+    <div class="lumeo-mood-current" data-part="current" aria-hidden="true">
+        @if (label.Length > 0)
+        {
+            <span class="lumeo-mood-label" data-part="label" @key="label">@label</span>
+        }
+    </div>
+
+    <div class="lumeo-mood-track" data-part="track">
+        <div class="lumeo-mood-rail" aria-hidden="true"><div class="lumeo-mood-fill" data-part="fill"></div></div>
+        <div class="lumeo-mood-thumb"
+             data-part="thumb"
+             role="slider"
+             tabindex="0"
+             aria-orientation="horizontal"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="@_value"
+             aria-valuetext="@ValueText"
+             aria-labelledby="@_questionId"
+             aria-describedby="@(string.IsNullOrEmpty(Context) ? null : _contextId)"
+             @onkeydown="OnKeyDown"></div>
+    </div>
+
+    <div class="lumeo-mood-ends" data-part="ends" aria-hidden="true">
+        <span class="lumeo-mood-end" data-part="end-low">@(Sorted.Count > 0 ? Sorted[0].Label : null)</span>
+        <span class="lumeo-mood-value" data-part="value">@_value/100</span>
+        <span class="lumeo-mood-end" data-part="end-high">@(Sorted.Count > 0 ? Sorted[^1].Label : null)</span>
+    </div>
+</div>
+
+@code {
+    /// <summary>A named range of the slider: <paramref name="Label"/> applies from <paramref name="From"/> up to the next level.</summary>
+    public sealed record MoodLevel(int From, string Label);
+
+    /// <summary>The question shown above the slider. It is also the accessible name of the slider. Required.</summary>
+    [Parameter, EditorRequired] public string Question { get; set; } = string.Empty;
+
+    /// <summary>Optional supporting text shown under the question. Defaults to null.</summary>
+    [Parameter] public string? Context { get; set; }
+
+    /// <summary>Controlled value, rounded and clamped to 0 to 100. While null the component keeps its own value, starting at <see cref="DefaultValue"/>.</summary>
+    [Parameter] public int? Value { get; set; }
+
+    /// <summary>Raised with the clamped integer whenever the value changes (while dragging at most about 15 times a second, and once more when the pointer is released).</summary>
+    [Parameter] public EventCallback<int?> ValueChanged { get; set; }
+
+    /// <summary>The starting value when <see cref="Value"/> is not set. It is read once; later changes to it are ignored. Defaults to 50.</summary>
+    [Parameter] public int DefaultValue { get; set; } = 50;
+
+    /// <summary>Labels and the value each one starts at, lowest first. Null uses the localised defaults (Frustrated, Disappointed, Okay, Pleased, Delighted from 0, 20, 40, 60 and 80). An empty list shows no labels.</summary>
+    [Parameter] public IReadOnlyList<MoodLevel>? Levels { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _questionId = "lumeo-mood-q-" + Guid.NewGuid().ToString("N")[..8];
+    private string _contextId => _questionId + "-c";
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<MoodSlider>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private bool _dragging;
+    private int _value = 50;
+    private string? _sentSignature;
+    private IReadOnlyList<MoodLevel> _sorted = Array.Empty<MoodLevel>();
+
+    private IReadOnlyList<MoodLevel> Sorted => _sorted;
+
+    private string CssClass => Cx.Merge("lumeo-mood-slider", Class);
+
+    private static string Op(double t) => MoodFace.CheekOpacityAt(t).ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = "--lumeo-mood-t:" + (_value / 100.0).ToString("0.###", CultureInfo.InvariantCulture) + ";";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    /// <summary>The label of the last level whose <c>From</c> is at or below the value; the first level while the value is under every start.</summary>
+    internal static string LabelFor(IReadOnlyList<MoodLevel> sortedLevels, int value)
+    {
+        if (sortedLevels.Count == 0) return string.Empty;
+        var pick = sortedLevels[0];
+        foreach (var level in sortedLevels)
+        {
+            if (level.From <= value) pick = level;
+            else break;
+        }
+        return pick.Label;
+    }
+
+    internal static List<MoodLevel> SortLevels(IEnumerable<MoodLevel?> levels)
+        => levels.Where(l => l is not null).Select(l => l!).OrderBy(l => l.From).ToList();
+
+    private string CurrentLabel => LabelFor(_sorted, _value);
+
+    private string ValueText
+    {
+        get
+        {
+            var label = CurrentLabel;
+            return label.Length == 0 ? _value.ToString(CultureInfo.InvariantCulture) : string.Format(CultureInfo.CurrentCulture, L["MoodSlider.ValueText"], label, _value);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _value = MoodFace.Clamp(DefaultValue);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Value.HasValue) _value = MoodFace.Clamp(Value.Value);
+        _sorted = Levels is not null ? SortLevels(Levels) : DefaultLevels();
+    }
+
+    private List<MoodLevel> DefaultLevels() => new()
+    {
+        new(0, L["MoodSlider.Frustrated"]),
+        new(20, L["MoodSlider.Disappointed"]),
+        new(40, L["MoodSlider.Okay"]),
+        new(60, L["MoodSlider.Pleased"]),
+        new(80, L["MoodSlider.Delighted"]),
+    };
+
+    protected override bool ShouldRender() => !_dragging;
+
+    internal static int? StepFor(string key, bool shift, int current)
+    {
+        var step = shift ? 10 : 1;
+        return key switch
+        {
+            "ArrowRight" or "ArrowUp" => MoodFace.Clamp(current + step),
+            "ArrowLeft" or "ArrowDown" => MoodFace.Clamp(current - step),
+            "PageUp" => MoodFace.Clamp(current + 10),
+            "PageDown" => MoodFace.Clamp(current - 10),
+            "Home" => 0,
+            "End" => 100,
+            _ => null,
+        };
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        var next = StepFor(e.Key, e.ShiftKey, _value);
+        if (next is null) return;
+        await SetValueAsync(next.Value);
+    }
+
+    private async Task SetValueAsync(int next)
+    {
+        next = MoodFace.Clamp(next);
+        if (next == _value) return;
+        _value = next;
+        await ValueChanged.InvokeAsync(next);
+    }
+
+    /// <summary>Called by the JS module while the thumb is dragged and once more on release.</summary>
+    [JSInvokable]
+    public async Task NotifyDrag(int value, bool final)
+    {
+        if (_disposed) return;
+        _dragging = !final;
+        await SetValueAsync(value);
+        if (final) await InvokeAsync(StateHasChanged);
+    }
+
+    private Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["levels"] = _sorted.Select(l => new Dictionary<string, object?> { ["from"] = l.From, ["label"] = l.Label }).ToArray(),
+        ["valueText"] = L["MoodSlider.ValueText"],
+    };
+
+    private static string Signature(Dictionary<string, object?> o)
+        => string.Join('\u0001', ((Dictionary<string, object?>[])o["levels"]!).Select(l => l["from"] + ":" + l["label"])) + "|" + o["valueText"];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/mood-slider.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+            if (_dragging) return;
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig == _sentSignature) return;
+            _sentSignature = sig;
+            await _module!.InvokeVoidAsync("configure", _el, next);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo MoodSlider] {ex.Message}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

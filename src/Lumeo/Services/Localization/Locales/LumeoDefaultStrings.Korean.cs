@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Ko = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "메모 {0}개",
+        ["FolderFloat.Notes.Other"] = "메모 {0}개",
+        ["FolderFloat.Group"] = "메모",
+        ["Shredder.Label"] = "행",
+        ["Shredder.Hint"] = "Alt와 화살표 키로 행을 재정렬하고, Delete로 파쇄하고, Enter로 집거나 놓고, Escape로 취소합니다.",
+        ["Shredder.Grabbed"] = "{1}행 중 {0}행을 집었습니다. 화살표 키로 이동하고, Enter로 놓고, Delete로 파쇄합니다.",
+        ["Shredder.Moved"] = "행을 {1}개 중 {0}번째로 옮겼습니다.",
+        ["Shredder.Dropped"] = "행을 {1}개 중 {0}번째에 놓았습니다.",
+        ["Shredder.Shredded"] = "파쇄됨: {0}",
+        ["Shredder.Reordered"] = "순서가 바뀌었습니다.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "화살표 키로 돋보기를 움직이고, 더하기와 빼기로 배율을 바꾸며, Esc로 숨깁니다.",
         ["FocusLens.Zoom"] = "배율 {0}×",
@@ -1068,5 +1079,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "재생 위치",
         ["ChapterRail.ValueText"] = "{0} / {1}, 챕터: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} / {1}",
+        ["MoodSlider.Frustrated"] = "불만",
+        ["MoodSlider.Disappointed"] = "실망",
+        ["MoodSlider.Okay"] = "보통",
+        ["MoodSlider.Pleased"] = "만족",
+        ["MoodSlider.Delighted"] = "매우 만족",
+        ["MoodSlider.ValueText"] = "{0}, 100점 중 {1}",
+        ["PatternLock.Title"] = "잠금 해제 패턴을 그리세요",
+        ["PatternLock.KeyboardHint"] = "방향키로 이동, Enter 또는 Space로 점 추가, Backspace로 취소, Esc로 지우기.",
+        ["PatternLock.Dot"] = "점 {0}, {1}행 {2}열",
+        ["PatternLock.Selected"] = "{0}개 점 선택됨",
+        ["PatternLock.Short"] = "점을 {0}개 이상 사용하세요",
+        ["PatternLock.Error"] = "패턴이 틀렸습니다. 다시 시도하세요",
+        ["PatternLock.Success"] = "패턴이 승인되었습니다",
+        ["PatternLock.Checking"] = "패턴 확인 중",
+        ["PatternLock.Failures"] = "실패한 시도: {0}",
+        ["RubberStamp.Approve"] = "승인",
+        ["RubberStamp.Reject"] = "반려",
+        ["RubberStamp.Withdraw"] = "철회",
+        ["RubberStamp.Approved"] = "승인됨",
+        ["RubberStamp.Rejected"] = "반려됨",
+        ["RubberStamp.Department"] = "재무팀",
+        ["RubberStamp.Decision"] = "결정",
+        ["RubberStamp.Announce"] = "{1} {0}",
     };
 }

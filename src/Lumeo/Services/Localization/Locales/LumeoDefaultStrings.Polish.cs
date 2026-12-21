@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Pl = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} notatka",
+        ["FolderFloat.Notes.Other"] = "{0} notatek",
+        ["FolderFloat.Group"] = "Notatki",
+        ["Shredder.Label"] = "Wiersze",
+        ["Shredder.Hint"] = "Alt i klawisze strzałek zmieniają kolejność wiersza, Delete go niszczy, Enter podnosi i upuszcza wiersz, Escape anuluje.",
+        ["Shredder.Grabbed"] = "Podniesiono wiersz {0} z {1}. Strzałki go przesuwają, Enter upuszcza, Delete niszczy.",
+        ["Shredder.Moved"] = "Wiersz przeniesiono na pozycję {0} z {1}.",
+        ["Shredder.Dropped"] = "Wiersz upuszczono na pozycji {0} z {1}.",
+        ["Shredder.Shredded"] = "Zniszczono: {0}",
+        ["Shredder.Reordered"] = "Zmieniono kolejność.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Strzałki przesuwają szkło powiększające, plus i minus zmieniają powiększenie, Escape je ukrywa.",
         ["FocusLens.Zoom"] = "Powiększenie {0}×",
@@ -1029,5 +1040,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Pozycja odtwarzania",
         ["ChapterRail.ValueText"] = "{0} z {1}, rozdział: {2}",
         ["ChapterRail.ValueTextPlain"] = "{0} z {1}",
+        ["MoodSlider.Frustrated"] = "Sfrustrowany",
+        ["MoodSlider.Disappointed"] = "Rozczarowany",
+        ["MoodSlider.Okay"] = "W porządku",
+        ["MoodSlider.Pleased"] = "Zadowolony",
+        ["MoodSlider.Delighted"] = "Zachwycony",
+        ["MoodSlider.ValueText"] = "{0}, {1} ze 100",
+        ["PatternLock.Title"] = "Narysuj wzór odblokowania",
+        ["PatternLock.KeyboardHint"] = "Strzałki przesuwają, Enter lub Spacja dodaje punkt, Backspace cofa, Escape czyści.",
+        ["PatternLock.Dot"] = "Punkt {0}, wiersz {1}, kolumna {2}",
+        ["PatternLock.Selected"] = "Wybrane punkty: {0}",
+        ["PatternLock.Short"] = "Użyj co najmniej {0} punktów",
+        ["PatternLock.Error"] = "Zły wzór, spróbuj ponownie",
+        ["PatternLock.Success"] = "Wzór zaakceptowany",
+        ["PatternLock.Checking"] = "Sprawdzanie wzoru",
+        ["PatternLock.Failures"] = "Nieudane próby: {0}",
+        ["RubberStamp.Approve"] = "Zatwierdź",
+        ["RubberStamp.Reject"] = "Odrzuć",
+        ["RubberStamp.Withdraw"] = "Wycofaj",
+        ["RubberStamp.Approved"] = "ZATWIERDZONO",
+        ["RubberStamp.Rejected"] = "ODRZUCONO",
+        ["RubberStamp.Department"] = "Finanse",
+        ["RubberStamp.Decision"] = "Decyzja",
+        ["RubberStamp.Announce"] = "{0}, {1}",
     };
 }

@@ -4,6 +4,17 @@ internal static partial class LumeoDefaultStrings
 {
     internal static readonly IReadOnlyDictionary<string, string> Tr = new Dictionary<string, string>
     {
+        // FolderFloat (#690), Shredder (#692)
+        ["FolderFloat.Notes.One"] = "{0} not",
+        ["FolderFloat.Notes.Other"] = "{0} not",
+        ["FolderFloat.Group"] = "Notlar",
+        ["Shredder.Label"] = "Satırlar",
+        ["Shredder.Hint"] = "Alt ile ok tuşları satırı yeniden sıralar, Delete öğütür, Enter satırı alır veya bırakır, Escape iptal eder.",
+        ["Shredder.Grabbed"] = "{1} satırdan {0}. satır alındı. Ok tuşları taşır, Enter bırakır, Delete öğütür.",
+        ["Shredder.Moved"] = "Satır {1} içinde {0}. konuma taşındı.",
+        ["Shredder.Dropped"] = "Satır {1} içinde {0}. konuma bırakıldı.",
+        ["Shredder.Shredded"] = "Öğütüldü: {0}",
+        ["Shredder.Reordered"] = "Sıra değişti.",
         // FocusLens (#673)
         ["FocusLens.Hint"] = "Ok tuşları büyüteçi hareket ettirir, artı ve eksi yakınlaştırmayı değiştirir, Escape gizler.",
         ["FocusLens.Zoom"] = "Yakınlaştırma {0}×",
@@ -1068,5 +1079,28 @@ internal static partial class LumeoDefaultStrings
         ["ChapterRail.Label"] = "Oynatma konumu",
         ["ChapterRail.ValueText"] = "{1} içinde {0}, bölüm: {2}",
         ["ChapterRail.ValueTextPlain"] = "{1} içinde {0}",
+        ["MoodSlider.Frustrated"] = "Hayal kırıklığı",
+        ["MoodSlider.Disappointed"] = "Memnuniyetsiz",
+        ["MoodSlider.Okay"] = "Fena değil",
+        ["MoodSlider.Pleased"] = "Memnun",
+        ["MoodSlider.Delighted"] = "Çok memnun",
+        ["MoodSlider.ValueText"] = "{0}, 100 üzerinden {1}",
+        ["PatternLock.Title"] = "Kilit açma desenini çizin",
+        ["PatternLock.KeyboardHint"] = "Oklar hareket ettirir, Enter veya Boşluk nokta ekler, Backspace geri alır, Escape temizler.",
+        ["PatternLock.Dot"] = "Nokta {0}, satır {1}, sütun {2}",
+        ["PatternLock.Selected"] = "{0} nokta seçildi",
+        ["PatternLock.Short"] = "En az {0} nokta kullanın",
+        ["PatternLock.Error"] = "Yanlış desen, tekrar deneyin",
+        ["PatternLock.Success"] = "Desen kabul edildi",
+        ["PatternLock.Checking"] = "Desen kontrol ediliyor",
+        ["PatternLock.Failures"] = "Başarısız denemeler: {0}",
+        ["RubberStamp.Approve"] = "Onayla",
+        ["RubberStamp.Reject"] = "Reddet",
+        ["RubberStamp.Withdraw"] = "Geri çek",
+        ["RubberStamp.Approved"] = "ONAYLANDI",
+        ["RubberStamp.Rejected"] = "REDDEDİLDİ",
+        ["RubberStamp.Department"] = "Finans",
+        ["RubberStamp.Decision"] = "Karar",
+        ["RubberStamp.Announce"] = "{1} tarafından {0}",
     };
 }

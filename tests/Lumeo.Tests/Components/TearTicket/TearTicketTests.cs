@@ -57,7 +57,7 @@ public class TearTicketTests : IAsyncLifetime
 
     private static int Count(string haystack, string needle) => Regex.Matches(haystack, Regex.Escape(needle)).Count;
 
-    private static L.TearTicketGeometry.Shape Shape(double w = 460, double h = 250, double stub = 150, double radius = 16,
+    private static L.TearTicketGeometry.TicketShape Shape(double w = 460, double h = 250, double stub = 150, double radius = 16,
         int holes = 12, double holeSize = 6, double notch = 3, double roughness = 0, int seed = 7, bool vertical = false)
         => L.TearTicketGeometry.Compute(w, h, stub, radius, holes, holeSize, notch, roughness, seed, vertical);
 

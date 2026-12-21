@@ -1,0 +1,325 @@
+{
+  "name": "PatternLock",
+  "category": "Motion",
+  "subcategory": null,
+  "description": "Draw-through-the-dots unlock pad with skipped-dot logic, success and error feedback, keyboard control and a server-check mode.",
+  "thumbnail": "/preview-cards/pattern-lock.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo.Motion",
+  "files": [
+    "UI/PatternLock/PatternLock.razor",
+    "UI/PatternLock/PatternPath.cs"
+  ],
+  "dependencies": [],
+  "packageDependencies": [],
+  "cssVars": [
+    "--color-foreground"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "PatternLock",
+    "category": "Motion",
+    "subcategory": null,
+    "description": "Draw-through-the-dots unlock pad with skipped-dot logic, success and error feedback, keyboard control and a server-check mode.",
+    "nugetPackage": "Lumeo.Motion",
+    "files": [
+      "UI/PatternLock/PatternLock.razor",
+      "UI/PatternLock/PatternPath.cs"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IAsyncDisposable"
+    ],
+    "parameters": [
+      {
+        "name": "Pattern",
+        "type": "IReadOnlyList<int>?",
+        "default": null,
+        "description": "The correct pattern as dot numbers in drawing order, counted row by row from the top left (on a 3 x 3 pad the centre is 4). Dots on a straight line between two dots are added for you, so [0, 2] means 0, 1, 2. Client-side checking is NOT a security measure: the pattern is part of the page the visitor receives. Leave this null (the default) to run the pad without the pattern: it only reports each attempt through OnAttempt, you decide on your server and answer with SetResultAsync.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Size",
+        "type": "int",
+        "default": "3",
+        "description": "Dots per side. Clamped to 2 to 6. Defaults to 3.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Title",
+        "type": "string?",
+        "default": null,
+        "description": "Heading above the pad and the accessible name of the group. Null uses the localised default.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Hint",
+        "type": "string?",
+        "default": null,
+        "description": "Supporting text under the title. Defaults to null.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "MinLength",
+        "type": "int",
+        "default": "4",
+        "description": "Fewest dots an attempt needs before it counts. Shorter attempts show the \"short\" state. Clamped to 1 to Size x Size. Defaults to 4.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ResultDuration",
+        "type": "int",
+        "default": "1400",
+        "description": "How long, in milliseconds, the error and \"short\" states stay before the pad clears itself. 0 keeps them until the next input. Clamped to 0 to 60000. Defaults to 1400.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Disabled",
+        "type": "bool",
+        "default": "false",
+        "description": "Stops all input. Defaults to false.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnComplete",
+        "type": "EventCallback<PatternResult>",
+        "default": null,
+        "description": "Called when an attempt of at least MinLength dots has been decided: with a Pattern right away, without one when SetResultAsync is called.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnAttempt",
+        "type": "EventCallback<IReadOnlyList<int>>",
+        "default": null,
+        "description": "Called with every attempt of at least MinLength dots (skipped dots included), before it is checked. Use it with a null Pattern to check on the server.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Class",
+        "type": "string?",
+        "default": null,
+        "description": "Additional CSS classes merged onto the root element.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AdditionalAttributes",
+        "type": "Dictionary<string, object>?",
+        "default": null,
+        "description": "Unmatched attributes are splatted onto the root element.",
+        "isCascading": false,
+        "captureUnmatched": true,
+        "isEditorRequired": false
+      }
+    ],
+    "events": [
+      {
+        "name": "OnComplete",
+        "type": "EventCallback<PatternResult>",
+        "description": "Called when an attempt of at least MinLength dots has been decided: with a Pattern right away, without one when SetResultAsync is called."
+      },
+      {
+        "name": "OnAttempt",
+        "type": "EventCallback<IReadOnlyList<int>>",
+        "description": "Called with every attempt of at least MinLength dots (skipped dots included), before it is checked. Use it with a null Pattern to check on the server."
+      }
+    ],
+    "enums": [
+      {
+        "name": "PatternLockState",
+        "values": [
+          "Idle",
+          "Drawing",
+          "Short",
+          "Error",
+          "Success",
+          "Pending"
+        ],
+        "description": "What the pad is doing."
+      }
+    ],
+    "records": [
+      {
+        "name": "PatternResult",
+        "signature": "PatternResult(bool Success, IReadOnlyList<int> Attempt)",
+        "description": "A finished attempt and whether it was accepted."
+      }
+    ],
+    "gotchas": [],
+    "cssVars": [
+      "--color-foreground"
+    ],
+    "examples": [],
+    "subComponents": {},
+    "a11y": {
+      "roles": [
+        "group",
+        "status"
+      ],
+      "ariaAttributes": [
+        "aria-describedby",
+        "aria-hidden",
+        "aria-label",
+        "aria-labelledby",
+        "aria-live",
+        "aria-pressed"
+      ],
+      "keys": [
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "Backspace",
+        "End",
+        "Enter",
+        "Escape",
+        "Home",
+        "Space"
+      ],
+      "keyboardInteractive": true,
+      "focusManaged": true
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 1,
+    "tests": 36,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": true,
+    "scale": false,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "pattern-lock",
+  "docsUrl": "https://lumeo.nativ.sh/components/pattern-lock",
+  "sourceUrl": [
+    {
+      "file": "UI/PatternLock/PatternLock.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo.Motion/UI/PatternLock/PatternLock.razor"
+    },
+    {
+      "file": "UI/PatternLock/PatternPath.cs",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo.Motion/UI/PatternLock/PatternPath.cs"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/PatternLock/PatternLock.razor",
+      "content": "@namespace Lumeo\n@implements IAsyncDisposable\n@using System.Globalization\n@using Microsoft.JSInterop\n@inject Lumeo.Services.ComponentInteropService Interop\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n\n@{\n    var size = Size_;\n    var last = _path.Count > 0 ? _path[^1] : -1;\n}\n<div @ref=\"_el\"\n     @attributes=\"AdditionalAttributes\"\n     class=\"@CssClass\"\n     style=\"@StyleString\"\n     data-slot=\"pattern-lock\"\n     data-state=\"@StateName\"\n     data-size=\"@size\"\n     data-keyboard=\"@(_keyboard ? \"\" : null)\"\n     data-disabled=\"@(Disabled ? \"\" : null)\"\n     role=\"group\"\n     aria-labelledby=\"@_titleId\"\n     aria-describedby=\"@(_hintId + (string.IsNullOrEmpty(Hint) ? \"\" : \" \" + _hintTextId))\">\n    <div class=\"lumeo-pl-head\">\n        <span class=\"lumeo-pl-icon\" aria-hidden=\"true\">\n            @if (_state == PatternLockState.Success)\n            {\n                <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 9.9-1\" /></svg>\n            }\n            else\n            {\n                <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 10 0v4\" /></svg>\n            }\n        </span>\n        <p id=\"@_titleId\" class=\"lumeo-pl-title\">@EffectiveTitle</p>\n        @if (!string.IsNullOrEmpty(Hint))\n        {\n            <p id=\"@_hintTextId\" class=\"lumeo-pl-hint\">@Hint</p>\n        }\n    </div>\n\n    <div class=\"lumeo-pl-pad\" data-part=\"pad\">\n        <svg class=\"lumeo-pl-lines\" viewBox=\"0 0 300 300\" aria-hidden=\"true\" focusable=\"false\">\n            @if (_path.Count > 1)\n            {\n                <polyline class=\"lumeo-pl-line\" points=\"@Points\" />\n            }\n            <line class=\"lumeo-pl-trail\" data-part=\"trail\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"0\" />\n        </svg>\n        <div class=\"lumeo-pl-grid\">\n            @for (var i = 0; i < size * size; i++)\n            {\n                var dot = i;\n                <button type=\"button\"\n                        class=\"lumeo-pl-dot\"\n                        data-index=\"@dot\"\n                        data-on=\"@(_path.Contains(dot) ? \"\" : null)\"\n                        data-last=\"@(dot == last ? \"\" : null)\"\n                        tabindex=\"@(dot == _focus ? \"0\" : \"-1\")\"\n                        disabled=\"@Disabled\"\n                        aria-pressed=\"@(_path.Contains(dot) ? \"true\" : \"false\")\"\n                        aria-label=\"@DotLabel(dot)\"\n                        @onfocus=\"@(() => OnDotFocus(dot))\"\n                        @onkeydown=\"@(e => OnDotKeyDown(dot, e))\"><span class=\"lumeo-pl-dot-mark\" aria-hidden=\"true\"></span></button>\n            }\n        </div>\n    </div>\n\n    <p id=\"@_hintId\" class=\"lumeo-pl-keys\">@L[\"PatternLock.KeyboardHint\"]</p>\n    <p class=\"lumeo-pl-status\" data-part=\"status\" role=\"status\" aria-live=\"polite\">@StatusText</p>\n    @if (_failures > 0)\n    {\n        <p class=\"lumeo-pl-failures\" data-part=\"failures\">@string.Format(CultureInfo.CurrentCulture, L[\"PatternLock.Failures\"], _failures)</p>\n    }\n</div>\n\n@code {\n    /// <summary>What the pad is doing.</summary>\n    public enum PatternLockState\n    {\n        /// <summary>Waiting for a pattern.</summary>\n        Idle,\n        /// <summary>A pattern is being drawn.</summary>\n        Drawing,\n        /// <summary>The attempt had fewer dots than <see cref=\"MinLength\"/>.</summary>\n        Short,\n        /// <summary>The attempt did not match.</summary>\n        Error,\n        /// <summary>The attempt matched.</summary>\n        Success,\n        /// <summary>An attempt was reported through <see cref=\"OnAttempt\"/> and the result has not been set yet (pad without a <see cref=\"Pattern\"/>).</summary>\n        Pending,\n    }\n\n    /// <summary>A finished attempt and whether it was accepted.</summary>\n    public sealed record PatternResult(bool Success, IReadOnlyList<int> Attempt);\n\n    /// <summary>\n    /// The correct pattern as dot numbers in drawing order, counted row by row from the top left (on a 3 x 3 pad the centre is 4).\n    /// Dots on a straight line between two dots are added for you, so [0, 2] means 0, 1, 2.\n    /// Client-side checking is NOT a security measure: the pattern is part of the page the visitor receives. Leave this null (the default)\n    /// to run the pad without the pattern: it only reports each attempt through <see cref=\"OnAttempt\"/>, you decide on your server and\n    /// answer with <see cref=\"SetResultAsync\"/>.\n    /// </summary>\n    [Parameter] public IReadOnlyList<int>? Pattern { get; set; }\n\n    /// <summary>Dots per side. Clamped to 2 to 6. Defaults to 3.</summary>\n    [Parameter] public int Size { get; set; } = 3;\n\n    /// <summary>Heading above the pad and the accessible name of the group. Null uses the localised default.</summary>\n    [Parameter] public string? Title { get; set; }\n\n    /// <summary>Supporting text under the title. Defaults to null.</summary>\n    [Parameter] public string? Hint { get; set; }\n\n    /// <summary>Fewest dots an attempt needs before it counts. Shorter attempts show the \"short\" state. Clamped to 1 to Size x Size. Defaults to 4.</summary>\n    [Parameter] public int MinLength { get; set; } = 4;\n\n    /// <summary>How long, in milliseconds, the error and \"short\" states stay before the pad clears itself. 0 keeps them until the next input. Clamped to 0 to 60000. Defaults to 1400.</summary>\n    [Parameter] public int ResultDuration { get; set; } = 1400;\n\n    /// <summary>Stops all input. Defaults to false.</summary>\n    [Parameter] public bool Disabled { get; set; }\n\n    /// <summary>Called when an attempt of at least <see cref=\"MinLength\"/> dots has been decided: with a <see cref=\"Pattern\"/> right away, without one when <see cref=\"SetResultAsync\"/> is called.</summary>\n    [Parameter] public EventCallback<PatternResult> OnComplete { get; set; }\n\n    /// <summary>Called with every attempt of at least <see cref=\"MinLength\"/> dots (skipped dots included), before it is checked. Use it with a null <see cref=\"Pattern\"/> to check on the server.</summary>\n    [Parameter] public EventCallback<IReadOnlyList<int>> OnAttempt { get; set; }\n\n    /// <summary>Additional CSS classes merged onto the root element.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Unmatched attributes are splatted onto the root element.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private readonly string _id = Guid.NewGuid().ToString(\"N\")[..8];\n    private string _titleId => \"lumeo-pl-t-\" + _id;\n    private string _hintId => \"lumeo-pl-k-\" + _id;\n    private string _hintTextId => \"lumeo-pl-h-\" + _id;\n\n    private ElementReference _el;\n    private IJSObjectReference? _module;\n    private DotNetObjectReference<PatternLock>? _selfRef;\n    private CancellationTokenSource? _revert;\n    private bool _initialized;\n    private bool _disposed;\n    private bool _keyboard;\n    private bool _focusPending;\n    private int _focus;\n    private int _failures;\n    private PatternLockState _state = PatternLockState.Idle;\n    private List<int> _path = new();\n    private List<int> _attempt = new();\n    private string? _sentSignature;\n\n    private int Size_ => PatternPath.ClampSize(Size);\n\n    /// <summary>Failed attempts since the component was created or <see cref=\"ResetAsync\"/> was called with <c>clearFailures</c>.</summary>\n    public int Failures => _failures;\n\n    /// <summary>The state the pad is in.</summary>\n    public PatternLockState State => _state;\n\n    /// <summary>The dots selected right now, in order.</summary>\n    public IReadOnlyList<int> CurrentPath => _path;\n\n    private string CssClass => Cx.Merge(\"lumeo-pattern-lock\", Class);\n    private string StateName => _state.ToString().ToLowerInvariant();\n    private string EffectiveTitle => Title ?? L[\"PatternLock.Title\"];\n    private int EffectiveMin => Math.Clamp(MinLength, 1, Size_ * Size_);\n    private bool ServerMode => Pattern is null || Pattern.Count == 0;\n\n    private string StyleString\n    {\n        get\n        {\n            var mine = \"--lumeo-pl-n:\" + Size_ + \";\";\n            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue(\"style\", out var s) && s is string extra && extra.Length > 0)\n                return mine + extra;\n            return mine;\n        }\n    }\n\n    private string Points => string.Join(' ', _path.Select(d =>\n    {\n        var (x, y) = PatternPath.Centre(d, Size_);\n        return x.ToString(\"0.#\", CultureInfo.InvariantCulture) + \",\" + y.ToString(\"0.#\", CultureInfo.InvariantCulture);\n    }));\n\n    private string DotLabel(int dot)\n        => string.Format(CultureInfo.CurrentCulture, L[\"PatternLock.Dot\"], dot + 1, dot / Size_ + 1, dot % Size_ + 1);\n\n    private string StatusText => _state switch\n    {\n        PatternLockState.Drawing => string.Format(CultureInfo.CurrentCulture, L[\"PatternLock.Selected\"], _path.Count),\n        PatternLockState.Short => string.Format(CultureInfo.CurrentCulture, L[\"PatternLock.Short\"], EffectiveMin),\n        PatternLockState.Error => L[\"PatternLock.Error\"],\n        PatternLockState.Success => L[\"PatternLock.Success\"],\n        PatternLockState.Pending => L[\"PatternLock.Checking\"],\n        _ => string.Empty,\n    };\n\n    protected override void OnParametersSet()\n    {\n        if (_focus >= Size_ * Size_) _focus = 0;\n        if (_path.Any(d => d >= Size_ * Size_)) ClearInput();\n    }\n\n    // ---- state ------------------------------------------------------------------------------------------------\n\n    private void CancelRevert()\n    {\n        _revert?.Cancel();\n        _revert?.Dispose();\n        _revert = null;\n    }\n\n    private void ClearInput()\n    {\n        CancelRevert();\n        _path = new List<int>();\n        _state = PatternLockState.Idle;\n    }\n\n    /// <summary>Clears the pad and returns to the idle state. <paramref name=\"clearFailures\"/> also sets the failure count back to 0.</summary>\n    public async Task ResetAsync(bool clearFailures = false)\n    {\n        if (_disposed) return;\n        ClearInput();\n        _attempt = new List<int>();\n        if (clearFailures) _failures = 0;\n        await InvokeAsync(StateHasChanged);\n    }\n\n    /// <summary>\n    /// Answers a reported attempt. Use it on a pad without a <see cref=\"Pattern\"/>: after <see cref=\"OnAttempt\"/> the pad waits\n    /// (\"Checking\") until you call this with the outcome of your own check. It shows the success pulse or the error shake, counts a\n    /// failure and raises <see cref=\"OnComplete\"/>. It does nothing when no attempt is waiting.\n    /// </summary>\n    public async Task SetResultAsync(bool success)\n    {\n        if (_disposed || _state != PatternLockState.Pending) return;\n        await FinishAsync(success, _attempt);\n        await InvokeAsync(StateHasChanged);\n    }\n\n    private async Task FinishAsync(bool success, IReadOnlyList<int> attempt)\n    {\n        if (success)\n        {\n            _state = PatternLockState.Success;\n        }\n        else\n        {\n            _state = PatternLockState.Error;\n            _failures++;\n            ScheduleRevert();\n        }\n        await OnComplete.InvokeAsync(new PatternResult(success, attempt));\n    }\n\n    private void ScheduleRevert()\n    {\n        CancelRevert();\n        var ms = Math.Clamp(ResultDuration, 0, 60000);\n        if (ms == 0) return;\n        var cts = new CancellationTokenSource();\n        _revert = cts;\n        _ = RevertAfterAsync(ms, cts.Token);\n    }\n\n    private async Task RevertAfterAsync(int ms, CancellationToken token)\n    {\n        try\n        {\n            await Task.Delay(ms, token);\n            if (_disposed || token.IsCancellationRequested) return;\n            await InvokeAsync(() =>\n            {\n                if (_disposed || token.IsCancellationRequested) return;\n                if (_state is PatternLockState.Short or PatternLockState.Error)\n                {\n                    _path = new List<int>();\n                    _state = PatternLockState.Idle;\n                    StateHasChanged();\n                }\n            });\n        }\n        catch (OperationCanceledException) { }\n        catch (ObjectDisposedException) { }\n    }\n\n    private void AddDot(int dot)\n    {\n        if (Disabled || dot < 0 || dot >= Size_ * Size_) return;\n        if (_state is PatternLockState.Error or PatternLockState.Success or PatternLockState.Pending)\n        {\n            ClearInput();\n        }\n        CancelRevert();\n        var next = PatternPath.WithSkipped(_path, dot, Size_);\n        if (next.Count == _path.Count) return;\n        _path = next;\n        _state = PatternLockState.Drawing;\n    }\n\n    private async Task SubmitAsync()\n    {\n        CancelRevert();\n        if (_path.Count == 0)\n        {\n            ClearInput();\n            return;\n        }\n        if (_path.Count < EffectiveMin)\n        {\n            _state = PatternLockState.Short;\n            ScheduleRevert();\n            return;\n        }\n        var attempt = new List<int>(_path);\n        _attempt = attempt;\n        await OnAttempt.InvokeAsync(attempt);\n        if (ServerMode)\n        {\n            _state = PatternLockState.Pending;\n            return;\n        }\n        var expected = PatternPath.Normalize(Pattern, Size_);\n        await FinishAsync(PatternPath.SameSequence(expected, attempt), attempt);\n    }\n\n    // ---- pointer (reported by pattern-lock.js) ------------------------------------------------------------------\n\n    /// <summary>Called by the JS module: <c>start</c> begins a stroke, <c>dot</c> adds the dot under the pointer, <c>end</c> checks the stroke.</summary>\n    [JSInvokable]\n    public async Task NotifyPointer(string phase, int dot)\n    {\n        if (_disposed || Disabled) return;\n        _keyboard = false;\n        switch (phase)\n        {\n            case \"start\":\n                ClearInput();\n                break;\n            case \"dot\":\n                AddDot(dot);\n                break;\n            case \"end\":\n                if (_state == PatternLockState.Drawing) await SubmitAsync();\n                else if (_state == PatternLockState.Idle) ClearInput();\n                break;\n        }\n        await InvokeAsync(StateHasChanged);\n    }\n\n    /// <summary>Called by the JS module when focus leaves the pad: an unfinished keyboard pattern is dropped.</summary>\n    [JSInvokable]\n    public async Task NotifyBlur()\n    {\n        if (_disposed) return;\n        _keyboard = false;\n        if (_state is PatternLockState.Drawing or PatternLockState.Short) ClearInput();\n        await InvokeAsync(StateHasChanged);\n    }\n\n    // ---- keyboard ---------------------------------------------------------------------------------------------\n\n    private void OnDotFocus(int dot) => _focus = dot;\n\n    private async Task OnDotKeyDown(int dot, KeyboardEventArgs e)\n    {\n        if (Disabled) return;\n        switch (e.Key)\n        {\n            case \"ArrowLeft\" or \"ArrowRight\" or \"ArrowUp\" or \"ArrowDown\" or \"Home\" or \"End\":\n                _keyboard = true;\n                _focus = PatternPath.Move(dot, e.Key, Size_);\n                _focusPending = true;\n                break;\n            case \"Enter\" or \" \":\n                _keyboard = true;\n                if (_path.Contains(dot)) await SubmitAsync();\n                else AddDot(dot);\n                break;\n            case \"Backspace\":\n                _keyboard = true;\n                if (_path.Count > 0 && _state is PatternLockState.Drawing or PatternLockState.Idle or PatternLockState.Short)\n                {\n                    CancelRevert();\n                    _path = _path.Take(_path.Count - 1).ToList();\n                    _state = _path.Count == 0 ? PatternLockState.Idle : PatternLockState.Drawing;\n                }\n                break;\n            case \"Escape\":\n                _keyboard = true;\n                ClearInput();\n                break;\n        }\n    }\n\n    // ---- JS ---------------------------------------------------------------------------------------------------\n\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        if (_disposed) return;\n        try\n        {\n            if (!_initialized)\n            {\n                _module ??= await Interop.ImportModuleAsync(\"./_content/Lumeo.Motion/js/pattern-lock.js\");\n                if (_disposed) return;\n                _selfRef ??= DotNetObjectReference.Create(this);\n                _sentSignature = Size_.ToString(CultureInfo.InvariantCulture);\n                _initialized = true;\n                await _module.InvokeVoidAsync(\"init\", _el, new Dictionary<string, object?> { [\"size\"] = Size_ }, _selfRef);\n            }\n            else if (_sentSignature != Size_.ToString(CultureInfo.InvariantCulture))\n            {\n                _sentSignature = Size_.ToString(CultureInfo.InvariantCulture);\n                await _module!.InvokeVoidAsync(\"configure\", _el, new Dictionary<string, object?> { [\"size\"] = Size_ });\n            }\n            if (_focusPending && _module is not null)\n            {\n                _focusPending = false;\n                await _module.InvokeVoidAsync(\"focusDot\", _el, _focus);\n            }\n        }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (JSException ex)\n        {\n            Console.Error.WriteLine($\"[Lumeo PatternLock] {ex.Message}\");\n        }\n    }\n\n    public async ValueTask DisposeAsync()\n    {\n        if (_disposed) return;\n        _disposed = true;\n        CancelRevert();\n        if (_module is not null)\n        {\n            try\n            {\n                if (_initialized) await _module.InvokeVoidAsync(\"dispose\", _el);\n                await _module.DisposeAsync();\n            }\n            catch (JSDisconnectedException) { }\n            catch (ObjectDisposedException) { }\n            catch (JSException) { }\n            _module = null;\n        }\n        _selfRef?.Dispose();\n        _selfRef = null;\n    }\n}\n"
+    },
+    {
+      "path": "UI/PatternLock/PatternPath.cs",
+      "content": "namespace Lumeo;\n\n/// <summary>Pure helpers for PatternLock: dots are numbered row by row from the top left, so on a 3 x 3 pad the centre is 4.</summary>\ninternal static class PatternPath\n{\n    internal const int MinSize = 2;\n    internal const int MaxSize = 6;\n    internal const double View = 300;\n\n    internal static int ClampSize(int size) => Math.Clamp(size, MinSize, MaxSize);\n\n    internal static int Gcd(int a, int b)\n    {\n        a = Math.Abs(a);\n        b = Math.Abs(b);\n        while (b != 0) (a, b) = (b, a % b);\n        return a;\n    }\n\n    /// <summary>\n    /// Appends <paramref name=\"next\"/> to <paramref name=\"path\"/>, first adding every dot that lies exactly on the straight line\n    /// between the last dot and <paramref name=\"next\"/> and is not in the path yet (so 0 to 2 on a 3 x 3 pad passes 1, and 0 to 8 passes 4).\n    /// A dot that is already in the path, or out of range, leaves the path unchanged.\n    /// </summary>\n    internal static List<int> WithSkipped(IReadOnlyList<int> path, int next, int size)\n    {\n        var result = new List<int>(path);\n        if (next < 0 || next >= size * size || result.Contains(next)) return result;\n        if (result.Count > 0)\n        {\n            var prev = result[^1];\n            var dx = next % size - prev % size;\n            var dy = next / size - prev / size;\n            var g = Gcd(dx, dy);\n            for (var i = 1; i < g; i++)\n            {\n                var mid = (prev / size + dy / g * i) * size + prev % size + dx / g * i;\n                if (!result.Contains(mid)) result.Add(mid);\n            }\n        }\n        result.Add(next);\n        return result;\n    }\n\n    /// <summary>\n    /// The sequence a pattern becomes when it is drawn: dots out of range and repeats are dropped and skipped dots are filled in,\n    /// exactly as while drawing. A stored pattern and a drawn attempt can then be compared directly.\n    /// </summary>\n    internal static List<int> Normalize(IEnumerable<int>? pattern, int size)\n    {\n        var path = new List<int>();\n        if (pattern is null) return path;\n        foreach (var dot in pattern) path = WithSkipped(path, dot, size);\n        return path;\n    }\n\n    internal static bool SameSequence(IReadOnlyList<int> a, IReadOnlyList<int> b)\n    {\n        if (a.Count != b.Count) return false;\n        for (var i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;\n        return true;\n    }\n\n    /// <summary>Centre of a dot in the 300 x 300 view box.</summary>\n    internal static (double X, double Y) Centre(int index, int size)\n    {\n        var cell = View / size;\n        return ((index % size + .5) * cell, (index / size + .5) * cell);\n    }\n\n    /// <summary>The dot the arrow key moves to from <paramref name=\"index\"/>, or the same dot at the edge of the pad.</summary>\n    internal static int Move(int index, string key, int size, bool rtl = false)\n    {\n        var col = index % size;\n        var row = index / size;\n        switch (key)\n        {\n            case \"ArrowLeft\": col += rtl ? 1 : -1; break;\n            case \"ArrowRight\": col += rtl ? -1 : 1; break;\n            case \"ArrowUp\": row--; break;\n            case \"ArrowDown\": row++; break;\n            case \"Home\": col = 0; break;\n            case \"End\": col = size - 1; break;\n            default: return index;\n        }\n        col = Math.Clamp(col, 0, size - 1);\n        row = Math.Clamp(row, 0, size - 1);\n        return row * size + col;\n    }\n}\n"
+    }
+  ],
+  "slots": [],
+  "serviceDependencies": [
+    {
+      "service": "ComponentInteropService",
+      "namespace": "Lumeo.Services"
+    },
+    {
+      "service": "ILumeoLocalizer",
+      "namespace": "Lumeo.Services.Localization"
+    }
+  ],
+  "cascadingDependencies": [],
+  "relatedComponents": [],
+  "keyboardInteractions": [
+    {
+      "key": "ArrowLeft",
+      "action": "OnDotKeyDown handles ArrowLeft in PatternLock.razor"
+    },
+    {
+      "key": "ArrowRight",
+      "action": "OnDotKeyDown handles ArrowRight in PatternLock.razor"
+    },
+    {
+      "key": "ArrowUp",
+      "action": "OnDotKeyDown handles ArrowUp in PatternLock.razor"
+    },
+    {
+      "key": "ArrowDown",
+      "action": "OnDotKeyDown handles ArrowDown in PatternLock.razor"
+    },
+    {
+      "key": "Home",
+      "action": "OnDotKeyDown handles Home in PatternLock.razor"
+    },
+    {
+      "key": "End",
+      "action": "OnDotKeyDown handles End in PatternLock.razor"
+    },
+    {
+      "key": "Enter",
+      "action": "OnDotKeyDown handles Enter in PatternLock.razor"
+    },
+    {
+      "key": "Space",
+      "action": "OnDotKeyDown handles Space in PatternLock.razor"
+    },
+    {
+      "key": "Backspace",
+      "action": "OnDotKeyDown handles Backspace in PatternLock.razor"
+    },
+    {
+      "key": "Escape",
+      "action": "OnDotKeyDown handles Escape in PatternLock.razor"
+    },
+    {
+      "key": "ArrowLeft",
+      "action": "(unknown) handles ArrowLeft in PatternPath.cs"
+    },
+    {
+      "key": "ArrowRight",
+      "action": "(unknown) handles ArrowRight in PatternPath.cs"
+    },
+    {
+      "key": "ArrowUp",
+      "action": "(unknown) handles ArrowUp in PatternPath.cs"
+    },
+    {
+      "key": "ArrowDown",
+      "action": "(unknown) handles ArrowDown in PatternPath.cs"
+    },
+    {
+      "key": "Home",
+      "action": "(unknown) handles Home in PatternPath.cs"
+    },
+    {
+      "key": "End",
+      "action": "(unknown) handles End in PatternPath.cs"
+    }
+  ],
+  "tests": [
+    "tests/Lumeo.Tests/Components/PatternLock/PatternLockTests.cs"
+  ],
+  "mdSummary": "# PatternLock\n\nDraw-through-the-dots unlock pad with skipped-dot logic, success and error feedback, keyboard control and a server-check mode.\n\n**Package:** `Lumeo.Motion` · **Category:** Motion\n**Docs:** https://lumeo.nativ.sh/components/pattern-lock\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n| PatternLock | Pattern | `IReadOnlyList<int>?` | `` | The correct pattern as dot numbers in drawing order, counted row by row from the top left (on a 3 x 3 pad the centre is 4). Dots on a straight line between two dots are added for you, so [0, 2] means 0, 1, 2. Client-side checking is NOT a security measure: the pattern is part of the page the visitor receives. Leave this null (the default) to run the pad without the pattern: it only reports each attempt through OnAttempt, you decide on your server and answer with SetResultAsync. |\n| PatternLock | Size | `int` | `3` | Dots per side. Clamped to 2 to 6. Defaults to 3. |\n| PatternLock | Title | `string?` | `` | Heading above the pad and the accessible name of the group. Null uses the localised default. |\n| PatternLock | Hint | `string?` | `` | Supporting text under the title. Defaults to null. |\n| PatternLock | MinLength | `int` | `4` | Fewest dots an attempt needs before it counts. Shorter attempts show the \"short\" state. Clamped to 1 to Size x Size. Defaults to 4. |\n| PatternLock | ResultDuration | `int` | `1400` | How long, in milliseconds, the error and \"short\" states stay before the pad clears itself. 0 keeps them until the next input. Clamped to 0 to 60000. Defaults to 1400. |\n| PatternLock | Disabled | `bool` | `false` | Stops all input. Defaults to false. |\n| PatternLock | OnComplete | `EventCallback<PatternResult>` | `` | Called when an attempt of at least MinLength dots has been decided: with a Pattern right away, without one when SetResultAsync is called. |\n| PatternLock | OnAttempt | `EventCallback<IReadOnlyList<int>>` | `` | Called with every attempt of at least MinLength dots (skipped dots included), before it is checked. Use it with a null Pattern to check on the server. |\n| PatternLock | Class | `string?` | `` | Additional CSS classes merged onto the root element. |\n| PatternLock | AdditionalAttributes | `Dictionary<string, object>?` | `` | Unmatched attributes are splatted onto the root element. |\n\n## Slots\n- (none)\n\n## Events\n- `OnComplete` (`EventCallback<PatternResult>`) — Called when an attempt of at least MinLength dots has been decided: with a Pattern right away, without one when SetResultAsync is called.\n- `OnAttempt` (`EventCallback<IReadOnlyList<int>>`) — Called with every attempt of at least MinLength dots (skipped dots included), before it is checked. Use it with a null Pattern to check on the server.\n\n## Sub-components\n- (none)\n\n## Cascading values it expects\n- (none)\n\n## Services it injects\n- `ComponentInteropService` (Lumeo.Services)\n- `ILumeoLocalizer` (Lumeo.Services.Localization)\n\n## Keyboard\n- `ArrowLeft` — OnDotKeyDown handles ArrowLeft in PatternLock.razor\n- `ArrowRight` — OnDotKeyDown handles ArrowRight in PatternLock.razor\n- `ArrowUp` — OnDotKeyDown handles ArrowUp in PatternLock.razor\n- `ArrowDown` — OnDotKeyDown handles ArrowDown in PatternLock.razor\n- `Home` — OnDotKeyDown handles Home in PatternLock.razor\n- `End` — OnDotKeyDown handles End in PatternLock.razor\n- `Enter` — OnDotKeyDown handles Enter in PatternLock.razor\n- `Space` — OnDotKeyDown handles Space in PatternLock.razor\n- `Backspace` — OnDotKeyDown handles Backspace in PatternLock.razor\n- `Escape` — OnDotKeyDown handles Escape in PatternLock.razor\n- `ArrowLeft` — (unknown) handles ArrowLeft in PatternPath.cs\n- `ArrowRight` — (unknown) handles ArrowRight in PatternPath.cs\n- `ArrowUp` — (unknown) handles ArrowUp in PatternPath.cs\n- `ArrowDown` — (unknown) handles ArrowDown in PatternPath.cs\n- `Home` — (unknown) handles Home in PatternPath.cs\n- `End` — (unknown) handles End in PatternPath.cs\n\n## Example\n```razor\n<PatternLock />\n```\n\n## CSS variables\n`--color-foreground`\n\n## Files\n- `UI/PatternLock/PatternLock.razor`\n- `UI/PatternLock/PatternPath.cs`\n"
+}
