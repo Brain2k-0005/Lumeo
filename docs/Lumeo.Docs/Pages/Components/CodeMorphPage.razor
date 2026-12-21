@@ -1,0 +1,239 @@
+@page "/components/code-morph"
+
+<PageTitle>CodeMorph — Lumeo</PageTitle>
+
+<PageHeader Title="CodeMorph" Description="A code window that morphs between snippets, token by token. Tokens that survive glide to their new place, removed ones fade out and new ones fade in." />
+
+<InstallUsage Component="CodeMorph" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Landing pages and tutorials that show a piece of code growing step by step, such as a refactor or an upgrade.</li>
+        <li>Before and after: the unchanged tokens stay recognisable while the change moves around them.</li>
+        <li>Short snippets (up to 400 lines and 20,000 characters each). It is a presentation component, not an editor.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Tabs, autoplay and focus lines" Code="@_basicCode">
+        <div class="w-full max-w-2xl">
+            <CodeMorph Snippets="_steps" Language="csharp" @bind-Index="_index" />
+            <Lumeo.Text Size="sm" Color="muted" Class="mt-2">Step <span class="font-mono text-foreground">@(_index + 1)</span> of @_steps.Count</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Controlled with your own buttons" Code="@_controlCode">
+        <Stack Gap="3" Class="w-full max-w-2xl">
+            <div class="flex flex-wrap gap-2">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _api!.PrevAsync())">Prev</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _api!.NextAsync())">Next</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _api!.GoToAsync(0))">Reset</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _api!.PlayAsync())">Play</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _api!.PauseAsync())">Pause</Button>
+            </div>
+            <CodeMorph @ref="_api" Snippets="_stepsPython" Language="python" Autoplay="false" Chrome="CodeMorph.CodeMorphChrome.Window" Dots="CodeMorph.CodeMorphDots.Color" Frame="CodeMorph.CodeMorphFrame.Solid" Pagination="true" />
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                <Switch @bind-Checked="_lineNumbers" Label="Line numbers" />
+                <Switch @bind-Checked="_focus" Label="Focus" />
+                <Switch @bind-Checked="_fit" Label="Fit" />
+                <Switch @bind-Checked="_copyable" Label="Copyable" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Duration <span class="font-mono text-foreground">@_duration ms</span></Lumeo.Text><Slider @bind-Value="_duration" Min="0" Max="2000" Step="50" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Font size <span class="font-mono text-foreground">@_font px</span></Lumeo.Text><Slider @bind-Value="_font" Min="10" Max="20" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Radius <span class="font-mono text-foreground">@_radius px</span></Lumeo.Text><Slider @bind-Value="_radius" Min="0" Max="32" Step="1" /></div>
+            </div>
+            <div class="w-full max-w-xl">
+                <CodeMorph Snippets="_steps" Language="csharp" Interval="3200"
+                           LineNumbers="_lineNumbers" Focus="_focus" Fit="_fit" Copyable="_copyable"
+                           Duration="@((int)_duration)" FontSize="@((int)_font)" Radius="@((int)_radius)" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="A narrow container" Code="@_narrowCode">
+        <div class="w-full max-w-[18rem]">
+            <CodeMorph Snippets="_steps" Language="csharp" Chrome="CodeMorph.CodeMorphChrome.None" Copyable="false" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="w-full max-w-2xl">
+            <CodeMorph Snippets="_steps" Language="csharp" Frame="CodeMorph.CodeMorphFrame.Solid"
+                       style="--lumeo-code-morph-keyword: var(--color-primary); --lumeo-code-morph-string: var(--color-success); --lumeo-code-morph-type: var(--color-warning); --lumeo-code-morph-accent: var(--color-success); --lumeo-code-morph-radius: 6px" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>The morph.</strong> Each snippet is split into tokens (keywords, strings, comments, numbers, types, punctuation). A longest-common-subsequence diff pairs tokens of the same kind and text between the old and the new snippet. Paired tokens slide from their old position to the new one, tokens without a partner fade in, and the old tokens without a partner fade out as ghosts. Whitespace is not animated.</li>
+        <li><strong>Highlighting.</strong> Lumeo's core ships no syntax highlighter, so CodeMorph brings a small language-agnostic tokenizer. <code class="text-xs bg-muted px-1 py-0.5 rounded">Language</code> only picks the comment style (<code class="text-xs bg-muted px-1 py-0.5 rounded">#</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">--</code> or <code class="text-xs bg-muted px-1 py-0.5 rounded">//</code>). It colours common code plausibly; it is not a parser.</li>
+        <li><strong>Limits.</strong> A snippet is cut to 20,000 characters and 400 lines. When the diff table would be too large (more than about 4 million cells) the unchanged tokens in the middle of the snippet are not matched and simply fade instead of moving. Tabs become four spaces.</li>
+        <li><strong>Size.</strong> The window is as tall as the longest snippet, so it never jumps between steps (or set <code class="text-xs bg-muted px-1 py-0.5 rounded">Height</code>). With <code class="text-xs bg-muted px-1 py-0.5 rounded">Fit</code> the code scales down, to half its size at most, to fit the width of the container; with it off, long lines fade out at the right edge.</li>
+        <li><strong>Focus.</strong> A snippet's <code class="text-xs bg-muted px-1 py-0.5 rounded">Highlight</code> (such as <code class="text-xs bg-muted px-1 py-0.5 rounded">"2-4, 7"</code>) marks lines with a band and dims all others while <code class="text-xs bg-muted px-1 py-0.5 rounded">Focus</code> is on.</li>
+        <li><strong>Autoplay.</strong> Advances every <code class="text-xs bg-muted px-1 py-0.5 rounded">Interval</code> while the window is on screen and the tab is visible. It holds while the pointer is over the window or focus is inside it (<code class="text-xs bg-muted px-1 py-0.5 rounded">PauseOnHover</code>), and stops on the last snippet when <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> is off.</li>
+        <li><strong>Controlled.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">@@bind-Index</code> controls the snippet; a negative <code class="text-xs bg-muted px-1 py-0.5 rounded">Index</code> (the default) leaves the window uncontrolled, starting at <code class="text-xs bg-muted px-1 py-0.5 rounded">DefaultIndex</code>. Out-of-range indexes are clamped.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the code crossfades quickly instead of moving.</li>
+        <li><strong>Performance.</strong> The morph is a set of Web Animations transforms, started once; nothing runs per frame and nothing goes through a Blazor render per frame.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard and accessibility</Heading>
+    <p class="text-sm text-muted-foreground">The window is a group. Tabs follow the WAI-ARIA tabs pattern with a roving tab stop. The code is real text for screen readers (line numbers are hidden); a polite announcement says which snippet is shown after you switch snippets yourself, and not while autoplay advances.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>←</Kbd> / <Kbd>→</Kbd></TableCell><TableCell>Previous or next tab, wrapping around, and morph to it.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd> / <Kbd>End</Kbd></TableCell><TableCell>First or last tab.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Move from the active tab to the copy button.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Copy the current snippet, or activate a pager dot.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so light and dark come from your theme. Override them for all windows in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-code-morph { --lumeo-code-morph-keyword: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-code-morph-keyword: ..."</code>. There is no colour parameter and no theme parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card)</td><td class="px-3 py-2">Code surface</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card-foreground)</td><td class="px-3 py-2">Plain code</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-chrome</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Title bar and the inset frame</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-chrome-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Tabs, file name, copy button</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-border</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-border)</td><td class="px-3 py-2">Outlines</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-accent</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-primary)</td><td class="px-3 py-2">Active tab, pager, edge of the focus band</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-band</td><td class="px-3 py-2 font-mono text-[13px]">accent at 9%</td><td class="px-3 py-2">Focus band behind highlighted lines</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-gutter</td><td class="px-3 py-2 font-mono text-[13px]">muted foreground at 70%</td><td class="px-3 py-2">Line numbers</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-dot</td><td class="px-3 py-2 font-mono text-[13px]">muted foreground at 40%</td><td class="px-3 py-2">Window dots (mono)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-dot-red / -yellow / -green</td><td class="px-3 py-2 font-mono text-[13px]">destructive / warning / success</td><td class="px-3 py-2">Window dots (color)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-keyword</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-chart-1)</td><td class="px-3 py-2">Keywords</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-string</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-chart-3)</td><td class="px-3 py-2">Strings</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-number</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-chart-4)</td><td class="px-3 py-2">Numbers</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-type</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-chart-2)</td><td class="px-3 py-2">Capitalised names (types)</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-comment</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Comments</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-code-morph-punctuation</td><td class="px-3 py-2 font-mono text-[13px]">card foreground at 62%</td><td class="px-3 py-2">Punctuation and operators</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The accessible name, the copy button and the pager labels come from Lumeo's localization (<code class="font-mono text-[13px]">CodeMorph.*</code> keys, shipped for every Lumeo locale).
+        <code class="font-mono text-[13px]">AriaLabel</code> overrides the name for one instance. Tab names are the <code class="font-mono text-[13px]">Title</code>s you give your snippets.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">CodeMorph</Heading>
+            <PropsTable Slug="code-morph" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task GoToAsync(int index)</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">NextAsync()</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">PrevAsync()</code>: morph to a snippet (next and previous wrap around when <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> is on).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PlayAsync()</code> / <code class="text-xs bg-muted px-1 py-0.5 rounded">PauseAsync()</code>: start or stop autoplay.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">CodeMorph.CodeSnippet</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Code</code>: the source.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Language</code>: overrides <code class="text-xs bg-muted px-1 py-0.5 rounded">CodeMorph.Language</code> for this snippet.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Title</code>: names the tab.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? File</code>: file name in the window title bar.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Highlight</code>: lines to focus, such as <code class="text-xs bg-muted px-1 py-0.5 rounded">"2-4, 7"</code>.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/code" class="text-primary hover:underline">Code</a> — Inline and block code with an optional highlighter.</li>
+        <li><a href="/components/text-reveal" class="text-primary hover:underline">TextReveal</a> — Reveal a heading word by word as it scrolls in.</li>
+    </ul>
+</div>
+
+@code {
+    private int _index;
+    private CodeMorph? _api;
+    private bool _lineNumbers = true, _focus = true, _fit = true, _copyable = true;
+    private double _duration = 800, _font = 13, _radius = 16;
+
+    private readonly IReadOnlyList<CodeMorph.CodeSnippet> _steps = new List<CodeMorph.CodeSnippet>
+    {
+        new("var count = 0;\nvar step = 1;", Title: "State", File: "Counter.cs", Highlight: "1"),
+        new("var count = 0;\nvar step = 2;\n\nvoid Increment()\n{\n    count += step;\n}", Title: "Method", File: "Counter.cs", Highlight: "4-7"),
+        new("var count = 0;\nvar step = 2;\n\n// Raise the counter and tell the caller.\nvoid Increment()\n{\n    count += step;\n    Changed?.Invoke(count);\n}", Title: "Event", File: "Counter.cs", Highlight: "4,8-9"),
+    };
+
+    private readonly IReadOnlyList<CodeMorph.CodeSnippet> _stepsPython = new List<CodeMorph.CodeSnippet>
+    {
+        new("def greet(name):\n    return 'Hello ' + name", Title: "Plain", File: "greet.py"),
+        new("def greet(name, punctuation='!'):\n    return 'Hello ' + name + punctuation", Title: "Default argument", File: "greet.py"),
+        new("def greet(name: str, punctuation: str = '!') -> str:\n    # f-strings read better than concatenation\n    return f'Hello {name}{punctuation}'", Title: "Typed", File: "greet.py"),
+    };
+
+    private const string _basicCode = @"<CodeMorph Snippets=""_steps"" Language=""csharp"" @bind-Index=""_index"" />
+
+@code {
+    private int _index;
+
+    private readonly IReadOnlyList<CodeMorph.CodeSnippet> _steps = new List<CodeMorph.CodeSnippet>
+    {
+        new(""var count = 0;\nvar step = 1;"", Title: ""State"", File: ""Counter.cs"", Highlight: ""1""),
+        new(""var count = 0;\nvar step = 2;\n\nvoid Increment()\n{\n    count += step;\n}"", Title: ""Method"", Highlight: ""4-7""),
+    };
+}";
+
+    private const string _controlCode = @"<Button OnClick=""@(() => _api!.NextAsync())"">Next</Button>
+<Button OnClick=""@(() => _api!.PauseAsync())"">Pause</Button>
+
+<CodeMorph @ref=""_api"" Snippets=""_steps"" Autoplay=""false""
+           Chrome=""CodeMorph.CodeMorphChrome.Window"" Dots=""CodeMorph.CodeMorphDots.Color""
+           Frame=""CodeMorph.CodeMorphFrame.Solid"" Pagination=""true"" />";
+
+    private const string _optionsCode = @"<CodeMorph Snippets=""_steps"" Interval=""3200"" Duration=""600""
+           LineNumbers=""false"" Focus=""false"" Fit=""true"" Copyable=""true""
+           FontSize=""14"" LineHeight=""1.6"" Radius=""12"" Height=""220"" />";
+
+    private const string _narrowCode = @"<div class=""max-w-[18rem]"">
+    <CodeMorph Snippets=""_steps"" Chrome=""CodeMorph.CodeMorphChrome.None"" Copyable=""false"" />
+</div>";
+
+    private const string _themeCode = @"<CodeMorph Snippets=""_steps"" Frame=""CodeMorph.CodeMorphFrame.Solid""
+           style=""--lumeo-code-morph-keyword: var(--color-primary);
+                  --lumeo-code-morph-string: var(--color-success);
+                  --lumeo-code-morph-type: var(--color-warning);
+                  --lumeo-code-morph-accent: var(--color-success);
+                  --lumeo-code-morph-radius: 6px"" />";
+}

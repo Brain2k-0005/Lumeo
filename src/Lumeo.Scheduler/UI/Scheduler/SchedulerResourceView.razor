@@ -148,6 +148,13 @@
 
     /// <summary>Calendar system for the spelled-out date and Persian-digit time labels. Event data stays Gregorian. Default Gregorian.</summary>
     [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;
+    /// <summary>
+    /// Culture for month names, weekday names, AM/PM designators and digits. Null uses
+    /// <see cref="CultureInfo.CurrentUICulture"/>. A Persian culture (<c>fa-IR</c>) gets Persian names even
+    /// when the runtime has no culture data (Blazor WebAssembly with InvariantGlobalization).
+    /// </summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+    private CultureInfo Ui => CalendarSystemMath.Localized(Culture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>First minute shown on the time axis. Default 00:00.</summary>
     [Parameter] public TimeOnly? SlotMinTime { get; set; }
@@ -336,7 +343,7 @@
     }
 
     private string GridAriaLabel() =>
-        L["Scheduler.ResourceGridLabel", SchedulerCalendarMath.LongDate(CalendarSystem, Date, CultureInfo.CurrentUICulture)];
+        L["Scheduler.ResourceGridLabel", SchedulerCalendarMath.LongDate(CalendarSystem, Date, Ui)];
 
     private static string TimedListLabel(SchedulerResource resource) => resource.Title;
 
@@ -351,11 +358,11 @@
         $"{block.Source.Title}, {resource.Title}, {L["Scheduler.AllDay"]}";
 
     private string FormatTime(DateTime value) =>
-        SchedulerCalendarMath.Time(CalendarSystem, value, CultureInfo.CurrentUICulture);
+        SchedulerCalendarMath.Time(CalendarSystem, value, Ui);
 
     /// <summary>Hour 24 marks the end of the axis, not a wall-clock hour — rendered as midnight rather than throwing.</summary>
     private string FormatHour(int hour) =>
-        SchedulerCalendarMath.Time(CalendarSystem, new DateTime(2000, 1, 1, Math.Clamp(hour, 0, 23), 0, 0), CultureInfo.CurrentUICulture);
+        SchedulerCalendarMath.Time(CalendarSystem, new DateTime(2000, 1, 1, Math.Clamp(hour, 0, 23), 0, 0), Ui);
 
     private sealed record Block(SchedulerEvent Source, DateTime Start, DateTime End, int Column, int ColumnsInCluster);
 }

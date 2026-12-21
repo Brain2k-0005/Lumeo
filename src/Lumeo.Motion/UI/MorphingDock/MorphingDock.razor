@@ -1,0 +1,446 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     id="@EffectiveId"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="morphing-dock"
+     data-state="@(IsOpen ? "open" : "closed")"
+     data-position="@PositionName"
+     data-tooltips="@(Tooltips ? "true" : "false")"
+     @onkeydown="OnKeyDown">
+    <div class="lumeo-mdock-shell" data-shell>
+        <div class="lumeo-mdock-panels" data-panels>
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+        </div>
+        <div class="lumeo-mdock-bar" role="toolbar" aria-label="@EffectiveAriaLabel" aria-orientation="horizontal" data-bar>
+            @foreach (var item in _items)
+            {
+                var it = item;
+                var active = IsActive(it);
+                <button type="button"
+                        @key="it.Id"
+                        id="@ButtonId(it)"
+                        class="lumeo-mdock-btn"
+                        data-id="@it.Id"
+                        data-active="@(active ? "true" : null)"
+                        data-tip="@LabelOf(it)"
+                        aria-label="@LabelOf(it)"
+                        aria-expanded="@(active ? "true" : "false")"
+                        aria-controls="@(active ? PanelId(it) : null)"
+                        disabled="@it.Disabled"
+                        @onclick="() => ToggleAsync(it)">
+                    @it.Icon
+                    @if (!string.IsNullOrWhiteSpace(it.Badge))
+                    {
+                        <span class="lumeo-mdock-badge" aria-hidden="true">@it.Badge</span>
+                    }
+                </button>
+            }
+        </div>
+    </div>
+    <div class="lumeo-mdock-live" role="status" aria-live="polite" aria-atomic="true">@_announce</div>
+</div>
+
+@code {
+    /// <summary>Where the dock sits.</summary>
+    public enum DockPosition { BottomCenter, BottomLeft, BottomRight, TopCenter, Inline }
+
+    /// <summary><c>MorphingDockItem</c> children: one icon button each, and the panel it opens.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Id of the open item; null (or an id that matches no item) keeps the dock collapsed. Use <c>@bind-ActiveItem</c> to control it.</summary>
+    [Parameter] public string? ActiveItem { get; set; }
+
+    /// <summary>Raised with the new item id when the user opens or switches a panel, and with null when they close it.</summary>
+    [Parameter] public EventCallback<string?> ActiveItemChanged { get; set; }
+
+    /// <summary>Item that is open at first when <see cref="ActiveItem"/> is not used. Defaults to null: collapsed.</summary>
+    [Parameter] public string? DefaultActiveItem { get; set; }
+
+    /// <summary>Raised with true when the dock opens from collapsed and false when it collapses. Not raised when switching between panels.</summary>
+    [Parameter] public EventCallback<bool> OnOpenChange { get; set; }
+
+    /// <summary>Where the dock sits. The fixed positions float over the page edge; Inline keeps it in the flow. Defaults to BottomCenter.</summary>
+    [Parameter] public DockPosition Position { get; set; } = DockPosition.BottomCenter;
+
+    /// <summary>Base width of an open panel in pixels; an item's <c>Width</c> wins. Limited by the space available. Clamped to 160 to 1200. Defaults to 370.</summary>
+    [Parameter] public int PanelWidth { get; set; } = 370;
+
+    /// <summary>Largest height of a panel in pixels; taller content scrolls. Clamped to 80 to 1200. Defaults to 440.</summary>
+    [Parameter] public int MaxPanelHeight { get; set; } = 440;
+
+    /// <summary>Size of each toolbar button in pixels. Clamped to 28 to 96. Defaults to 46.</summary>
+    [Parameter] public int ButtonSize { get; set; } = 46;
+
+    /// <summary>Space between buttons in pixels. Clamped to 0 to 32. Defaults to 10.</summary>
+    [Parameter] public int Gap { get; set; } = 10;
+
+    /// <summary>Outer corner radius in pixels. Clamped to 0 to 64. Defaults to 30.</summary>
+    [Parameter] public int Radius { get; set; } = 30;
+
+    /// <summary>Stiffness of the spring that sizes the dock; higher is faster. Clamped to 50 to 1500. Defaults to 380.</summary>
+    [Parameter] public double Stiffness { get; set; } = 380;
+
+    /// <summary>Resistance of the spring; higher means less overshoot. Clamped to 5 to 120. Defaults to 34.</summary>
+    [Parameter] public double Damping { get; set; } = 34;
+
+    /// <summary>Blur in pixels as a panel enters and leaves. Zero keeps it sharp. Clamped to 0 to 24. Defaults to 7.</summary>
+    [Parameter] public int Blur { get; set; } = 7;
+
+    /// <summary>Shows a label on hover or keyboard focus while the dock is collapsed. Defaults to true.</summary>
+    [Parameter] public bool Tooltips { get; set; } = true;
+
+    /// <summary>Closes the open panel when pressing outside the dock. Escape and the active button always close it. Defaults to true.</summary>
+    [Parameter] public bool CloseOnOutsideClick { get; set; } = true;
+
+    /// <summary>Accessible name of the toolbar. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = "lumeo-mdock-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly List<MorphingDockItem> _items = new();
+    private ElementReference _el;
+    private bool _everLaidOut;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<MorphingDock>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private string? _active;
+    private string? _lastParam;
+    private string? _leaving;
+    private string? _focusRequest;
+    private int _version;
+    private string? _sentSignature;
+    private string? _clickOutsideId;
+    private bool _clickRegistered;
+    private string _announce = string.Empty;
+
+    private string EffectiveId =>
+        AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("id", out var v) && v is string s && !string.IsNullOrEmpty(s)
+            ? s
+            : _id;
+
+    private string CssClass => Cx.Merge("lumeo-mdock", Class);
+    private string EffectiveAriaLabel => AriaLabel ?? L["MorphingDock.AriaLabel"];
+
+    private string PositionName => Position switch
+    {
+        DockPosition.BottomLeft => "bottom-left",
+        DockPosition.BottomRight => "bottom-right",
+        DockPosition.TopCenter => "top-center",
+        DockPosition.Inline => "inline",
+        _ => "bottom-center",
+    };
+
+    internal int EffectivePanelWidth => Math.Clamp(PanelWidth, 160, 1200);
+    internal int EffectiveMaxHeight => Math.Clamp(MaxPanelHeight, 80, 1200);
+    internal int EffectiveButtonSize => Math.Clamp(ButtonSize, 28, 96);
+    internal int EffectiveGap => Math.Clamp(Gap, 0, 32);
+    internal int EffectiveRadius => Math.Clamp(Radius, 0, 64);
+    internal int EffectiveBlur => Math.Clamp(Blur, 0, 24);
+
+    private static double Finite(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    internal (string Easing, int DurationMs) Spring => SpringEasing(Math.Clamp(Finite(Stiffness, 380), 50, 1500), Math.Clamp(Finite(Damping, 34), 5, 120));
+
+    private string StyleString
+    {
+        get
+        {
+            var (ease, dur) = Spring;
+            var inv = CultureInfo.InvariantCulture;
+            var mine = "--lumeo-mdock-btn:" + EffectiveButtonSize.ToString(inv) + "px;"
+                + "--lumeo-mdock-gap:" + EffectiveGap.ToString(inv) + "px;"
+                + "--lumeo-mdock-radius:" + EffectiveRadius.ToString(inv) + "px;"
+                + "--lumeo-mdock-blur:" + EffectiveBlur.ToString(inv) + "px;"
+                + "--lumeo-mdock-max-h:" + EffectiveMaxHeight.ToString(inv) + "px;"
+                + "--lumeo-mdock-dur:" + dur.ToString(inv) + "ms;"
+                + "--lumeo-mdock-ease:" + ease + ";";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    /// <summary>
+    /// A damped spring (unit mass) released from 0 towards 1, sampled into a CSS <c>linear()</c> easing.
+    /// Returns the easing and the time it takes to settle in milliseconds.
+    /// </summary>
+    internal static (string Easing, int DurationMs) SpringEasing(double stiffness, double damping)
+    {
+        const double dt = 1.0 / 240.0;
+        const int maxSteps = 240 * 2;
+        var xs = new double[maxSteps + 1];
+        double x = 0, v = 0;
+        var lastOutside = 0;
+        for (var i = 1; i <= maxSteps; i++)
+        {
+            var a = -stiffness * (x - 1) - damping * v;
+            v += a * dt;
+            x += v * dt;
+            xs[i] = x;
+            if (Math.Abs(x - 1) > 0.003 || Math.Abs(v) > 0.05) lastOutside = i;
+        }
+        var steps = Math.Clamp(lastOutside + 1, (int)(0.12 / dt), maxSteps);
+        const int n = 32;
+        var parts = new string[n + 1];
+        for (var p = 0; p <= n; p++)
+        {
+            var val = p == 0 ? 0 : p == n ? 1 : xs[(int)Math.Round((double)steps * p / n)];
+            parts[p] = Math.Round(val, 4).ToString("0.####", CultureInfo.InvariantCulture);
+        }
+        return ("linear(" + string.Join(", ", parts) + ")", (int)Math.Round(steps * dt * 1000));
+    }
+
+    // ---- registry (called by MorphingDockItem) ----------------------------------
+
+    internal void Register(MorphingDockItem item)
+    {
+        if (_items.Contains(item)) return;
+        _items.Add(item);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    internal void Unregister(MorphingDockItem item)
+    {
+        if (!_items.Remove(item)) return;
+        if (!_disposed) _ = InvokeAsync(StateHasChanged);
+    }
+
+    internal void Refresh()
+    {
+        if (!_disposed) _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string Sanitize(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return "x";
+        var chars = id.Select(c => char.IsLetterOrDigit(c) || c == '-' || c == '_' ? c : '_').ToArray();
+        return new string(chars);
+    }
+
+    internal string ButtonId(MorphingDockItem item) => EffectiveId + "-btn-" + Sanitize(item.Id);
+    internal string PanelId(MorphingDockItem item) => EffectiveId + "-panel-" + Sanitize(item.Id);
+
+    private string LabelOf(MorphingDockItem item) => string.IsNullOrWhiteSpace(item.Label) ? item.Id : item.Label!;
+
+    private MorphingDockItem? OpenItem => _active is null ? null : _items.FirstOrDefault(i => i.Id == _active && !i.Disabled);
+    private bool IsOpen => OpenItem is not null;
+    private bool IsActive(MorphingDockItem item) => OpenItem == item;
+
+    /// <summary>"active", "leaving" or null (not rendered) for an item's panel.</summary>
+    internal string? PanelState(MorphingDockItem item)
+    {
+        if (IsActive(item)) return "active";
+        if (_leaving is not null && _leaving == item.Id) return "leaving";
+        return null;
+    }
+
+    // ---- state ---------------------------------------------------------------
+
+    protected override void OnInitialized()
+    {
+        _active = DefaultActiveItem;
+        _lastParam = ActiveItem;
+        if (ActiveItem is not null) _active = ActiveItem;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (ActiveItem != _lastParam)
+        {
+            _lastParam = ActiveItem;
+            if (ActiveItem != _active) SetActive(ActiveItem);
+        }
+    }
+
+    private void SetActive(string? id)
+    {
+        if (_active is not null && _active != id) _leaving = _active;
+        _active = id;
+        _version++;
+    }
+
+    private async Task ToggleAsync(MorphingDockItem item)
+    {
+        if (item.Disabled || _disposed) return;
+        if (IsActive(item))
+        {
+            await CloseAsync(restoreFocus: true);
+            return;
+        }
+        var wasOpen = IsOpen;
+        SetActive(item.Id);
+        _focusRequest = "panel";
+        _announce = LabelOf(item);
+        await ActiveItemChanged.InvokeAsync(item.Id);
+        if (!wasOpen) await OnOpenChange.InvokeAsync(true);
+    }
+
+    private async Task CloseAsync(bool restoreFocus)
+    {
+        if (!IsOpen || _disposed) return;
+        var closing = OpenItem!;
+        SetActive(null);
+        _focusRequest = restoreFocus ? "button:" + closing.Id : null;
+        await ActiveItemChanged.InvokeAsync(null);
+        await OnOpenChange.InvokeAsync(false);
+    }
+
+    /// <summary>Collapses the dock. Focus returns to the button of the panel that was open.</summary>
+    public async Task CloseAsync()
+    {
+        await CloseAsync(restoreFocus: true);
+        StateHasChanged();
+    }
+
+    /// <summary>Opens the item with the given id (or switches to it). Unknown or disabled ids are ignored.</summary>
+    public async Task OpenAsync(string id)
+    {
+        var item = _items.FirstOrDefault(i => i.Id == id);
+        if (item is null || item.Disabled || IsActive(item)) return;
+        await ToggleAsync(item);
+        StateHasChanged();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && IsOpen) await CloseAsync(restoreFocus: true);
+    }
+
+    // ---- JS bridge ---------------------------------------------------------------
+
+    private string Signature()
+    {
+        var open = OpenItem;
+        return string.Join('|', _active, open?.Id, open?.Width, open?.Height, EffectivePanelWidth, EffectiveMaxHeight, EffectiveButtonSize,
+            EffectiveGap, EffectiveRadius, Spring.DurationMs, PositionName,
+            string.Join(',', _items.Select(i => i.Id + ":" + i.Badge + ":" + i.Disabled)));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/morphing-dock.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, _selfRef);
+            }
+
+            var sig = Signature();
+            if (sig != _sentSignature)
+            {
+                var open = OpenItem;
+                var focus = _focusRequest;
+                var applied = await _module!.InvokeAsync<bool>("layout", _el, new Dictionary<string, object?>
+                {
+                    ["open"] = open is not null,
+                    ["width"] = open?.Width ?? EffectivePanelWidth,
+                    ["height"] = open?.Height,
+                    ["position"] = PositionName,
+                    ["immediate"] = !_everLaidOut,
+                    ["version"] = _version,
+                    ["buttons"] = _items.Count,
+                    ["focus"] = focus is null ? null : focus.StartsWith("button:") ? "button" : "panel",
+                    ["focusButtonId"] = focus is not null && focus.StartsWith("button:") && _items.FirstOrDefault(i => i.Id == focus[7..]) is { } fi ? ButtonId(fi) : null,
+                });
+                // The buttons of freshly registered items are not in the DOM until the next render; the module
+                // declines to measure then, and the next render sends the layout again.
+                if (applied)
+                {
+                    _sentSignature = sig;
+                    _everLaidOut = true;
+                    _focusRequest = null;
+                }
+            }
+
+            await SyncClickOutsideAsync();
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo MorphingDock] {ex.Message}");
+        }
+    }
+
+    private async Task SyncClickOutsideAsync()
+    {
+        var want = IsOpen && CloseOnOutsideClick;
+        if (want && (!_clickRegistered || _clickOutsideId != EffectiveId))
+        {
+            if (_clickRegistered) await UnregisterClickOutsideAsync();
+            _clickOutsideId = EffectiveId;
+            _clickRegistered = true;
+            await Interop.RegisterClickOutside(EffectiveId, null, async () => await InvokeAsync(async () =>
+            {
+                await CloseAsync(restoreFocus: false);
+                StateHasChanged();
+            }));
+        }
+        else if (!want && _clickRegistered)
+        {
+            await UnregisterClickOutsideAsync();
+        }
+    }
+
+    private async Task UnregisterClickOutsideAsync()
+    {
+        var id = _clickOutsideId;
+        _clickRegistered = false;
+        _clickOutsideId = null;
+        if (id is null) return;
+        try { await Interop.UnregisterClickOutside(id); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException) { }
+    }
+
+    /// <summary>Invoked from the JS module once the size change of layout <paramref name="version"/> has run its course.</summary>
+    [JSInvokable]
+    public async Task NotifySettled(int version)
+    {
+        if (_disposed || version != _version || _leaving is null) return;
+        await InvokeAsync(() => { _leaving = null; StateHasChanged(); });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        await UnregisterClickOutsideAsync();
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

@@ -338,9 +338,10 @@
         </Stack>
     </ComponentDemo>
 
-    <ComponentDemo Title="Jalali (Persian) calendar" Description="CalendarSystem=&quot;CalendarSystem.Jalali&quot; lays the month view out in Solar Hijri months, starts the week on Saturday unless FirstDayOfWeek is set, and titles the toolbar and column headers in Jalali. Events stay Gregorian DateTimes. Weekday names, digits and AM/PM follow the UI culture: under fa-IR month names are Persian with Persian digits, otherwise they are transliterated (as here, the docs site runs with invariant globalization)." Code="@_jalaliSchedulerCode">
+    <ComponentDemo Title="Jalali (Persian) calendar" Description="CalendarSystem=&quot;CalendarSystem.Jalali&quot; lays the month view out in Solar Hijri months, starts the week on Saturday unless FirstDayOfWeek is set, and titles the toolbar and column headers in Jalali. Events stay Gregorian DateTimes. Month names, weekday names, AM/PM and digits follow the Culture parameter (default: the UI culture): with fa-IR they are Persian with Persian digits, even where the runtime has no ICU data (as here, the docs site runs with invariant globalization); with any other culture the Jalali month names are transliterated." Code="@_jalaliSchedulerCode">
         <Scheduler Events="_calendarEvents"
                    CalendarSystem="CalendarSystem.Jalali"
+                   Culture="@_faCulture"
                    InitialView="SchedulerView.Month"
                    Height="560px" />
     </ComponentDemo>
@@ -510,8 +511,17 @@
 
 @code {
     private const string _jalaliSchedulerCode = """
-        <Scheduler Events="_events" CalendarSystem="CalendarSystem.Jalali" InitialView="SchedulerView.Month" />
+        <Scheduler Events="_events" CalendarSystem="CalendarSystem.Jalali"
+                   Culture="@(new CultureInfo("fa-IR"))" InitialView="SchedulerView.Month" />
         """;
+    // The docs site is WebAssembly with InvariantGlobalization (PredefinedCulturesOnly=false), so fa-IR is a
+    // named shell without data; Lumeo supplies the Persian names itself.
+    private static readonly System.Globalization.CultureInfo _faCulture = CreateFa();
+    private static System.Globalization.CultureInfo CreateFa()
+    {
+        try { return new System.Globalization.CultureInfo("fa-IR"); }
+        catch (System.Globalization.CultureNotFoundException) { return System.Globalization.CultureInfo.InvariantCulture; }
+    }
     private string _dayViewCode = @"<SchedulerTimeGridView Events=""_fpWeekEvents"" AnchorDate=""_fpAnchor"" Days=""1"" BusinessHours=""true"" NowIndicator=""true"" />";
 
     private static readonly DateTime Today = DateTime.Today;

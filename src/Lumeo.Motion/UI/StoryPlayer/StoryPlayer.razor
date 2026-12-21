@@ -1,0 +1,543 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="story-player"
+     data-frame="@(Frame == StoryFrame.Inset ? "inset" : "none")"
+     data-transition="@TransitionName"
+     data-intro="@(Intro ? "true" : "false")"
+     data-kenburns="@(KenBurns ? "true" : "false")"
+     data-paused="@(_paused ? "" : null)"
+     data-ended="@(_ended ? "" : null)"
+     role="region"
+     aria-roledescription="story"
+     aria-label="@EffectiveAriaLabel">
+    <div class="lumeo-story-viewport">
+        @if (Count == 0)
+        {
+            <div class="lumeo-story-empty" aria-hidden="true"></div>
+        }
+        else
+        {
+            var slide = Slides![_index];
+            <div class="lumeo-story-stage"
+                 tabindex="0"
+                 role="group"
+                 aria-roledescription="slide"
+                 aria-label="@PositionText"
+                 @onkeydown="OnKeyDown">
+                @if (_leaving is int leaving && leaving >= 0 && leaving < Count)
+                {
+                    <div class="lumeo-story-layer lumeo-story-leave" data-dir="@(_dir >= 0 ? "next" : "prev")" aria-hidden="true" @key="@("leave-" + _tick)">
+                        @RenderMedia(Slides![leaving], leaving: true)
+                    </div>
+                }
+                <div class="lumeo-story-layer lumeo-story-enter" data-dir="@(_dir >= 0 ? "next" : "prev")" data-tick="@_tick" data-kind="@KindName(slide)" @key="@("enter-" + _tick)">
+                    @RenderMedia(slide, leaving: false)
+                    @if (HasCaption(slide))
+                    {
+                        <div class="lumeo-story-caption">
+                            @if (!string.IsNullOrWhiteSpace(slide.Title)) { <div class="lumeo-story-title">@slide.Title</div> }
+                            @if (!string.IsNullOrWhiteSpace(slide.Subtitle)) { <div class="lumeo-story-subtitle">@slide.Subtitle</div> }
+                        </div>
+                    }
+                </div>
+                <div class="lumeo-story-zone" data-zone="prev" aria-hidden="true" @onclick="OnPrevZone"></div>
+                <div class="lumeo-story-zone" data-zone="next" aria-hidden="true" @onclick="OnNextZone"></div>
+            </div>
+
+            <div class="lumeo-story-header">
+                <div class="lumeo-story-bars" aria-hidden="true">
+                    @for (var i = 0; i < Count; i++)
+                    {
+                        var idx = i;
+                        var state = idx < _index || (_ended && idx == _index) ? "done" : idx == _index ? "active" : "todo";
+                        var isVideo = idx == _index && IsVideo(Slides![idx]);
+                        <span class="lumeo-story-seg" data-state="@state">
+                            <span class="lumeo-story-fill"
+                                  @key="@((idx, idx == _index ? _tick : -1))"
+                                  data-state="@state"
+                                  data-video="@(isVideo ? "true" : null)"
+                                  data-run="@(Autoplay && !isVideo && state == "active" ? "true" : null)"
+                                  style="@FillStyle(idx)"></span>
+                        </span>
+                    }
+                </div>
+                <div class="lumeo-story-bar">
+                    @if (HasAuthor)
+                    {
+                        <div class="lumeo-story-author">
+                            @if (!string.IsNullOrWhiteSpace(Avatar))
+                            {
+                                <img class="lumeo-story-avatar" src="@Avatar" alt="" draggable="false" />
+                            }
+                            else
+                            {
+                                <span class="lumeo-story-avatar lumeo-story-initials" aria-hidden="true">@Initials</span>
+                            }
+                            <span class="lumeo-story-name">@Author</span>
+                            @if (!string.IsNullOrWhiteSpace(Meta)) { <span class="lumeo-story-when">@Meta</span> }
+                        </div>
+                    }
+                    <div class="lumeo-story-controls">
+                        <button type="button" class="lumeo-story-btn" data-action="pause" aria-label="@(_paused ? L["StoryPlayer.Play"] : L["StoryPlayer.Pause"])" aria-pressed="@(_paused ? "true" : "false")" @onclick="TogglePauseAsync">
+                            @if (_paused)
+                            {
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+                            }
+                        </button>
+                        @if (OnClose.HasDelegate)
+                        {
+                            <button type="button" class="lumeo-story-btn" data-action="close" aria-label="@L["StoryPlayer.Close"]" @onclick="CloseAsync">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="lumeo-story-nav" data-dir="prev" aria-label="@L["StoryPlayer.Previous"]" @onclick="OnPrevButton">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            </button>
+            <button type="button" class="lumeo-story-nav" data-dir="next" aria-label="@L["StoryPlayer.Next"]" @onclick="OnNextButton">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+        }
+        <div class="lumeo-story-live" role="status" aria-live="polite" aria-atomic="true">@_announce</div>
+    </div>
+</div>
+
+@code {
+    /// <summary>How a slide's <see cref="StorySlide.Src"/> is shown.</summary>
+    public enum StorySlideKind { Auto, Image, Video }
+
+    /// <summary>How one slide gives way to the next.</summary>
+    public enum StoryTransition { Blur, Slide, Cube }
+
+    /// <summary>Frame around the story.</summary>
+    public enum StoryFrame { None, Inset }
+
+    /// <summary>One slide of the story.</summary>
+    /// <param name="Src">URL of an image or a video. Videos (mp4, webm, mov, m4v, ogv) play muted and set their own length. Omit when <paramref name="Content"/> is given.</param>
+    /// <param name="Kind">Image or Video; Auto picks by the file extension.</param>
+    /// <param name="Title">Caption headline over the lower edge.</param>
+    /// <param name="Subtitle">Smaller line under the title.</param>
+    /// <param name="Duration">Milliseconds the slide stays on screen; falls back to <see cref="StoryPlayer.Duration"/>. Ignored for videos.</param>
+    /// <param name="Alt">Text alternative of an image (or label of a video).</param>
+    /// <param name="Content">Custom content shown instead of an image or a video.</param>
+    public sealed record StorySlide(
+        string? Src = null,
+        StorySlideKind Kind = StorySlideKind.Auto,
+        string? Title = null,
+        string? Subtitle = null,
+        int? Duration = null,
+        string? Alt = null,
+        RenderFragment? Content = null);
+
+    /// <summary>The slides in order (at most 200). Defaults to null, which shows an empty frame.</summary>
+    [Parameter] public IReadOnlyList<StorySlide>? Slides { get; set; }
+
+    /// <summary>Zero-based index of the slide on screen. Use <c>@bind-Index</c> to control it. Clamped to the slide count.</summary>
+    [Parameter] public int Index { get; set; }
+
+    /// <summary>Raised when the slide on screen changes (tap, swipe, keyboard, autoplay or a method call).</summary>
+    [Parameter] public EventCallback<int> IndexChanged { get; set; }
+
+    /// <summary>Name in the header. Without one the author block is hidden.</summary>
+    [Parameter] public string? Author { get; set; }
+
+    /// <summary>Small round image beside the name. Without one the initials of <see cref="Author"/> show.</summary>
+    [Parameter] public string? Avatar { get; set; }
+
+    /// <summary>Small text after the name, like when it was posted.</summary>
+    [Parameter] public string? Meta { get; set; }
+
+    /// <summary>Milliseconds each image stays on screen. A slide's own <c>Duration</c> wins. Clamped to 500 to 120000. Defaults to 5000.</summary>
+    [Parameter] public int Duration { get; set; } = 5000;
+
+    /// <summary>Moves through the slides on its own while in view. Defaults to true.</summary>
+    [Parameter] public bool Autoplay { get; set; } = true;
+
+    /// <summary>Starts again from the first slide after the last. Defaults to true.</summary>
+    [Parameter] public bool Loop { get; set; } = true;
+
+    /// <summary>Soft blur, sideways slide or turning cube between slides. Ignored with prefers-reduced-motion. Defaults to Blur.</summary>
+    [Parameter] public StoryTransition Transition { get; set; } = StoryTransition.Blur;
+
+    /// <summary>Images drift and zoom slowly while shown. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool KenBurns { get; set; } = true;
+
+    /// <summary>Largest width in pixels; narrower spaces shrink it. Clamped to 120 to 1200. Defaults to 340.</summary>
+    [Parameter] public int Width { get; set; } = 340;
+
+    /// <summary>Width to height ratio. Clamped to 0.25 to 4. Defaults to 9 / 16.</summary>
+    [Parameter] public double Aspect { get; set; } = 9.0 / 16.0;
+
+    /// <summary>Corner radius in pixels. Clamped to 0 to 64. Defaults to 24.</summary>
+    [Parameter] public int Radius { get; set; } = 24;
+
+    /// <summary>Inset sets the story inside a tinted frame with concentric corners. Defaults to None.</summary>
+    [Parameter] public StoryFrame Frame { get; set; } = StoryFrame.None;
+
+    /// <summary>The story rises in and the progress bars draw across the first time it scrolls into view. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Intro { get; set; } = true;
+
+    /// <summary>Accessible name of the story. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called with the new index when another slide shows.</summary>
+    [Parameter] public EventCallback<int> OnChange { get; set; }
+
+    /// <summary>Called when the last slide has finished (also when <see cref="Loop"/> then starts over).</summary>
+    [Parameter] public EventCallback OnEnd { get; set; }
+
+    /// <summary>When set, a close button shows and Escape calls it. Use it to dismiss the story when it is shown as an overlay.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged with the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int MaxSlides = 200;
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<StoryPlayer>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private int _index;
+    private int _lastIndexParam;
+    private int _tick;
+    private int _dir = 1;
+    private int? _leaving;
+    private bool _paused;
+    private bool _ended;
+    private string _announce = string.Empty;
+    private string? _sentSignature;
+
+    private int Count => Math.Min(Slides?.Count ?? 0, MaxSlides);
+    private bool HasAuthor => !string.IsNullOrWhiteSpace(Author);
+    private string TransitionName => Transition switch { StoryTransition.Slide => "slide", StoryTransition.Cube => "cube", _ => "blur" };
+    private string CssClass => Cx.Merge("lumeo-story", Class);
+    private string EffectiveAriaLabel => AriaLabel ?? L["StoryPlayer.AriaLabel"];
+    private string PositionText => L["StoryPlayer.Position", _index + 1, Math.Max(Count, 1)];
+
+    private string Initials
+    {
+        get
+        {
+            var words = (Author ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (words.Length == 0) return "";
+            var s = words.Length == 1 ? words[0][..1] : words[0][..1] + words[^1][..1];
+            return s.ToUpperInvariant();
+        }
+    }
+
+    private static double Finite(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    internal double EffectiveAspect => Finite(Aspect, 9.0 / 16.0) is var a && a > 0 ? Math.Clamp(a, 0.25, 4) : 9.0 / 16.0;
+    internal int EffectiveWidth => Math.Clamp(Width, 120, 1200);
+    internal int EffectiveRadius => Math.Clamp(Radius, 0, 64);
+    internal int EffectiveDuration => Math.Clamp(Duration, 500, 120000);
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = "--lumeo-story-width:" + EffectiveWidth.ToString(CultureInfo.InvariantCulture) + "px;"
+                + "--lumeo-story-aspect:" + EffectiveAspect.ToString("0.####", CultureInfo.InvariantCulture) + ";"
+                + "--lumeo-story-radius:" + EffectiveRadius.ToString(CultureInfo.InvariantCulture) + "px;";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    private static readonly string[] VideoExtensions = { ".mp4", ".webm", ".mov", ".m4v", ".ogv" };
+
+    internal static bool IsVideo(StorySlide slide)
+    {
+        if (slide.Content is not null && string.IsNullOrWhiteSpace(slide.Src)) return false;
+        if (slide.Kind == StorySlideKind.Video) return !string.IsNullOrWhiteSpace(slide.Src);
+        if (slide.Kind == StorySlideKind.Image || string.IsNullOrWhiteSpace(slide.Src)) return false;
+        var src = slide.Src!;
+        var cut = src.IndexOfAny(new[] { '?', '#' });
+        if (cut >= 0) src = src[..cut];
+        return VideoExtensions.Any(e => src.EndsWith(e, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string KindName(StorySlide slide) => slide.Content is not null && string.IsNullOrWhiteSpace(slide.Src) ? "content" : IsVideo(slide) ? "video" : "image";
+
+    private static bool HasCaption(StorySlide slide) => !string.IsNullOrWhiteSpace(slide.Title) || !string.IsNullOrWhiteSpace(slide.Subtitle);
+
+    internal int SlideDuration(int index)
+    {
+        var s = Slides![index];
+        return Math.Clamp(s.Duration ?? EffectiveDuration, 500, 120000);
+    }
+
+    private string? FillStyle(int idx)
+        => idx == _index && Slides is not null && !IsVideo(Slides[idx])
+            ? "--lumeo-story-dur:" + SlideDuration(idx).ToString(CultureInfo.InvariantCulture) + "ms"
+            : null;
+
+    private RenderFragment RenderMedia(StorySlide slide, bool leaving) => builder =>
+    {
+        var seq = 0;
+        if (slide.Content is not null && string.IsNullOrWhiteSpace(slide.Src))
+        {
+            builder.AddContent(seq++, slide.Content);
+        }
+        else if (IsVideo(slide))
+        {
+            if (leaving)
+            {
+                builder.OpenElement(seq++, "div");
+                builder.AddAttribute(seq++, "class", "lumeo-story-media lumeo-story-blank");
+                builder.CloseElement();
+            }
+            else
+            {
+                builder.OpenElement(seq++, "video");
+                builder.AddAttribute(seq++, "class", "lumeo-story-media");
+                builder.AddAttribute(seq++, "src", slide.Src);
+                builder.AddAttribute(seq++, "muted", true);
+                builder.AddAttribute(seq++, "playsinline", true);
+                builder.AddAttribute(seq++, "preload", "auto");
+                if (!string.IsNullOrWhiteSpace(slide.Alt)) builder.AddAttribute(seq++, "aria-label", slide.Alt);
+                builder.CloseElement();
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(slide.Src))
+        {
+            builder.OpenElement(seq++, "img");
+            builder.AddAttribute(seq++, "class", "lumeo-story-media lumeo-story-img");
+            builder.AddAttribute(seq++, "src", slide.Src);
+            builder.AddAttribute(seq++, "alt", slide.Alt ?? "");
+            builder.AddAttribute(seq++, "draggable", "false");
+            if (!leaving)
+            {
+                builder.AddAttribute(seq++, "style", "--lumeo-story-kb-dur:" + (_index >= 0 && _index < Count ? SlideDuration(_index) : EffectiveDuration).ToString(CultureInfo.InvariantCulture) + "ms");
+            }
+            builder.CloseElement();
+        }
+    };
+
+    protected override void OnParametersSet()
+    {
+        var n = Count;
+        if (Index != _lastIndexParam)
+        {
+            _lastIndexParam = Index;
+            var target = n == 0 ? 0 : Math.Clamp(Index, 0, n - 1);
+            if (target != _index)
+            {
+                _dir = target > _index ? 1 : -1;
+                _leaving = n == 0 ? null : _index;
+                _index = target;
+                _tick++;
+                _ended = false;
+            }
+        }
+        else if (n > 0 && _index > n - 1)
+        {
+            _index = n - 1;
+            _leaving = null;
+            _tick++;
+        }
+        else if (n == 0)
+        {
+            _index = 0;
+            _leaving = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (Count == 0) return;
+            if (!_initialized)
+            {
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/story-player.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, _selfRef);
+            }
+            var sig = $"{_tick}|{_paused}|{Autoplay}|{_ended}";
+            if (sig == _sentSignature) return;
+            _sentSignature = sig;
+            await _module!.InvokeVoidAsync("sync", _el, new Dictionary<string, object?>
+            {
+                ["tick"] = _tick,
+                ["paused"] = _paused,
+                ["autoplay"] = Autoplay,
+                ["ended"] = _ended,
+            });
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo StoryPlayer] {ex.Message}");
+        }
+    }
+
+    // ---- navigation ------------------------------------------------------------
+
+    private async Task MoveToAsync(int target, int dir, bool user)
+    {
+        var n = Count;
+        if (n == 0) return;
+        target = Math.Clamp(target, 0, n - 1);
+        _ended = false;
+        if (target == _index)
+        {
+            // Restart the slide in place (previous on the first slide, or a one-slide loop).
+            _leaving = null;
+            _tick++;
+            if (user) _announce = PositionText;
+            return;
+        }
+        _dir = dir;
+        _leaving = _index;
+        _index = target;
+        _tick++;
+        if (user) _announce = PositionText;
+        await IndexChanged.InvokeAsync(target);
+        await OnChange.InvokeAsync(target);
+    }
+
+    private async Task AdvanceAsync(bool user)
+    {
+        var n = Count;
+        if (n == 0 || _disposed) return;
+        if (_index < n - 1)
+        {
+            await MoveToAsync(_index + 1, 1, user);
+            return;
+        }
+        if (_ended) return;
+        // The last slide has run its course.
+        await OnEnd.InvokeAsync();
+        if (Loop)
+        {
+            await MoveToAsync(0, 1, user);
+        }
+        else
+        {
+            _ended = true;
+        }
+    }
+
+    private async Task RetreatAsync(bool user)
+    {
+        if (Count == 0 || _disposed) return;
+        await MoveToAsync(_index - 1, -1, user);
+    }
+
+    /// <summary>Shows the next slide, or finishes the story from the last one.</summary>
+    public async Task NextAsync() { await AdvanceAsync(true); StateHasChanged(); }
+
+    /// <summary>Shows the previous slide, or restarts the first one.</summary>
+    public async Task PrevAsync() { await RetreatAsync(true); StateHasChanged(); }
+
+    /// <summary>Shows the slide at <paramref name="index"/> (clamped to the slide count).</summary>
+    public async Task GoToAsync(int index)
+    {
+        await MoveToAsync(index, index >= _index ? 1 : -1, true);
+        StateHasChanged();
+    }
+
+    /// <summary>Resumes after <see cref="PauseAsync"/>.</summary>
+    public Task PlayAsync() { _paused = false; StateHasChanged(); return Task.CompletedTask; }
+
+    /// <summary>Freezes the progress bar (and a playing video) until <see cref="PlayAsync"/> is called.</summary>
+    public Task PauseAsync() { _paused = true; StateHasChanged(); return Task.CompletedTask; }
+
+    private Task TogglePauseAsync() => _paused ? PlayAsync() : PauseAsync();
+
+    private Task OnPrevZone() => RetreatAsync(true);
+    private Task OnNextZone() => AdvanceAsync(true);
+    private Task OnPrevButton() => RetreatAsync(true);
+    private Task OnNextButton() => AdvanceAsync(true);
+
+    private async Task CloseAsync() => await OnClose.InvokeAsync();
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowRight": await AdvanceAsync(true); break;
+            case "ArrowLeft": await RetreatAsync(true); break;
+            case " ":
+            case "Spacebar": await TogglePauseAsync(); break;
+            case "Escape": if (OnClose.HasDelegate) await OnClose.InvokeAsync(); break;
+        }
+    }
+
+    // ---- invoked from the JS module -------------------------------------------
+
+    /// <summary>The progress bar (or a video) of slide <paramref name="tick"/> ran to its end.</summary>
+    [JSInvokable]
+    public async Task NotifyEnded(int tick)
+    {
+        if (_disposed || tick != _tick || _paused || !Autoplay) return;
+        await InvokeAsync(async () => { await AdvanceAsync(false); StateHasChanged(); });
+    }
+
+    /// <summary>A swipe asked for the next (1) or previous (-1) slide.</summary>
+    [JSInvokable]
+    public async Task NotifyNavigate(int direction)
+    {
+        if (_disposed) return;
+        await InvokeAsync(async () =>
+        {
+            if (direction > 0) await AdvanceAsync(true); else await RetreatAsync(true);
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>The leaving layer finished its transition and can go.</summary>
+    [JSInvokable]
+    public async Task NotifyLeft()
+    {
+        if (_disposed || _leaving is null) return;
+        await InvokeAsync(() => { _leaving = null; StateHasChanged(); });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

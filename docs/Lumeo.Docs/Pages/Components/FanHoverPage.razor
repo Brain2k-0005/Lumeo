@@ -1,0 +1,250 @@
+@page "/components/fan-hover"
+
+<PageTitle>FanHover — Lumeo</PageTitle>
+
+<PageHeader Title="FanHover" Description="Decks of cards that fan open when you hover or focus one, while the neighbouring decks fall back. The fan is CSS; a tap on a touch screen opens it." />
+
+<InstallUsage Component="FanHover" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Galleries, albums and collections where each entry is a handful of pictures and a name.</li>
+        <li>A way to preview what is inside a collection before opening it: hover or focus fans the cards, a link on the deck opens it.</li>
+        <li>Not for a single card with a lot of content: the cards are small and meant to be glanced at.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Three collections" Description="Hover a deck, or Tab to one. The others dim and blur while it is open." Code="@_basicCode">
+        <div class="w-full">
+            <FanHover Decks="_decks" OnActiveChange="@(i => _open = i)" />
+            <Lumeo.Text Size="sm" Color="muted" Class="mt-3 text-center">Open deck <span class="font-mono text-foreground">@(_open?.ToString() ?? "none")</span></Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Linked decks, custom footer" Description="With Href the whole deck is a link. On a touch screen the first tap opens the fan and the second follows the link. Footer replaces the caption's content; ShowCaption hides it." Code="@_linkCode">
+        <FanHover Decks="_linked" Spread="-18" Lift="14" Layers="3" AspectRatio="1.25" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Description="Spread is the angle between the first and the last card, and a negative value reverses the fan." Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Spread <span class="font-mono text-foreground">@_spread.ToString("0")°</span></Lumeo.Text><Slider @bind-Value="_spread" Min="-60" Max="60" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Lift <span class="font-mono text-foreground">@_lift.ToString("0")px</span></Lumeo.Text><Slider @bind-Value="_lift" Min="0" Max="40" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">DimOpacity <span class="font-mono text-foreground">@_dim.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_dim" Min="0" Max="1" Step="0.05" /></div>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Layers <span class="font-mono text-foreground">@_layers</span></Lumeo.Text><Slider @bind-Value="_layersD" Min="0" Max="16" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">BorderRadius <span class="font-mono text-foreground">@_radius.ToString("0")px</span></Lumeo.Text><Slider @bind-Value="_radius" Min="0" Max="40" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Gap <span class="font-mono text-foreground">@_gap.ToString("0")px</span></Lumeo.Text><Slider @bind-Value="_gap" Min="0" Max="80" Step="2" /></div>
+            </div>
+            <FanHover Decks="_decks" Spread="_spread" Lift="_lift" DimOpacity="_dim" Layers="_layers" BorderRadius="_radius" Gap="_gap" AnimateIn="false" />
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Cards with your own markup" Description="A Face takes a Content fragment, with or without an image behind it." Code="@_markupCode">
+        <FanHover Decks="_markup" AspectRatio="1.4" Spread="22" Layers="2" MaxDeckWidth="260" />
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <FanHover Decks="_decks" AnimateIn="false"
+                  style="--lumeo-fan-hover-card: var(--color-accent); --lumeo-fan-hover-layer: color-mix(in oklab, var(--color-primary) 22%, transparent); --lumeo-fan-hover-ink: var(--color-primary)" />
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Open state.</strong> A deck is open while it is hovered or while focus is inside it (<code class="text-xs bg-muted px-1 py-0.5 rounded">:hover</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">:focus-within</code>), so the fan, the dimming of the other decks and the stagger need no script and no round trip. <code class="text-xs bg-muted px-1 py-0.5 rounded">OnActiveChange</code> is only wired up when you set it.</li>
+        <li><strong>Touch.</strong> Tapping a deck focuses it and opens the fan. A deck with an <code class="text-xs bg-muted px-1 py-0.5 rounded">Href</code> follows the link on the next tap, as touch browsers treat the first tap on a hover-reactive link as the hover. Tapping outside blurs the deck and closes it.</li>
+        <li><strong>Cards.</strong> The first card is the cover on top; the others fan out behind it from the back, <code class="text-xs bg-muted px-1 py-0.5 rounded">Stagger</code> seconds apart. At most 12 cards per deck and 24 decks are used.</li>
+        <li><strong>Intro.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">AnimateIn</code> the decks rise into place one after another when they are first rendered (not when scrolled into view). It is skipped with <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code>, which also turns the spring of the fan into an instant change.</li>
+        <li><strong>Accessibility.</strong> The row is a list; each deck is a focusable group (or a link with <code class="text-xs bg-muted px-1 py-0.5 rounded">Href</code>) named by its <code class="text-xs bg-muted px-1 py-0.5 rounded">Label</code>. Images are decorative unless you give them <code class="text-xs bg-muted px-1 py-0.5 rounded">Alt</code> text. Put links or buttons inside a <code class="text-xs bg-muted px-1 py-0.5 rounded">Face.Content</code> when the cards themselves are actions.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd> / <Kbd>Shift</Kbd>+<Kbd>Tab</Kbd></TableCell><TableCell>Move to the next or previous deck, which opens while it has focus.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd></TableCell><TableCell>Follow the link of a deck that has an <code class="text-xs bg-muted px-1 py-0.5 rounded">Href</code>.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default. Override them for all decks in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-fan-hover { --lumeo-fan-hover-card: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-fan-hover-card: ..."</code>; there is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-fan-hover-card</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Background of a card behind its image or content</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-fan-hover-layer</td><td class="px-3 py-2 font-mono text-[13px]">color-mix(in oklab, currentColor 9%, transparent)</td><td class="px-3 py-2">Fill of the sheets behind each cover</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-fan-hover-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Caption title</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-fan-hover-muted</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted-foreground)</td><td class="px-3 py-2">Caption detail and count</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-fan-hover-shadow</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Shadow under each card</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-fan-hover-ring</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-ring)</td><td class="px-3 py-2">Focus ring of a deck</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The list's accessible name and the caption's count come from Lumeo's localization (<code class="font-mono text-[13px]">FanHover.AriaLabel</code>,
+        <code class="font-mono text-[13px]">FanHover.Count</code>, shipped for every Lumeo locale). <code class="font-mono text-[13px]">AriaLabel</code> overrides the name for one instance;
+        <code class="font-mono text-[13px]">Deck.Footer</code> replaces the caption entirely.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">FanHover</Heading>
+            <PropsTable Slug="fan-hover" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">FanHover.Deck</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Label</code>: the deck's accessible name and the caption title.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">IReadOnlyList&lt;Face&gt;? Faces</code>: the cards from front to back.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">IReadOnlyList&lt;string&gt;? Images</code>: shorthand for image-only cards, put in front of <code class="text-xs bg-muted px-1 py-0.5 rounded">Faces</code>.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Detail</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">int? Count</code>: second line and number of the caption (the count defaults to the number of cards; a negative value hides it).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Href</code>: makes the whole deck a link.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment? Footer</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">bool ShowCaption</code>: replace or hide the caption.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">FanHover.Face</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Src</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">string? Alt</code>: an image that fills the card, and its alternative text (empty means decorative).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment? Content</code>: any markup, drawn over the image.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/click-stack" class="text-primary hover:underline">ClickStack</a> — A stack of cards you click through.</li>
+        <li><a href="/components/arc-list" class="text-primary hover:underline">ArcList</a> — A list of titles on an arc beside a preview.</li>
+        <li><a href="/components/hover-card" class="text-primary hover:underline">HoverCard</a> — A floating card that opens on hover.</li>
+    </ul>
+</div>
+
+@code {
+    private int? _open;
+    private double _spread = 27, _lift = 10, _dim = 0.4, _radius = 12, _gap = 24, _layersD = 6;
+    private int _layers => (int)_layersD;
+
+    private static IReadOnlyList<string> Art(int first, int count) => Enumerable.Range(first, count).Select(i => DemoArt.Scene(i, 480, 300)).ToList();
+
+    private readonly IReadOnlyList<FanHover.Deck> _decks = new List<FanHover.Deck>
+    {
+        new() { Label = "Salt flats", Detail = "Morning light", Images = Art(1, 5) },
+        new() { Label = "Harbour", Detail = "Low tide", Images = Art(6, 4) },
+        new() { Label = "Ridgeline", Detail = "Late summer", Images = Art(10, 6) },
+    };
+
+    private readonly IReadOnlyList<FanHover.Deck> _linked = new List<FanHover.Deck>
+    {
+        new() { Label = "Spring", Href = "components/fan-hover#when-to-use", Images = Art(21, 4), Count = 4 },
+        new() { Label = "Summer", Href = "components/fan-hover#behaviour", Images = Art(25, 5),
+                Footer = b => b.AddMarkupContent(0, "<span class=\"lumeo-fh-label\">Summer</span><span class=\"lumeo-fh-detail\">custom footer</span>") },
+        new() { Label = "Autumn", Href = "components/fan-hover#keyboard", Images = Art(30, 3), ShowCaption = false },
+    };
+
+    private readonly IReadOnlyList<FanHover.Deck> _markup = new List<FanHover.Deck>
+    {
+        new() { Label = "Tips", Faces = new List<FanHover.Face>
+        {
+            new(Content: Note("Tip 1", "Use short labels.")),
+            new(Content: Note("Tip 2", "Keep four cards or fewer.")),
+            new(Content: Note("Tip 3", "Lead with the best one.")),
+        } },
+        new() { Label = "Shots", Faces = new List<FanHover.Face>
+        {
+            new(DemoArt.Scene(41, 480, 340), "", Note("Cover", "With a caption on top")),
+            new(DemoArt.Scene(42, 480, 340)),
+            new(DemoArt.Scene(43, 480, 340)),
+        } },
+    };
+
+    private static Microsoft.AspNetCore.Components.RenderFragment Note(string title, string body) => b =>
+    {
+        b.OpenElement(0, "div");
+        b.AddAttribute(1, "class", "flex h-full flex-col justify-end gap-0.5 p-3 text-left text-sm");
+        b.OpenElement(2, "strong"); b.AddContent(3, title); b.CloseElement();
+        b.OpenElement(4, "span"); b.AddAttribute(5, "class", "text-xs opacity-80"); b.AddContent(6, body); b.CloseElement();
+        b.CloseElement();
+    };
+
+    private const string _basicCode = @"<FanHover Decks=""_decks"" OnActiveChange=""@(i => _open = i)"" />
+
+@code {
+    private int? _open;
+    private IReadOnlyList<FanHover.Deck> _decks = new List<FanHover.Deck>
+    {
+        new() { Label = ""Salt flats"", Detail = ""Morning light"", Images = new[] { ""img/a.jpg"", ""img/b.jpg"", ""img/c.jpg"" } },
+        new() { Label = ""Harbour"", Detail = ""Low tide"", Images = new[] { ""img/d.jpg"", ""img/e.jpg"" } },
+    };
+}";
+
+    private const string _linkCode = @"<FanHover Decks=""_linked"" Spread=""-18"" Lift=""14"" Layers=""3"" AspectRatio=""1.25"" />
+
+@code {
+    private IReadOnlyList<FanHover.Deck> _linked = new List<FanHover.Deck>
+    {
+        new() { Label = ""Spring"", Href = ""/albums/spring"", Images = new[] { ""img/a.jpg"", ""img/b.jpg"" }, Count = 2 },
+        new() { Label = ""Summer"", Href = ""/albums/summer"", Images = new[] { ""img/c.jpg"" },
+                Footer = b => b.AddMarkupContent(0, ""<span class='lumeo-fh-label'>Summer</span>"") },
+        new() { Label = ""Autumn"", Href = ""/albums/autumn"", Images = new[] { ""img/d.jpg"" }, ShowCaption = false },
+    };
+}";
+
+    private const string _optionsCode = @"<FanHover Decks=""_decks"" Spread=""27"" Lift=""10"" DimOpacity=""0.4"" Layers=""6""
+          BorderRadius=""12"" Gap=""24"" Blur=""3"" Stagger=""0.025"" AnimateIn=""false"" />";
+
+    private const string _markupCode = @"<FanHover Decks=""_markup"" AspectRatio=""1.4"" Spread=""22"" Layers=""2"" MaxDeckWidth=""260"" />
+
+@code {
+    private IReadOnlyList<FanHover.Deck> _markup = new List<FanHover.Deck>
+    {
+        new() { Label = ""Tips"", Faces = new List<FanHover.Face>
+        {
+            new(Content: Note(""Tip 1"", ""Use short labels."")),
+            new(Content: Note(""Tip 2"", ""Keep four cards or fewer."")),
+        } },
+        new() { Label = ""Shots"", Faces = new List<FanHover.Face>
+        {
+            new(""img/cover.jpg"", """", Note(""Cover"", ""With a caption on top"")),
+            new(""img/second.jpg""),
+        } },
+    };
+}";
+
+    private const string _themeCode = @"<FanHover Decks=""_decks""
+          style=""--lumeo-fan-hover-card: var(--color-accent);
+                 --lumeo-fan-hover-layer: color-mix(in oklab, var(--color-primary) 22%, transparent);
+                 --lumeo-fan-hover-ink: var(--color-primary)"" />";
+}

@@ -1,0 +1,67 @@
+@namespace Lumeo
+@using System.Globalization
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+@if (Testimonial is { } t)
+{
+    var rating = t.ClampedRating;
+    var byline = t.Byline;
+    var url = t.SafeUrl;
+    <figure data-slot="testimonial-card" class="@CssClass" @attributes="AdditionalAttributes">
+        @if (rating is { } stars)
+        {
+            <div data-slot="testimonial-rating" class="lumeo-testimonial-rating" role="img"
+                 aria-label="@L["Testimonial.Rating", stars.ToString("0.#", CultureInfo.CurrentCulture), "5"]">
+                @for (var i = 0; i < 5; i++)
+                {
+                    var fill = Math.Clamp(stars - i, 0, 1);
+                    <span class="lumeo-testimonial-star" aria-hidden="true">
+                        <SvgGlyph Svg="@(LumeoIcons.Star)" class="lumeo-testimonial-star-base" />
+                        <span class="lumeo-testimonial-star-fill" style="@($"width:{(fill * 100).ToString("0.##", CultureInfo.InvariantCulture)}%")">
+                            <SvgGlyph Svg="@(LumeoIcons.Star)" class="lumeo-testimonial-star-on" />
+                        </span>
+                    </span>
+                }
+            </div>
+        }
+        <blockquote data-slot="testimonial-quote" class="lumeo-testimonial-quote" cite="@url">
+            <p>@t.Quote</p>
+        </blockquote>
+        <figcaption data-slot="testimonial-author" class="lumeo-testimonial-author">
+            <Avatar Size="Lumeo.Size.Md" Class="lumeo-testimonial-avatar">
+                @if (!string.IsNullOrWhiteSpace(t.AvatarUrl))
+                {
+                    <AvatarImage Src="@t.AvatarUrl" Alt="" />
+                }
+                <AvatarFallback>@t.Initials</AvatarFallback>
+            </Avatar>
+            <span class="lumeo-testimonial-who">
+                @if (url is not null)
+                {
+                    <a data-slot="testimonial-name" class="lumeo-testimonial-name lumeo-testimonial-link" href="@url" rel="noopener noreferrer">@t.Author</a>
+                }
+                else
+                {
+                    <span data-slot="testimonial-name" class="lumeo-testimonial-name">@t.Author</span>
+                }
+                @if (byline is not null)
+                {
+                    <span data-slot="testimonial-byline" class="lumeo-testimonial-byline">@byline</span>
+                }
+            </span>
+        </figcaption>
+    </figure>
+}
+
+@code {
+    /// <summary>The testimonial to show. Renders nothing when null.</summary>
+    [Parameter, EditorRequired] public Testimonial? Testimonial { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the card.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root <c>&lt;figure&gt;</c>.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => Cx.Merge("lumeo-testimonial", Class);
+}

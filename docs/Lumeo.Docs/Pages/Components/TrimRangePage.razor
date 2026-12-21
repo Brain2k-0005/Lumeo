@@ -1,0 +1,234 @@
+@page "/components/trim-range"
+@using System.Globalization
+
+<PageTitle>TrimRange — Lumeo</PageTitle>
+
+<PageHeader Title="TrimRange" Description="Trim a waveform or clip: two grips and a draggable selection, a ruler, start, length and end times, and an optional preview that plays only the selected part." />
+
+<InstallUsage Component="TrimRange" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Cutting a voice memo, a ringtone or a video clip down to the part worth keeping.</li>
+        <li>Picking a start and end second inside a long recording before an upload or an export.</li>
+        <li>Anything with a time axis where the result is an interval: pass the amplitudes you already have as <code class="font-mono text-[13px]">Samples</code>, or leave them out for a plain track.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="data-model" Level="3" Class="scroll-mt-20 text-sm">Data and playback</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        <code class="font-mono text-[13px]">Samples</code> (or <code class="font-mono text-[13px]">SamplesFloat</code> for a <code class="font-mono text-[13px]">float[]</code>)
+        holds amplitudes or ready-made peaks. The component reduces them to <code class="font-mono text-[13px]">Bars</code> peaks: each bar shows the largest absolute value
+        of its group, scaled so the tallest bar fills the window. At most two million values are read; longer input is read with a stride.
+        Without samples the track is flat. The component never decodes audio itself: decode in your app and pass the amplitudes.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        <code class="font-mono text-[13px]">Value</code> is a <code class="font-mono text-[13px]">TrimRange.TrimPoints?</code> (<code class="font-mono text-[13px]">Start</code> and
+        <code class="font-mono text-[13px]">End</code> in seconds). <code class="font-mono text-[13px]">OnChange</code> reports during a drag, throttled to about 16 times a second;
+        <code class="font-mono text-[13px]">OnCommit</code> reports once when the pointer is released and after every key press. Dragging runs in the browser,
+        so nothing re-renders per frame, also over a slow Blazor Server connection.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        Set <code class="font-mono text-[13px]">AudioSource</code> to a URL and a play button appears. It plays only the selection and stops at its end. Click inside the clip to cue a point; Home on the
+        button returns the cue to the start. Without a source the button is hidden.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Trim with preview playback" Code="@_codeDefault">
+        <div class="w-full max-w-xl space-y-3">
+            <TrimRange Samples="@_samples" Duration="12" AudioSource="sample-files/trim-demo.wav"
+                       OnChange="@(p => _live = p)" OnCommit="@(p => _committed = p)" />
+            <Lumeo.Text Size="sm" Color="muted">
+                Live: @Fmt(_live) · Committed: @Fmt(_committed)
+            </Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="@("Controlled with @bind-Value")" Code="@_codeBind">
+        <div class="w-full max-w-xl space-y-3">
+            <TrimRange Samples="@_samples" Duration="12" @bind-Value="_bound" MinLength="2" />
+            <Flex Gap="2" Class="flex-wrap">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _bound = new TrimRange.TrimPoints(0, 6))">First half</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _bound = new TrimRange.TrimPoints(6, 12))">Second half</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _bound = new TrimRange.TrimPoints(3, 4.5))">Too short (grows to 2 s)</Button>
+            </Flex>
+            <Lumeo.Text Size="sm" Color="muted">Value: @Fmt(_bound)</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Whole seconds, fixed selection length, no extras" Code="@_codeCompact">
+        <div class="w-full max-w-xl">
+            <TrimRange Samples="@_samples" Duration="12" Step="1" MinLength="3" MoveSelection="false"
+                       ShowRuler="false" Height="56" Bars="48" BarRadius="0" HandleWidth="10"
+                       DefaultValue="@(new TrimRange.TrimPoints(2, 8))" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Flat track (no samples) and a long clip" Code="@_codeLong">
+        <div class="w-full max-w-xl">
+            <TrimRange Duration="3725" Step="1" MinLength="10" ShowPreview="false"
+                       DefaultValue="@(new TrimRange.TrimPoints(600, 1500))" AriaLabel="Trim the recording" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Recoloured with CSS variables" Code="@_codeStyled">
+        <div class="w-full max-w-xl">
+            <TrimRange Samples="@_samples" Duration="12" ShowPreview="false"
+                       style="--lumeo-trim-range-accent: var(--color-destructive); --lumeo-trim-range-handle-ink: var(--color-destructive-foreground)" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Disabled" Code="@_codeDisabled">
+        <div class="w-full max-w-xl">
+            <TrimRange Samples="@_samples" Duration="12" Disabled="true" AudioSource="sample-files/trim-demo.wav" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a CSS variable with a theme default, so light and dark mode follow the theme. Override a variable in your theme or app CSS, or per
+        instance with <code class="font-mono text-[13px]">style="--lumeo-trim-range-accent: ..."</code>. The defaults have zero specificity, so a plain
+        <code class="font-mono text-[13px]">.lumeo-trim-range</code> rule of yours wins. There is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Used for</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-trim-range-accent</td><td class="p-2 font-mono text-[13px]">var(--color-primary)</td><td class="p-2">Grips, selected bars, selection frame and the length read-out.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-trim-range-muted</td><td class="p-2 font-mono text-[13px]">muted-foreground, 50%</td><td class="p-2">Waveform outside the selection.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-trim-range-ink</td><td class="p-2 font-mono text-[13px]">var(--color-foreground)</td><td class="p-2">Start and end times and the playhead.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-trim-range-surface</td><td class="p-2 font-mono text-[13px]">var(--color-card)</td><td class="p-2">Background of the editor.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-trim-range-track</td><td class="p-2 font-mono text-[13px]">var(--color-muted)</td><td class="p-2">Background behind the waveform and the play button.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-trim-range-handle-ink</td><td class="p-2 font-mono text-[13px]">var(--color-primary-foreground)</td><td class="p-2">The lines drawn on the grips.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The container is a <code class="font-mono text-[13px]">group</code> named by <code class="font-mono text-[13px]">AriaLabel</code>. Each grip is a
+        <code class="font-mono text-[13px]">slider</code> with <code class="font-mono text-[13px]">aria-valuemin</code>, <code class="font-mono text-[13px]">aria-valuemax</code>,
+        <code class="font-mono text-[13px]">aria-valuenow</code> in seconds and <code class="font-mono text-[13px]">aria-valuetext</code> as a time such as 0:06.5.
+        The limits of one grip follow the other, so a grip never reports a value it cannot reach.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Key</th><th class="p-2 font-medium">On a grip</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Left</kbd> <kbd>Down</kbd> / <kbd>Right</kbd> <kbd>Up</kbd></td><td class="p-2">Move the grip by <code class="font-mono text-[13px]">Step</code>.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Shift</kbd> + arrow</td><td class="p-2">Move both ends together (needs <code class="font-mono text-[13px]">MoveSelection</code>).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td class="p-2">Move by ten steps.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Home</kbd> / <kbd>End</kbd></td><td class="p-2">Start grip: to the start of the clip / as far right as <code class="font-mono text-[13px]">MinLength</code> allows. End grip: as far left as allowed / to the end of the clip.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2">On the play button: <kbd>Left</kbd> / <kbd>Right</kbd></td><td class="p-2">Move the cue point inside the selection.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2">On the play button: <kbd>Home</kbd></td><td class="p-2">Cue back to the start of the selection.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">
+        Pointer input works with mouse, pen and touch (pointer capture). Disabled sets <code class="font-mono text-[13px]">aria-disabled</code> and takes the grips out of the tab order.
+        Labels (<code class="font-mono text-[13px]">TrimRange.*</code> keys) come from the Lumeo localisation.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">TrimRange</Heading>
+        <PropsTable Slug="trim-range" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">TrimRange.TrimPoints</Heading>
+        <div class="overflow-x-auto rounded-md border border-border/40">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left">
+                    <tr><th class="p-2 font-medium">Member</th><th class="p-2 font-medium">Type</th><th class="p-2 font-medium">Description</th></tr>
+                </thead>
+                <tbody class="text-muted-foreground">
+                    <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">Start</td><td class="p-2 font-mono text-[13px]">double</td><td class="p-2">Where the kept part begins, in seconds.</td></tr>
+                    <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">End</td><td class="p-2 font-mono text-[13px]">double</td><td class="p-2">Where the kept part ends, in seconds.</td></tr>
+                    <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">Length</td><td class="p-2 font-mono text-[13px]">double</td><td class="p-2"><code class="font-mono text-[13px]">End - Start</code>.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/chapter-rail" class="text-primary hover:underline">Chapter Rail</a> — Chapter timeline and scrubber.</li>
+        <li><a href="/components/slider" class="text-primary hover:underline">Slider</a> — Single and dual thumb range input.</li>
+        <li><a href="/components/audio-player" class="text-primary hover:underline">Audio Player</a> — Full audio playback controls.</li>
+    </ul>
+</div>
+
+@code {
+    private TrimRange.TrimPoints? _live;
+    private TrimRange.TrimPoints? _committed;
+    private TrimRange.TrimPoints? _bound = new(2, 9);
+
+    // Demo data lives here on purpose: the component ships without sample content. The 12 second
+    // clip in sample-files/trim-demo.wav is 24 plucked notes, one every half second, and this is
+    // the same envelope the notes were generated with.
+    private static readonly double[] _samples = BuildSamples(12, 960);
+
+    private static double[] BuildSamples(double seconds, int count)
+    {
+        var data = new double[count];
+        for (var k = 0; k < count; k++)
+        {
+            var t = k / (double)count * seconds;
+            var note = (int)(t / 0.5);
+            var local = t - note * 0.5;
+            var amp = 0.55 + 0.45 * Math.Abs(Math.Sin(note * 1.7));
+            var env = Math.Exp(-5.0 * local) * Math.Min(1.0, local / 0.004);
+            data[k] = amp * env * (0.85 + 0.15 * Math.Sin(k * 0.9));
+        }
+        return data;
+    }
+
+    private static string Fmt(TrimRange.TrimPoints? p) =>
+        p is { } v ? string.Create(CultureInfo.InvariantCulture, $"{v.Start:0.0}s to {v.End:0.0}s ({v.Length:0.0}s)") : "none yet";
+
+    private readonly string _codeDefault = @"<TrimRange Samples=""@samples"" Duration=""12""
+           AudioSource=""sample-files/trim-demo.wav""
+           OnChange=""@(p => live = p)""
+           OnCommit=""@(p => committed = p)"" />
+
+@code {
+    TrimRange.TrimPoints? live, committed;
+    double[] samples = /* amplitudes of your clip, any length */;
+}";
+
+    private readonly string _codeBind = @"<TrimRange Samples=""@samples"" Duration=""12"" @bind-Value=""range"" MinLength=""2"" />
+
+@code {
+    TrimRange.TrimPoints? range = new(2, 9);
+}";
+
+    private readonly string _codeCompact = @"<TrimRange Samples=""@samples"" Duration=""12"" Step=""1"" MinLength=""3""
+           MoveSelection=""false"" ShowRuler=""false"" Height=""56"" Bars=""48"" BarRadius=""0"" HandleWidth=""10""
+           DefaultValue=""@(new TrimRange.TrimPoints(2, 8))"" />";
+
+    private readonly string _codeLong = @"<TrimRange Duration=""3725"" Step=""1"" MinLength=""10"" ShowPreview=""false""
+           DefaultValue=""@(new TrimRange.TrimPoints(600, 1500))"" AriaLabel=""Trim the recording"" />";
+
+    private readonly string _codeStyled = @"<TrimRange Samples=""@samples"" Duration=""12"" ShowPreview=""false""
+           style=""--lumeo-trim-range-accent: var(--color-destructive); --lumeo-trim-range-handle-ink: var(--color-destructive-foreground)"" />
+
+/* or once, in your app CSS */
+.lumeo-trim-range { --lumeo-trim-range-surface: var(--color-background); }";
+
+    private readonly string _codeDisabled = @"<TrimRange Samples=""@samples"" Duration=""12"" Disabled=""true"" AudioSource=""sample-files/trim-demo.wav"" />";
+}

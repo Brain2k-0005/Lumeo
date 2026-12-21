@@ -1,0 +1,236 @@
+@page "/components/spin-viewer"
+
+<PageTitle>SpinViewer — Lumeo</PageTitle>
+
+<PageHeader Title="SpinViewer" Description="Spin a 3D model on a turntable with a drag. It keeps turning after a flick, turns on its own when left alone, and pins notes to points on the surface that fade out when they face away." />
+
+<InstallUsage Component="SpinViewer" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Product pages and catalogues that need to show an object from every side without a video.</li>
+        <li>Annotated models: point at a part with a pin that opens a short note.</li>
+        <li>Anywhere a full 3D scene would be too heavy. SpinViewer ships its own small glTF loader and WebGL2 renderer, with no third-party 3D library.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Drag, flick, pin" Code="@_basicCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <SpinViewer @ref="_viewer" Model="models/kettle.glb" Hotspots="_hotspots" OnAngle="@(a => _angle = a)" Class="max-w-xl" />
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _viewer!.SpinToAsync(0))">Front</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _viewer!.SpinToAsync(90))">90°</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _viewer!.SpinToAsync(180))">Back</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _viewer!.SpinToAsync(270))">270°</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _viewer!.PlayAsync())">Play</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _viewer!.PauseAsync())">Pause</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Ghost" OnClick="@(() => _viewer!.ResetAsync())">Reset</Button>
+            </Stack>
+            <Lumeo.Text Size="sm" Color="muted">Angle <span class="font-mono text-foreground">@_angle°</span></Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                <Switch @bind-Checked="_autoplay" Label="Autoplay" />
+                <Switch @bind-Checked="_inertia" Label="Inertia" />
+                <Switch @bind-Checked="_reverse" Label="Reverse" />
+                <Switch @bind-Checked="_ring" Label="Ring" />
+                <Switch @bind-Checked="_shadow" Label="Shadow" />
+                <Switch @bind-Checked="_intro" Label="Intro" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Tilt <span class="font-mono text-foreground">@_tilt.ToString("0")°</span></Lumeo.Text><Slider @bind-Value="_tilt" Min="-10" Max="60" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Zoom <span class="font-mono text-foreground">@_zoom.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_zoom" Min="0.5" Max="2" Step="0.05" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Exposure <span class="font-mono text-foreground">@_exposure.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_exposure" Min="0.3" Max="2" Step="0.05" /></div>
+            </div>
+            <div class="flex justify-center">
+                <SpinViewer Model="models/kettle.glb" Hotspots="_hotspots" Class="max-w-xl"
+                            Autoplay="_autoplay" Inertia="_inertia" Reverse="_reverse" Ring="_ring" Shadow="_shadow" Intro="_intro"
+                            Tilt="_tilt" Zoom="_zoom" Exposure="_exposure" Hint="Drag the kettle" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="A .gltf file with an embedded buffer" Code="@_gltfCode">
+        <div class="w-full max-w-sm">
+            <SpinViewer Model="models/gem.gltf" Aspect="1" AutoplaySpeed="40" Start="0" Tilt="22" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="No model yet" Code="@_emptyCode">
+        <div class="w-full max-w-sm">
+            <SpinViewer Aspect="1.6" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="w-full max-w-xl">
+            <SpinViewer Model="models/kettle.glb" Hotspots="_hotspots"
+                        style="--lumeo-spin-viewer-background: var(--color-muted); --lumeo-spin-viewer-accent: var(--color-primary); --lumeo-spin-viewer-ink: var(--color-primary); --lumeo-spin-viewer-radius: 1.5rem" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Model.</strong> A <code class="text-xs bg-muted px-1 py-0.5 rounded">.glb</code> file, or a <code class="text-xs bg-muted px-1 py-0.5 rounded">.gltf</code> file with <code class="text-xs bg-muted px-1 py-0.5 rounded">data:</code> buffers or buffers next to it. The model is centred on its bounding box, scaled to fit and stood on a turntable, so any size or origin works. Meshes with positions, normals (computed when missing), indices, nested node transforms, several primitives, base colour factors and base colour textures are supported; metallic and roughness are used as factors.</li>
+        <li><strong>Not supported.</strong> Skins and morph targets are drawn in their rest pose. Draco, meshopt and other compressed geometry show an error message instead. Files above 50 MB, or models above 2 million vertices or 4 million triangles, are refused with an error message. Without WebGL2 the viewer shows an error message.</li>
+        <li><strong>Your own models.</strong> The model is fetched with a normal request, so it needs to be same-origin or served with CORS headers. Buffers and textures named inside a <code class="text-xs bg-muted px-1 py-0.5 rounded">.gltf</code> file are only loaded from the model's own origin. <code class="text-xs bg-muted px-1 py-0.5 rounded">OnError</code> reports <code class="text-xs bg-muted px-1 py-0.5 rounded">load</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">size</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">unsupported</code> or <code class="text-xs bg-muted px-1 py-0.5 rounded">webgl</code>.</li>
+        <li><strong>Hotspots.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">Position</code> is in the model's own units. A pin with a <code class="text-xs bg-muted px-1 py-0.5 rounded">Normal</code> fades out and leaves the tab order when that direction turns away from the camera. It does not hide behind other parts of the model. A pin opens a card with its label and description; Escape or a click elsewhere closes it, and autoplay waits while a card is open.</li>
+        <li><strong>Drag.</strong> Pointer events, so mouse, pen and touch all work. <code class="text-xs bg-muted px-1 py-0.5 rounded">touch-action: pan-y</code> keeps vertical page scroll. A flick keeps turning and slows down; autoplay resumes <code class="text-xs bg-muted px-1 py-0.5 rounded">Resume</code> milliseconds after the last interaction.</li>
+        <li><strong>Performance.</strong> The render loop only runs while something moves, pauses when the viewer is scrolled out of view or the tab is hidden, and never goes through a Blazor render per frame. The canvas follows <code class="text-xs bg-muted px-1 py-0.5 rounded">devicePixelRatio</code> up to 2 and 4 million pixels.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> there is no autoplay, no intro and no inertia; dragging, the keyboard and the methods still turn the model, without easing.</li>
+        <li><strong>OnAngle.</strong> Called with a whole angle from 0 to 359, at most about twelve times a second, and never while the previous call is still running. It is only wired up when you set it.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The viewer is a focusable group. The angle is announced politely after a key press, and not while it turns on its own.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>←</Kbd> / <Kbd>→</Kbd></TableCell><TableCell>Turn by <code class="text-xs bg-muted px-1 py-0.5 rounded">KeyboardStep</code> degrees (three times that with <Kbd>Shift</Kbd>).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Home</Kbd></TableCell><TableCell>Turn back to <code class="text-xs bg-muted px-1 py-0.5 rounded">Start</code>.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Move to the next visible pin. <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> opens its card.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Esc</Kbd></TableCell><TableCell>Close the open card and return focus to its pin.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the ring, the pins and the cards. Override them for
+        all viewers in your own CSS (<code class="font-mono text-[13px]">.lumeo-spin-viewer { --lumeo-spin-viewer-ink: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-spin-viewer-ink: ..."</code>; there is no colour parameter and no theme parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-ink</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Ring ticks, hint and placeholder text</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-accent</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-foreground)</td><td class="px-3 py-2">Pin centres and the ring's front dot</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-popover)</td><td class="px-3 py-2">Pin discs and the cards they open</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-surface-foreground</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-popover-foreground)</td><td class="px-3 py-2">Text on the cards</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-shadow</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Colour of the contact shadow</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-shadow-opacity</td><td class="px-3 py-2 font-mono text-[13px]">0.4</td><td class="px-3 py-2">Strength of the contact shadow, 0 to 1</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-background</td><td class="px-3 py-2 font-mono text-[13px]">transparent</td><td class="px-3 py-2">Stage background</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-spin-viewer-radius</td><td class="px-3 py-2 font-mono text-[13px]">var(--radius-lg)</td><td class="px-3 py-2">Corner radius of the stage</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">The lighting is fixed to the camera, like a studio turntable, and does not change with the theme; <code class="font-mono text-[13px]">Exposure</code> sets its brightness.</Lumeo.Text>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The hint, the placeholder, the loading and error messages and the accessible name come from Lumeo's localization
+        (<code class="font-mono text-[13px]">SpinViewer.*</code> keys, shipped for every Lumeo locale). <code class="font-mono text-[13px]">Hint</code> and
+        <code class="font-mono text-[13px]">AriaLabel</code> override them for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">SpinViewer</Heading>
+            <PropsTable Slug="spin-viewer" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task SpinToAsync(double degrees)</code>: eases to an angle the short way round and completes when it arrives (or when a drag interrupts it).</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PlayAsync()</code>: starts turning on its own right away, even when <code class="text-xs bg-muted px-1 py-0.5 rounded">Autoplay</code> is false.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PauseAsync()</code>: stops turning on its own until <code class="text-xs bg-muted px-1 py-0.5 rounded">PlayAsync</code> or <code class="text-xs bg-muted px-1 py-0.5 rounded">ResetAsync</code>.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task ResetAsync()</code>: eases back to <code class="text-xs bg-muted px-1 py-0.5 rounded">Start</code> and restores the <code class="text-xs bg-muted px-1 py-0.5 rounded">Autoplay</code> setting.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">SpinViewer.Hotspot</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Label</code>: the pin's accessible name and the card title.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">double[] Position</code>: <code class="text-xs bg-muted px-1 py-0.5 rounded">[x, y, z]</code> in the model's own units.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">double[]? Normal</code>: the direction the surface faces; the pin fades when it turns away. Null keeps the pin visible.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Description</code>: text under the title in the card.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/page-flip" class="text-primary hover:underline">PageFlip</a> — A book whose pages turn when you drag the corner.</li>
+        <li><a href="/components/photo-straighten" class="text-primary hover:underline">PhotoStraighten</a> — Level a photo on a draggable ruler.</li>
+    </ul>
+</div>
+
+@code {
+    private SpinViewer? _viewer;
+    private int _angle;
+
+    private bool _autoplay = true, _inertia = true, _reverse, _ring = true, _shadow = true, _intro = true;
+    private double _tilt = 16, _zoom = 1, _exposure = 1;
+
+    // Positions are in the model's own units (the kettle is about 1.1 wide and 0.9 tall).
+    private readonly IReadOnlyList<SpinViewer.Hotspot> _hotspots = new List<SpinViewer.Hotspot>
+    {
+        new("Spout", new[] { 0.0, 0.575, 0.926 }, new[] { 0.0, 0.5, 0.866 }, "Narrow tip for a steady pour."),
+        new("Stripes", new[] { 0.0, 0.34, 0.556 }, new[] { 0.0, 0.0, 1.0 }, "A texture generated for this demo."),
+        new("Knob", new[] { 0.0, 0.91, 0.0 }, new[] { 0.0, 1.0, 0.0 }, "Steel knob on the lid."),
+        new("Handle", new[] { 0.0, 0.38, -0.8 }, new[] { 0.0, 0.0, -1.0 }, "Plastic grip, away from the heat."),
+    };
+
+    private const string _basicCode = @"<SpinViewer @ref=""_viewer"" Model=""models/kettle.glb"" Hotspots=""_hotspots""
+            OnAngle=""@(a => _angle = a)"" />
+
+<Button OnClick=""@(() => _viewer!.SpinToAsync(180))"">Back</Button>
+<Button OnClick=""@(() => _viewer!.PauseAsync())"">Pause</Button>
+
+@code {
+    private SpinViewer? _viewer;
+    private int _angle;
+
+    // Positions are in the model's own units; the normal is the direction the surface faces.
+    private readonly IReadOnlyList<SpinViewer.Hotspot> _hotspots = new List<SpinViewer.Hotspot>
+    {
+        new(""Spout"", new[] { 0.0, 0.575, 0.926 }, new[] { 0.0, 0.5, 0.866 }, ""Narrow tip for a steady pour.""),
+        new(""Handle"", new[] { 0.0, 0.38, -0.8 }, new[] { 0.0, 0.0, -1.0 }),
+    };
+}";
+
+    private const string _optionsCode = @"<SpinViewer Model=""models/kettle.glb""
+            Autoplay=""false"" Inertia=""true"" Reverse=""false""
+            Ring=""true"" Shadow=""true"" Intro=""false""
+            Tilt=""24"" Zoom=""1.2"" Exposure=""1.1""
+            Sensitivity=""1.5"" AutoplaySpeed=""30"" Resume=""4000""
+            Start=""-32"" Aspect=""16.0 / 9.0"" Hint=""Drag the kettle"" />";
+
+    private const string _gltfCode = @"<SpinViewer Model=""models/gem.gltf"" Aspect=""1"" AutoplaySpeed=""40"" Tilt=""22"" />";
+
+    private const string _emptyCode = @"<!-- Model defaults to null: an empty stage with a placeholder, no renderer is started. -->
+<SpinViewer Aspect=""1.6"" />";
+
+    private const string _themeCode = @"<SpinViewer Model=""models/kettle.glb"" Hotspots=""_hotspots""
+            style=""--lumeo-spin-viewer-background: var(--color-muted);
+                   --lumeo-spin-viewer-accent: var(--color-primary);
+                   --lumeo-spin-viewer-ink: var(--color-primary);
+                   --lumeo-spin-viewer-radius: 1.5rem"" />";
+}

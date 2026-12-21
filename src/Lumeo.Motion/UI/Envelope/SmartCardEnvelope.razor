@@ -1,0 +1,71 @@
+@namespace Lumeo
+@inherits EnvelopeDesign
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<Envelope @attributes="EnvelopeParameters">
+    <EnvelopeSleeve />
+    <EnvelopeEmblem ChildContent="@CenterIcon" />
+    <EnvelopeTitle ChildContent="@Text(SleeveTitle)" Subtitle="@SleeveSubtitle" />
+    <EnvelopeCard Class="@CardClass">
+        <EnvelopeFront Tone="Envelope.EnvelopeFaceTone.Dark">
+            <span class="lumeo-envelope-row lumeo-envelope-pad-top">
+                <EnvelopeLabel ChildContent="@Text(Department)" />
+                @if (Has(AuthLevel))
+                {
+                    <span class="lumeo-envelope-inline"><EnvelopeLiveDot /><EnvelopeLabel ChildContent="@Text(AuthLevel)" /></span>
+                }
+            </span>
+            <span class="lumeo-envelope-chip" aria-hidden="true"></span>
+            <EnvelopeTitle Class="lumeo-envelope-card-title" ChildContent="@Text(HolderName)" Subtitle="@RoleTitle" />
+        </EnvelopeFront>
+        <EnvelopeBack Tone="Envelope.EnvelopeFaceTone.Dark">
+            <span class="lumeo-envelope-stripe" aria-hidden="true"></span>
+            <EnvelopeStatList Items="Fields" />
+            @if (Has(SecurityKey))
+            {
+                <span class="lumeo-envelope-mono">@SecurityKey</span>
+            }
+            @if (Has(HashSignature))
+            {
+                <span class="lumeo-envelope-mono lumeo-envelope-muted">@HashSignature</span>
+            }
+            <EnvelopeStatList Items="Metrics" />
+        </EnvelopeBack>
+    </EnvelopeCard>
+</Envelope>
+
+@code {
+    /// <summary>The card holder's name, large on the front.</summary>
+    [Parameter] public string? HolderName { get; set; }
+
+    /// <summary>The line under the holder's name.</summary>
+    [Parameter] public string? RoleTitle { get; set; }
+
+    /// <summary>The department, top left on the front.</summary>
+    [Parameter] public string? Department { get; set; }
+
+    /// <summary>The authorisation level, shown next to a live dot on the front.</summary>
+    [Parameter] public string? AuthLevel { get; set; }
+
+    /// <summary>The access identifier on the back.</summary>
+    [Parameter] public string? AccessId { get; set; }
+
+    /// <summary>The expiry date on the back.</summary>
+    [Parameter] public string? ExpiryDate { get; set; }
+
+    /// <summary>The chip serial number on the back.</summary>
+    [Parameter] public string? ChipSerial { get; set; }
+
+    /// <summary>A key line printed in monospace on the back.</summary>
+    [Parameter] public string? SecurityKey { get; set; }
+
+    /// <summary>A signature line printed in monospace on the back.</summary>
+    [Parameter] public string? HashSignature { get; set; }
+
+    private IEnumerable<EnvelopeStatList.EnvelopeStatItem> Fields => new[]
+    {
+        new EnvelopeStatList.EnvelopeStatItem(L["Envelope.SmartCard.AccessId"], AccessId),
+        new EnvelopeStatList.EnvelopeStatItem(L["Envelope.SmartCard.Expires"], ExpiryDate),
+        new EnvelopeStatList.EnvelopeStatItem(L["Envelope.SmartCard.Chip"], ChipSerial),
+    };
+}

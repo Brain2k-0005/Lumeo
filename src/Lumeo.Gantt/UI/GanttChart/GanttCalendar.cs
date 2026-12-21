@@ -17,7 +17,7 @@ internal static class GanttCalendar
     private static DateTime At(DateOnly date, DateTime like) =>
         DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue) + like.TimeOfDay, like.Kind);
 
-    internal static CultureInfo Culture(CultureInfo? culture) => culture ?? CultureInfo.CurrentCulture;
+    internal static CultureInfo Culture(CultureInfo? culture) => CalendarSystemMath.Localized(culture);
 
     internal static int Year(CalendarSystem s, DateTime d) => s == CalendarSystem.Jalali ? CalendarSystemMath.GetYear(s, D(d)) : d.Year;
     internal static int Month(CalendarSystem s, DateTime d) => s == CalendarSystem.Jalali ? CalendarSystemMath.GetMonth(s, D(d)) : d.Month;
@@ -108,5 +108,5 @@ internal static class GanttCalendar
     internal static string MonthName(CalendarSystem s, DateTime d, CultureInfo? culture, bool abbreviated) =>
         CalendarSystemMath.MonthName(s, Month(s, d), Culture(culture), abbreviated);
 
-    internal static bool IsPersian(CultureInfo? culture) => Culture(culture).TwoLetterISOLanguageName == "fa";
+    internal static bool IsPersian(CultureInfo? culture) => Culture(culture).TwoLetterISOLanguageName == "fa" || Culture(culture).Name.StartsWith("fa", StringComparison.OrdinalIgnoreCase);
 }

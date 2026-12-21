@@ -1,0 +1,171 @@
+@page "/components/key-reveal"
+
+<PageTitle>Key Reveal — Lumeo</PageTitle>
+
+<PageHeader Title="Key Reveal" Description="A masked secret that reveals itself character by character while you hold a button, or for a few seconds after a click, with a countdown and a copy action." />
+
+<InstallUsage Component="KeyReveal" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Showing an API key, webhook secret or recovery code the signed-in user is allowed to see, without leaving it readable on screen at all times.</li>
+        <li>Letting people copy the whole value without ever revealing it (copy works while the value is masked).</li>
+        <li>Screen sharing, demos and support sessions where a secret should only appear on purpose.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="security" Level="3" Class="scroll-mt-20 text-sm">Masking is not security</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        The value is a parameter, so it has already reached the browser (or the Blazor circuit). Use <code class="font-mono text-[13px]">KeyReveal</code> only with values the viewer may access.
+        While masked, the page contains just the visible prefix and suffix plus bullet glyphs: the hidden characters are not in the DOM, in any attribute or in a hidden element,
+        and the copy button hands the value from C# straight to the clipboard instead of reading it back from the page. Changing the value or disabling the control masks it again.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Hold to reveal (default)" Code="@_codeHold">
+        <div class="w-full max-w-sm space-y-2">
+            <KeyReveal Value="@_key" OnCopy="@(() => _status = "Copied to the clipboard.")" OnCopyError="@(e => _status = "Clipboard unavailable: " + e.Message)" />
+            <Lumeo.Text Size="sm" Color="muted">Press and hold the eye with the mouse or finger, or hold <Kbd>Enter</Kbd> / <Kbd>Space</Kbd> while it has focus. @_status</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Toggle with timed hide" Code="@_codeToggle">
+        <div class="w-full max-w-sm"><KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" HideAfter="6000" Label="Webhook secret" /></div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Visible prefix and suffix" Code="@_codePrefix">
+        <div class="w-full max-w-sm space-y-3">
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" Prefix="0" Suffix="0" Label="Fully masked" />
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" Prefix="6" Suffix="2" Label="Longer prefix" />
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" Prefix="40" Suffix="40" Label="Oversized: one character stays masked" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Stagger and size" Code="@_codeStagger">
+        <div class="w-full max-w-md space-y-3">
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" Stagger="60" Label="Slow reveal" />
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" Stagger="0" Width="280" Radius="8" ShowIcon="false" Label="Instant, narrow, square" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Copy only, and disabled" Code="@_codeStates">
+        <div class="w-full max-w-sm space-y-3">
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle" Copyable="false" Label="No copy button" />
+            <KeyReveal Value="@_key" Disabled="true" Label="Disabled" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Themed with variables" Code="@_codeTheme">
+        <div class="w-full max-w-sm">
+            <KeyReveal Value="@_key" Mode="KeyReveal.RevealMode.Toggle"
+                       style="--lumeo-key-reveal-background: var(--color-muted); --lumeo-key-reveal-accent: var(--color-destructive);" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Hold</strong> reveals while the pointer is down or Enter / Space is held, and hides on release, pointer leave, pointer cancel or focus loss. <strong>Toggle</strong> flips on click or Enter / Space and hides again after <code class="font-mono text-[13px]">HideAfter</code>.</li>
+        <li><code class="font-mono text-[13px]">HideAfter</code> (milliseconds, default 5000) is a ceiling in both modes: a held key hides after it too. A countdown bar under the control shows the time left. <code class="font-mono text-[13px]">0</code> turns the timer off.</li>
+        <li><code class="font-mono text-[13px]">Prefix</code> and <code class="font-mono text-[13px]">Suffix</code> stay visible while masked. Whatever you ask for, at least one character remains masked, and a one-character value is masked completely.</li>
+        <li><code class="font-mono text-[13px]">Stagger</code> is the delay between characters in milliseconds; the total is capped at 300 ms, so a long key never takes longer than that to appear. Values over 128 characters skip the per-character animation.</li>
+        <li><kbd class="font-mono text-[13px]">Escape</kbd> hides a revealed value at any time. Copy confirms with a check icon and an announcement, then returns to normal; a failed copy calls <code class="font-mono text-[13px]">OnCopyError</code>.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Colours are CSS variables: override them in your theme, on an ancestor or per instance with <code class="font-mono text-[13px]">style="..."</code>. <code class="font-mono text-[13px]">Width</code> (maximum width) and
+        <code class="font-mono text-[13px]">Radius</code> are pixel parameters.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Effect</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-key-reveal-background</td><td class="p-2 font-mono text-[13px]">var(--color-card)</td><td class="p-2">Background of the control.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-key-reveal-color</td><td class="p-2 font-mono text-[13px]">var(--color-foreground)</td><td class="p-2">Value and button colour.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-key-reveal-accent</td><td class="p-2 font-mono text-[13px]">var(--color-primary)</td><td class="p-2">The key glyph, the bullets, the countdown bar, hover and confirmation tint.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-key-reveal-border</td><td class="p-2 font-mono text-[13px]">var(--color-border)</td><td class="p-2">Border of the control.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <div class="overflow-x-auto mt-4">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[220px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd> (hold)</TableCell><TableCell>Hold mode: reveals while the key is down, hides on release</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Toggle mode: reveals or hides</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Escape</Kbd></TableCell><TableCell>Hides a revealed value</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Moves between the reveal button and the copy button</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The control is a <code class="font-mono text-[13px]">role="group"</code> named by <code class="font-mono text-[13px]">Label</code> (default "API key", localised). Both buttons carry the label in their accessible name, and the reveal button exposes <code class="font-mono text-[13px]">aria-pressed</code>.</li>
+        <li>While masked, screen readers hear "API key, hidden" instead of a run of bullets; once revealed they read the value. Copy results are announced through a polite live region.</li>
+        <li>The reveal button ignores the context menu and uses <code class="font-mono text-[13px]">touch-action: none</code>, so a long press on a phone holds instead of opening a menu.</li>
+        <li>With <code class="font-mono text-[13px]">prefers-reduced-motion: reduce</code> characters appear at once with no animation; the countdown bar still shows the remaining time.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">KeyReveal</Heading>
+        <PropsTable Slug="key-reveal" />
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/password-input" class="text-primary hover:underline">Password Input</a> — A masked field the user types into.</li>
+        <li><a href="/components/hold-button" class="text-primary hover:underline">Hold Button</a> — Press and hold to confirm an action.</li>
+        <li><a href="/components/spoiler-text" class="text-primary hover:underline">Spoiler Text</a> — Text that unveils on click.</li>
+    </ul>
+</div>
+
+@code {
+    // A made-up key for the demos.
+    private const string _key = "lm_test_4Fq8ZtR2xWc7NbYd";
+    private string _status = "";
+
+    private readonly string _codeHold = @"<KeyReveal Value=""@_apiKey""
+           OnCopy=""@(() => _status = ""Copied"")""
+           OnCopyError=""@(e => _status = e.Message)"" />";
+
+    private readonly string _codeToggle = @"<KeyReveal Value=""@_secret""
+           Mode=""KeyReveal.RevealMode.Toggle""
+           HideAfter=""6000""
+           Label=""Webhook secret"" />";
+
+    private readonly string _codePrefix = @"<KeyReveal Value=""@_key"" Prefix=""0"" Suffix=""0"" />   <!-- everything masked -->
+<KeyReveal Value=""@_key"" Prefix=""6"" Suffix=""2"" />
+<KeyReveal Value=""@_key"" Prefix=""40"" Suffix=""40"" />  <!-- at least one character stays masked -->";
+
+    private readonly string _codeStagger = @"<KeyReveal Value=""@_key"" Stagger=""60"" />                          <!-- capped at 300 ms in total -->
+<KeyReveal Value=""@_key"" Stagger=""0"" Width=""280"" Radius=""8"" ShowIcon=""false"" />";
+
+    private readonly string _codeStates = @"<KeyReveal Value=""@_key"" Copyable=""false"" />
+<KeyReveal Value=""@_key"" Disabled=""true"" />";
+
+    private readonly string _codeTheme = @"<KeyReveal Value=""@_key""
+           style=""--lumeo-key-reveal-background: var(--color-muted);
+                  --lumeo-key-reveal-accent: var(--color-destructive);"" />";
+}

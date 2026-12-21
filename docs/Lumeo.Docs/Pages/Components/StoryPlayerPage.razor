@@ -1,0 +1,290 @@
+@page "/components/story-player"
+@using System.Globalization
+
+<PageTitle>StoryPlayer — Lumeo</PageTitle>
+
+<PageHeader Title="StoryPlayer" Description="Tap-through stories with segmented progress bars and soft transitions. Tap the halves to step, hold to pause, swipe to move, and let it play on its own while it is in view." />
+
+<InstallUsage Component="StoryPlayer" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Highlights, release notes or onboarding that read as a short run of full-bleed slides.</li>
+        <li>A "what's new" card on a profile or product page that should draw attention without taking over.</li>
+        <li>Mixed photo, video and custom-markup slides, each with its own length.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Tap, hold, swipe" Code="@_basicCode">
+        <Stack Gap="4" Align="center" Class="w-full">
+            <StoryPlayer @ref="_player" Slides="_slides" Author="Kiln &amp; Co" Meta="2h" @bind-Index="_index" OnEnd="@(() => _ends++)" />
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _player!.PrevAsync())">Prev</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@(() => _player!.NextAsync())">Next</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _player!.PauseAsync())">Pause</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Secondary" OnClick="@(() => _player!.PlayAsync())">Play</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Ghost" OnClick="@(() => _player!.GoToAsync(2))">Go to 3</Button>
+            </Stack>
+            <Lumeo.Text Size="sm" Color="muted">Slide <span class="font-mono text-foreground">@(_index + 1) / @_slides.Count</span>, finished <span class="font-mono text-foreground">@_ends</span> times</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Transitions" Code="@_transitionCode">
+        <Stack Gap="4" Align="center" Class="w-full">
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Justify="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="@(_transition == StoryPlayer.StoryTransition.Blur ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _transition = StoryPlayer.StoryTransition.Blur)">Blur</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="@(_transition == StoryPlayer.StoryTransition.Slide ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _transition = StoryPlayer.StoryTransition.Slide)">Slide</Button>
+                <Button Size="Button.ButtonSize.Sm" Variant="@(_transition == StoryPlayer.StoryTransition.Cube ? Button.ButtonVariant.Default : Button.ButtonVariant.Outline)" OnClick="@(() => _transition = StoryPlayer.StoryTransition.Cube)">Cube</Button>
+            </Stack>
+            <StoryPlayer Slides="_slides" Transition="_transition" Duration="2400" Intro="false" Author="Kiln &amp; Co" Meta="@_transition.ToString().ToLowerInvariant()" />
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Options" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                <Switch @bind-Checked="_autoplay" Label="Autoplay" />
+                <Switch @bind-Checked="_loop" Label="Loop" />
+                <Switch @bind-Checked="_kenBurns" Label="Ken Burns" />
+                <Switch @bind-Checked="_inset" Label="Inset frame" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div><Lumeo.Text Size="sm" Color="muted">Duration <span class="font-mono text-foreground">@_duration ms</span></Lumeo.Text><Slider @bind-Value="_duration" Min="1000" Max="9000" Step="500" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Radius <span class="font-mono text-foreground">@_radius px</span></Lumeo.Text><Slider @bind-Value="_radius" Min="0" Max="48" Step="2" /></div>
+            </div>
+            <div class="flex justify-center">
+                <StoryPlayer Slides="_slides" Author="Kiln &amp; Co" Meta="now" Autoplay="_autoplay" Loop="_loop" KenBurns="_kenBurns" Duration="(int)_duration" Radius="(int)_radius"
+                             Frame="@(_inset ? StoryPlayer.StoryFrame.Inset : StoryPlayer.StoryFrame.None)" Width="300" />
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Your own markup in a slide" Code="@_contentCode">
+        <div class="flex w-full justify-center">
+            <StoryPlayer Slides="_contentSlides" Author="Release notes" Meta="v5.22" Duration="3500" Transition="StoryPlayer.StoryTransition.Slide" Intro="false" Aspect="0.8" Width="360" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="No slides yet" Code="@_emptyCode">
+        <div class="flex w-full justify-center">
+            <StoryPlayer Width="220" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="flex w-full justify-center">
+            <StoryPlayer Slides="_slides" Author="Kiln &amp; Co" Meta="themed" Frame="StoryPlayer.StoryFrame.Inset" Intro="false"
+                         style="--lumeo-story-accent: var(--color-primary); --lumeo-story-track: color-mix(in oklab, var(--color-primary) 30%, transparent); --lumeo-story-frame: var(--color-primary); --lumeo-story-frame-border: transparent; --lumeo-story-inset: 12px" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>Slides.</strong> A <code class="text-xs bg-muted px-1 py-0.5 rounded">StorySlide</code> has a <code class="text-xs bg-muted px-1 py-0.5 rounded">Src</code> (image or video) or <code class="text-xs bg-muted px-1 py-0.5 rounded">Content</code> (a <code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment</code>), plus optional <code class="text-xs bg-muted px-1 py-0.5 rounded">Title</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Subtitle</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Duration</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">Alt</code>. There is no built-in sample content: without slides the player shows an empty frame.</li>
+        <li><strong>Timing.</strong> The progress bar is a CSS animation, so nothing renders per frame. Its end moves to the next slide. A slide's own <code class="text-xs bg-muted px-1 py-0.5 rounded">Duration</code> wins over the player's.</li>
+        <li><strong>Video.</strong> Files ending in mp4, webm, mov, m4v or ogv (or <code class="text-xs bg-muted px-1 py-0.5 rounded">Kind="Video"</code>) play muted and inline. Their bar follows the playback and the slide ends with the video.</li>
+        <li><strong>Pausing.</strong> Holding the pointer on the story, the pause button, the Space key, a hidden tab and scrolling the story out of view all freeze the bar, the drift and a playing video. They resume where they stopped.</li>
+        <li><strong>Gestures.</strong> A tap on the left half goes back, on the right half forward. A horizontal swipe goes to the next or previous slide. Pointer events, so mouse, pen and touch all work; vertical page scroll is kept.</li>
+        <li><strong>Ending.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">OnEnd</code> fires when the last slide has run its course. With <code class="text-xs bg-muted px-1 py-0.5 rounded">Loop</code> the story starts again, without it the last bar stays full.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> there is no slide transition, no drift and no intro. The progress bar still runs, so the story stays usable.</li>
+        <li><strong>Overlay use.</strong> Set <code class="text-xs bg-muted px-1 py-0.5 rounded">OnClose</code> and a close button appears; Escape calls it too. Showing and hiding the story is left to you.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The slide area is focusable. The slide number is announced politely after a manual change, and not while the story plays on its own. Previous, next and pause are real buttons that show on hover and on focus.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>→</Kbd></TableCell><TableCell>Next slide (finishes the story from the last one).</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>←</Kbd></TableCell><TableCell>Previous slide, or restart the first one.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Space</Kbd></TableCell><TableCell>Pause or resume.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Esc</Kbd></TableCell><TableCell>Calls <code class="text-xs bg-muted px-1 py-0.5 rounded">OnClose</code> when it is set.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Moves to the pause, close, previous and next buttons.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property. Override them for all stories in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-story { --lumeo-story-accent: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-story-accent: ..."</code>; there is no colour parameter and no theme parameter. The text and bars sit over photos, so their defaults are fixed light-on-dark rather than following the theme; the frame and the empty surface follow it.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-accent</td><td class="px-3 py-2 font-mono text-[13px]">white</td><td class="px-3 py-2">Filled part of the progress bars</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-track</td><td class="px-3 py-2 font-mono text-[13px]">white at 38%</td><td class="px-3 py-2">Unfilled part of the progress bars</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-ink</td><td class="px-3 py-2 font-mono text-[13px]">white</td><td class="px-3 py-2">Author, captions and button icons</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-scrim</td><td class="px-3 py-2 font-mono text-[13px]">black</td><td class="px-3 py-2">Gradients behind the header and the captions</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-control</td><td class="px-3 py-2 font-mono text-[13px]">black at 38%</td><td class="px-3 py-2">Round buttons and the initials avatar</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-surface</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Empty frame and slides without media</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-frame</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-muted)</td><td class="px-3 py-2">Tint of the inset frame</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-frame-border</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-border)</td><td class="px-3 py-2">Hairline around the inset frame</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-inset</td><td class="px-3 py-2 font-mono text-[13px]">8px</td><td class="px-3 py-2">Width of the inset frame; the story's corners stay concentric</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-story-transition</td><td class="px-3 py-2 font-mono text-[13px]">460ms</td><td class="px-3 py-2">Length of the blur, slide and cube transitions</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The accessible name, the "Slide 2 of 5" label and the button names come from Lumeo's localization
+        (<code class="font-mono text-[13px]">StoryPlayer.*</code> keys, shipped for every Lumeo locale). <code class="font-mono text-[13px]">AriaLabel</code> overrides the name for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">StoryPlayer</Heading>
+            <PropsTable Slug="story-player" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task NextAsync()</code>: shows the next slide, or finishes the story from the last one.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PrevAsync()</code>: shows the previous slide, or restarts the first one.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task GoToAsync(int index)</code>: shows a slide; the index is clamped to the slide count.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task PlayAsync()</code> / <code class="text-xs bg-muted px-1 py-0.5 rounded">Task PauseAsync()</code>: resumes or freezes the progress, the same as the pause button.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">StoryPlayer.StorySlide</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Src</code>: URL of an image or a video.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">StorySlideKind Kind</code>: Auto (by file extension), Image or Video.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Title</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">string? Subtitle</code>: the caption over the lower edge.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">int? Duration</code>: milliseconds on screen, 500 to 120000. Ignored for videos.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Alt</code>: text alternative of the image.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment? Content</code>: your own markup instead of media.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/carousel" class="text-primary hover:underline">Carousel</a> — Content that slides without a timer or progress.</li>
+        <li><a href="/components/morphing-dock" class="text-primary hover:underline">MorphingDock</a> — An icon dock that opens into panels.</li>
+    </ul>
+</div>
+
+@code {
+    private StoryPlayer? _player;
+    private int _index;
+    private int _ends;
+    private StoryPlayer.StoryTransition _transition = StoryPlayer.StoryTransition.Blur;
+    private bool _autoplay = true, _loop = true, _kenBurns = true, _inset;
+    private double _duration = 4000, _radius = 24;
+
+    // Slide art is drawn with SVG, so the demo ships no photographs.
+    private static string Art(string from, string to, string shapes) =>
+        "data:image/svg+xml;utf8," + Uri.EscapeDataString(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640' preserveAspectRatio='xMidYMid slice'>" +
+            $"<defs><linearGradient id='g' x1='0' y1='0' x2='0.4' y2='1'><stop offset='0' stop-color='{from}'/><stop offset='1' stop-color='{to}'/></linearGradient></defs>" +
+            $"<rect width='360' height='640' fill='url(#g)'/>{shapes}</svg>");
+
+    private readonly IReadOnlyList<StoryPlayer.StorySlide> _slides;
+    private readonly IReadOnlyList<StoryPlayer.StorySlide> _contentSlides;
+
+    public StoryPlayerPage()
+    {
+        _slides = new List<StoryPlayer.StorySlide>
+        {
+            new(Art("#f6c177", "#b4637a",
+                "<circle cx='250' cy='190' r='74' fill='#fff2d6' opacity='.9'/><path d='M0 470 Q90 400 180 450 T360 420 V640 H0Z' fill='#6e3b5a'/><path d='M0 540 Q120 480 220 530 T360 500 V640 H0Z' fill='#3d1f3b'/>"),
+                Title: "Dunes at dusk", Subtitle: "Soft light, long shadows", Alt: "Orange sky over layered dark dunes"),
+            new(Art("#5b8e9f", "#14304a",
+                "<g fill='none' stroke='#cfe8ef' stroke-width='3' opacity='.55'><path d='M-20 220 Q60 190 140 220 T300 220 T460 220'/><path d='M-20 280 Q60 250 140 280 T300 280 T460 280'/><path d='M-20 340 Q60 310 140 340 T300 340 T460 340'/><path d='M-20 400 Q60 370 140 400 T300 400 T460 400'/></g><circle cx='96' cy='130' r='34' fill='#e9f6fa' opacity='.85'/>"),
+                Title: "Tide lines", Subtitle: "Where the water turns", Duration: 3000, Alt: "Wavy lines over a deep blue sea"),
+            new(Art("#2f2a4a", "#0f1224",
+                "<g fill='#f3d37a' opacity='.9'><rect x='40' y='360' width='46' height='280'/><rect x='96' y='300' width='58' height='340'/><rect x='164' y='390' width='40' height='250'/><rect x='214' y='330' width='64' height='310'/><rect x='288' y='410' width='40' height='230'/></g><g fill='#2f2a4a'><rect x='54' y='386' width='8' height='12'/><rect x='110' y='330' width='8' height='12'/><rect x='128' y='370' width='8' height='12'/><rect x='232' y='360' width='8' height='12'/><rect x='250' y='400' width='8' height='12'/></g><circle cx='270' cy='120' r='5' fill='#fff'/><circle cx='80' cy='90' r='3' fill='#fff'/><circle cx='180' cy='160' r='4' fill='#fff'/>"),
+                Title: "After hours", Subtitle: "A skyline with the lights on", Alt: "Yellow towers against a night sky"),
+            new(Art("#9ad1a6", "#2b5d4b",
+                "<g fill='none' stroke='#eaf7ee' stroke-width='2.5' opacity='.7'><circle cx='180' cy='300' r='60'/><circle cx='180' cy='300' r='110'/><circle cx='180' cy='300' r='160'/></g><circle cx='180' cy='300' r='20' fill='#eaf7ee'/><circle cx='290' cy='300' r='10' fill='#eaf7ee'/>"),
+                Title: "Orbits", Subtitle: "Rings around a single point", Alt: "Concentric rings on green"),
+        };
+
+        RenderFragment Card(string kicker, string title, string body, string accent) => b =>
+        {
+            b.OpenElement(0, "div");
+            b.AddAttribute(1, "class", "absolute inset-0 flex flex-col justify-end gap-2 p-6 text-left");
+            b.AddAttribute(2, "style", $"background: linear-gradient(160deg, {accent}, var(--color-card) 70%); color: var(--color-foreground)");
+            b.OpenElement(3, "span"); b.AddAttribute(4, "class", "text-xs font-semibold uppercase tracking-wider opacity-70"); b.AddContent(5, kicker); b.CloseElement();
+            b.OpenElement(6, "span"); b.AddAttribute(7, "class", "text-2xl font-semibold leading-tight"); b.AddContent(8, title); b.CloseElement();
+            b.OpenElement(9, "span"); b.AddAttribute(10, "class", "text-sm opacity-80"); b.AddContent(11, body); b.CloseElement();
+            b.CloseElement();
+        };
+        _contentSlides = new List<StoryPlayer.StorySlide>
+        {
+            new(Content: Card("New", "Stories you can tap through", "Segmented progress, hold to pause, swipe to move.", "color-mix(in oklab, var(--color-primary) 55%, transparent)")),
+            new(Content: Card("Also", "Any markup in a slide", "A slide takes a RenderFragment, so it can hold anything.", "color-mix(in oklab, var(--color-chart-2, var(--color-primary)) 55%, transparent)")),
+            new(Content: Card("Heads up", "Colours are CSS variables", "No colour parameters: the theme and your own CSS decide.", "color-mix(in oklab, var(--color-destructive) 40%, transparent)"), Duration: 4500),
+        };
+    }
+
+    private const string _basicCode = @"<StoryPlayer @ref=""_player"" Slides=""_slides"" Author=""Kiln &amp; Co"" Meta=""2h""
+             @bind-Index=""_index"" OnEnd=""@(() => _ends++)"" />
+
+<Button OnClick=""@(() => _player!.PrevAsync())"">Prev</Button>
+<Button OnClick=""@(() => _player!.NextAsync())"">Next</Button>
+<Button OnClick=""@(() => _player!.PauseAsync())"">Pause</Button>
+
+@code {
+    private StoryPlayer? _player;
+    private int _index, _ends;
+
+    private readonly IReadOnlyList<StoryPlayer.StorySlide> _slides = new List<StoryPlayer.StorySlide>
+    {
+        new(""/img/dunes.jpg"", Title: ""Dunes at dusk"", Subtitle: ""Soft light, long shadows"", Alt: ""Orange sky over dunes""),
+        new(""/img/tide.jpg"", Title: ""Tide lines"", Duration: 3000),
+        new(""/video/after-hours.mp4"", Title: ""After hours""),   // a video sets its own length
+    };
+}";
+
+    private const string _transitionCode = @"<StoryPlayer Slides=""_slides"" Transition=""StoryPlayer.StoryTransition.Cube"" Duration=""2400"" />";
+
+    private const string _optionsCode = @"<StoryPlayer Slides=""_slides""
+             Autoplay=""true"" Loop=""true"" KenBurns=""true"" Intro=""true""
+             Duration=""4000"" Radius=""24"" Width=""300"" Aspect=""9.0 / 16.0""
+             Frame=""StoryPlayer.StoryFrame.Inset"" />";
+
+    private const string _contentCode = @"<StoryPlayer Slides=""_slides"" Aspect=""0.8"" Width=""360"" />
+
+@code {
+    private readonly IReadOnlyList<StoryPlayer.StorySlide> _slides = new List<StoryPlayer.StorySlide>
+    {
+        new(Content: @<div class=""absolute inset-0 grid place-items-center bg-card p-6"">Any markup</div>),
+        new(Content: @<div class=""absolute inset-0 grid place-items-center bg-muted p-6"">Another slide</div>, Duration: 4500),
+    };
+}";
+
+    private const string _emptyCode = @"<!-- Slides defaults to null: an empty frame, no timer. -->
+<StoryPlayer Width=""220"" />";
+
+    private const string _themeCode = @"<StoryPlayer Slides=""_slides"" Frame=""StoryPlayer.StoryFrame.Inset""
+             style=""--lumeo-story-accent: var(--color-primary);
+                    --lumeo-story-frame: var(--color-primary);
+                    --lumeo-story-inset: 12px"" />";
+}

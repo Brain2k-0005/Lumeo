@@ -1,0 +1,70 @@
+@namespace Lumeo
+
+@{
+    var pattern = Pattern(Code);
+    var total = 0;
+    foreach (var w in pattern) total += w;
+}
+<span class="@CssClass" data-slot="envelope-barcode" @attributes="AdditionalAttributes">
+    <svg class="lumeo-envelope-barcode-bars" viewBox="0 0 @total 10" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+        @{
+            var x = 0;
+        }
+        @for (var i = 0; i < pattern.Count; i++)
+        {
+            if (i % 2 == 0)
+            {
+                <rect x="@x" y="0" width="@pattern[i]" height="10" fill="currentColor" />
+            }
+            x += pattern[i];
+        }
+    </svg>
+    @if (ShowCode && !string.IsNullOrWhiteSpace(Code))
+    {
+        <span class="lumeo-envelope-barcode-code">@Code</span>
+    }
+</span>
+
+@code {
+    /// <summary>The longest code that shapes the bars; the rest is only printed.</summary>
+    public const int MaxBarCodeLength = 48;
+
+    /// <summary>The text the bars are drawn from, also printed under them. Without it a neutral pattern is drawn and no text.</summary>
+    [Parameter] public string? Code { get; set; }
+
+    /// <summary>Prints <see cref="Code"/> under the bars. Defaults to true.</summary>
+    [Parameter] public bool ShowCode { get; set; } = true;
+
+    /// <summary>Additional CSS classes.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => Cx.Merge("lumeo-envelope-barcode", Class);
+
+    /// <summary>
+    /// The widths, in modules, of the alternating bars and gaps (bar first) drawn for a code. The same code always
+    /// gives the same pattern; it is a decorative barcode, not a scannable symbology.
+    /// </summary>
+    public static IReadOnlyList<int> Pattern(string? code)
+    {
+        var text = string.IsNullOrWhiteSpace(code) ? NeutralText : code!;
+        var widths = new List<int> { 1, 1 };
+        var count = Math.Min(text.Length, MaxBarCodeLength);
+        for (var i = 0; i < count; i++)
+        {
+            var v = (uint)(text[i] * 31 + i * 7);
+            widths.Add((int)(1 + v % 3));
+            widths.Add((int)(1 + v / 3 % 3));
+            widths.Add((int)(1 + v / 9 % 2));
+            widths.Add((int)(1 + v / 18 % 3));
+        }
+        widths.Add(1);
+        widths.Add(1);
+        widths.Add(1);
+        return widths;
+    }
+
+    private static readonly string NeutralText = new string(Enumerable.Range(0, 14).Select(i => (char)(33 + i * 7)).ToArray());
+}

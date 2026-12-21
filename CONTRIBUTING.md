@@ -99,7 +99,7 @@ cadences (both tagged with an xunit `Category` trait):
   icon-rendering component, and one satellite). Fast; runs on **every PR** as part
   of the normal `dotnet test Lumeo.slnx` in `ci.yml`.
 - `Category=EjectGateFull` — **every** registered component (`add --all`) in one
-  fresh project, one `dotnet build`. Slow (~196 components); excluded from the
+  fresh project, one `dotnet build`. Slow (~226 components); excluded from the
   per-PR run and instead runs weekly, on `workflow_dispatch`, and on every
   published release via `.github/workflows/eject-gate.yml`.
 

@@ -1,0 +1,292 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="keycaps"
+     data-profile="@(Profile == KeycapProfile.Flat ? "flat" : "sculpted")"
+     data-legend="@(Legend == KeycapLegend.Corner ? "corner" : "center")"
+     data-plate="@(Plate ? "on" : "off")"
+     role="group"
+     aria-label="@_label"
+     tabindex="@(Keyboard ? "0" : null)">
+    <div class="lumeo-kc-plate">
+        @for (var i = 0; i < _keys.Count; i++)
+        {
+            var key = _keys[i];
+            <span class="lumeo-kc-key"
+                  style="--lumeo-kc-w:@Num(key.Width);--lumeo-kc-i:@i"
+                  data-i="@i"
+                  data-accent="@(key.Accent ? "" : null)"
+                  data-match="@key.Match"
+                  aria-hidden="true">
+                <span class="lumeo-kc-cap"><span class="lumeo-kc-legend">@key.Label</span></span>
+            </span>
+        }
+    </div>
+    @if (ShowOutput)
+    {
+        <div class="lumeo-kc-output" aria-hidden="true"></div>
+    }
+</div>
+
+@code {
+    /// <summary>One key. <c>Label</c> is printed on the cap, <c>Width</c> is in key units, <c>Accent</c> uses the accent colours and
+    /// <c>Match</c> is the value of <c>KeyboardEvent.key</c> the key answers to (the label when null).</summary>
+    public sealed record KeycapKey(string Label, double Width = 1, bool Accent = false, string? Match = null);
+
+    /// <summary>What the automatic animation does.</summary>
+    public enum KeycapMode
+    {
+        /// <summary>Presses the keys in order, like someone typing.</summary>
+        Type,
+        /// <summary>Rolls a press across the row.</summary>
+        Wave,
+        /// <summary>Holds every key in turn, then the last one, like a shortcut.</summary>
+        Combo,
+    }
+
+    /// <summary>Key shape.</summary>
+    public enum KeycapProfile
+    {
+        /// <summary>Tall keys with a dished top.</summary>
+        Sculpted,
+        /// <summary>Low-profile keys, like a laptop.</summary>
+        Flat,
+    }
+
+    /// <summary>Where the label sits on a key.</summary>
+    public enum KeycapLegend { Center, Corner }
+
+    internal const int MaxKeys = 64;
+
+    /// <summary>Text spelled out as keys, one per character; a space becomes a wide space bar. Used when <see cref="Keys"/> is empty. Defaults to null: no keys.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Exact keys instead of <see cref="Text"/>. At most 64 are used.</summary>
+    [Parameter] public IReadOnlyList<KeycapKey>? Keys { get; set; }
+
+    /// <summary>Label of an extra key appended in the accent colours (for example an enter symbol). Null or empty adds none. Defaults to null.</summary>
+    [Parameter] public string? AccentKey { get; set; }
+
+    /// <summary>Automatic animation. Defaults to <see cref="KeycapMode.Type"/>.</summary>
+    [Parameter] public KeycapMode Mode { get; set; } = KeycapMode.Type;
+
+    /// <summary>Width of a one-unit key in pixels. Clamped to 16 to 160. Defaults to 72.</summary>
+    [Parameter] public int Size { get; set; } = 72;
+
+    /// <summary>Space between keys in pixels. Clamped to 0 to 48. Defaults to 8.</summary>
+    [Parameter] public int Gap { get; set; } = 8;
+
+    /// <summary>Corner radius of a key in pixels. Clamped to 0 to 64. Defaults to 10.</summary>
+    [Parameter] public int Radius { get; set; } = 10;
+
+    /// <summary>How far a key moves when pressed, in pixels. Clamped to 0 to 24. Defaults to 5.</summary>
+    [Parameter] public int Travel { get; set; } = 5;
+
+    /// <summary>Key shape. Defaults to <see cref="KeycapProfile.Sculpted"/>.</summary>
+    [Parameter] public KeycapProfile Profile { get; set; } = KeycapProfile.Sculpted;
+
+    /// <summary>Where the label sits on a key. Defaults to <see cref="KeycapLegend.Center"/>.</summary>
+    [Parameter] public KeycapLegend Legend { get; set; } = KeycapLegend.Center;
+
+    /// <summary>Seats the keys in a plate. Off floats them on the page. Defaults to true.</summary>
+    [Parameter] public bool Plate { get; set; } = true;
+
+    /// <summary>Speed of the automatic animation. Clamped to 0.1 to 5. Defaults to 1.</summary>
+    [Parameter] public double Speed { get; set; } = 1;
+
+    /// <summary>Milliseconds between two runs of the animation. Clamped to 0 to 60000. Defaults to 1400.</summary>
+    [Parameter] public int LoopDelay { get; set; } = 1400;
+
+    /// <summary>Runs the animation on its own while the keys are in view. It waits while the pointer is over them or the tab is hidden. Defaults to true.</summary>
+    [Parameter] public bool Autoplay { get; set; } = true;
+
+    /// <summary>Starts again after each run. Off plays once. Defaults to true.</summary>
+    [Parameter] public bool Loop { get; set; } = true;
+
+    /// <summary>While the pointer is over the keys, or they have focus, a matching key on your keyboard presses it here too. Clicking or touching a key always presses it. Defaults to true.</summary>
+    [Parameter] public bool Keyboard { get; set; } = true;
+
+    /// <summary>Plays a soft synthesised click on each press, after the visitor has first interacted with the page. Defaults to false.</summary>
+    [Parameter] public bool Sound { get; set; }
+
+    /// <summary>Drops the keys onto their switches one by one the first time they scroll into view. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Intro { get; set; } = true;
+
+    /// <summary>Shows the text typed so far under the keys (in <see cref="KeycapMode.Type"/>). Defaults to false.</summary>
+    [Parameter] public bool ShowOutput { get; set; }
+
+    /// <summary>Accessible name of the group. Null uses the text of all the keys.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called with the key index when the visitor presses a key (pointer, touch or keyboard), not for automatic presses.</summary>
+    [Parameter] public EventCallback<int> OnPress { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Keycaps>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private string? _sentSignature;
+    private List<KeycapKey> _keys = new();
+    private string _label = string.Empty;
+
+    private string CssClass => Cx.Merge("lumeo-keycaps", Class);
+
+    private static string Num(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private static double Finite(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = $"--lumeo-keycaps-size:{Math.Clamp(Size, 16, 160)}px;--lumeo-keycaps-gap:{Math.Clamp(Gap, 0, 48)}px;"
+                     + $"--lumeo-keycaps-radius:{Math.Clamp(Radius, 0, 64)}px;--lumeo-keycaps-travel:{Math.Clamp(Travel, 0, 24)}px;";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        _keys = BuildKeys(Text, Keys, AccentKey);
+        _label = AriaLabel ?? string.Concat(_keys.Select(k => k.Label.Length == 0 && k.Match == " " ? " " : k.Label)).Trim();
+    }
+
+    /// <summary>Turns the parameters into the keys to draw: explicit keys win, else one key per character of the text, then the accent key. Capped at 64.</summary>
+    internal static List<KeycapKey> BuildKeys(string? text, IReadOnlyList<KeycapKey>? keys, string? accentKey)
+    {
+        var list = new List<KeycapKey>();
+        if (keys is { Count: > 0 })
+        {
+            foreach (var k in keys)
+            {
+                if (list.Count >= MaxKeys) break;
+                if (k is null) continue;
+                var w = double.IsFinite(k.Width) ? Math.Clamp(k.Width, 0.5, 12) : 1;
+                list.Add(k with { Label = k.Label ?? string.Empty, Width = w });
+            }
+        }
+        else if (!string.IsNullOrEmpty(text))
+        {
+            foreach (var ch in text)
+            {
+                if (list.Count >= MaxKeys) break;
+                if (ch == '\r' || ch == '\n') continue;
+                if (ch == ' ') list.Add(new KeycapKey(string.Empty, 4, false, " "));
+                else list.Add(new KeycapKey(char.ToUpperInvariant(ch).ToString(), 1, false, ch.ToString()));
+            }
+        }
+        if (!string.IsNullOrEmpty(accentKey) && list.Count < MaxKeys) list.Add(new KeycapKey(accentKey, 1, true));
+        return list;
+    }
+
+    internal Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["mode"] = Mode.ToString().ToLowerInvariant(),
+        ["speed"] = Math.Clamp(Finite(Speed, 1), 0.1, 5),
+        ["loopDelay"] = Math.Clamp(LoopDelay, 0, 60000),
+        ["autoplay"] = Autoplay,
+        ["loop"] = Loop,
+        ["keyboard"] = Keyboard,
+        ["sound"] = Sound,
+        ["intro"] = Intro,
+        ["output"] = ShowOutput,
+        ["report"] = OnPress.HasDelegate,
+        ["labels"] = _keys.Select(k => k.Label.Length == 0 && k.Match == " " ? " " : k.Label).ToArray(),
+    };
+
+    private static string Signature(Dictionary<string, object?> o)
+        => string.Join('|', o.Where(kv => kv.Key != "labels").Select(kv => kv.Key + "=" + Convert.ToString(kv.Value, CultureInfo.InvariantCulture)))
+           + "|" + string.Join('\u0001', (string[])o["labels"]!);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                if (_keys.Count == 0) return;
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/keycaps.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig == _sentSignature) return;
+            _sentSignature = sig;
+            await _module!.InvokeVoidAsync("configure", _el, next);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo Keycaps] {ex.Message}");
+        }
+    }
+
+    /// <summary>Taps a key from your own code, for example in time with a product demo. Out-of-range indexes are ignored.</summary>
+    public Task PressAsync(int index) => index >= 0 && index < _keys.Count ? CallAsync("press", index) : Task.CompletedTask;
+
+    /// <summary>Starts the automatic animation (even when <see cref="Autoplay"/> is false).</summary>
+    public Task PlayAsync() => CallAsync("play");
+
+    /// <summary>Stops the automatic animation until <see cref="PlayAsync"/> is called.</summary>
+    public Task PauseAsync() => CallAsync("pause");
+
+    private async Task CallAsync(string method, params object?[] extra)
+    {
+        if (!_initialized || _disposed || _module is null) return;
+        try { await _module.InvokeVoidAsync(method, [_el, .. extra]); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Invoked from the JS module when the visitor presses a key.</summary>
+    [JSInvokable]
+    public async Task NotifyPress(int index)
+    {
+        if (_disposed || index < 0 || index >= _keys.Count) return;
+        await OnPress.InvokeAsync(index);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

@@ -224,11 +224,18 @@
     /// cells in that calendar; event data stays Gregorian. Default Gregorian.
     /// </summary>
     [Parameter] public CalendarSystem CalendarSystem { get; set; } = CalendarSystem.Gregorian;
+    /// <summary>
+    /// Culture for month names, weekday names, AM/PM designators and digits. Null uses
+    /// <see cref="CultureInfo.CurrentUICulture"/>. A Persian culture (<c>fa-IR</c>) gets Persian names even
+    /// when the runtime has no culture data (Blazor WebAssembly with InvariantGlobalization).
+    /// </summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+    private CultureInfo Ui => CalendarSystemMath.Localized(Culture ?? CultureInfo.CurrentUICulture);
 
     private string DayNumber(DateTime date) =>
         CalendarSystem == CalendarSystem.Gregorian
             ? date.Day.ToString()
-            : CalendarSystemMath.FormatNumber(CalendarSystem, SchedulerCalendarMath.DayOfMonth(CalendarSystem, date), CultureInfo.CurrentUICulture);
+            : CalendarSystemMath.FormatNumber(CalendarSystem, SchedulerCalendarMath.DayOfMonth(CalendarSystem, date), Ui);
 
     /// <summary>
     /// Renders an extra leading column with each row's ISO-8601 week number
@@ -435,7 +442,7 @@
 
     private void BuildWeekdayHeaders()
     {
-        var culture = CultureInfo.CurrentUICulture;
+        var culture = Ui;
         var headers = new string[7];
         for (var i = 0; i < 7; i++)
         {
@@ -695,7 +702,7 @@
 
     private string CellAriaLabel(MonthCellModel cell)
     {
-        var dateLabel = SchedulerCalendarMath.LongDate(CalendarSystem, cell.Date, CultureInfo.CurrentUICulture);
+        var dateLabel = SchedulerCalendarMath.LongDate(CalendarSystem, cell.Date, Ui);
         var countLabel = L[LumeoPlurals.PluralKey(cell.TotalCount, "Scheduler.EventCount", CultureInfo.CurrentUICulture), cell.TotalCount];
         return $"{dateLabel}, {countLabel}";
     }
@@ -706,7 +713,7 @@
 
     /// <summary>A time of day in the culture's own pattern and AM/PM designators.</summary>
     private string TimeLabel(DateTime value) =>
-        SchedulerCalendarMath.Time(CalendarSystem, value, SchedulerCalendarMath.TimeCulture(CalendarSystem));
+        SchedulerCalendarMath.Time(CalendarSystem, value, SchedulerCalendarMath.TimeCulture(CalendarSystem, Culture));
 
     // ── Interaction ──────────────────────────────────────────────────────
 
@@ -1114,7 +1121,7 @@
     /// label: read aloud out of context, "14" says nothing, "14 March 2026" does.
     /// </summary>
     private string FormatAnnounceDate(DateTime value) =>
-        SchedulerCalendarMath.LongDate(CalendarSystem, value, CultureInfo.CurrentUICulture);
+        SchedulerCalendarMath.LongDate(CalendarSystem, value, Ui);
 
     /// <summary>
     /// [JSInvokable] commits a drag-across-cells date-range selection (spec §3.4's Month row —

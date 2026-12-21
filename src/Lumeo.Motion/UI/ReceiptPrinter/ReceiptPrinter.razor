@@ -1,0 +1,520 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="receipt-printer"
+     data-empty="@(_hasContent ? null : "true")"
+     data-intro="@(Intro && _hasContent ? "true" : null)"
+     role="group"
+     aria-label="@EffectiveAriaLabel">
+    <div class="lumeo-rp-stage">
+        <div class="lumeo-rp-window">
+            @if (_hasContent)
+            {
+                <div class="lumeo-rp-paper">
+                    <div class="lumeo-rp-sheet" role="group" aria-label="@Title">
+                        @foreach (var line in _lines)
+                        {
+                            @RenderLine(line)
+                        }
+                        @if (ChildContent is not null)
+                        {
+                            <div class="lumeo-rp-line lumeo-rp-custom">@ChildContent</div>
+                        }
+                    </div>
+                    @if (Tearable)
+                    {
+                        <button type="button" class="lumeo-rp-tear-btn" disabled="@(!_ready)" @onclick="OnTearClick">@L["ReceiptPrinter.TearOff"]</button>
+                    }
+                </div>
+            }
+        </div>
+        <div class="lumeo-rp-body" aria-hidden="true">
+            <span class="lumeo-rp-slot"></span>
+            <span class="lumeo-rp-light"></span>
+            <span class="lumeo-rp-vents"><i></i><i></i><i></i></span>
+        </div>
+    </div>
+    @if (ShowPrintButton && _hasContent)
+    {
+        <div class="lumeo-rp-actions">
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => PrintDocumentAsync())">@L["ReceiptPrinter.Print"]</Button>
+        </div>
+    }
+    <span class="lumeo-rp-live" role="status" aria-live="polite">@_status</span>
+</div>
+
+@code {
+    /// <summary>Horizontal alignment of a text line.</summary>
+    public enum LineAlign { Left, Center, Right }
+
+    /// <summary>How a divider is drawn.</summary>
+    public enum DividerKind { Dashed, Dotted, Solid, Double }
+
+    /// <summary>A line item of the built-in receipt layout. <c>Price</c> is the price of one unit; <c>Qty</c> is clamped to 1 to 999.</summary>
+    public sealed record ReceiptItem(string Name, decimal Price, int Qty = 1);
+
+    /// <summary>One line of a custom receipt (<see cref="Lines"/>).</summary>
+    public abstract record ReceiptLine;
+
+    /// <summary>A bold, centred heading.</summary>
+    public sealed record ReceiptTitle(string Text) : ReceiptLine;
+
+    /// <summary>A line of text.</summary>
+    public sealed record ReceiptText(string Text, LineAlign Align = LineAlign.Left, bool Bold = false) : ReceiptLine;
+
+    /// <summary>A label on the left and a value on the right.</summary>
+    public sealed record ReceiptRow(string Label, string Value, bool Bold = false) : ReceiptLine;
+
+    /// <summary>A horizontal rule.</summary>
+    public sealed record ReceiptDivider(DividerKind Kind = DividerKind.Dashed) : ReceiptLine;
+
+    /// <summary>A Code 128 barcode (the <c>Barcode</c> component) of the value.</summary>
+    public sealed record ReceiptBarcode(string Value, bool ShowText = true) : ReceiptLine;
+
+    /// <summary>A QR code (the <c>QRCode</c> component) of the value. <c>Size</c> is in px, clamped to 48 to 200.</summary>
+    public sealed record ReceiptQr(string Value, int Size = 96) : ReceiptLine;
+
+    /// <summary>Blank paper of the given height in px (clamped to 0 to 200).</summary>
+    public sealed record ReceiptSpace(int Height = 12) : ReceiptLine;
+
+    /// <summary>Name printed at the top. Defaults to null (nothing printed).</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Line under the title. Defaults to null.</summary>
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Starting order number. Each new receipt counts up by one (and its time by a minute). Null prints no order line and no barcode. Defaults to null.</summary>
+    [Parameter] public int? Order { get; set; }
+
+    /// <summary>Line items. Subtotal, tax and total are worked out for you. Ignored when <see cref="Lines"/> is set. Capped at 500 entries.</summary>
+    [Parameter] public IReadOnlyList<ReceiptItem>? Items { get; set; }
+
+    /// <summary>The currency symbol printed with every amount. Null uses the symbol of <see cref="Culture"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
+
+    /// <summary>Culture used for amounts, the percentage and the time. Null uses the current culture.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    /// <summary>Tax rate as a fraction (0.08 is 8 percent), clamped to 0 to 1. 0 hides the tax line. Defaults to 0.</summary>
+    [Parameter] public decimal TaxRate { get; set; }
+
+    /// <summary>Line printed at the bottom. Defaults to null.</summary>
+    [Parameter] public string? Footer { get; set; }
+
+    /// <summary>Prints a barcode made from the order number (needs <see cref="Order"/>). Defaults to true.</summary>
+    [Parameter] public bool Barcode { get; set; } = true;
+
+    /// <summary>The time printed on the receipt; each new receipt adds a minute. Null uses the time the component was created.</summary>
+    [Parameter] public DateTime? Timestamp { get; set; }
+
+    /// <summary>Prints the time next to the order number. Defaults to true.</summary>
+    [Parameter] public bool ShowTimestamp { get; set; } = true;
+
+    /// <summary>Your own receipt instead of items: titles, text, rows, dividers, barcodes, QR codes and spaces in any order. Capped at 1000 entries.</summary>
+    [Parameter] public IReadOnlyList<ReceiptLine>? Lines { get; set; }
+
+    /// <summary>Free content printed after the structured lines (or on its own).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Paper width in px, clamped to 160 to 600. The printer is a little wider and the paper shrinks to fit a narrower parent. Defaults to 280.</summary>
+    [Parameter] public double Width { get; set; } = 280;
+
+    /// <summary>How fast the paper feeds out, clamped to 0.1 to 10. Defaults to 1.</summary>
+    [Parameter] public double Speed { get; set; } = 1;
+
+    /// <summary>Milliseconds a finished receipt stays before it is torn off while <see cref="Autoplay"/> is on (0 to 60000). Defaults to 2600.</summary>
+    [Parameter] public int Hold { get; set; } = 2600;
+
+    /// <summary>Tears off the finished receipt and prints the next one on its own while in view. Defaults to false: the receipt waits for a hand.</summary>
+    [Parameter] public bool Autoplay { get; set; }
+
+    /// <summary>The printer rises into place and its light blinks on before the first receipt feeds. Off, or with reduced motion, printing starts at once. Defaults to true.</summary>
+    [Parameter] public bool Intro { get; set; } = true;
+
+    /// <summary>How far the paper leans back as it rises, 0 to 1.5. Defaults to 0.5.</summary>
+    [Parameter] public double Curl { get; set; } = 0.5;
+
+    /// <summary>Drag the receipt up to tear it off; a quick flick or a click tears it too, and so do Enter and Space on the focused receipt. Defaults to true.</summary>
+    [Parameter] public bool Tearable { get; set; } = true;
+
+    /// <summary>Shows a button under the printer that prints the receipt on paper through the browser's print dialog. Defaults to false; <see cref="PrintDocumentAsync"/> does the same from code.</summary>
+    [Parameter] public bool ShowPrintButton { get; set; }
+
+    /// <summary>Accessible name of the printer. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called when a receipt has finished printing.</summary>
+    [Parameter] public EventCallback OnPrinted { get; set; }
+
+    /// <summary>Called when a receipt is torn off.</summary>
+    [Parameter] public EventCallback OnTear { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged after the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int MaxItems = 500;
+    internal const int MaxLines = 1000;
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ReceiptPrinter>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private bool _hasContent;
+    private bool _ready;
+    private int _index;
+    private string _status = string.Empty;
+    private string? _sentSignature;
+    private DateTime _baseTime = DateTime.Now;
+    private TaskCompletionSource? _rendered;
+    private IReadOnlyList<ReceiptLine> _lines = Array.Empty<ReceiptLine>();
+
+    private string CssClass => Cx.Merge("lumeo-receipt-printer", Class);
+
+    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? L["ReceiptPrinter.AriaLabel"] : AriaLabel!;
+
+    private static double Fin(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    private double EffectiveWidth => Math.Clamp(Fin(Width, 280), 160, 600);
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = "--lumeo-receipt-printer-w:" + EffectiveWidth.ToString("0.##", CultureInfo.InvariantCulture) + "px;";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    // ---- content ----------------------------------------------------------------
+
+    private CultureInfo EffectiveCulture => Culture ?? CultureInfo.CurrentCulture;
+
+    private NumberFormatInfo Nf()
+    {
+        var nf = (NumberFormatInfo)EffectiveCulture.NumberFormat.Clone();
+        if (Currency is not null) nf.CurrencySymbol = Currency;
+        else if (nf.CurrencySymbol == "¤") nf.CurrencySymbol = string.Empty;      // the invariant culture has no symbol
+        return nf;
+    }
+
+    /// <summary>Formats an amount with the culture's separators, digits and currency pattern.</summary>
+    internal string FormatMoney(decimal value) => value.ToString("C", Nf());
+
+    private int CurrentOrder => (Order ?? 0) + _index;
+
+    private DateTime CurrentTime => (Timestamp ?? _baseTime).AddMinutes(_index);
+
+    /// <summary>The lines of the built-in layout for the current items (subtotal, tax and total worked out).</summary>
+    internal List<ReceiptLine> BuildItemLines()
+    {
+        var culture = EffectiveCulture;
+        var nf = Nf();
+        var lines = new List<ReceiptLine>();
+        var hasHeader = false;
+        if (!string.IsNullOrWhiteSpace(Title)) { lines.Add(new ReceiptTitle(Title!)); hasHeader = true; }
+        if (!string.IsNullOrWhiteSpace(Subtitle)) { lines.Add(new ReceiptText(Subtitle!, LineAlign.Center)); hasHeader = true; }
+        if (hasHeader) lines.Add(new ReceiptDivider());
+
+        var meta = false;
+        var orderText = Order is not null ? L["ReceiptPrinter.Order"] + " #" + CurrentOrder.ToString(culture) : null;
+        var timeText = ShowTimestamp && (Order is not null || Timestamp is not null) ? CurrentTime.ToString("g", culture) : null;
+        if (orderText is not null && timeText is not null) { lines.Add(new ReceiptRow(orderText, timeText)); meta = true; }
+        else if (orderText is not null) { lines.Add(new ReceiptText(orderText)); meta = true; }
+        else if (timeText is not null) { lines.Add(new ReceiptText(timeText, LineAlign.Center)); meta = true; }
+        if (meta) lines.Add(new ReceiptDivider());
+
+        decimal subtotal = 0;
+        var any = false;
+        if (Items is not null)
+        {
+            foreach (var item in Items.Take(MaxItems))
+            {
+                if (item is null) continue;
+                var qty = Math.Clamp(item.Qty, 1, 999);
+                var amount = item.Price * qty;
+                subtotal += amount;
+                any = true;
+                var label = qty > 1 ? qty.ToString(culture) + " × " + item.Name : item.Name;
+                lines.Add(new ReceiptRow(label, FormatMoney(amount)));
+            }
+        }
+        if (any)
+        {
+            var rate = Math.Clamp(TaxRate, 0m, 1m);
+            var tax = Math.Round(subtotal * rate, Math.Clamp(nf.CurrencyDecimalDigits, 0, 6), MidpointRounding.AwayFromZero);
+            lines.Add(new ReceiptDivider());
+            if (rate > 0)
+            {
+                lines.Add(new ReceiptRow(L["ReceiptPrinter.Subtotal"], FormatMoney(subtotal)));
+                var pct = (rate * 100).ToString("0.###", culture);
+                lines.Add(new ReceiptRow(L["ReceiptPrinter.Tax"] + " (" + pct + "%)", FormatMoney(tax)));
+            }
+            lines.Add(new ReceiptRow(L["ReceiptPrinter.Total"], FormatMoney(subtotal + tax), Bold: true));
+        }
+        if (Barcode && Order is not null)
+        {
+            lines.Add(new ReceiptSpace(10));
+            lines.Add(new ReceiptBarcode(CurrentOrder.ToString(CultureInfo.InvariantCulture)));
+        }
+        if (!string.IsNullOrWhiteSpace(Footer))
+        {
+            lines.Add(new ReceiptSpace(8));
+            lines.Add(new ReceiptText(Footer!, LineAlign.Center));
+        }
+        return lines;
+    }
+
+    protected override void OnParametersSet()
+    {
+        _lines = Lines is not null
+            ? Lines.Where(l => l is not null).Take(MaxLines).ToList()
+            : BuildItemLines();
+        _hasContent = _lines.Count > 0 || ChildContent is not null;
+        if (!_hasContent) _ready = false;
+    }
+
+    private RenderFragment RenderLine(ReceiptLine line) => builder =>
+    {
+        switch (line)
+        {
+            case ReceiptTitle t:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-title");
+                builder.AddContent(2, t.Text);
+                builder.CloseElement();
+                break;
+            case ReceiptText t:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-text");
+                builder.AddAttribute(2, "data-align", t.Align.ToString().ToLowerInvariant());
+                if (t.Bold) builder.AddAttribute(3, "data-bold", "true");
+                builder.AddContent(4, t.Text);
+                builder.CloseElement();
+                break;
+            case ReceiptRow r:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-row");
+                if (r.Bold) builder.AddAttribute(2, "data-bold", "true");
+                builder.OpenElement(3, "span");
+                builder.AddAttribute(4, "class", "lumeo-rp-row-label");
+                builder.AddContent(5, r.Label);
+                builder.CloseElement();
+                builder.OpenElement(6, "span");
+                builder.AddAttribute(7, "class", "lumeo-rp-row-value");
+                builder.AddContent(8, r.Value);
+                builder.CloseElement();
+                builder.CloseElement();
+                break;
+            case ReceiptDivider d:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-divider");
+                builder.AddAttribute(2, "data-kind", d.Kind.ToString().ToLowerInvariant());
+                builder.AddAttribute(3, "aria-hidden", "true");
+                builder.CloseElement();
+                break;
+            case ReceiptBarcode b:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-code");
+                builder.OpenComponent<Lumeo.Barcode>(2);
+                builder.AddAttribute(3, "Value", b.Value);
+                builder.AddAttribute(4, "Height", 44);
+                builder.AddAttribute(5, "BarWidth", 1.6);
+                builder.AddAttribute(6, "ShowText", b.ShowText);
+                builder.AddAttribute(7, "Color", "receipt-ink");
+                builder.AddAttribute(8, "BackgroundColor", "receipt-paper");
+                builder.CloseComponent();
+                builder.CloseElement();
+                break;
+            case ReceiptQr q:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-code");
+                builder.OpenComponent<Lumeo.QRCode>(2);
+                builder.AddAttribute(3, "Value", q.Value);
+                builder.AddAttribute(4, "Size", Math.Clamp(q.Size, 48, 200));
+                builder.AddAttribute(5, "ForegroundColor", "var(--lumeo-receipt-printer-ink)");
+                builder.AddAttribute(6, "BackgroundColor", "transparent");
+                builder.AddAttribute(7, "IncludeMargin", false);
+                builder.CloseComponent();
+                builder.CloseElement();
+                break;
+            case ReceiptSpace s:
+                builder.OpenElement(0, "div");
+                builder.AddAttribute(1, "class", "lumeo-rp-line lumeo-rp-space");
+                builder.AddAttribute(2, "style", "height:" + Math.Clamp(s.Height, 0, 200).ToString(CultureInfo.InvariantCulture) + "px");
+                builder.AddAttribute(3, "aria-hidden", "true");
+                builder.CloseElement();
+                break;
+        }
+    };
+
+    // ---- JS bridge --------------------------------------------------------------
+
+    internal Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["speed"] = Math.Clamp(Fin(Speed, 1), 0.1, 10),
+        ["hold"] = Math.Clamp(Hold, 0, 60000),
+        ["autoplay"] = Autoplay,
+        ["intro"] = Intro,
+        ["curl"] = Math.Clamp(Fin(Curl, 0.5), 0, 1.5),
+        ["tearable"] = Tearable,
+        ["hasContent"] = _hasContent,
+    };
+
+    private static string Signature(Dictionary<string, object?> o) =>
+        string.Join('|', o.Select(kv => kv.Key + "=" + Convert.ToString(kv.Value, CultureInfo.InvariantCulture)));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                if (!_hasContent) return;                       // an empty printer needs no script
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/receipt-printer.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig != _sentSignature)
+            {
+                _sentSignature = sig;
+                await _module!.InvokeVoidAsync("configure", _el, next);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo ReceiptPrinter] {ex.Message}");
+        }
+        finally
+        {
+            var tcs = _rendered;
+            _rendered = null;
+            tcs?.TrySetResult();
+        }
+    }
+
+    private async Task OnTearClick()
+    {
+        if (!Tearable || !_ready) return;
+        await TearAsync();
+    }
+
+    /// <summary>Prints a fresh receipt (the order number counts up and the time moves on a minute). A receipt still hanging from the printer is torn off first.</summary>
+    public async Task PrintAsync()
+    {
+        if (_disposed || !_hasContent) return;
+        _index++;
+        _ready = false;
+        _status = L["ReceiptPrinter.Printing"];
+        OnParametersSet();
+        await AwaitRenderAsync();
+        if (_disposed || !_initialized || _module is null) return;
+        try { await _module.InvokeVoidAsync("print", _el); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Tears off the finished receipt (it falls away). Does nothing while a receipt is still printing or when none is hanging.</summary>
+    public async Task TearAsync()
+    {
+        if (_disposed || !_initialized || _module is null) return;
+        try { await _module.InvokeVoidAsync("tear", _el); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Opens the browser's print dialog for the receipt alone: a clean copy of the paper is laid out on its own page and everything else on the page is hidden while printing.</summary>
+    public async Task PrintDocumentAsync()
+    {
+        if (_disposed || !_initialized || _module is null) return;
+        try { await _module.InvokeVoidAsync("printDocument", _el); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    private Task AwaitRenderAsync()
+    {
+        _rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var task = _rendered.Task;
+        StateHasChanged();
+        return task;
+    }
+
+    /// <summary>Invoked from the JS module when a receipt has finished printing.</summary>
+    [JSInvokable]
+    public async Task NotifyPrinted()
+    {
+        if (_disposed) return;
+        _ready = true;
+        _status = L["ReceiptPrinter.Printed"];
+        StateHasChanged();
+        await OnPrinted.InvokeAsync();
+    }
+
+    /// <summary>Invoked from the JS module when the receipt has been torn off.</summary>
+    [JSInvokable]
+    public async Task NotifyTorn()
+    {
+        if (_disposed) return;
+        _ready = false;
+        _status = L["ReceiptPrinter.Torn"];
+        StateHasChanged();
+        await OnTear.InvokeAsync();
+    }
+
+    /// <summary>Invoked from the JS module while autoplaying: moves to the next receipt and resolves once it is rendered.</summary>
+    [JSInvokable]
+    public async Task RequestNext()
+    {
+        if (_disposed || !_hasContent) return;
+        _index++;
+        _ready = false;
+        OnParametersSet();
+        await AwaitRenderAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _rendered?.TrySetResult();
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

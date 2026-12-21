@@ -1,0 +1,73 @@
+@namespace Lumeo
+@inherits EnvelopeDesign
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<Envelope @attributes="EnvelopeParameters">
+    <EnvelopeSleeve />
+    <EnvelopeEmblem ChildContent="@CenterIcon" />
+    <EnvelopeTitle ChildContent="@Text(SleeveTitle)" Subtitle="@SleeveSubtitle" />
+    <EnvelopeCard Class="@CardClass">
+        <EnvelopeFront>
+            @if (Has(TicketTitle) || Has(TrainCompany))
+            {
+                <EnvelopeBand Aside="@Text(TrainCompany)">@TicketTitle</EnvelopeBand>
+            }
+            <EnvelopeStat Label="@L["Envelope.Passenger"]" Value="@PassengerName" />
+            @if (Has(RouteText))
+            {
+                <span class="lumeo-envelope-route">@RouteText</span>
+            }
+            <span class="lumeo-envelope-row">
+                <EnvelopeStat Label="@L["Envelope.Date"]" Value="@Date" />
+                <EnvelopeStat Label="@L["Envelope.Departs"]" Value="@DepartureTime" />
+                <EnvelopeStat Label="@L["Envelope.Seat"]" Value="@SeatNumber" />
+                <EnvelopeStat Label="@L["Envelope.Train"]" Value="@TrainNumber" />
+            </span>
+        </EnvelopeFront>
+        <EnvelopeBack>
+            <EnvelopeTitle Class="lumeo-envelope-card-title lumeo-envelope-pad-top" ChildContent="@Text(Slogan)" />
+            <EnvelopeStatList Items="Metrics" />
+            @if (Has(BarcodeNumber) || Has(WebsiteUrl))
+            {
+                <EnvelopePerforation />
+                <EnvelopeBarcode Code="@BarcodeNumber" />
+                <EnvelopeLabel ChildContent="@Text(WebsiteUrl)" />
+            }
+        </EnvelopeBack>
+    </EnvelopeCard>
+</Envelope>
+
+@code {
+    /// <summary>The ticket type, in the band across the top of the front.</summary>
+    [Parameter] public string? TicketTitle { get; set; }
+
+    /// <summary>The passenger's name.</summary>
+    [Parameter] public string? PassengerName { get; set; }
+
+    /// <summary>The route, for example the two station names.</summary>
+    [Parameter] public string? RouteText { get; set; }
+
+    /// <summary>The travel date.</summary>
+    [Parameter] public string? Date { get; set; }
+
+    /// <summary>The departure time.</summary>
+    [Parameter] public string? DepartureTime { get; set; }
+
+    /// <summary>The seat.</summary>
+    [Parameter] public string? SeatNumber { get; set; }
+
+    /// <summary>The train number.</summary>
+    [Parameter] public string? TrainNumber { get; set; }
+
+    /// <summary>The operator, at the end of the front band.</summary>
+    [Parameter] public string? TrainCompany { get; set; }
+
+    /// <summary>A line of text on the back.</summary>
+    [Parameter] public string? Slogan { get; set; }
+
+    /// <summary>The number the back barcode is drawn from and prints.</summary>
+    [Parameter] public string? BarcodeNumber { get; set; }
+
+    /// <summary>A web address printed on the back.</summary>
+    [Parameter] public string? WebsiteUrl { get; set; }
+}

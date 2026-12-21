@@ -1,0 +1,243 @@
+@namespace Lumeo
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<CascadingValue Value="_context" IsFixed="false">
+    <button type="button"
+            class="@CssClass"
+            style="@StyleString"
+            data-slot="envelope"
+            data-stage="@StageName"
+            data-mode="@(InteractionMode == EnvelopeInteractionMode.AutoFlip ? "auto-flip" : "step-flip")"
+            data-variant="@(CardVariant == EnvelopeCardVariant.Ivory ? "ivory" : "adaptive")"
+            data-hovered="@(_hovered ? "true" : null)"
+            aria-label="@AccessibleName"
+            aria-expanded="@(IsOpen ? "true" : "false")"
+            @onclick="HandleClickAsync"
+            @onkeydown="HandleKeyDownAsync"
+            @onpointerenter="HandlePointerEnter"
+            @onpointerleave="HandlePointerLeave"
+            @attributes="_passThrough">
+        <span class="lumeo-envelope-frame">
+            <span class="@SleeveCssClass" data-slot="envelope-box">@ChildContent</span>
+            @if (ShowCaption)
+            {
+                <span class="lumeo-envelope-caption" aria-hidden="true">@CaptionText</span>
+            }
+        </span>
+    </button>
+</CascadingValue>
+
+@code {
+    /// <summary>Where the card is in its journey: tucked in the sleeve, slid out and on top, or flipped to its back.</summary>
+    public enum EnvelopeStage { Closed, Open, Flipped }
+
+    /// <summary>How clicks move the card.</summary>
+    public enum EnvelopeInteractionMode
+    {
+        /// <summary>Three clicks: slide out, flip to the back, tuck back in.</summary>
+        StepFlip,
+        /// <summary>Two clicks: the first slides the card out and flips it in one go, the second tucks it back in.</summary>
+        AutoFlip
+    }
+
+    /// <summary>How the card stock is coloured.</summary>
+    public enum EnvelopeCardVariant
+    {
+        /// <summary>Follows the theme, so it is light in light mode and dark in dark mode.</summary>
+        Adaptive,
+        /// <summary>Warm cardstock that stays the same in both modes.</summary>
+        Ivory
+    }
+
+    /// <summary>How a card face is coloured.</summary>
+    public enum EnvelopeFaceTone
+    {
+        /// <summary>The card stock (see <see cref="EnvelopeCardVariant"/>).</summary>
+        Paper,
+        /// <summary>The accent fill.</summary>
+        Fill,
+        /// <summary>A dark face in both modes.</summary>
+        Dark
+    }
+
+    /// <summary>Ready-made accent colour sets. Each one only switches the CSS variables listed on the docs page.</summary>
+    public enum EnvelopePreset { None, Emerald, Indigo, Rose, Lavender, Zinc }
+
+    /// <summary>
+    /// What the parts read from the envelope. <see cref="Open"/> is true in both the slid-out and the flipped stage.
+    /// <see cref="ToggleAsync"/> advances the stage exactly like a click on the envelope.
+    /// </summary>
+    public record EnvelopeContext(EnvelopeStage Stage, bool Hovered, EnvelopeInteractionMode InteractionMode, Func<Task> ToggleAsync)
+    {
+        /// <summary>True once the card has left the sleeve (slid out or flipped).</summary>
+        public bool Open => Stage != EnvelopeStage.Closed;
+    }
+
+    /// <summary>The sleeve, the card and their parts.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Whether a click needs three steps (slide, flip, close) or two (slide and flip, close). Defaults to <see cref="EnvelopeInteractionMode.StepFlip"/>.</summary>
+    [Parameter] public EnvelopeInteractionMode InteractionMode { get; set; } = EnvelopeInteractionMode.StepFlip;
+
+    /// <summary>Pixels the card shows past the sleeve edge at rest. Capped at 14% of the sleeve width. Defaults to 38.</summary>
+    [Parameter] public double InitialPeek { get; set; } = 38;
+
+    /// <summary>Pixels the card slides out on hover. Capped at 30% of the sleeve width. Defaults to 88.</summary>
+    [Parameter] public double HoverPeek { get; set; } = 88;
+
+    /// <summary>Card stock colours. Defaults to <see cref="EnvelopeCardVariant.Adaptive"/>.</summary>
+    [Parameter] public EnvelopeCardVariant CardVariant { get; set; } = EnvelopeCardVariant.Adaptive;
+
+    /// <summary>Ready-made accent colour set. <see cref="EnvelopePreset.None"/> uses the theme primary.</summary>
+    [Parameter] public EnvelopePreset Preset { get; set; } = EnvelopePreset.None;
+
+    /// <summary>Accessible name of the envelope. The caption ("Tap to open") is added after it. Defaults to the localised "Envelope".</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Shows the small caption under the sleeve. Defaults to true.</summary>
+    [Parameter] public bool ShowCaption { get; set; } = true;
+
+    /// <summary>Starts with the card already out on the sleeve (uncontrolled).</summary>
+    [Parameter] public bool DefaultOpen { get; set; }
+
+    /// <summary>Whether the card is out. Uncontrolled by default; bind <see cref="OpenChanged"/> (<c>@@bind-Open</c>) for controlled use.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Two-way callback for <see cref="Open"/>. Binding it switches the component to controlled mode.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Called when the card starts to open or to go back in.</summary>
+    [Parameter] public EventCallback<bool> OnOpenChange { get; set; }
+
+    /// <summary>Additional CSS classes for the outer button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Additional CSS classes for the sleeve box.</summary>
+    [Parameter] public string? SleeveClass { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root button element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private EnvelopeStage _stage;
+    private bool _hovered;
+    private bool _initialized;
+    private bool _lastOpenParam;
+    private EnvelopeContext _context = default!;
+    private Func<Task>? _toggle;
+    private string? _userStyle;
+    private Dictionary<string, object>? _passThrough;
+
+    private bool IsOpen => _stage != EnvelopeStage.Closed;
+    private EnvelopeStage OpenStage => InteractionMode == EnvelopeInteractionMode.AutoFlip ? EnvelopeStage.Flipped : EnvelopeStage.Open;
+
+    protected override void OnParametersSet()
+    {
+        if (!_initialized)
+        {
+            _initialized = true;
+            _lastOpenParam = Open;
+            if (Open) _stage = OpenStage;
+            else if (DefaultOpen) _stage = EnvelopeStage.Open;
+        }
+        else if (Open != _lastOpenParam)
+        {
+            // The parent drove the value: follow it (closing always resets to the sleeve).
+            _lastOpenParam = Open;
+            if (Open && !IsOpen) _stage = OpenStage;
+            else if (!Open) _stage = EnvelopeStage.Closed;
+        }
+        _userStyle = null;
+        _passThrough = AdditionalAttributes;
+        var styleKey = AdditionalAttributes?.Keys.FirstOrDefault(k => string.Equals(k, "style", StringComparison.OrdinalIgnoreCase));
+        if (styleKey is not null)
+        {
+            _userStyle = AdditionalAttributes![styleKey]?.ToString();
+            _passThrough = AdditionalAttributes.Where(a => a.Key != styleKey).ToDictionary(a => a.Key, a => a.Value);
+        }
+        _context = BuildContext();
+    }
+
+    private EnvelopeContext BuildContext() => new(_stage, _hovered, InteractionMode, _toggle ??= ToggleAsync);
+
+    private string StageName => _stage switch
+    {
+        EnvelopeStage.Open => "open",
+        EnvelopeStage.Flipped => "flipped",
+        _ => "closed"
+    };
+
+    private string PresetClass => Preset switch
+    {
+        EnvelopePreset.Emerald => "lumeo-envelope-emerald",
+        EnvelopePreset.Indigo => "lumeo-envelope-indigo",
+        EnvelopePreset.Rose => "lumeo-envelope-rose",
+        EnvelopePreset.Lavender => "lumeo-envelope-lavender",
+        EnvelopePreset.Zinc => "lumeo-envelope-zinc",
+        _ => ""
+    };
+
+    private string CssClass => Cx.Merge("lumeo-envelope", PresetClass, Class);
+    private string SleeveCssClass => Cx.Merge("lumeo-envelope-box", SleeveClass);
+
+    // Pixel numbers only. The caps (14% / 30% of the sleeve) are applied in CSS with min(), where the sleeve width is known.
+    // A caller's own style attribute (for example colour variables) is appended instead of replacing the peek variables.
+    private string StyleString => FormattableString.Invariant(
+        $"--lumeo-envelope-initial-peek: {Math.Clamp(InitialPeek, 0, 400):0.##}px; --lumeo-envelope-hover-peek: {Math.Clamp(HoverPeek, 0, 600):0.##}px;")
+        + (string.IsNullOrWhiteSpace(_userStyle) ? "" : " " + _userStyle);
+
+    private string CaptionText => _stage switch
+    {
+        EnvelopeStage.Closed => L["Envelope.TapToOpen"],
+        EnvelopeStage.Open => L["Envelope.TapToFlip"],
+        _ => L["Envelope.TapToClose"]
+    };
+
+    private string AccessibleName => $"{(string.IsNullOrWhiteSpace(Label) ? L["Envelope.Label"] : Label)}. {CaptionText}";
+
+    /// <summary>The stage a click moves to.</summary>
+    internal static EnvelopeStage Next(EnvelopeStage stage, EnvelopeInteractionMode mode) => (mode, stage) switch
+    {
+        (EnvelopeInteractionMode.AutoFlip, EnvelopeStage.Closed) => EnvelopeStage.Flipped,
+        (EnvelopeInteractionMode.AutoFlip, _) => EnvelopeStage.Closed,
+        (_, EnvelopeStage.Closed) => EnvelopeStage.Open,
+        (_, EnvelopeStage.Open) => EnvelopeStage.Flipped,
+        _ => EnvelopeStage.Closed
+    };
+
+    /// <summary>Advances the card one step, like a click.</summary>
+    public Task ToggleAsync() => MoveToAsync(Next(_stage, InteractionMode));
+
+    /// <summary>Tucks the card back into the sleeve. Does nothing when it is already in.</summary>
+    public Task CloseAsync() => MoveToAsync(EnvelopeStage.Closed);
+
+    private async Task MoveToAsync(EnvelopeStage target)
+    {
+        if (target == _stage) return;
+        var wasOpen = IsOpen;
+        _stage = target;
+        _context = BuildContext();
+        if (IsOpen != wasOpen)
+        {
+            // Only a bound Open follows the component; a one-off Open="true" must not re-open it on the next parent render.
+            if (OpenChanged.HasDelegate) _lastOpenParam = IsOpen;
+            await OpenChanged.InvokeAsync(IsOpen);
+            await OnOpenChange.InvokeAsync(IsOpen);
+        }
+        StateHasChanged();
+    }
+
+    private Task HandleClickAsync() => ToggleAsync();
+
+    // Enter and Space reach HandleClickAsync as the native button click; only Escape needs handling here.
+    private Task HandleKeyDownAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private void HandlePointerEnter() => SetHovered(true);
+    private void HandlePointerLeave() => SetHovered(false);
+
+    private void SetHovered(bool value)
+    {
+        if (_hovered == value) return;
+        _hovered = value;
+        _context = BuildContext();
+    }
+}

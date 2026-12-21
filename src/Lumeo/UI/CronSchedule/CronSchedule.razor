@@ -1,0 +1,156 @@
+@namespace Lumeo
+@using System.Globalization
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div data-slot="cron-schedule"
+     data-state="@(_expression is null ? "invalid" : "valid")"
+     role="group"
+     aria-label="@(Title ?? L["CronSchedule.Label"])"
+     class="@CssClass"
+     @attributes="AdditionalAttributes">
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <div data-slot="cron-schedule-title" class="lumeo-cron-title">@Title</div>
+    }
+
+    @if (_expression is null)
+    {
+        <div data-slot="cron-schedule-error" role="alert" class="lumeo-cron-error">
+            <SvgGlyph Svg="@(LumeoIcons.CircleAlert)" class="lumeo-cron-error-icon" aria-hidden="true" />
+            <div>
+                <div class="lumeo-cron-error-title">@L["CronSchedule.Invalid"]</div>
+                <div data-slot="cron-schedule-error-message" class="lumeo-cron-error-text">@_errorMessage</div>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Expression))
+        {
+            <code data-slot="cron-schedule-expression" class="lumeo-cron-expression">@Expression</code>
+        }
+    }
+    else
+    {
+        <p data-slot="cron-schedule-summary" class="lumeo-cron-summary">@_summary</p>
+        <code data-slot="cron-schedule-expression" class="lumeo-cron-expression">@_expression.Text</code>
+
+        @if (ShowFields)
+        {
+        <dl data-slot="cron-schedule-fields" class="lumeo-cron-fields" aria-label="@L["CronSchedule.Fields"]">
+            @foreach (var field in _expression.Fields)
+            {
+                <div data-slot="cron-schedule-field" data-field="@FieldAttr(field.Kind)" class="lumeo-cron-field">
+                    <dt class="lumeo-cron-field-name">@_describer!.FieldName(field.Kind)</dt>
+                    <dd class="lumeo-cron-field-body">
+                        <code class="lumeo-cron-field-token">@field.Token</code>
+                        <span class="lumeo-cron-field-meaning">@_describer!.DescribeField(field)</span>
+                    </dd>
+                </div>
+            }
+        </dl>
+        }
+
+        @if (_effectiveNextRuns > 0)
+        {
+            <div data-slot="cron-schedule-next" class="lumeo-cron-next">
+                <div class="lumeo-cron-next-title">@L["CronSchedule.NextRuns"]</div>
+                @if (_runs.Count == 0)
+                {
+                    <p class="lumeo-cron-next-empty">@L["CronSchedule.NoNextRuns", CronExpression.SearchHorizonYears.ToString(EffectiveCulture)]</p>
+                }
+                else
+                {
+                    <ol class="lumeo-cron-next-list">
+                        @foreach (var run in _runs)
+                        {
+                            <li data-slot="cron-schedule-run">
+                                <time datetime="@run.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)">@FormatRun(run)</time>
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>The largest value <see cref="ShowNextRuns"/> is honoured for; larger values are clamped to it.</summary>
+    public const int MaxNextRuns = 50;
+
+    /// <summary>A standard 5-field cron expression such as <c>0 9 * * 1-5</c>. Null or invalid values render an error state instead of throwing.</summary>
+    [Parameter] public string? Expression { get; set; }
+
+    /// <summary>Optional heading shown in the header. Also used as the accessible name of the group.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>How many upcoming run times to list. Default 0 (hidden). Clamped to 0..50.</summary>
+    [Parameter] public int ShowNextRuns { get; set; }
+
+    /// <summary>Show the per-field breakdown (raw token and meaning of minute, hour, day of month, month and day of week). Default true; turn it off for a compact summary-only display.</summary>
+    [Parameter] public bool ShowFields { get; set; } = true;
+
+    /// <summary>The moment the next runs are computed from. Defaults to the current time. The clock reading and offset of this value are used as-is, so the list is deterministic.</summary>
+    [Parameter] public DateTimeOffset? ReferenceDate { get; set; }
+
+    /// <summary>Culture used for dates, times, month and weekday names. Defaults to <see cref="CultureInfo.CurrentCulture"/>.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    /// <summary>Optional custom format string for the listed run times (a standard or custom .NET date/time format). Defaults to the culture's long date with short time.</summary>
+    [Parameter] public string? NextRunFormat { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private CronExpression? _expression;
+    private string? _errorMessage;
+    private string? _summary;
+    private CronDescriber? _describer;
+    private IReadOnlyList<DateTimeOffset> _runs = Array.Empty<DateTimeOffset>();
+    private int _effectiveNextRuns;
+
+    private CultureInfo EffectiveCulture => Culture ?? CultureInfo.CurrentCulture;
+
+    private string CssClass => Cx.Merge("lumeo-cron", Class);
+
+    protected override void OnParametersSet()
+    {
+        _describer = new CronDescriber(L, EffectiveCulture);
+        _effectiveNextRuns = Math.Clamp(ShowNextRuns, 0, MaxNextRuns);
+
+        if (CronExpression.TryParse(Expression, out var parsed, out var error))
+        {
+            _expression = parsed;
+            _errorMessage = null;
+            _summary = _describer.Summary(parsed!);
+            _runs = _effectiveNextRuns > 0
+                ? parsed!.GetNextOccurrences(ReferenceDate ?? DateTimeOffset.Now, _effectiveNextRuns)
+                : Array.Empty<DateTimeOffset>();
+        }
+        else
+        {
+            _expression = null;
+            _summary = null;
+            _errorMessage = _describer.ErrorMessage(error!);
+            _runs = Array.Empty<DateTimeOffset>();
+        }
+    }
+
+    private string FormatRun(DateTimeOffset run)
+    {
+        var culture = EffectiveCulture;
+        return string.IsNullOrEmpty(NextRunFormat)
+            ? run.DateTime.ToString("f", culture)
+            : run.DateTime.ToString(NextRunFormat, culture);
+    }
+
+    private static string FieldAttr(CronFieldKind kind) => kind switch
+    {
+        CronFieldKind.Minute => "minute",
+        CronFieldKind.Hour => "hour",
+        CronFieldKind.DayOfMonth => "day-of-month",
+        CronFieldKind.Month => "month",
+        _ => "day-of-week",
+    };
+}

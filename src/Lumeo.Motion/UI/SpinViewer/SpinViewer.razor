@@ -1,0 +1,335 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="spin-viewer"
+     data-state="@(_hasModel ? "loading" : "empty")"
+     role="group"
+     tabindex="0"
+     aria-label="@EffectiveAriaLabel">
+    <canvas class="lumeo-spin-floor" aria-hidden="true"></canvas>
+    <canvas class="lumeo-spin-gl" aria-hidden="true"></canvas>
+    <span class="lumeo-spin-probe" aria-hidden="true"></span>
+    <div class="lumeo-spin-pins">
+        @foreach (var pin in _pins)
+        {
+            <div class="lumeo-spin-pin" data-p="@pin.Position" data-n="@pin.Normal" data-hidden>
+                <button type="button" class="lumeo-spin-pin-btn" aria-label="@pin.Label">
+                    <span class="lumeo-spin-pin-dot" aria-hidden="true"></span>
+                </button>
+                <div id="@pin.CardId" class="lumeo-spin-pin-card" role="group" aria-labelledby="@(pin.CardId)-t" hidden>
+                    <div id="@(pin.CardId)-t" class="lumeo-spin-pin-title">@pin.Label</div>
+                    @if (!string.IsNullOrWhiteSpace(pin.Description))
+                    {
+                        <div class="lumeo-spin-pin-desc">@pin.Description</div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    @if (!_hasModel)
+    {
+        <div class="lumeo-spin-placeholder">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+                <path d="M3.3 7.5L12 12.5l8.7-5M12 22V12.5" />
+            </svg>
+            <span>@L["SpinViewer.Placeholder"]</span>
+        </div>
+    }
+    @if (EffectiveHint.Length > 0)
+    {
+        <div class="lumeo-spin-hint" aria-hidden="true">@EffectiveHint</div>
+    }
+    <div class="lumeo-spin-status" role="status"></div>
+    <div class="lumeo-spin-live" aria-live="polite" aria-atomic="true"></div>
+</div>
+
+@code {
+    /// <summary>One pinned note on the model.</summary>
+    /// <param name="Label">Accessible name of the pin and the title of its card.</param>
+    /// <param name="Position">The pin's <c>[x, y, z]</c> in the model's own units (as authored in the glTF file).</param>
+    /// <param name="Normal">The direction the surface faces <c>[x, y, z]</c>. The pin fades out when that direction turns away from the camera. Omit it for a pin that is always visible.</param>
+    /// <param name="Description">Optional text under the label in the card the pin opens.</param>
+    public sealed record Hotspot(string Label, double[] Position, double[]? Normal = null, string? Description = null);
+
+    /// <summary>
+    /// URL of the model: a <c>.glb</c> file, or a <c>.gltf</c> file with embedded <c>data:</c> buffers or buffers next to it.
+    /// It is centred, scaled to fit and put on a turntable. Defaults to null, which shows an empty stage with a placeholder.
+    /// </summary>
+    [Parameter] public string? Model { get; set; }
+
+    /// <summary>Pins fixed to points on the model. At most 24 are shown; entries without a finite 3-component position are skipped.</summary>
+    [Parameter] public IReadOnlyList<Hotspot>? Hotspots { get; set; }
+
+    /// <summary>Angle in degrees the model faces first. Defaults to -32.</summary>
+    [Parameter] public double Start { get; set; } = -32;
+
+    /// <summary>Flips the direction of dragging, keyboard turning and autoplay.</summary>
+    [Parameter] public bool Reverse { get; set; }
+
+    /// <summary>How far the model turns per pixel dragged; 1 turns it once across the full width. Clamped to 0.05 to 10. Defaults to 1.</summary>
+    [Parameter] public double Sensitivity { get; set; } = 1;
+
+    /// <summary>A quick flick keeps the model turning and slowing down. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Inertia { get; set; } = true;
+
+    /// <summary>Turns slowly on its own while nobody is touching it. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Autoplay { get; set; } = true;
+
+    /// <summary>Degrees per second while turning on its own. Clamped to 0 to 720. Defaults to 22.</summary>
+    [Parameter] public double AutoplaySpeed { get; set; } = 22;
+
+    /// <summary>Milliseconds after the last interaction before it starts turning on its own again. Clamped to 0 to 60000. Defaults to 2600.</summary>
+    [Parameter] public int Resume { get; set; } = 2600;
+
+    /// <summary>How far the camera looks down on the model, in degrees. Clamped to -20 to 80. Defaults to 16.</summary>
+    [Parameter] public double Tilt { get; set; } = 16;
+
+    /// <summary>Frames the model closer (above 1) or further away (below 1). Clamped to 0.25 to 4. Defaults to 1.</summary>
+    [Parameter] public double Zoom { get; set; } = 1;
+
+    /// <summary>Overall brightness of the lighting. Clamped to 0 to 4. Defaults to 1.</summary>
+    [Parameter] public double Exposure { get; set; } = 1;
+
+    /// <summary>A turntable of fine ticks around the model, with a dot marking its front. Defaults to true.</summary>
+    [Parameter] public bool Ring { get; set; } = true;
+
+    /// <summary>Soft contact shadow under the model. Defaults to true.</summary>
+    [Parameter] public bool Shadow { get; set; } = true;
+
+    /// <summary>Small hint shown until the first interaction. Null uses the localised "Drag to spin"; an empty string hides it.</summary>
+    [Parameter] public string? Hint { get; set; }
+
+    /// <summary>Width to height ratio of the viewer. Clamped to 0.25 to 4. Defaults to 4 / 3.</summary>
+    [Parameter] public double Aspect { get; set; } = 4.0 / 3.0;
+
+    /// <summary>The model spins into view and settles once it has loaded. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Intro { get; set; } = true;
+
+    /// <summary>Degrees turned by one Left/Right arrow key press (three times that with Shift). Clamped to 1 to 90. Defaults to 10.</summary>
+    [Parameter] public double KeyboardStep { get; set; } = 10;
+
+    /// <summary>Accessible name of the viewer. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Called as the model turns with its angle, 0 to 359. At most about 12 times per second and never re-entrantly.</summary>
+    [Parameter] public EventCallback<int> OnAngle { get; set; }
+
+    /// <summary>Called once the model is loaded and shown.</summary>
+    [Parameter] public EventCallback OnLoad { get; set; }
+
+    /// <summary>Called when the model cannot be shown, with <c>load</c>, <c>size</c>, <c>unsupported</c> or <c>webgl</c>.</summary>
+    [Parameter] public EventCallback<string> OnError { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal const int MaxHotspots = 24;
+
+    private record PinView(string Label, string? Description, string Position, string? Normal, string CardId);
+
+    private readonly string _id = "lumeo-spin-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<SpinViewer>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private string? _sentSignature;
+    private bool _hasModel;
+    private List<PinView> _pins = new();
+
+    private string CssClass => Cx.Merge("lumeo-spin-viewer", Class);
+
+    private string EffectiveAriaLabel => AriaLabel ?? L["SpinViewer.AriaLabel"];
+
+    private string EffectiveHint => Hint ?? L["SpinViewer.Hint"];
+
+    private static double Finite(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    private double EffectiveAspect => Finite(Aspect, 4.0 / 3.0) is var a && a > 0 ? Math.Clamp(a, 0.25, 4) : 4.0 / 3.0;
+
+    private string StyleString
+    {
+        get
+        {
+            var mine = "--lumeo-spin-viewer-aspect:" + EffectiveAspect.ToString("0.####", CultureInfo.InvariantCulture) + ";";
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var s) && s is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        _hasModel = !string.IsNullOrWhiteSpace(Model);
+        var list = new List<PinView>();
+        if (Hotspots is not null)
+        {
+            var i = 0;
+            foreach (var h in Hotspots)
+            {
+                if (list.Count >= MaxHotspots) break;
+                i++;
+                if (h is null || !IsVec3(h.Position)) continue;
+                var normal = h.Normal is not null && IsVec3(h.Normal) ? Vec(h.Normal) : null;
+                list.Add(new PinView(h.Label ?? string.Empty, h.Description, Vec(h.Position), normal, $"{_id}-pin-{i}"));
+            }
+        }
+        _pins = list;
+    }
+
+    private static bool IsVec3(double[]? v) => v is { Length: 3 } && double.IsFinite(v[0]) && double.IsFinite(v[1]) && double.IsFinite(v[2]);
+
+    private static string Vec(double[] v) => string.Join(',', v.Select(x => x.ToString("R", CultureInfo.InvariantCulture)));
+
+    /// <summary>The options object sent to the JS module (clamped here so a bad parameter never reaches the renderer).</summary>
+    internal Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["model"] = _hasModel ? Model!.Trim() : null,
+        ["start"] = Finite(Start, -32),
+        ["reverse"] = Reverse,
+        ["sensitivity"] = Math.Clamp(Finite(Sensitivity, 1), 0.05, 10),
+        ["inertia"] = Inertia,
+        ["autoplay"] = Autoplay,
+        ["autoplaySpeed"] = Math.Clamp(Finite(AutoplaySpeed, 22), 0, 720),
+        ["resume"] = Math.Clamp(Resume, 0, 60000),
+        ["tilt"] = Math.Clamp(Finite(Tilt, 16), -20, 80),
+        ["zoom"] = Math.Clamp(Finite(Zoom, 1), 0.25, 4),
+        ["exposure"] = Math.Clamp(Finite(Exposure, 1), 0, 4),
+        ["ring"] = Ring,
+        ["shadow"] = Shadow,
+        ["intro"] = Intro,
+        ["step"] = Math.Clamp(Finite(KeyboardStep, 10), 1, 90),
+        ["reportAngle"] = OnAngle.HasDelegate,
+        ["reportEvents"] = OnLoad.HasDelegate || OnError.HasDelegate,
+        ["strings"] = new Dictionary<string, string>
+        {
+            ["loading"] = L["SpinViewer.Loading"],
+            ["errorLoad"] = L["SpinViewer.ErrorLoad"],
+            ["errorTooLarge"] = L["SpinViewer.ErrorTooLarge"],
+            ["errorUnsupported"] = L["SpinViewer.ErrorUnsupported"],
+            ["errorWebGl"] = L["SpinViewer.ErrorWebGl"],
+            ["degrees"] = L["SpinViewer.Degrees"],
+        },
+    };
+
+    private string Signature(Dictionary<string, object?> o)
+    {
+        var strings = (Dictionary<string, string>)o["strings"]!;
+        return string.Join('|', o.Where(kv => kv.Key != "strings").Select(kv => kv.Key + "=" + Convert.ToString(kv.Value, CultureInfo.InvariantCulture)))
+            + "|" + string.Join('|', strings.Select(kv => kv.Value))
+            + "|" + string.Join(';', _pins.Select(p => p.Label + p.Position + p.Normal));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                if (!_hasModel) return;                       // an empty stage needs no renderer
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/spin-viewer.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig == _sentSignature) return;
+            _sentSignature = sig;
+            await _module!.InvokeVoidAsync("configure", _el, next);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            // The module could not be imported or initialised: leave the stage as it is instead of crashing the renderer.
+            Console.Error.WriteLine($"[Lumeo SpinViewer] {ex.Message}");
+        }
+    }
+
+    /// <summary>Turns the model to an angle in degrees, the short way round, with easing. Completes when it arrives (or is interrupted by a drag).</summary>
+    public async Task SpinToAsync(double degrees)
+    {
+        if (double.IsFinite(degrees)) await CallAsync("spinTo", degrees);
+    }
+
+    /// <summary>Starts turning on its own right away, even when <see cref="Autoplay"/> is false. Has no effect with prefers-reduced-motion.</summary>
+    public Task PlayAsync() => CallAsync("play");
+
+    /// <summary>Stops turning on its own until <see cref="PlayAsync"/> or <see cref="ResetAsync"/> is called.</summary>
+    public Task PauseAsync() => CallAsync("pause");
+
+    /// <summary>Eases back to <see cref="Start"/> and restores the <see cref="Autoplay"/> setting.</summary>
+    public Task ResetAsync() => CallAsync("reset");
+
+    private async Task CallAsync(string method, params object?[] extra)
+    {
+        if (!_initialized || _disposed || _module is null) return;
+        try { await _module.InvokeVoidAsync(method, [_el, .. extra]); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Invoked from the JS module while the model turns.</summary>
+    [JSInvokable]
+    public async Task NotifyAngle(int degrees)
+    {
+        if (_disposed) return;
+        await OnAngle.InvokeAsync(Math.Clamp(degrees, 0, 359));
+    }
+
+    /// <summary>Invoked from the JS module once the model is shown.</summary>
+    [JSInvokable]
+    public async Task NotifyLoaded()
+    {
+        if (_disposed) return;
+        await OnLoad.InvokeAsync();
+    }
+
+    /// <summary>Invoked from the JS module when the model cannot be shown.</summary>
+    [JSInvokable]
+    public async Task NotifyError(string code)
+    {
+        if (_disposed) return;
+        await OnError.InvokeAsync(code);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

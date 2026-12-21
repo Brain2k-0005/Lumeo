@@ -1,0 +1,209 @@
+@page "/components/orbiting-icons"
+@using Lumeo.Icons
+
+<PageTitle>OrbitingIcons — Lumeo</PageTitle>
+
+<PageHeader Title="OrbitingIcons" Description="A set of items travelling around a circular path with your content in the middle. The items stay upright while they turn, the ring is optional, and the whole thing runs in CSS." />
+
+<InstallUsage Component="OrbitingIcons" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Hero or empty-state artwork that shows a product surrounded by the tools, brands or people it connects to.</li>
+        <li>An integrations section: the centre names the product, the orbit lists what it works with.</li>
+        <li>Items are spaced evenly on the ring, so adding or removing one needs no layout work. At most 64 are drawn.</li>
+        <li>For a second ring, put another <code class="text-xs bg-muted px-1 py-0.5 rounded">OrbitingIcons</code> in the centre. For a straight band of items use <a href="/components/marquee" class="text-primary hover:underline">Marquee</a>.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Icons around a centre" Description="Items are an ordinary list, ItemTemplate draws each one and ChildContent fills the middle." Code="@_basicCode">
+        <div class="flex justify-center py-4">
+            <OrbitingIcons Items="@_icons" Radius="110" ItemSize="26" Duration="24" Label="Apps that connect to the hub">
+                <ItemTemplate Context="icon"><SvgGlyph Svg="@icon" class="h-full w-full" /></ItemTemplate>
+                <ChildContent>
+                    <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                        <SvgGlyph Svg="@(Lucide.Globe)" class="h-8 w-8" />
+                    </div>
+                </ChildContent>
+            </OrbitingIcons>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Two rings" Description="A second OrbitingIcons inside the first makes an inner ring. Turn it the other way for contrast." Code="@_nestedCode">
+        <div class="flex justify-center py-4">
+            <OrbitingIcons Items="@_icons" Radius="120" ItemSize="24" Duration="32">
+                <ItemTemplate Context="icon"><SvgGlyph Svg="@icon" class="h-full w-full" /></ItemTemplate>
+                <ChildContent>
+                    <OrbitingIcons Items="@_innerIcons" Radius="58" ItemSize="20" Duration="18" Direction="OrbitDirection.CounterClockwise">
+                        <ItemTemplate Context="icon"><SvgGlyph Svg="@icon" class="h-full w-full" /></ItemTemplate>
+                        <ChildContent>
+                            <span class="text-sm font-semibold text-foreground">Hub</span>
+                        </ChildContent>
+                    </OrbitingIcons>
+                </ChildContent>
+            </OrbitingIcons>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Any content as an item" Description="Items can be render fragments, so a badge, an avatar or text works as well as an icon. This one has no ring and pauses under the pointer." Code="@_fragmentCode">
+        <div class="flex justify-center py-4">
+            <OrbitingIcons Items="@_chips" Radius="100" ItemSize="56" Duration="30" ShowRing="false" PauseOnHover="true">
+                <ChildContent>
+                    <span class="text-sm text-muted-foreground">Hover to pause</span>
+                </ChildContent>
+            </OrbitingIcons>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Interactive items" Description="Set Interactive when the items are buttons or links. They are then exposed to assistive technology, and the orbit stops while one has focus or the pointer is over it." Code="@_interactiveCode">
+        <div class="flex justify-center py-4">
+            <OrbitingIcons Items="@_buttons" Radius="90" ItemSize="36" Duration="26" Interactive="true" PauseOnHover="true" Label="Pick a channel">
+                <ItemTemplate Context="b">
+                    <button type="button" class="flex h-full w-full items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label="@b.Name" @onclick="@(() => _picked = b.Name)">
+                        <SvgGlyph Svg="@b.Icon" class="h-4 w-4" />
+                    </button>
+                </ItemTemplate>
+                <ChildContent>
+                    <span class="text-sm text-muted-foreground">@(_picked ?? "None picked")</span>
+                </ChildContent>
+            </OrbitingIcons>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Direction, speed and size" Description="Duration is the seconds for one revolution. Size overrides the square the component takes; Paused freezes it." Code="@_variantsCode">
+        <Flex Gap="6" Wrap="true" Align="center" Justify="center">
+            <OrbitingIcons Items="@_innerIcons" Radius="60" ItemSize="18" Duration="8">
+                <ItemTemplate Context="icon"><SvgGlyph Svg="@icon" class="h-full w-full" /></ItemTemplate>
+            </OrbitingIcons>
+            <OrbitingIcons Items="@_innerIcons" Radius="60" ItemSize="18" Duration="8" Direction="OrbitDirection.CounterClockwise">
+                <ItemTemplate Context="icon"><SvgGlyph Svg="@icon" class="h-full w-full" /></ItemTemplate>
+            </OrbitingIcons>
+            <OrbitingIcons Items="@_innerIcons" Radius="60" ItemSize="18" Paused="true">
+                <ItemTemplate Context="icon"><SvgGlyph Svg="@icon" class="h-full w-full" /></ItemTemplate>
+            </OrbitingIcons>
+        </Flex>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="accessibility" Level="2" Class="scroll-mt-20">Accessibility and motion</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The orbiting items are decoration by default and hidden from assistive technology. Name the group with <code class="text-xs bg-muted px-1 py-0.5 rounded">Label</code> when it carries meaning, and put the real information in the centre or in text next to it.</li>
+        <li>When the items are controls, set <code class="text-xs bg-muted px-1 py-0.5 rounded">Interactive</code>. They then keep their own roles and labels, are reachable with Tab, and the orbit holds still while one has focus.</li>
+        <li>With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> nothing moves: the items sit at their evenly spaced positions on the ring, upright.</li>
+        <li>No JavaScript is involved. The track turns and each item turns back by the same amount in CSS, so the page never re-renders per frame.</li>
+    </ul>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <p class="text-sm text-muted-foreground">There are no colour parameters. Set these CSS variables from your theme, your app CSS or a per-instance <code class="text-xs bg-muted px-1 py-0.5 rounded">style</code>; the sizes and timing live in parameters.</p>
+    <Table>
+        <TableHeader>
+            <TableRow>
+                <TableHead Class="w-[260px]">Variable</TableHead>
+                <TableHead Class="w-[220px]">Default</TableHead>
+                <TableHead>What it colours</TableHead>
+            </TableRow>
+        </TableHeader>
+        <TableBody>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-orbit-ring</TableCell><TableCell Class="font-mono text-xs">var(--color-border)</TableCell><TableCell>The orbit circle.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-orbit-item</TableCell><TableCell Class="font-mono text-xs">var(--color-foreground)</TableCell><TableCell>Icons and text inside the items.</TableCell></TableRow>
+            <TableRow><TableCell Class="font-mono text-xs">--lumeo-orbit-item-bg</TableCell><TableCell Class="font-mono text-xs">transparent</TableCell><TableCell>A round fill behind each item.</TableCell></TableRow>
+        </TableBody>
+    </Table>
+    <p class="text-sm text-muted-foreground">Example: <code class="text-xs bg-muted px-1 py-0.5 rounded">&lt;OrbitingIcons style="--lumeo-orbit-ring: var(--color-primary); --lumeo-orbit-item-bg: var(--color-card)" /&gt;</code></p>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">OrbitingIcons</Heading>
+            <PropsTable Slug="orbiting-icons" />
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/marquee" class="text-primary hover:underline">Marquee</a> — A straight band of items instead of a ring.</li>
+        <li><a href="/components/animated-beam" class="text-primary hover:underline">AnimatedBeam</a> — Draws a beam between a hub and the things around it.</li>
+        <li><a href="/components/text-path" class="text-primary hover:underline">TextPath</a> — Text that flows along a circle or curve.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _picked;
+
+    private readonly List<IconSource> _icons = new() { Lucide.Mail, Lucide.Camera, Lucide.Music, Lucide.Cloud, Lucide.Heart, Lucide.Star };
+    private readonly List<IconSource> _innerIcons = new() { Lucide.Bell, Lucide.Zap, Lucide.Rocket };
+
+    private record Channel(string Name, IconSource Icon);
+    private readonly List<Channel> _buttons = new()
+    {
+        new("Mail", Lucide.Mail), new("Camera", Lucide.Camera), new("Music", Lucide.Music), new("Cloud", Lucide.Cloud), new("Bell", Lucide.Bell)
+    };
+
+    private readonly List<RenderFragment> _chips = new[] { "Docs", "API", "Blog", "Chat", "Status" }
+        .Select(t => (RenderFragment)(b =>
+        {
+            b.OpenElement(0, "span");
+            b.AddAttribute(1, "class", "flex h-full w-full items-center justify-center rounded-full border border-border bg-card text-xs font-medium text-foreground");
+            b.AddContent(2, t);
+            b.CloseElement();
+        })).ToList();
+
+    private readonly string _basicCode = @"<OrbitingIcons Items=""_icons"" Radius=""110"" ItemSize=""26"" Duration=""24""
+               Label=""Apps that connect to the hub"">
+    <ItemTemplate Context=""icon""><SvgGlyph Svg=""@icon"" class=""h-full w-full"" /></ItemTemplate>
+    <ChildContent>
+        <div class=""flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground"">
+            <SvgGlyph Svg=""@(Lucide.Globe)"" class=""h-8 w-8"" />
+        </div>
+    </ChildContent>
+</OrbitingIcons>
+
+@code {
+    private readonly List<IconSource> _icons = new() { Lucide.Mail, Lucide.Camera, Lucide.Music, Lucide.Cloud, Lucide.Heart, Lucide.Star };
+}";
+
+    private readonly string _nestedCode = @"<OrbitingIcons Items=""_outer"" Radius=""120"" ItemSize=""24"" Duration=""32"">
+    <ItemTemplate Context=""icon""><SvgGlyph Svg=""@icon"" class=""h-full w-full"" /></ItemTemplate>
+    <ChildContent>
+        <OrbitingIcons Items=""_inner"" Radius=""58"" ItemSize=""20"" Duration=""18""
+                       Direction=""OrbitDirection.CounterClockwise"">
+            <ItemTemplate Context=""icon""><SvgGlyph Svg=""@icon"" class=""h-full w-full"" /></ItemTemplate>
+            <ChildContent><span class=""text-sm font-semibold"">Hub</span></ChildContent>
+        </OrbitingIcons>
+    </ChildContent>
+</OrbitingIcons>";
+
+    private readonly string _fragmentCode = @"<OrbitingIcons Items=""_chips"" Radius=""100"" ItemSize=""56"" ShowRing=""false"" PauseOnHover=""true"">
+    <ChildContent>Hover to pause</ChildContent>
+</OrbitingIcons>
+
+@code {
+    // Each item is a RenderFragment, so no ItemTemplate is needed.
+    private readonly List<RenderFragment> _chips = new[] { ""Docs"", ""API"", ""Blog"" }
+        .Select(t => (RenderFragment)(b => b.AddContent(0, t))).ToList();
+}";
+
+    private readonly string _interactiveCode = @"<OrbitingIcons Items=""_channels"" Radius=""90"" ItemSize=""36"" Interactive=""true"" PauseOnHover=""true""
+               Label=""Pick a channel"">
+    <ItemTemplate Context=""c"">
+        <button type=""button"" aria-label=""@c.Name"" @onclick=""@(() => _picked = c.Name)"">
+            <SvgGlyph Svg=""@c.Icon"" class=""h-4 w-4"" />
+        </button>
+    </ItemTemplate>
+</OrbitingIcons>";
+
+    private readonly string _variantsCode = @"<OrbitingIcons Items=""_icons"" Radius=""60"" ItemSize=""18"" Duration=""8"">...</OrbitingIcons>
+<OrbitingIcons Items=""_icons"" Radius=""60"" ItemSize=""18"" Duration=""8""
+               Direction=""OrbitDirection.CounterClockwise"">...</OrbitingIcons>
+<OrbitingIcons Items=""_icons"" Radius=""60"" ItemSize=""18"" Paused=""true"">...</OrbitingIcons>";
+}

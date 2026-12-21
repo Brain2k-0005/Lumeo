@@ -1,0 +1,219 @@
+@page "/components/rewrite-diff"
+
+<PageTitle>RewriteDiff — Lumeo</PageTitle>
+
+<PageHeader Title="RewriteDiff" Description="Review a rewrite word by word. The original and the suggestion are compared at word and punctuation boundaries; each change can be accepted or rejected, all of them at once, and the last decision can be undone." />
+
+<InstallUsage Component="RewriteDiff" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>An editor or assistant proposes a rewrite of a sentence or paragraph and the author decides edit by edit.</li>
+        <li>Short prose that is read as text. For line-by-line diffs of files or configuration use <a href="/components/diff-viewer" class="text-primary hover:underline">DiffViewer</a>.</li>
+        <li>Anywhere a screen reader user must hear each change ("Replace Friday with Thursday") and decide it from the keyboard.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="how-it-works" Level="3" Class="scroll-mt-20 text-sm">How the diff is made</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        Both texts are split into words, white-space runs and single punctuation characters, and diffed with the same Myers routine <code class="font-mono text-[13px]">DiffViewer</code> uses for lines.
+        A deleted word next to an inserted word is one replacement, and changes separated only by white space are grouped into one.
+        The text is never rendered as markup. Above 5,000 tokens on either side the whole text becomes one change instead of risking a long computation.
+        There is no sample text: without <code class="font-mono text-[13px]">Original</code> and <code class="font-mono text-[13px]">Suggestion</code> the component shows "No changes suggested".
+        Giving it a different <code class="font-mono text-[13px]">Original</code> or <code class="font-mono text-[13px]">Suggestion</code> starts a new review and drops the undo history.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Accept or reject each change" Code="@_codeBasic">
+        <div class="w-full min-w-0">
+            <RewriteDiff Original="@_original" Suggestion="@_suggestion"
+                         OnChange="@(s => _log = $"OnChange: remaining {s.Remaining}, text “{s.Text}”")"
+                         OnComplete="@(t => _done = t)" />
+            <Lumeo.Text Size="sm" Color="muted" Class="mt-3">@(_log ?? "OnChange: no decision yet")</Lumeo.Text>
+            <Lumeo.Text Size="sm" Color="muted">@(_done is null ? "OnComplete: not yet" : $"OnComplete: “{_done}”")</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Insertions, deletions and punctuation" Code="@_codeKinds">
+        <div class="w-full min-w-0">
+            <RewriteDiff Original="Thanks for your quick reply we will ship it soon"
+                         Suggestion="Thank you for the reply, we will ship it very soon." Title="Tone and punctuation" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="A new suggestion starts a new review" Code="@_codeReset">
+        <div class="w-full min-w-0">
+            <RewriteDiff Original="@_resetOriginal" Suggestion="@_resetSuggestions[_resetIndex]" />
+            <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" Class="mt-3"
+                    OnClick="@(() => _resetIndex = (_resetIndex + 1) % _resetSuggestions.Length)">Next suggestion</Button>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Size, speed and shape" Code="@_codeLayout">
+        <div class="w-full min-w-0">
+            <RewriteDiff Original="@_original" Suggestion="@_suggestion" Title="Review the rewrite"
+                         FontSize="19" Width="560" Radius="10" Duration="0" StrikeThrough="false" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Colours from the theme or from one instance" Code="@_codeColours">
+        <div class="w-full min-w-0">
+            <RewriteDiff Original="@_original" Suggestion="@_suggestion"
+                         style="--lumeo-rewrite-diff-added: var(--color-primary); --lumeo-rewrite-diff-removed: var(--color-warning-text); --lumeo-rewrite-diff-surface: var(--color-muted)" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Driven from code" Code="@_codeRef">
+        <div class="w-full min-w-0">
+            <RewriteDiff @ref="_ref" Original="@_original" Suggestion="@_suggestion" />
+            <div class="mt-3 flex flex-wrap gap-2">
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _ref!.AcceptAllAsync())">AcceptAllAsync</Button>
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _ref!.RejectAllAsync())">RejectAllAsync</Button>
+                <Button Variant="Button.ButtonVariant.Outline" Size="Button.ButtonSize.Sm" OnClick="@(() => _ref!.UndoAsync())">UndoAsync</Button>
+            </div>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="styling" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        There are no colour parameters. The colours are CSS variables with theme defaults: set them in your stylesheet to change every instance, or in a <code class="font-mono text-[13px]">style</code> attribute to change one.
+        Light and dark come from the theme. Sizes and timing are the parameters <code class="font-mono text-[13px]">FontSize</code>, <code class="font-mono text-[13px]">Duration</code>, <code class="font-mono text-[13px]">Width</code> and <code class="font-mono text-[13px]">Radius</code>.
+    </Lumeo.Text>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[600px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Variable</th>
+                    <th class="text-left p-3 font-medium text-foreground">Default</th>
+                    <th class="text-left p-3 font-medium text-foreground">Controls</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-rewrite-diff-added</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-success-text)</td><td class="p-3 text-muted-foreground">Proposed words and the done icon.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-rewrite-diff-removed</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-destructive)</td><td class="p-3 text-muted-foreground">Original words that are replaced or removed.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-rewrite-diff-surface</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-card)</td><td class="p-3 text-muted-foreground">Background of the outer surface.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">--lumeo-rewrite-diff-text</td><td class="p-3 font-mono text-xs text-muted-foreground">var(--color-card-foreground)</td><td class="p-3 text-muted-foreground">Primary text and the heading.</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+        <table class="w-full min-w-[480px] text-sm">
+            <thead>
+                <tr class="border-b border-border/40 bg-muted/40">
+                    <th class="text-left p-3 font-medium text-foreground">Key</th>
+                    <th class="text-left p-3 font-medium text-foreground">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border/40">
+                <tr><td class="p-3"><kbd>Tab</kbd></td><td class="p-3 text-muted-foreground">Moves into the changes (one stop) and out again.</td></tr>
+                <tr><td class="p-3"><kbd>Left</kbd> / <kbd>Up</kbd>, <kbd>Right</kbd> / <kbd>Down</kbd></td><td class="p-3 text-muted-foreground">Previous or next change. <kbd>Home</kbd> and <kbd>End</kbd> go to the first and last.</td></tr>
+                <tr><td class="p-3"><kbd>Enter</kbd> or <kbd>A</kbd></td><td class="p-3 text-muted-foreground">Accept the focused change. Focus moves to the next change that is still open.</td></tr>
+                <tr><td class="p-3"><kbd>Backspace</kbd>, <kbd>Delete</kbd> or <kbd>R</kbd></td><td class="p-3 text-muted-foreground">Reject the focused change.</td></tr>
+                <tr><td class="p-3"><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Z</kbd></td><td class="p-3 text-muted-foreground">Undo the last decision (or the last Accept all / Reject all).</td></tr>
+            </tbody>
+        </table>
+    </Stack>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Each change is a focusable group named "Replace X with Y", "Insert Y" or "Delete X", plus "accepted" or "rejected" once decided. The struck and added words themselves are hidden from the accessibility tree so nothing is read twice.</li>
+        <li>Every decision is announced in a polite live region with how many edits remain. The component is a labelled region named by its heading, which becomes "All edits reviewed" when nothing is left.</li>
+        <li>The buttons next to a change are for pointer and touch users; they are skipped by Tab because the keys above do the same.</li>
+        <li>A decided change shows only the wording that stays and loses its buttons. To change a decision press Undo, or use the keys on the change again.</li>
+        <li>Under <code class="font-mono text-[13px]">prefers-reduced-motion</code> the transitions are off, whatever <code class="font-mono text-[13px]">Duration</code> is.</li>
+    </ul>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">RewriteDiff</Heading>
+            <PropsTable Slug="rewrite-diff" />
+        </Stack>
+        <Stack Gap="3">
+            <Heading Level="3">Members and results</Heading>
+            <Stack Class="rounded-lg border border-border/40 overflow-x-auto">
+                <table class="w-full min-w-[600px] text-sm">
+                    <thead>
+                        <tr class="border-b border-border/40 bg-muted/40">
+                            <th class="text-left p-3 font-medium text-foreground">Member</th>
+                            <th class="text-left p-3 font-medium text-foreground">Type</th>
+                            <th class="text-left p-3 font-medium text-foreground">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border/40">
+                        <tr><td class="p-3 font-mono text-xs text-primary">ReviewState</td><td class="p-3 font-mono text-xs text-muted-foreground">record(Text, Remaining)</td><td class="p-3 text-muted-foreground">The argument of OnChange: the text so far and the number of edits still open.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">AcceptAllAsync()</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Accepts every open edit. One undo takes them all back.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">RejectAllAsync()</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Rejects every open edit.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">UndoAsync()</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Takes back the last decision; does nothing when there is none.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Text</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 text-muted-foreground">The text so far; open edits keep the original wording.</td></tr>
+                        <tr><td class="p-3 font-mono text-xs text-primary">Remaining</td><td class="p-3 font-mono text-xs text-muted-foreground">int</td><td class="p-3 text-muted-foreground">The number of edits without a decision.</td></tr>
+                    </tbody>
+                </table>
+            </Stack>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/diff-viewer" class="text-primary hover:underline">DiffViewer</a> — Line-by-line diff of files and configuration.</li>
+        <li><a href="/components/mention-text" class="text-primary hover:underline">MentionText</a> — Text with marked mentions.</li>
+    </ul>
+</div>
+
+@code {
+    private const string _original = "We can meet on Friday to review the design.";
+    private const string _suggestion = "We can meet on Thursday to finalize the design.";
+
+    private string? _log;
+    private string? _done;
+    private RewriteDiff? _ref;
+    private int _resetIndex;
+    private const string _resetOriginal = "The release goes out next week.";
+    private readonly string[] _resetSuggestions =
+    {
+        "The release ships next week, pending review.",
+        "Our release goes out on Monday.",
+        "The release went out last week.",
+    };
+
+    private readonly string _codeBasic = @"<RewriteDiff Original=""We can meet on Friday to review the design.""
+             Suggestion=""We can meet on Thursday to finalize the design.""
+             OnChange=""s => Log(s.Text, s.Remaining)""
+             OnComplete=""text => Save(text)"" />";
+
+    private readonly string _codeKinds = @"<RewriteDiff Original=""Thanks for your quick reply we will ship it soon""
+             Suggestion=""Thank you for the reply, we will ship it very soon.""
+             Title=""Tone and punctuation"" />";
+
+    private readonly string _codeReset = @"<RewriteDiff Original=""@original"" Suggestion=""@suggestions[index]"" />
+
+<Button OnClick=""() => index = (index + 1) % suggestions.Length"">Next suggestion</Button>";
+
+    private readonly string _codeLayout = @"<RewriteDiff Original=""@original"" Suggestion=""@suggestion""
+             Title=""Review the rewrite""
+             FontSize=""19"" Width=""560"" Radius=""10""
+             Duration=""0"" StrikeThrough=""false"" />";
+
+    private readonly string _codeColours = @"<RewriteDiff Original=""@original"" Suggestion=""@suggestion""
+             style=""--lumeo-rewrite-diff-added: var(--color-primary);
+                    --lumeo-rewrite-diff-removed: var(--color-warning-text);
+                    --lumeo-rewrite-diff-surface: var(--color-muted)"" />";
+
+    private readonly string _codeRef = @"<RewriteDiff @ref=""_ref"" Original=""@original"" Suggestion=""@suggestion"" />
+
+<Button OnClick=""() => _ref!.AcceptAllAsync()"">Accept all</Button>
+<Button OnClick=""() => _ref!.UndoAsync()"">Undo</Button>
+
+@code { RewriteDiff? _ref; }";
+}

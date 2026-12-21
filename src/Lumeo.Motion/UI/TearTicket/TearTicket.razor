@@ -1,0 +1,396 @@
+@namespace Lumeo
+@implements IAsyncDisposable
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject Lumeo.Services.ComponentInteropService Interop
+@inject Lumeo.Services.Localization.ILumeoLocalizer L
+
+<div @ref="_el"
+     @attributes="AdditionalAttributes"
+     class="@CssClass"
+     style="@StyleString"
+     data-slot="tear-ticket"
+     data-state="@(_torn ? "torn" : "idle")"
+     data-orientation="@(_shape.Vertical ? "vertical" : "horizontal")"
+     data-disabled="@(Disabled ? "true" : null)"
+     data-recenter="@(Recenter ? "true" : null)"
+     data-image="@(HasImage ? "true" : null)">
+    <div class="lumeo-tt-scale">
+        <div class="lumeo-tt-tilt">
+            <div class="lumeo-tt-piece lumeo-tt-body" data-piece="body">
+                @if (HasImage)
+                {
+                    <div class="lumeo-tt-art">
+                        <img class="lumeo-tt-img" src="@Image" alt="@(ImageAlt ?? string.Empty)" draggable="false" />
+                        @if (Scrim)
+                        {
+                            <div class="lumeo-tt-scrim" aria-hidden="true"></div>
+                        }
+                    </div>
+                }
+                <div class="lumeo-tt-body-content">@ChildContent</div>
+                @if (Border)
+                {
+                    <svg class="lumeo-tt-edge" width="@F(_shape.BodyBox.W)" height="@F(_shape.BodyBox.H)" viewBox="0 0 @F(_shape.BodyBox.W) @F(_shape.BodyBox.H)" aria-hidden="true">
+                        <path d="@_shape.BodyCut" fill="none" stroke-width="@F(EffectiveBorderWidth * 2)" stroke-linejoin="round" />
+                    </svg>
+                }
+            </div>
+            <div class="lumeo-tt-piece lumeo-tt-stub"
+                 data-piece="stub"
+                 role="button"
+                 tabindex="@(Disabled || _torn ? "-1" : "0")"
+                 aria-label="@EffectiveAriaLabel"
+                 aria-disabled="@(Disabled ? "true" : null)"
+                 aria-hidden="@(_torn ? "true" : null)"
+                 @onkeydown="OnStubKeyDown">
+                <div class="lumeo-tt-stub-content">@Stub</div>
+                @if (Border)
+                {
+                    <svg class="lumeo-tt-edge" width="@F(_shape.StubBox.W)" height="@F(_shape.StubBox.H)" viewBox="0 0 @F(_shape.StubBox.W) @F(_shape.StubBox.H)" aria-hidden="true">
+                        <path d="@_shape.StubCut" fill="none" stroke-width="@F(EffectiveBorderWidth * 2)" stroke-linejoin="round" />
+                    </svg>
+                }
+            </div>
+            <svg class="lumeo-tt-bridges" width="@F(_shape.Width)" height="@F(_shape.Height)" viewBox="0 0 @F(_shape.Width) @F(_shape.Height)" aria-hidden="true"></svg>
+        </div>
+    </div>
+    <span class="lumeo-tt-live" role="status" aria-live="polite">@(_torn ? L["TearTicket.Torn"] : string.Empty)</span>
+</div>
+
+@code {
+    /// <summary>The direction the stub sits in: on the right (<see cref="Horizontal"/>) or at the bottom with the artwork above (<see cref="Vertical"/>).</summary>
+    public enum TicketOrientation
+    {
+        /// <summary>The stub is on the right of the body.</summary>
+        Horizontal,
+        /// <summary>The artwork is on top and the stub is at the bottom.</summary>
+        Vertical
+    }
+
+    /// <summary>Content of the ticket body, printed over the artwork.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Content of the tear-off stub.</summary>
+    [Parameter] public RenderFragment? Stub { get; set; }
+
+    /// <summary>URL of the artwork behind the body. It shifts against the tilt for parallax and turns grey once the stub is torn. Defaults to null (no artwork).</summary>
+    [Parameter] public string? Image { get; set; }
+
+    /// <summary>Alternative text of the artwork. Empty (the default) marks it as decorative.</summary>
+    [Parameter] public string? ImageAlt { get; set; }
+
+    /// <summary>A fade from the paper colour up over the artwork, so text stays readable on busy images. Defaults to true.</summary>
+    [Parameter] public bool Scrim { get; set; } = true;
+
+    /// <summary>Corner radius of the artwork panel in px. Set it to the ticket radius minus 8 to stay concentric. Defaults to 8.</summary>
+    [Parameter] public double ImageRadius { get; set; } = 8;
+
+    /// <summary>Where the stub sits. Defaults to <see cref="TicketOrientation.Horizontal"/>.</summary>
+    [Parameter] public TicketOrientation Orientation { get; set; } = TicketOrientation.Horizontal;
+
+    /// <summary>
+    /// Whether the stub has been torn off. Bind it (<c>@bind-Torn</c>) to read it or to restore the stub by setting it back to false.
+    /// A new value from the parent is adopted when it differs from the value the parent passed last time, so an unchanged value
+    /// on a parent re-render never undoes a tear.
+    /// </summary>
+    [Parameter] public bool Torn { get; set; }
+
+    /// <summary>Raised when the stub is torn off (true) or restored through <see cref="RestoreAsync"/> (false).</summary>
+    [Parameter] public EventCallback<bool> TornChanged { get; set; }
+
+    /// <summary>Start already torn (a used ticket). Only read when the component is created. Defaults to false.</summary>
+    [Parameter] public bool DefaultTorn { get; set; }
+
+    /// <summary>Raised once the stub has come free and gone.</summary>
+    [Parameter] public EventCallback OnTear { get; set; }
+
+    /// <summary>Ticket width in px, clamped to 40 to 2000. It scales down to fit a narrower parent. Defaults to 460.</summary>
+    [Parameter] public double Width { get; set; } = 460;
+
+    /// <summary>Ticket height in px, clamped to 40 to 2000. Defaults to 250.</summary>
+    [Parameter] public double Height { get; set; } = 250;
+
+    /// <summary>Size of the stub along the ticket in px: its width when horizontal, its height when vertical. Defaults to 150.</summary>
+    [Parameter] public double StubSize { get; set; } = 150;
+
+    /// <summary>Outer corner radius in px. Defaults to 16.</summary>
+    [Parameter] public double Radius { get; set; } = 16;
+
+    /// <summary>Perforation holes along the tear line, 0 to 60. Defaults to 12.</summary>
+    [Parameter] public int Holes { get; set; } = 12;
+
+    /// <summary>Hole diameter in px (limited so neighbouring holes never touch). Defaults to 6.</summary>
+    [Parameter] public double HoleSize { get; set; } = 6;
+
+    /// <summary>Radius of the notches at both ends of the tear line in px. Defaults to 3.</summary>
+    [Parameter] public double Notch { get; set; } = 3;
+
+    /// <summary>Jitter of the torn line between the holes in px, 0 to 12. 0 keeps the edge perfectly straight and symmetrical. Defaults to 0.</summary>
+    [Parameter] public double Roughness { get; set; }
+
+    /// <summary>Seed of the jitter: the same seed always draws the same edge. Defaults to 7.</summary>
+    [Parameter] public int Seed { get; set; } = 7;
+
+    /// <summary>Degrees of pull at which the last bridge gives way and the stub comes free, 5 to 80. Defaults to 30.</summary>
+    [Parameter] public double TearAngle { get; set; } = 30;
+
+    /// <summary>How far a paper bridge stretches before it snaps, in px (2 to 200). Bridges far from the hinge reach it first. Defaults to 30.</summary>
+    [Parameter] public double Stretch { get; set; } = 30;
+
+    /// <summary>How much the intact fibres hold the stub back, 0 to 1. The pull eases as bridges give way, so the paper fights hardest at the start. Defaults to 0.45.</summary>
+    [Parameter] public double Resistance { get; set; } = 0.45;
+
+    /// <summary>A resting tilt of the whole ticket in the page plane, in degrees (-45 to 45). Defaults to 4.</summary>
+    [Parameter] public double Rotate { get; set; } = 4;
+
+    /// <summary>The ticket leans toward the cursor in 3D. Ignored with prefers-reduced-motion. Defaults to true.</summary>
+    [Parameter] public bool Tilt { get; set; } = true;
+
+    /// <summary>Largest tilt angle in degrees (0 to 45). Defaults to 9.</summary>
+    [Parameter] public double TiltMax { get; set; } = 9;
+
+    /// <summary>How far beyond the ticket the pointer still steers the tilt, in px (0 to 4000). Defaults to 260.</summary>
+    [Parameter] public double TiltReach { get; set; } = 260;
+
+    /// <summary>How far the artwork travels against the tilt, in px (0 to 40). Defaults to 6.</summary>
+    [Parameter] public double Parallax { get; set; } = 6;
+
+    /// <summary>Viewing distance in px (200 to 5000). Defaults to 1000.</summary>
+    [Parameter] public double Perspective { get; set; } = 1000;
+
+    /// <summary>A hairline along the cut edge of each piece, following every hole and notch. Defaults to true.</summary>
+    [Parameter] public bool Border { get; set; } = true;
+
+    /// <summary>Thickness of that hairline in px (0.25 to 6). Defaults to 1.</summary>
+    [Parameter] public double BorderWidth { get; set; } = 1;
+
+    /// <summary>Once the stub is gone, the remaining ticket glides over to sit centred in its original box. Defaults to true.</summary>
+    [Parameter] public bool Recenter { get; set; } = true;
+
+    /// <summary>Dimmed and inert. Defaults to false.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Accessible name of the stub. Enter or Space tears it. Null uses the localised default.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>Additional CSS classes merged onto the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element. A <c>style</c> attribute is merged after the component's own variables.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<TearTicket>? _selfRef;
+    private bool _initialized;
+    private bool _disposed;
+    private bool _paramsSeen;
+    private bool _torn;
+    private bool _lastTornParam;
+    private bool _jsTorn;
+    private string? _sentSignature;
+    private TearTicketGeometry.TicketShape _shape = TearTicketGeometry.Compute(460, 250, 150, 16, 12, 6, 3, 0, 7, false);
+
+    private static string F(double v) => TearTicketGeometry.F(v);
+
+    private bool HasImage => !string.IsNullOrWhiteSpace(Image);
+
+    private string CssClass => Cx.Merge("lumeo-tear-ticket", Class);
+
+    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? L["TearTicket.AriaLabel"] : AriaLabel!;
+
+    private static double Fin(double v, double fallback) => double.IsFinite(v) ? v : fallback;
+
+    private double EffectiveBorderWidth => Border ? Math.Clamp(Fin(BorderWidth, 1), 0.25, 6) : 0;
+
+    private string StyleString
+    {
+        get
+        {
+            var s = _shape;
+            var vertical = s.Vertical;
+            var art = Math.Max(0, Math.Min(Fin(ImageRadius, 8), 200));
+            // Content areas in the local space of each piece box.
+            var bodyW = vertical ? s.Width : s.TearU;
+            var bodyH = vertical ? s.TearU : s.Height;
+            var stubSize = (vertical ? s.Height : s.Width) - s.TearU;
+            var scx = vertical ? 0 : s.Margin;
+            var scy = vertical ? s.Margin : 0;
+            var scw = vertical ? s.Width : stubSize;
+            var sch = vertical ? stubSize : s.Height;
+            var shiftX = vertical ? 0 : stubSize / 2;
+            var shiftY = vertical ? stubSize / 2 : 0;
+            var sb = new System.Text.StringBuilder();
+            void V(string name, string value) => sb.Append("--lumeo-tear-ticket-").Append(name).Append(':').Append(value).Append(';');
+            V("w", F(s.Width) + "px");
+            V("h", F(s.Height) + "px");
+            V("ratio", F(s.Width) + " / " + F(s.Height));
+            V("body-x", F(s.BodyBox.X) + "px"); V("body-y", F(s.BodyBox.Y) + "px");
+            V("body-w", F(s.BodyBox.W) + "px"); V("body-h", F(s.BodyBox.H) + "px");
+            V("stub-x", F(s.StubBox.X) + "px"); V("stub-y", F(s.StubBox.Y) + "px");
+            V("stub-w", F(s.StubBox.W) + "px"); V("stub-h", F(s.StubBox.H) + "px");
+            V("content-w", F(bodyW) + "px"); V("content-h", F(bodyH) + "px");
+            V("stub-content-x", F(scx) + "px"); V("stub-content-y", F(scy) + "px");
+            V("stub-content-w", F(scw) + "px"); V("stub-content-h", F(sch) + "px");
+            V("art-x", "8px"); V("art-y", "8px");
+            V("art-w", F(Math.Max(0, bodyW - 16)) + "px"); V("art-h", F(Math.Max(0, bodyH - 16)) + "px");
+            V("art-radius", F(art) + "px");
+            V("parallax", F(Math.Clamp(Fin(Parallax, 6), 0, 40)) + "px");
+            V("shift-x", F(shiftX) + "px"); V("shift-y", F(shiftY) + "px");
+            V("body-clip", $"path('{s.BodyPath}')");
+            V("stub-clip", $"path('{s.StubPath}')");
+            V("border-width", F(EffectiveBorderWidth) + "px");
+            var mine = sb.ToString();
+            if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue("style", out var st) && st is string extra && extra.Length > 0)
+                return mine + extra;
+            return mine;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!_paramsSeen)
+        {
+            _paramsSeen = true;
+            _torn = Torn || DefaultTorn;
+            _lastTornParam = Torn;
+        }
+        else if (Torn != _lastTornParam)
+        {
+            // Adopt the parent's value only when the parent actually changed it; an unchanged value on a
+            // parent re-render (the uncontrolled case) must not rewind a tear the user performed.
+            _lastTornParam = Torn;
+            _torn = Torn;
+        }
+
+        _shape = TearTicketGeometry.Compute(Width, Height, StubSize, Radius, Holes, HoleSize, Notch, Roughness, Seed,
+            Orientation == TicketOrientation.Vertical);
+    }
+
+    /// <summary>The options object sent to the JS module (everything clamped here so a bad parameter never reaches it).</summary>
+    internal Dictionary<string, object?> BuildOptions() => new()
+    {
+        ["vertical"] = _shape.Vertical,
+        ["width"] = _shape.Width,
+        ["height"] = _shape.Height,
+        ["tearU"] = _shape.TearU,
+        ["margin"] = _shape.Margin,
+        ["lineLength"] = _shape.LineLength,
+        ["bodyBox"] = new[] { _shape.BodyBox.X, _shape.BodyBox.Y, _shape.BodyBox.W, _shape.BodyBox.H },
+        ["stubBox"] = new[] { _shape.StubBox.X, _shape.StubBox.Y, _shape.StubBox.W, _shape.StubBox.H },
+        ["bridges"] = _shape.Bridges.Where(b => b.V1 - b.V0 > 0.4).Select(b => new[] { b.V0, b.V1 }).ToArray(),
+        ["tearAngle"] = Math.Clamp(Fin(TearAngle, 30), 5, 80),
+        ["stretch"] = Math.Clamp(Fin(Stretch, 30), 2, 200),
+        ["resistance"] = Math.Clamp(Fin(Resistance, 0.45), 0, 1),
+        ["rotate"] = Math.Clamp(Fin(Rotate, 4), -45, 45),
+        ["tilt"] = Tilt,
+        ["tiltMax"] = Math.Clamp(Fin(TiltMax, 9), 0, 45),
+        ["tiltReach"] = Math.Clamp(Fin(TiltReach, 260), 0, 4000),
+        ["parallax"] = Math.Clamp(Fin(Parallax, 6), 0, 40),
+        ["perspective"] = Math.Clamp(Fin(Perspective, 1000), 200, 5000),
+        ["seed"] = Seed,
+        ["disabled"] = Disabled,
+        ["torn"] = _torn,
+    };
+
+    private static string Signature(Dictionary<string, object?> o) =>
+        string.Join('|', o.Where(kv => kv.Key != "torn" && kv.Key != "bridges")
+            .Select(kv => kv.Key + "=" + (kv.Value is double[] a ? string.Join(',', a.Select(F)) : Convert.ToString(kv.Value, CultureInfo.InvariantCulture))))
+        + "|" + string.Join(';', ((double[][])o["bridges"]!).Select(b => F(b[0]) + "," + F(b[1])));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed) return;
+        try
+        {
+            if (!_initialized)
+            {
+                _module ??= await Interop.ImportModuleAsync("./_content/Lumeo.Motion/js/tear-ticket.js");
+                if (_disposed) return;
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var opts = BuildOptions();
+                _sentSignature = Signature(opts);
+                _jsTorn = _torn;
+                _initialized = true;
+                await _module.InvokeVoidAsync("init", _el, opts, _selfRef);
+                return;
+            }
+
+            var next = BuildOptions();
+            var sig = Signature(next);
+            if (sig != _sentSignature)
+            {
+                _sentSignature = sig;
+                await _module!.InvokeVoidAsync("configure", _el, next);
+            }
+            if (_torn != _jsTorn)
+            {
+                _jsTorn = _torn;
+                await _module!.InvokeVoidAsync("setTorn", _el, _torn);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"[Lumeo TearTicket] {ex.Message}");
+        }
+    }
+
+    private async Task OnStubKeyDown(KeyboardEventArgs e)
+    {
+        if (Disabled || _torn) return;
+        if (e.Key is "Enter" or " " or "Spacebar") await TearAsync();
+    }
+
+    /// <summary>Tears the stub off with the same animated sequence Enter or Space plays. Does nothing while disabled or already torn.</summary>
+    public async Task TearAsync()
+    {
+        if (Disabled || _torn || !_initialized || _disposed || _module is null) return;
+        try { await _module.InvokeVoidAsync("tear", _el); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Puts the stub back (a bound <see cref="Torn"/> becomes false).</summary>
+    public async Task RestoreAsync()
+    {
+        if (_disposed || !_torn) return;
+        _torn = false;
+        await TornChanged.InvokeAsync(false);
+        StateHasChanged();
+    }
+
+    /// <summary>Invoked from the JS module once the stub has come free and gone.</summary>
+    [JSInvokable]
+    public async Task NotifyTorn()
+    {
+        if (_disposed) return;
+        _jsTorn = true;
+        _torn = true;
+        await TornChanged.InvokeAsync(true);
+        await OnTear.InvokeAsync();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try
+            {
+                if (_initialized) await _module.InvokeVoidAsync("dispose", _el);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) { }
+            catch (JSException) { }
+            _module = null;
+        }
+        _selfRef?.Dispose();
+        _selfRef = null;
+    }
+}

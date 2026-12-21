@@ -1,0 +1,386 @@
+{
+  "name": "TrimRange",
+  "category": "Forms",
+  "subcategory": null,
+  "description": "Trim a waveform or clip: two grips and a draggable selection, ruler, start/length/end times and an optional preview that plays only the selection.",
+  "thumbnail": "/preview-cards/trim-range.webp",
+  "hasDocsPage": true,
+  "nugetPackage": "Lumeo",
+  "files": [
+    "UI/TrimRange/TrimRange.razor",
+    "UI/TrimRange/TrimRangeMath.cs"
+  ],
+  "dependencies": [],
+  "packageDependencies": [],
+  "cssVars": [
+    "--color-foreground"
+  ],
+  "gotchas": [],
+  "api": {
+    "name": "TrimRange",
+    "category": "Forms",
+    "subcategory": null,
+    "description": "Trim a waveform or clip: two grips and a draggable selection, ruler, start/length/end times and an optional preview that plays only the selection.",
+    "nugetPackage": "Lumeo",
+    "files": [
+      "UI/TrimRange/TrimRange.razor",
+      "UI/TrimRange/TrimRangeMath.cs"
+    ],
+    "namespace": "Lumeo",
+    "inheritsFrom": null,
+    "implements": [
+      "IAsyncDisposable"
+    ],
+    "parameters": [
+      {
+        "name": "Height",
+        "type": "int",
+        "default": "78",
+        "description": "Height of the waveform window in pixels. Default 78.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Bars",
+        "type": "int",
+        "default": "128",
+        "description": "Number of waveform bars (1 to 1024). Each shows the peak of its group of samples. Default 128.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "BarRadius",
+        "type": "int",
+        "default": "2",
+        "description": "Corner radius of each waveform bar in pixels. Default 2.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "HandleWidth",
+        "type": "int",
+        "default": "14",
+        "description": "Width of each grip in pixels. Default 14.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "MinLength",
+        "type": "double",
+        "default": "1",
+        "description": "Shortest interval that can be selected, in seconds. Default 1.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Step",
+        "type": "double",
+        "default": "0.1",
+        "description": "Drag and keyboard increment in seconds. Default 0.1.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "MoveSelection",
+        "type": "bool",
+        "default": "true",
+        "description": "Lets the selection be dragged as a whole, and Shift plus an arrow key move both ends. Default true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ShowTimes",
+        "type": "bool",
+        "default": "true",
+        "description": "Shows start, length and end above the waveform. Default true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ShowRuler",
+        "type": "bool",
+        "default": "true",
+        "description": "Shows time divisions above the waveform. Default true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ShowPreview",
+        "type": "bool",
+        "default": "true",
+        "description": "Shows the play button that previews the selection. It needs AudioSource; without one the button is hidden. Default true.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Disabled",
+        "type": "bool",
+        "default": "false",
+        "description": "Disables dragging and keyboard changes. Default false.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Samples",
+        "type": "IReadOnlyList<double>?",
+        "default": null,
+        "description": "Amplitudes or precomputed peaks that draw the waveform. null draws a flat track. At most two million values are read.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "SamplesFloat",
+        "type": "IReadOnlyList<float>?",
+        "default": null,
+        "description": "Same as Samples for single-precision data such as the float[] of a decoded audio channel. Ignored when Samples is set.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Duration",
+        "type": "double",
+        "default": "30",
+        "description": "Full length of the source in seconds. Default 30.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AudioSource",
+        "type": "string?",
+        "default": null,
+        "description": "URL of the audio that the preview button plays. Only the selection is played. null hides the button.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Value",
+        "type": "TrimPoints?",
+        "default": null,
+        "description": "Controlled start and end. When set it wins over the internal state.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "ValueChanged",
+        "type": "EventCallback<TrimPoints?>",
+        "default": null,
+        "description": "Raised when the interval changes, also while dragging (throttled). Makes @bind-Value work.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "DefaultValue",
+        "type": "TrimPoints?",
+        "default": null,
+        "description": "Starting interval of an uncontrolled instance. Default is 20% to 75% of Duration.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnChange",
+        "type": "EventCallback<TrimPoints>",
+        "default": null,
+        "description": "Reports start and end as the user edits, during a drag (throttled) and on every key press.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "OnCommit",
+        "type": "EventCallback<TrimPoints>",
+        "default": null,
+        "description": "Reports the final interval when a drag is released and after each keyboard change.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AriaLabel",
+        "type": "string?",
+        "default": null,
+        "description": "Accessible name of the group. Default is the localised \"Trim audio\".",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "Class",
+        "type": "string?",
+        "default": null,
+        "description": "Additional CSS classes for the container.",
+        "isCascading": false,
+        "captureUnmatched": false,
+        "isEditorRequired": false
+      },
+      {
+        "name": "AdditionalAttributes",
+        "type": "Dictionary<string, object>?",
+        "default": null,
+        "description": "Additional attributes splatted onto the container.",
+        "isCascading": false,
+        "captureUnmatched": true,
+        "isEditorRequired": false
+      }
+    ],
+    "events": [
+      {
+        "name": "ValueChanged",
+        "type": "EventCallback<TrimPoints?>",
+        "description": "Raised when the interval changes, also while dragging (throttled). Makes @bind-Value work."
+      },
+      {
+        "name": "OnChange",
+        "type": "EventCallback<TrimPoints>",
+        "description": "Reports start and end as the user edits, during a drag (throttled) and on every key press."
+      },
+      {
+        "name": "OnCommit",
+        "type": "EventCallback<TrimPoints>",
+        "description": "Reports the final interval when a drag is released and after each keyboard change."
+      }
+    ],
+    "enums": [],
+    "records": [
+      {
+        "name": "TrimPoints",
+        "signature": "TrimPoints(double Start, double End)",
+        "description": "A trimmed interval in seconds from the start of the source."
+      }
+    ],
+    "gotchas": [],
+    "cssVars": [
+      "--color-foreground"
+    ],
+    "examples": [],
+    "subComponents": {},
+    "a11y": {
+      "roles": [
+        "group",
+        "slider"
+      ],
+      "ariaAttributes": [
+        "aria-disabled",
+        "aria-hidden",
+        "aria-label",
+        "aria-orientation",
+        "aria-pressed",
+        "aria-valuemax",
+        "aria-valuemin",
+        "aria-valuenow",
+        "aria-valuetext"
+      ],
+      "keys": [],
+      "keyboardInteractive": true,
+      "focusManaged": true
+    },
+    "parseFailed": false,
+    "parseError": null
+  },
+  "testCoverage": {
+    "tier": 3,
+    "files": 2,
+    "tests": 76,
+    "relatedFiles": 0,
+    "render": true,
+    "behavior": true,
+    "a11y": true,
+    "keyboard": true,
+    "scale": true,
+    "e2e": false,
+    "e2eFiles": [],
+    "contract": "smoke"
+  },
+  "$schema": "https://lumeo.nativ.sh/registry-component-schema.json",
+  "key": "trim-range",
+  "docsUrl": "https://lumeo.nativ.sh/components/trim-range",
+  "sourceUrl": [
+    {
+      "file": "UI/TrimRange/TrimRange.razor",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/TrimRange/TrimRange.razor"
+    },
+    {
+      "file": "UI/TrimRange/TrimRangeMath.cs",
+      "url": "https://github.com/Brain2k-0005/Lumeo/tree/master/src/Lumeo/UI/TrimRange/TrimRangeMath.cs"
+    }
+  ],
+  "source": [
+    {
+      "path": "UI/TrimRange/TrimRange.razor",
+      "content": "@namespace Lumeo\n@using System.Globalization\n@using Microsoft.JSInterop\n@inject Lumeo.Services.Localization.ILumeoLocalizer L\n@inject ComponentInteropService Interop\n@implements IAsyncDisposable\n\n<div @ref=\"_root\"\n     data-slot=\"trim-range\"\n     role=\"group\"\n     aria-label=\"@EffectiveAriaLabel\"\n     class=\"@RootClass\"\n     style=\"@RootStyleWithUser\"\n     data-duration=\"@Inv(_duration)\"\n     data-start=\"@Inv(_start)\"\n     data-end=\"@Inv(_end)\"\n     data-step=\"@Inv(EffectiveStep)\"\n     data-min=\"@Inv(TrimRangeMath.EffectiveMin(MinLength, _duration))\"\n     data-decimals=\"@_decimals.ToString(CultureInfo.InvariantCulture)\"\n     data-move=\"@(MoveSelection ? \"true\" : \"false\")\"\n     data-disabled=\"@(Disabled ? \"true\" : null)\"\n     data-source=\"@(HasSource ? AudioSource : null)\"\n     data-label-play=\"@PlayLabel\"\n     data-label-pause=\"@PauseLabel\"\n     @attributes=\"_attrs\">\n\n    @if (ShowTimes || HasPreview)\n    {\n        <div class=\"lumeo-trim-range-top\" data-trim-top>\n            @if (HasPreview)\n            {\n                <button type=\"button\" class=\"lumeo-trim-range-play\" data-trim-play\n                        aria-label=\"@PlayLabel\" aria-pressed=\"false\"\n                        disabled=\"@Disabled\">\n                    <SvgGlyph Svg=\"@(LumeoIcons.Play)\" class=\"lumeo-trim-range-icon-play\" />\n                    <SvgGlyph Svg=\"@(LumeoIcons.Pause)\" class=\"lumeo-trim-range-icon-pause\" />\n                </button>\n            }\n            @if (ShowTimes)\n            {\n                <dl class=\"lumeo-trim-range-times\">\n                    <div class=\"lumeo-trim-range-time\">\n                        <dt>@L[\"TrimRange.Start\"]</dt>\n                        <dd data-trim-time=\"start\">@Fmt(_start)</dd>\n                    </div>\n                    <div class=\"lumeo-trim-range-time lumeo-trim-range-time-length\">\n                        <dt>@L[\"TrimRange.Length\"]</dt>\n                        <dd data-trim-time=\"length\">@Fmt(_end - _start)</dd>\n                    </div>\n                    <div class=\"lumeo-trim-range-time\">\n                        <dt>@L[\"TrimRange.End\"]</dt>\n                        <dd data-trim-time=\"end\">@Fmt(_end)</dd>\n                    </div>\n                </dl>\n            }\n        </div>\n    }\n\n    @if (ShowRuler && _duration > 0)\n    {\n        <div class=\"lumeo-trim-range-ruler\" aria-hidden=\"true\">\n            <div class=\"lumeo-trim-range-ruler-inner\">\n                @foreach (var tick in Ticks())\n                {\n                    <span class=\"lumeo-trim-range-tick\" style=\"left:@(Pct(tick))%\"><span>@MediaTime.Format(tick)</span></span>\n                }\n            </div>\n        </div>\n    }\n\n    <div class=\"lumeo-trim-range-track\">\n        <div class=\"lumeo-trim-range-lane\" data-trim-lane>\n            <div class=\"lumeo-trim-range-bars lumeo-trim-range-bars-muted\" aria-hidden=\"true\">\n                @foreach (var h in _peaks)\n                {\n                    <i style=\"height:@(BarHeight(h))%\"></i>\n                }\n            </div>\n            <div class=\"lumeo-trim-range-bars lumeo-trim-range-bars-accent\" aria-hidden=\"true\">\n                @foreach (var h in _peaks)\n                {\n                    <i style=\"height:@(BarHeight(h))%\"></i>\n                }\n            </div>\n            <div class=\"lumeo-trim-range-selection\" data-trim-selection aria-hidden=\"true\"></div>\n            <div class=\"lumeo-trim-range-playhead\" data-trim-playhead hidden aria-hidden=\"true\"></div>\n\n            <div class=\"lumeo-trim-range-grip lumeo-trim-range-grip-start\" data-trim-grip=\"start\"\n                 role=\"slider\" tabindex=\"@GripTabIndex\" aria-orientation=\"horizontal\"\n                 aria-label=\"@L[\"TrimRange.StartHandle\"]\"\n                 aria-valuemin=\"0\" aria-valuemax=\"@Inv(Math.Max(0, _end - EffMin))\"\n                 aria-valuenow=\"@Inv(_start)\" aria-valuetext=\"@Fmt(_start)\"\n                 aria-disabled=\"@(Disabled ? \"true\" : null)\"\n                 @onkeydown=\"e => OnGripKey(e, TrimRangeMath.Grip.Start)\">\n                <span class=\"lumeo-trim-range-grip-bar\" aria-hidden=\"true\"></span>\n            </div>\n            <div class=\"lumeo-trim-range-grip lumeo-trim-range-grip-end\" data-trim-grip=\"end\"\n                 role=\"slider\" tabindex=\"@GripTabIndex\" aria-orientation=\"horizontal\"\n                 aria-label=\"@L[\"TrimRange.EndHandle\"]\"\n                 aria-valuemin=\"@Inv(Math.Min(_duration, _start + EffMin))\" aria-valuemax=\"@Inv(_duration)\"\n                 aria-valuenow=\"@Inv(_end)\" aria-valuetext=\"@Fmt(_end)\"\n                 aria-disabled=\"@(Disabled ? \"true\" : null)\"\n                 @onkeydown=\"e => OnGripKey(e, TrimRangeMath.Grip.End)\">\n                <span class=\"lumeo-trim-range-grip-bar\" aria-hidden=\"true\"></span>\n            </div>\n        </div>\n    </div>\n</div>\n\n@code {\n    /// <summary>A trimmed interval in seconds from the start of the source.</summary>\n    /// <param name=\"Start\">Where the kept part begins.</param>\n    /// <param name=\"End\">Where the kept part ends.</param>\n    public readonly record struct TrimPoints(double Start, double End)\n    {\n        /// <summary>Length of the interval in seconds.</summary>\n        public double Length => End - Start;\n    }\n\n    /// <summary>Height of the waveform window in pixels. Default 78.</summary>\n    [Parameter] public int Height { get; set; } = 78;\n\n    /// <summary>Number of waveform bars (1 to 1024). Each shows the peak of its group of samples. Default 128.</summary>\n    [Parameter] public int Bars { get; set; } = 128;\n\n    /// <summary>Corner radius of each waveform bar in pixels. Default 2.</summary>\n    [Parameter] public int BarRadius { get; set; } = 2;\n\n    /// <summary>Width of each grip in pixels. Default 14.</summary>\n    [Parameter] public int HandleWidth { get; set; } = 14;\n\n    /// <summary>Shortest interval that can be selected, in seconds. Default 1.</summary>\n    [Parameter] public double MinLength { get; set; } = 1;\n\n    /// <summary>Drag and keyboard increment in seconds. Default 0.1.</summary>\n    [Parameter] public double Step { get; set; } = 0.1;\n\n    /// <summary>Lets the selection be dragged as a whole, and Shift plus an arrow key move both ends. Default <c>true</c>.</summary>\n    [Parameter] public bool MoveSelection { get; set; } = true;\n\n    /// <summary>Shows start, length and end above the waveform. Default <c>true</c>.</summary>\n    [Parameter] public bool ShowTimes { get; set; } = true;\n\n    /// <summary>Shows time divisions above the waveform. Default <c>true</c>.</summary>\n    [Parameter] public bool ShowRuler { get; set; } = true;\n\n    /// <summary>Shows the play button that previews the selection. It needs <see cref=\"AudioSource\"/>; without one the button is hidden. Default <c>true</c>.</summary>\n    [Parameter] public bool ShowPreview { get; set; } = true;\n\n    /// <summary>Disables dragging and keyboard changes. Default <c>false</c>.</summary>\n    [Parameter] public bool Disabled { get; set; }\n\n    /// <summary>Amplitudes or precomputed peaks that draw the waveform. <c>null</c> draws a flat track. At most two million values are read.</summary>\n    [Parameter] public IReadOnlyList<double>? Samples { get; set; }\n\n    /// <summary>Same as <see cref=\"Samples\"/> for single-precision data such as the <c>float[]</c> of a decoded audio channel. Ignored when <see cref=\"Samples\"/> is set.</summary>\n    [Parameter] public IReadOnlyList<float>? SamplesFloat { get; set; }\n\n    /// <summary>Full length of the source in seconds. Default 30.</summary>\n    [Parameter] public double Duration { get; set; } = 30;\n\n    /// <summary>URL of the audio that the preview button plays. Only the selection is played. <c>null</c> hides the button.</summary>\n    [Parameter] public string? AudioSource { get; set; }\n\n    /// <summary>Controlled start and end. When set it wins over the internal state.</summary>\n    [Parameter] public TrimPoints? Value { get; set; }\n\n    /// <summary>Raised when the interval changes, also while dragging (throttled). Makes <c>@bind-Value</c> work.</summary>\n    [Parameter] public EventCallback<TrimPoints?> ValueChanged { get; set; }\n\n    /// <summary>Starting interval of an uncontrolled instance. Default is 20% to 75% of <see cref=\"Duration\"/>.</summary>\n    [Parameter] public TrimPoints? DefaultValue { get; set; }\n\n    /// <summary>Reports start and end as the user edits, during a drag (throttled) and on every key press.</summary>\n    [Parameter] public EventCallback<TrimPoints> OnChange { get; set; }\n\n    /// <summary>Reports the final interval when a drag is released and after each keyboard change.</summary>\n    [Parameter] public EventCallback<TrimPoints> OnCommit { get; set; }\n\n    /// <summary>Accessible name of the group. Default is the localised \"Trim audio\".</summary>\n    [Parameter] public string? AriaLabel { get; set; }\n\n    /// <summary>Additional CSS classes for the container.</summary>\n    [Parameter] public string? Class { get; set; }\n\n    /// <summary>Additional attributes splatted onto the container.</summary>\n    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }\n\n    private ElementReference _root;\n    private IJSObjectReference? _module;\n    private DotNetObjectReference<TrimRange>? _self;\n    private bool _initialized;\n    private bool _disposed;\n    private bool _dragging;\n\n    private double _duration;\n    private double _start;\n    private double _end;\n    private int _decimals;\n    private double[] _peaks = Array.Empty<double>();\n    private object? _peaksSource;\n    private int _peaksBars = -1;\n\n    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? L[\"TrimRange.Label\"] : AriaLabel!;\n    private string PlayLabel => L[\"TrimRange.Play\"];\n    private string PauseLabel => L[\"TrimRange.Pause\"];\n    private bool HasSource => !string.IsNullOrWhiteSpace(AudioSource);\n    private bool HasPreview => ShowPreview && HasSource;\n    private double EffMin => TrimRangeMath.EffectiveMin(MinLength, _duration);\n    private double EffectiveStep => Step > 0 && !double.IsNaN(Step) ? Step : 0.1;\n    private string? GripTabIndex => Disabled ? \"-1\" : \"0\";\n    // A caller's style=\"...\" (for example colour variables) must add to the geometry variables, not replace them.\n    private Dictionary<string, object>? _attrs;\n    private string? _userStyle;\n    private string RootStyleWithUser => string.IsNullOrWhiteSpace(_userStyle) ? RootStyle : RootStyle + \";\" + _userStyle;\n\n    private void SplitAttributes()\n    {\n        _userStyle = null;\n        if (AdditionalAttributes is not null && AdditionalAttributes.TryGetValue(\"style\", out var style))\n        {\n            _userStyle = Convert.ToString(style, CultureInfo.InvariantCulture);\n            _attrs = AdditionalAttributes.Where(kv => kv.Key != \"style\").ToDictionary(kv => kv.Key, kv => kv.Value);\n        }\n        else\n        {\n            _attrs = AdditionalAttributes;\n        }\n    }\n\n    private string RootClass => Cx.Merge(\"lumeo-trim-range\", Class);\n\n    private string RootStyle =>\n        $\"--lumeo-trim-s:{Inv(Pct(_start))}%;--lumeo-trim-e:{Inv(Pct(_end))}%;\" +\n        $\"--lumeo-trim-h:{Math.Max(24, Height).ToString(CultureInfo.InvariantCulture)}px;\" +\n        $\"--lumeo-trim-hw:{Math.Max(6, HandleWidth).ToString(CultureInfo.InvariantCulture)}px;\" +\n        $\"--lumeo-trim-r:{Math.Max(0, BarRadius).ToString(CultureInfo.InvariantCulture)}px;\" +\n        $\"--lumeo-trim-n:{_peaks.Length.ToString(CultureInfo.InvariantCulture)}\";\n\n    private static string Inv(double v) => Math.Round(v, 4).ToString(\"0.####\", CultureInfo.InvariantCulture);\n    private string Fmt(double seconds) => MediaTime.Format(seconds, _decimals);\n\n    private double Pct(double seconds) => _duration > 0 ? Math.Clamp(seconds / _duration * 100, 0, 100) : 0;\n\n    // A bar never vanishes: silence still shows a thin line so the track reads as a waveform.\n    private static string BarHeight(double peak) => Math.Max(4, peak * 100).ToString(\"0.##\", CultureInfo.InvariantCulture);\n\n    private IEnumerable<double> Ticks()\n    {\n        var interval = TrimRangeMath.TickInterval(_duration);\n        for (var i = 0; i < 24; i++)\n        {\n            var t = Math.Round(i * interval, 6);\n            if (t > _duration + 1e-9) yield break;\n            yield return t;\n        }\n    }\n\n    protected override bool ShouldRender() => !_dragging;\n\n    protected override void OnParametersSet()\n    {\n        SplitAttributes();\n        _duration = TrimRangeMath.SafeDuration(Duration);\n        _decimals = MediaTime.DecimalsForStep(EffectiveStep);\n\n        var bars = Math.Clamp(Bars, TrimRangeMath.MinBars, TrimRangeMath.MaxBars);\n        object? source = (object?)Samples ?? SamplesFloat;\n        if (!ReferenceEquals(source, _peaksSource) || bars != _peaksBars || source is null && _peaks.Length != bars)\n        {\n            _peaks = Samples is not null\n                ? TrimRangeMath.Downsample(Samples, bars)\n                : TrimRangeMath.Downsample(SamplesFloat, bars);\n            _peaksSource = source;\n            _peaksBars = bars;\n        }\n\n        if (_dragging)\n        {\n            // The pointer owns the selection until release; a parent re-render must not pull it back.\n        }\n        else if (Value is { } v)\n        {\n            (_start, _end) = TrimRangeMath.Clamp(v.Start, v.End, _duration, MinLength);\n        }\n        else if (!_initialized)\n        {\n            (_start, _end) = DefaultValue is { } d\n                ? TrimRangeMath.Clamp(d.Start, d.End, _duration, MinLength)\n                : TrimRangeMath.DefaultSelection(_duration, MinLength);\n        }\n        else\n        {\n            (_start, _end) = TrimRangeMath.Clamp(_start, _end, _duration, MinLength);\n        }\n        _initialized = true;\n    }\n\n    protected override async Task OnAfterRenderAsync(bool firstRender)\n    {\n        if (!firstRender || _disposed) return;\n        try\n        {\n            _module = await Interop.ImportModuleAsync(\"./_content/Lumeo/js/trim-range.js\");\n            if (_disposed)\n            {\n                await _module.DisposeAsync();\n                _module = null;\n                return;\n            }\n            _self = DotNetObjectReference.Create(this);\n            await _module.InvokeVoidAsync(\"init\", _root, _self);\n        }\n        catch (JSDisconnectedException) { }\n        catch (ObjectDisposedException) { }\n        catch (InvalidOperationException) { }\n    }\n\n    private async Task OnGripKey(KeyboardEventArgs e, TrimRangeMath.Grip grip)\n    {\n        if (Disabled) return;\n        var next = TrimRangeMath.Key(e.Key, e.ShiftKey, grip, _start, _end, _duration, EffectiveStep, MinLength, MoveSelection);\n        if (next is null) return;\n        var (s, en) = next.Value;\n        if (Math.Abs(s - _start) < 1e-9 && Math.Abs(en - _end) < 1e-9) return;\n        _start = s;\n        _end = en;\n        await Notify(commit: true);\n    }\n\n    /// <summary>Called by the drag script while a grip or the selection is dragged (throttled).</summary>\n    [JSInvokable]\n    public Task OnDragFromJs(string mode, double start, double end) => InvokeAsync(async () =>\n    {\n        if (_disposed || Disabled) return;\n        _dragging = true;\n        (_start, _end) = TrimRangeMath.Resolve(mode, start, end, (_start, _end), _duration, MinLength);\n        await Notify(commit: false);\n    });\n\n    /// <summary>Called by the drag script when the pointer is released.</summary>\n    [JSInvokable]\n    public Task OnCommitFromJs(string mode, double start, double end) => InvokeAsync(async () =>\n    {\n        if (_disposed) return;\n        (_start, _end) = TrimRangeMath.Resolve(mode, start, end, (_start, _end), _duration, MinLength);\n        _dragging = false;\n        await Notify(commit: true);\n        StateHasChanged();\n    });\n\n    private async Task Notify(bool commit)\n    {\n        var points = new TrimPoints(_start, _end);\n        await ValueChanged.InvokeAsync(points);\n        await OnChange.InvokeAsync(points);\n        if (commit) await OnCommit.InvokeAsync(points);\n    }\n\n    public async ValueTask DisposeAsync()\n    {\n        if (_disposed) return;\n        _disposed = true;\n        if (_module is not null)\n        {\n            try\n            {\n                await _module.InvokeVoidAsync(\"dispose\", _root);\n                await _module.DisposeAsync();\n            }\n            catch (JSDisconnectedException) { }\n            catch (ObjectDisposedException) { }\n            catch (InvalidOperationException) { }\n        }\n        _self?.Dispose();\n    }\n}\n"
+    },
+    {
+      "path": "UI/TrimRange/TrimRangeMath.cs",
+      "content": "namespace Lumeo;\n\n/// <summary>Pure helpers behind <see cref=\"TrimRange\"/>: clamping, key handling and peak downsampling.</summary>\ninternal static class TrimRangeMath\n{\n    /// <summary>Longest sample list read when building the waveform; longer input is read with a stride.</summary>\n    internal const int MaxInputSamples = 2_000_000;\n\n    internal const int MinBars = 1;\n    internal const int MaxBars = 1024;\n\n    internal static double Round(double v) => Math.Round(v, 6);\n\n    internal static double SafeDuration(double duration)\n        => double.IsNaN(duration) || double.IsInfinity(duration) || duration < 0 ? 0 : duration;\n\n    /// <summary>The shortest selection that can exist: <paramref name=\"minLength\"/> but never longer than the clip.</summary>\n    internal static double EffectiveMin(double minLength, double duration)\n    {\n        if (double.IsNaN(minLength) || minLength < 0) minLength = 0;\n        return Math.Min(minLength, duration);\n    }\n\n    /// <summary>\n    /// Brings a start/end pair into range: both inside <c>[0, duration]</c>, <c>end - start >= minLength</c>.\n    /// A selection that is too short grows at its end first, then at its start.\n    /// </summary>\n    internal static (double Start, double End) Clamp(double start, double end, double duration, double minLength)\n    {\n        duration = SafeDuration(duration);\n        var min = EffectiveMin(minLength, duration);\n        if (double.IsNaN(start)) start = 0;\n        if (double.IsNaN(end)) end = duration;\n        if (end < start) (start, end) = (end, start);\n        start = Math.Clamp(start, 0, duration);\n        end = Math.Clamp(end, 0, duration);\n        if (end - start < min)\n        {\n            end = start + min;\n            if (end > duration)\n            {\n                end = duration;\n                start = duration - min;\n            }\n        }\n        return (Round(start), Round(end));\n    }\n\n    /// <summary>The default selection, 20% to 75% of the clip.</summary>\n    internal static (double Start, double End) DefaultSelection(double duration, double minLength)\n        => Clamp(duration * 0.2, duration * 0.75, duration, minLength);\n\n    internal static double Quantize(double value, double step)\n        => step > 0 ? Round(Math.Round(value / step) * step) : value;\n\n    /// <summary>\n    /// Applies the editing a grip reported from JS. <paramref name=\"mode\"/> is <c>start</c>, <c>end</c>\n    /// or <c>move</c>; the untouched side keeps its previous value so a stray report cannot move it.\n    /// </summary>\n    internal static (double Start, double End) Resolve(\n        string? mode, double start, double end, (double Start, double End) current, double duration, double minLength)\n    {\n        duration = SafeDuration(duration);\n        var min = EffectiveMin(minLength, duration);\n        switch (mode)\n        {\n            case \"start\":\n                return Clamp(Math.Min(start, current.End - min), current.End, duration, minLength);\n            case \"end\":\n                return Clamp(current.Start, Math.Max(end, current.Start + min), duration, minLength);\n            case \"move\":\n            {\n                var len = current.End - current.Start;\n                var s = Math.Clamp(start, 0, Math.Max(0, duration - len));\n                return Clamp(s, s + len, duration, minLength);\n            }\n            default:\n                return Clamp(start, end, duration, minLength);\n        }\n    }\n\n    internal enum Grip { Start, End }\n\n    /// <summary>\n    /// Result of a key press on a grip, or <c>null</c> when the key is not handled.\n    /// Arrows move by <paramref name=\"step\"/>; with Shift and <paramref name=\"moveSelection\"/> both ends move together.\n    /// Page Up/Down use ten steps; Home/End jump the grip to its limit.\n    /// </summary>\n    internal static (double Start, double End)? Key(\n        string key, bool shift, Grip grip, double start, double end, double duration, double step, double minLength, bool moveSelection)\n    {\n        duration = SafeDuration(duration);\n        var min = EffectiveMin(minLength, duration);\n        if (step <= 0 || double.IsNaN(step)) step = 0.1;\n        var big = step * 10;\n        double delta;\n        switch (key)\n        {\n            case \"ArrowLeft\":\n            case \"ArrowDown\": delta = -step; break;\n            case \"ArrowRight\":\n            case \"ArrowUp\": delta = step; break;\n            case \"PageDown\": delta = -big; break;\n            case \"PageUp\": delta = big; break;\n            case \"Home\":\n                return grip == Grip.Start\n                    ? Clamp(0, end, duration, minLength)\n                    : Clamp(start, start + min, duration, minLength);\n            case \"End\":\n                return grip == Grip.Start\n                    ? Clamp(end - min, end, duration, minLength)\n                    : Clamp(start, duration, duration, minLength);\n            default: return null;\n        }\n\n        if (shift && moveSelection)\n        {\n            var len = end - start;\n            var s = Math.Clamp(Quantize(start + delta, step), 0, Math.Max(0, duration - len));\n            return Clamp(s, s + len, duration, minLength);\n        }\n\n        if (grip == Grip.Start)\n        {\n            var s = Math.Clamp(Quantize(start + delta, step), 0, Math.Max(0, end - min));\n            return Clamp(s, end, duration, minLength);\n        }\n        var e = Math.Clamp(Quantize(end + delta, step), Math.Min(duration, start + min), duration);\n        return Clamp(start, e, duration, minLength);\n    }\n\n    /// <summary>\n    /// Reduces amplitudes to <paramref name=\"bars\"/> peaks in <c>[0, 1]</c>. Each bar shows the largest\n    /// absolute value of its group of samples, scaled so the tallest bar fills the height. Input longer than\n    /// <see cref=\"MaxInputSamples\"/> is read with a stride. Empty or all-zero input gives all zeros.\n    /// </summary>\n    internal static double[] Downsample(IReadOnlyList<double>? samples, int bars)\n        => Downsample(samples?.Count ?? 0, i => samples![i], bars);\n\n    internal static double[] Downsample(IReadOnlyList<float>? samples, int bars)\n        => Downsample(samples?.Count ?? 0, i => samples![i], bars);\n\n    private static double[] Downsample(int count, Func<int, double> at, int bars)\n    {\n        bars = Math.Clamp(bars, MinBars, MaxBars);\n        var peaks = new double[bars];\n        if (count <= 0) return peaks;\n\n        var stride = (int)Math.Ceiling((double)count / MaxInputSamples);\n        var max = 0.0;\n        for (var b = 0; b < bars; b++)\n        {\n            var from = (int)((long)b * count / bars);\n            var to = Math.Max(from + 1, (int)((long)(b + 1) * count / bars));\n            to = Math.Min(to, count);\n            var peak = 0.0;\n            for (var i = from; i < to; i += stride)\n            {\n                var v = Math.Abs(at(i));\n                if (double.IsNaN(v) || double.IsInfinity(v)) continue;\n                if (v > peak) peak = v;\n            }\n            peaks[b] = peak;\n            if (peak > max) max = peak;\n        }\n        if (max <= 0) return peaks;\n        for (var b = 0; b < bars; b++) peaks[b] /= max;\n        return peaks;\n    }\n\n    /// <summary>Ruler tick spacing in seconds: the smallest nice interval that gives at most ten divisions.</summary>\n    internal static double TickInterval(double duration)\n    {\n        double[] nice = { 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400 };\n        foreach (var n in nice)\n            if (duration / n <= 10.0001) return n;\n        return 14400;\n    }\n}\n"
+    }
+  ],
+  "slots": [],
+  "serviceDependencies": [
+    {
+      "service": "ILumeoLocalizer",
+      "namespace": "Lumeo.Services.Localization"
+    },
+    {
+      "service": "ComponentInteropService",
+      "namespace": ""
+    }
+  ],
+  "cascadingDependencies": [],
+  "relatedComponents": [],
+  "keyboardInteractions": [
+    {
+      "key": "ArrowLeft",
+      "action": "(unknown) handles ArrowLeft in TrimRangeMath.cs"
+    },
+    {
+      "key": "ArrowDown",
+      "action": "(unknown) handles ArrowDown in TrimRangeMath.cs"
+    },
+    {
+      "key": "ArrowRight",
+      "action": "(unknown) handles ArrowRight in TrimRangeMath.cs"
+    },
+    {
+      "key": "ArrowUp",
+      "action": "(unknown) handles ArrowUp in TrimRangeMath.cs"
+    },
+    {
+      "key": "PageDown",
+      "action": "(unknown) handles PageDown in TrimRangeMath.cs"
+    },
+    {
+      "key": "PageUp",
+      "action": "(unknown) handles PageUp in TrimRangeMath.cs"
+    },
+    {
+      "key": "Home",
+      "action": "(unknown) handles Home in TrimRangeMath.cs"
+    },
+    {
+      "key": "End",
+      "action": "(unknown) handles End in TrimRangeMath.cs"
+    }
+  ],
+  "tests": [
+    "tests/Lumeo.Tests/Components/TrimRange/TrimRangeMathTests.cs",
+    "tests/Lumeo.Tests/Components/TrimRange/TrimRangeTests.cs"
+  ],
+  "mdSummary": "# TrimRange\n\nTrim a waveform or clip: two grips and a draggable selection, ruler, start/length/end times and an optional preview that plays only the selection.\n\n**Package:** `Lumeo` · **Category:** Forms\n**Docs:** https://lumeo.nativ.sh/components/trim-range\n\n## Parameters\n| Owner | Name | Type | Default | Description |\n|---|---|---|---|---|\n| TrimRange | Height | `int` | `78` | Height of the waveform window in pixels. Default 78. |\n| TrimRange | Bars | `int` | `128` | Number of waveform bars (1 to 1024). Each shows the peak of its group of samples. Default 128. |\n| TrimRange | BarRadius | `int` | `2` | Corner radius of each waveform bar in pixels. Default 2. |\n| TrimRange | HandleWidth | `int` | `14` | Width of each grip in pixels. Default 14. |\n| TrimRange | MinLength | `double` | `1` | Shortest interval that can be selected, in seconds. Default 1. |\n| TrimRange | Step | `double` | `0.1` | Drag and keyboard increment in seconds. Default 0.1. |\n| TrimRange | MoveSelection | `bool` | `true` | Lets the selection be dragged as a whole, and Shift plus an arrow key move both ends. Default true. |\n| TrimRange | ShowTimes | `bool` | `true` | Shows start, length and end above the waveform. Default true. |\n| TrimRange | ShowRuler | `bool` | `true` | Shows time divisions above the waveform. Default true. |\n| TrimRange | ShowPreview | `bool` | `true` | Shows the play button that previews the selection. It needs AudioSource; without one the button is hidden. Default true. |\n| TrimRange | Disabled | `bool` | `false` | Disables dragging and keyboard changes. Default false. |\n| TrimRange | Samples | `IReadOnlyList<double>?` | `` | Amplitudes or precomputed peaks that draw the waveform. null draws a flat track. At most two million values are read. |\n| TrimRange | SamplesFloat | `IReadOnlyList<float>?` | `` | Same as Samples for single-precision data such as the float[] of a decoded audio channel. Ignored when Samples is set. |\n| TrimRange | Duration | `double` | `30` | Full length of the source in seconds. Default 30. |\n| TrimRange | AudioSource | `string?` | `` | URL of the audio that the preview button plays. Only the selection is played. null hides the button. |\n| TrimRange | Value | `TrimPoints?` | `` | Controlled start and end. When set it wins over the internal state. |\n| TrimRange | ValueChanged | `EventCallback<TrimPoints?>` | `` | Raised when the interval changes, also while dragging (throttled). Makes @bind-Value work. |\n| TrimRange | DefaultValue | `TrimPoints?` | `` | Starting interval of an uncontrolled instance. Default is 20% to 75% of Duration. |\n| TrimRange | OnChange | `EventCallback<TrimPoints>` | `` | Reports start and end as the user edits, during a drag (throttled) and on every key press. |\n| TrimRange | OnCommit | `EventCallback<TrimPoints>` | `` | Reports the final interval when a drag is released and after each keyboard change. |\n| TrimRange | AriaLabel | `string?` | `` | Accessible name of the group. Default is the localised \"Trim audio\". |\n| TrimRange | Class | `string?` | `` | Additional CSS classes for the container. |\n| TrimRange | AdditionalAttributes | `Dictionary<string, object>?` | `` | Additional attributes splatted onto the container. |\n\n## Slots\n- (none)\n\n## Events\n- `ValueChanged` (`EventCallback<TrimPoints?>`) — Raised when the interval changes, also while dragging (throttled). Makes @bind-Value work.\n- `OnChange` (`EventCallback<TrimPoints>`) — Reports start and end as the user edits, during a drag (throttled) and on every key press.\n- `OnCommit` (`EventCallback<TrimPoints>`) — Reports the final interval when a drag is released and after each keyboard change.\n\n## Sub-components\n- (none)\n\n## Cascading values it expects\n- (none)\n\n## Services it injects\n- `ILumeoLocalizer` (Lumeo.Services.Localization)\n- `ComponentInteropService` ()\n\n## Keyboard\n- `ArrowLeft` — (unknown) handles ArrowLeft in TrimRangeMath.cs\n- `ArrowDown` — (unknown) handles ArrowDown in TrimRangeMath.cs\n- `ArrowRight` — (unknown) handles ArrowRight in TrimRangeMath.cs\n- `ArrowUp` — (unknown) handles ArrowUp in TrimRangeMath.cs\n- `PageDown` — (unknown) handles PageDown in TrimRangeMath.cs\n- `PageUp` — (unknown) handles PageUp in TrimRangeMath.cs\n- `Home` — (unknown) handles Home in TrimRangeMath.cs\n- `End` — (unknown) handles End in TrimRangeMath.cs\n\n## Example\n```razor\n<TrimRange />\n```\n\n## CSS variables\n`--color-foreground`\n\n## Files\n- `UI/TrimRange/TrimRange.razor`\n- `UI/TrimRange/TrimRangeMath.cs`\n"
+}

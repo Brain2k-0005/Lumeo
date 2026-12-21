@@ -1,0 +1,23 @@
+@namespace Lumeo
+
+<span class="@CssClass" data-slot="envelope-back" data-tone="@ToneName" data-active="@(Active ? "true" : "false")" @attributes="AdditionalAttributes">@ChildContent</span>
+
+@code {
+    /// <summary>What the face shows. Put an <see cref="EnvelopeBand"/> first for a ticket header.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Face colouring: paper (the card stock), fill (the accent fill) or dark. Defaults to <see cref="Envelope.EnvelopeFaceTone.Paper"/>.</summary>
+    [Parameter] public Envelope.EnvelopeFaceTone Tone { get; set; } = Envelope.EnvelopeFaceTone.Paper;
+
+    /// <summary>Additional CSS classes.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Unmatched attributes are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [CascadingParameter] private Envelope.EnvelopeContext? Context { get; set; }
+
+    private bool Active => Context?.Stage == Envelope.EnvelopeStage.Flipped;
+    private string CssClass => Cx.Merge("lumeo-envelope-face lumeo-envelope-face-back", Class);
+    private string ToneName => Tone.ToString().ToLowerInvariant();
+}

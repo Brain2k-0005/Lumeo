@@ -1,0 +1,251 @@
+@page "/components/tear-ticket"
+
+<PageTitle>TearTicket — Lumeo</PageTitle>
+
+<PageHeader Title="TearTicket" Description="A ticket with a perforated stub you tear off by hand. The paper bridges between the holes stretch and snap one by one, the stub drops away, and the ticket greys out and slides to the middle." />
+
+<InstallUsage Component="TearTicket" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Event tickets, vouchers and coupons where redeeming should feel physical.</li>
+        <li>A check-in or "use this once" step that leaves a visible, greyed-out ticket behind.</li>
+        <li>Anywhere a one-way action deserves a gesture instead of a button. Bind <code class="text-xs bg-muted px-1 py-0.5 rounded">Torn</code> to your own state and put the stub back by setting it to false.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="Drag the stub" Code="@_basicCode">
+        <Stack Gap="3" Align="center" Class="w-full">
+            <TearTicket @bind-Torn="_torn" Image="images/tear-ticket-art.svg" ImageAlt="A sunset over a calm sea" OnTear="@(() => _tears++)" Class="my-3">
+                <ChildContent>
+                    <div class="text-xs uppercase tracking-widest text-muted-foreground">Evening session</div>
+                    <div class="text-2xl font-semibold leading-tight">Harbour Lights</div>
+                    <div class="text-sm text-muted-foreground">Fri 14 Nov, doors 19:30</div>
+                </ChildContent>
+                <Stub>
+                    <div class="text-[10px] uppercase tracking-widest text-muted-foreground">Admit one</div>
+                    <div class="mt-1 text-3xl font-bold tabular-nums">A12</div>
+                    <div class="mt-1 text-[11px] text-muted-foreground">Row 4 · Seat 12</div>
+                </Stub>
+            </TearTicket>
+            <Stack Direction="Lumeo.Orientation.Horizontal" Gap="2" Wrap="true" Justify="center" Align="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="@(!_torn)" OnClick="@(() => _torn = false)">Restore the stub</Button>
+                <Lumeo.Text Size="sm" Color="muted">Torn <span class="font-mono text-foreground">@(_torn ? "true" : "false")</span> · tears <span class="font-mono text-foreground">@_tears</span></Lumeo.Text>
+            </Stack>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Vertical" Code="@_verticalCode">
+        <div class="w-full flex justify-center py-3">
+            <TearTicket Orientation="TearTicket.TicketOrientation.Vertical" Width="260" Height="400" StubSize="110"
+                        Image="images/tear-ticket-art.svg" Rotate="-3" Radius="18" ImageRadius="10">
+                <ChildContent>
+                    <div class="text-xs uppercase tracking-widest text-muted-foreground">Day pass</div>
+                    <div class="text-xl font-semibold leading-tight">Harbour Lights</div>
+                </ChildContent>
+                <Stub>
+                    <div class="text-[10px] uppercase tracking-widest text-muted-foreground">Gate B</div>
+                    <div class="text-2xl font-bold tabular-nums">0417</div>
+                </Stub>
+            </TearTicket>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Paper, holes and pull" Code="@_optionsCode">
+        <Stack Gap="4" Class="w-full">
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                <Switch @bind-Checked="_tilt" Label="Tilt" />
+                <Switch @bind-Checked="_border" Label="Border" />
+                <Switch @bind-Checked="_recenter" Label="Recenter" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><Lumeo.Text Size="sm" Color="muted">Holes <span class="font-mono text-foreground">@_holes</span></Lumeo.Text><Slider @bind-Value="_holesD" Min="0" Max="30" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Hole size <span class="font-mono text-foreground">@_holeSize.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_holeSize" Min="0" Max="14" Step="0.5" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Roughness <span class="font-mono text-foreground">@_roughness.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_roughness" Min="0" Max="6" Step="0.5" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Tear angle <span class="font-mono text-foreground">@_tearAngle.ToString("0")°</span></Lumeo.Text><Slider @bind-Value="_tearAngle" Min="10" Max="60" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Stretch <span class="font-mono text-foreground">@_stretch.ToString("0") px</span></Lumeo.Text><Slider @bind-Value="_stretch" Min="6" Max="60" Step="1" /></div>
+                <div><Lumeo.Text Size="sm" Color="muted">Resistance <span class="font-mono text-foreground">@_resistance.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_resistance" Min="0" Max="1" Step="0.05" /></div>
+            </div>
+            <div class="flex justify-center py-2">
+                <TearTicket Holes="_holes" HoleSize="_holeSize" Roughness="_roughness" TearAngle="_tearAngle" Stretch="_stretch" Resistance="_resistance"
+                            Tilt="_tilt" Border="_border" Recenter="_recenter" Width="420" Height="190" StubSize="130">
+                    <ChildContent>
+                        <div class="text-lg font-semibold">Coffee voucher</div>
+                        <div class="text-sm text-muted-foreground">One free filter coffee, any size.</div>
+                    </ChildContent>
+                    <Stub>
+                        <div class="text-[10px] uppercase tracking-widest text-muted-foreground">Redeem</div>
+                        <div class="mt-1 text-2xl font-bold tabular-nums">1×</div>
+                    </Stub>
+                </TearTicket>
+            </div>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables, narrow parent, used ticket" Code="@_themeCode">
+        <div class="w-full grid gap-8 md:grid-cols-2 items-start">
+            <div class="max-w-[300px] w-full">
+                <TearTicket Width="460" Height="220" Rotate="0" Tilt="false"
+                            style="--lumeo-tear-ticket-background: var(--color-primary); --lumeo-tear-ticket-color: var(--color-primary-foreground); --lumeo-tear-ticket-stub-background: color-mix(in oklab, var(--color-primary) 80%, black)">
+                    <ChildContent>
+                        <div class="text-lg font-semibold">Members' night</div>
+                        <div class="text-sm opacity-80">The ticket scales down to fit this 300 px column.</div>
+                    </ChildContent>
+                    <Stub><div class="text-2xl font-bold">VIP</div></Stub>
+                </TearTicket>
+            </div>
+            <div class="max-w-[420px] w-full">
+                <TearTicket DefaultTorn="true" Width="420" Height="190" StubSize="130" Image="images/tear-ticket-art.svg" Rotate="2">
+                    <ChildContent>
+                        <div class="text-lg font-semibold">Already used</div>
+                        <div class="text-sm text-muted-foreground">DefaultTorn starts with the stub gone and the artwork grey.</div>
+                    </ChildContent>
+                    <Stub><div class="text-2xl font-bold">A13</div></Stub>
+                </TearTicket>
+            </div>
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>The gesture.</strong> Press the stub and pull it away. It hinges on the end of the tear line farthest from where you grabbed it. The bridges of paper between the holes stretch with the gap that opens at their position and snap one by one (the far ones first). The intact fibres hold the stub back by <code class="text-xs bg-muted px-1 py-0.5 rounded">Resistance</code>, so the paper fights hardest at the start. Past <code class="text-xs bg-muted px-1 py-0.5 rounded">TearAngle</code> the rest gives way and the stub falls under gravity. Let go earlier and it springs back; the bridges that already snapped stay snapped.</li>
+        <li><strong>Pointer.</strong> Pointer events with pointer capture, so mouse, pen and touch work. The stub uses <code class="text-xs bg-muted px-1 py-0.5 rounded">touch-action: none</code> so a pull on a phone does not scroll the page.</li>
+        <li><strong>The outline.</strong> The two pieces are clipped by SVG paths computed in C# from <code class="text-xs bg-muted px-1 py-0.5 rounded">Holes</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">HoleSize</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Notch</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Radius</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">Roughness</code>. The jitter is a pure function of <code class="text-xs bg-muted px-1 py-0.5 rounded">Seed</code>: the same parameters always draw the same edge, and both pieces share it so they fit together.</li>
+        <li><strong>Tilt.</strong> The ticket leans toward the cursor up to <code class="text-xs bg-muted px-1 py-0.5 rounded">TiltMax</code> degrees while the pointer is within <code class="text-xs bg-muted px-1 py-0.5 rounded">TiltReach</code> pixels of it, and the artwork shifts against the lean by up to <code class="text-xs bg-muted px-1 py-0.5 rounded">Parallax</code> pixels.</li>
+        <li><strong>Torn.</strong> A value from the parent is adopted when it differs from the value passed last time. A parent re-render that passes the same value never undoes a tear. Once torn, the artwork turns grey and, with <code class="text-xs bg-muted px-1 py-0.5 rounded">Recenter</code>, the rest of the ticket glides to the middle of its original box.</li>
+        <li><strong>Fit.</strong> The ticket is <code class="text-xs bg-muted px-1 py-0.5 rounded">Width</code> pixels wide at most and scales down, keeping its proportions, to fit a narrower parent.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> there is no tilt and no tumble: the stub fades out and the ticket changes state without gliding. Dragging still moves the stub.</li>
+        <li><strong>Performance.</strong> All motion runs in <code class="text-xs bg-muted px-1 py-0.5 rounded">requestAnimationFrame</code>, paused while the ticket is off screen; Blazor is only called once the stub is gone.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <p class="text-sm text-muted-foreground">The stub is a button named by <code class="text-xs bg-muted px-1 py-0.5 rounded">AriaLabel</code>. Once it is torn the stub leaves the tab order and "Stub torn off" is announced.</p>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Focus the stub.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Tear it off with an animated pull: the bridges stretch and snap, then the stub drops.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default, so a theme switch recolours the ticket. Override them for all tickets in your
+        own CSS (<code class="font-mono text-[13px]">.lumeo-tear-ticket { --lumeo-tear-ticket-background: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-tear-ticket-background: ..."</code>; there is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-tear-ticket-background</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card)</td><td class="px-3 py-2">Paper colour, also used by the stretching fibres and the scrim</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-tear-ticket-color</td><td class="px-3 py-2 font-mono text-[13px]">var(--color-card-foreground)</td><td class="px-3 py-2">Text colour</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-tear-ticket-border-color</td><td class="px-3 py-2 font-mono text-[13px]">22% of the text colour</td><td class="px-3 py-2">The hairline along the cut edge of each piece</td></tr>
+                <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">--lumeo-tear-ticket-stub-background</td><td class="px-3 py-2 font-mono text-[13px]">var(--lumeo-tear-ticket-background)</td><td class="px-3 py-2">Stub paper colour</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The accessible name of the stub and the "torn off" announcement come from Lumeo's localization
+        (<code class="font-mono text-[13px]">TearTicket.*</code> keys, shipped for every Lumeo locale). <code class="font-mono text-[13px]">AriaLabel</code> overrides the name for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">TearTicket</Heading>
+            <PropsTable Slug="tear-ticket" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">Methods</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task TearAsync()</code>: the same animated pull as Enter or Space. Does nothing while disabled or already torn.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">Task RestoreAsync()</code>: puts the stub back and raises <code class="text-xs bg-muted px-1 py-0.5 rounded">TornChanged(false)</code>.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/receipt-printer" class="text-primary hover:underline">ReceiptPrinter</a> — A thermal printer whose receipts tear off and print on paper.</li>
+        <li><a href="/components/envelope" class="text-primary hover:underline">Envelope</a> — A sleeve with a double-sided card that pulls out and flips.</li>
+    </ul>
+</div>
+
+@code {
+    private bool _torn;
+    private int _tears;
+
+    private bool _tilt = true, _border = true, _recenter = true;
+    private double _holesD = 12;
+    private int _holes => (int)_holesD;
+    private double _holeSize = 6, _roughness = 0, _tearAngle = 30, _stretch = 30, _resistance = 0.45;
+
+    private const string _basicCode = @"<TearTicket @bind-Torn=""_torn"" Image=""images/harbour.jpg"" ImageAlt=""A sunset over a calm sea""
+            OnTear=""@(() => _tears++)"">
+    <ChildContent>
+        <div class=""text-2xl font-semibold"">Harbour Lights</div>
+        <div class=""text-sm text-muted-foreground"">Fri 14 Nov, doors 19:30</div>
+    </ChildContent>
+    <Stub>
+        <div class=""text-[10px] uppercase tracking-widest"">Admit one</div>
+        <div class=""text-3xl font-bold"">A12</div>
+    </Stub>
+</TearTicket>
+
+<Button Disabled=""@(!_torn)"" OnClick=""@(() => _torn = false)"">Restore the stub</Button>
+
+@code {
+    private bool _torn;
+    private int _tears;
+}";
+
+    private const string _verticalCode = @"<TearTicket Orientation=""TearTicket.TicketOrientation.Vertical""
+            Width=""260"" Height=""400"" StubSize=""110"" Rotate=""-3""
+            Image=""images/harbour.jpg"" Radius=""18"" ImageRadius=""10"">
+    <ChildContent>...</ChildContent>
+    <Stub>...</Stub>
+</TearTicket>";
+
+    private const string _optionsCode = @"<TearTicket Holes=""12"" HoleSize=""6"" Notch=""3"" Roughness=""2"" Seed=""7""
+            TearAngle=""30"" Stretch=""30"" Resistance=""0.45""
+            Tilt=""true"" TiltMax=""9"" TiltReach=""260"" Parallax=""6"" Perspective=""1000""
+            Border=""true"" BorderWidth=""1"" Recenter=""true""
+            Width=""420"" Height=""190"" StubSize=""130"" Radius=""16"" Rotate=""4"">
+    ...
+</TearTicket>";
+
+    private const string _themeCode = @"<!-- colours are CSS variables, no colour parameters -->
+<TearTicket style=""--lumeo-tear-ticket-background: var(--color-primary);
+                   --lumeo-tear-ticket-color: var(--color-primary-foreground);
+                   --lumeo-tear-ticket-stub-background: color-mix(in oklab, var(--color-primary) 80%, black)"">
+    ...
+</TearTicket>
+
+<!-- start already used -->
+<TearTicket DefaultTorn=""true"" Image=""images/harbour.jpg"">...</TearTicket>";
+}

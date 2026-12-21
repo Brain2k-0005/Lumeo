@@ -1,0 +1,290 @@
+@page "/components/network-graph"
+
+<PageTitle>NetworkGraph — Lumeo</PageTitle>
+
+<PageHeader Title="NetworkGraph" Description="A linked node graph: a hub in the centre, nodes around it and soft lines between them. Hover a node to light up its connections and fade the rest, as a still map or as rings that turn." />
+
+<InstallUsage Component="NetworkGraph" Package="Lumeo.Motion" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>Team, partner or customer maps: a person or product in the middle, who is connected to whom around it.</li>
+        <li>Ecosystem and integration pages where a handful to a couple of hundred nodes should read at a glance.</li>
+        <li>Not a layout engine: nodes without a position are placed on rings around the hub, in the order you give them. For a small figure with pulses use <a href="/components/center-flow" class="text-primary hover:underline">CenterFlow</a>, for steps that run use <a href="/components/pipeline" class="text-primary hover:underline">Pipeline</a>.</li>
+    </ul>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="A web with a hub" Code="@_basicCode">
+        <div class="w-full max-w-xl mx-auto">
+            <NetworkGraph Nodes="_nodes" Links="_links" HubId="studio" OnNodeClick="@(id => _picked = id)" />
+        </div>
+        <Lumeo.Text Size="sm" Color="muted" Class="mt-2 text-center">Clicked: <span class="font-mono text-foreground">@(_picked ?? "none")</span></Lumeo.Text>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Orbit" Code="@_orbitCode">
+        <Stack Gap="3" Class="w-full">
+            <div><Lumeo.Text Size="sm" Color="muted">Speed <span class="font-mono text-foreground">@_speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</span></Lumeo.Text><Slider @bind-Value="_speed" Min="0.2" Max="4" Step="0.1" /></div>
+            <div class="w-full max-w-xl mx-auto">
+                <NetworkGraph Nodes="_ringNodes" Links="_ringLinks" HubId="core" Layout="NetworkGraph.GraphLayout.Orbit" OrbitSpeed="_speed" />
+            </div>
+            <Lumeo.Text Size="sm" Color="muted" Class="text-center">The rings stop while the pointer or focus is on the graph.</Lumeo.Text>
+        </Stack>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Bare, without flow, with chosen positions" Code="@_bareCode">
+        <div class="w-full max-w-md mx-auto">
+            <NetworkGraph Nodes="_placed" Links="_placedLinks" Variant="NetworkGraph.GraphVariant.Bare" Flow="false" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Sixty nodes, auto-placed" Code="@_bigCode">
+        <div class="w-full max-w-2xl mx-auto">
+            <NetworkGraph Nodes="_many" Links="_manyLinks" HubId="n0" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Theming with CSS variables" Code="@_themeCode">
+        <div class="w-full max-w-md mx-auto">
+            <NetworkGraph Nodes="_nodes" Links="_links" HubId="studio"
+                          style="--lumeo-network-graph-flow: var(--color-chart-2); --lumeo-network-graph-line-active: var(--color-chart-2); --lumeo-network-graph-hub-ring: var(--color-chart-2); --lumeo-network-graph-glow: color-mix(in oklab, var(--color-chart-2) 14%, var(--color-card))" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<Stack Gap="4" Class="mt-12">
+    <Heading Id="behaviour" Level="2" Class="scroll-mt-20">Behaviour</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li><strong>NodePlacement.</strong> The hub sits at the centre. Other nodes go on concentric rings, clockwise from 12 o'clock, in input order; the number of rings and how many nodes each holds follow from the count, so the same input always gives the same picture. In the web layout a node with both <code class="text-xs bg-muted px-1 py-0.5 rounded">X</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">Y</code> (percent, 0 to 100) is placed there instead. A graph of three or more rings draws the outer ring with small faces unless a node sets its own <code class="text-xs bg-muted px-1 py-0.5 rounded">Size</code>.</li>
+        <li><strong>Limits.</strong> At most 200 nodes and 1,000 links are used. Nodes with a blank or repeated id and links with an unknown id, a self loop or a repeat (either direction) are ignored.</li>
+        <li><strong>Hover and focus.</strong> The node, its neighbours and the links between them stay lit; everything else fades. The label (and, from small screens up, the <code class="text-xs bg-muted px-1 py-0.5 rounded">Role</code>) appears next to the node.</li>
+        <li><strong>Orbit.</strong> Each ring turns on its own, alternating direction and slowing towards the outside, with the faces kept upright. Because the rings move against each other, only links inside one ring or between a ring and the hub are drawn in this layout; other links still count for hover, focus and the keyboard. Positions given with <code class="text-xs bg-muted px-1 py-0.5 rounded">X</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">Y</code> are ignored.</li>
+        <li><strong>Flow.</strong> A short light travels along every link, staggered. It and the orbit are CSS animations: no script and no Blazor render per frame.</li>
+        <li><strong>Reduced motion.</strong> With <code class="text-xs bg-muted px-1 py-0.5 rounded">prefers-reduced-motion</code> the rings stand still, the flow lights and the hub pulse are not shown, and the hover highlighting still works.</li>
+        <li><strong>Faces.</strong> <code class="text-xs bg-muted px-1 py-0.5 rounded">ImageUrl</code> first, then <code class="text-xs bg-muted px-1 py-0.5 rounded">Icon</code>, then <code class="text-xs bg-muted px-1 py-0.5 rounded">Fallback</code>, then the initials of the label.</li>
+        <li><strong>Accessibility.</strong> The nodes are a list of buttons, each named by its label and described by the number of connections. One node is in the tab order; the arrow keys move between connected nodes.</li>
+    </ul>
+
+    <Heading Id="keyboard" Level="3" Class="scroll-mt-20">Keyboard</Heading>
+    <div class="overflow-x-auto">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead Class="w-[180px]">Key</TableHead>
+                    <TableHead>Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow><TableCell><Kbd>Tab</Kbd></TableCell><TableCell>Enter or leave the graph; the last focused node is the tab stop.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>←</Kbd> <Kbd>→</Kbd> <Kbd>↑</Kbd> <Kbd>↓</Kbd></TableCell><TableCell>Move focus to the connected node that lies most nearly in that direction. Nothing happens when no connected node does.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Enter</Kbd> / <Kbd>Space</Kbd></TableCell><TableCell>Raise <code class="text-xs bg-muted px-1 py-0.5 rounded">OnNodeClick</code> with the node's id.</TableCell></TableRow>
+                <TableRow><TableCell><Kbd>Esc</Kbd></TableCell><TableCell>Clear the highlighting.</TableCell></TableRow>
+            </TableBody>
+        </Table>
+    </div>
+</Stack>
+
+<div class="mt-12 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a custom property with a theme token as its default. Override them for all graphs in your own CSS
+        (<code class="font-mono text-[13px]">.lumeo-network-graph { --lumeo-network-graph-flow: ... }</code>) or per instance with
+        <code class="font-mono text-[13px]">style="--lumeo-network-graph-flow: ..."</code>. There is no colour parameter and no theme parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-lg border border-border/60">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th class="px-3 py-2 font-medium">Variable</th><th class="px-3 py-2 font-medium">Default</th><th class="px-3 py-2 font-medium">Controls</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var v in _vars)
+                {
+                    <tr class="border-t border-border/40"><td class="px-3 py-2 font-mono text-[13px]">@v.Name</td><td class="px-3 py-2 font-mono text-[13px]">@v.Default</td><td class="px-3 py-2">@v.Controls</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="localization" Level="2" Class="scroll-mt-20">Localization</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The accessible name of the graph and the "Connections: N" description come from Lumeo's localization
+        (<code class="font-mono text-[13px]">NetworkGraph.*</code> keys, shipped for every Lumeo locale). <code class="font-mono text-[13px]">AriaLabel</code> overrides the name for one instance.
+    </Lumeo.Text>
+</div>
+
+<!-- API Reference -->
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack Gap="8" Class="mt-8">
+        <Stack>
+            <Heading Level="3" Class="mb-3">NetworkGraph</Heading>
+            <PropsTable Slug="network-graph" />
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">NetworkGraph.NetworkNode</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Id</code>: unique id that links refer to.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Label</code>: the accessible name, shown on hover and focus.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? Role</code>: second line of the label, shown from small screens up.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string? ImageUrl</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">RenderFragment? Icon</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">string? Fallback</code>: the face, in that order; initials when none is given.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">double? X</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">double? Y</code>: web layout only, position in percent; give both or neither.</li>
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">NodeFaceSize? Size</code>: <code class="text-xs bg-muted px-1 py-0.5 rounded">Sm</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">Md</code> or <code class="text-xs bg-muted px-1 py-0.5 rounded">Lg</code>; null picks one from the node's place in the graph.</li>
+            </ul>
+        </Stack>
+        <Stack>
+            <Heading Level="3" Class="mb-3">NetworkGraph.NetworkLink</Heading>
+            <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+                <li><code class="text-xs bg-muted px-1 py-0.5 rounded">string Source</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">string Target</code>: node ids. The direction does not matter; unknown ids are ignored.</li>
+            </ul>
+        </Stack>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/center-flow" class="text-primary hover:underline">CenterFlow</a> — A small hub with pulses along curved links.</li>
+        <li><a href="/components/org-chart" class="text-primary hover:underline">OrgChart</a> — A hierarchy as a tree of cards.</li>
+    </ul>
+</div>
+
+@code {
+    private string? _picked;
+    private double _speed = 1;
+
+    private static NetworkGraph.NetworkNode P(string id, string label, string? role = null, double? x = null, double? y = null)
+        => new(id, label, role, X: x, Y: y);
+
+    private readonly IReadOnlyList<NetworkGraph.NetworkNode> _nodes =
+    [
+        P("studio", "Northwind Studio", "Hub"),
+        P("ada", "Ada Okafor", "Design lead"), P("ben", "Ben Hartmann", "Engineering"), P("chen", "Chen Wei", "Research"),
+        P("dara", "Dara Nwosu", "Operations"), P("eli", "Eli Santos", "Partnerships"), P("fay", "Fay Lindqvist", "Support"),
+        P("gus", "Gus Moreau", "Finance"), P("hana", "Hana Sato", "Marketing"),
+    ];
+
+    private readonly IReadOnlyList<NetworkGraph.NetworkLink> _links =
+    [
+        new("studio", "ada"), new("studio", "ben"), new("studio", "chen"), new("studio", "dara"), new("studio", "eli"),
+        new("studio", "fay"), new("studio", "gus"), new("studio", "hana"),
+        new("ada", "ben"), new("chen", "dara"), new("eli", "fay"), new("gus", "hana"),
+    ];
+
+    private static readonly string[] _services =
+    [
+        "Auth", "Billing", "Catalog", "Delivery", "Events", "Files", "Gateway", "Health", "Inventory",
+        "Jobs", "Keys", "Logging", "Mailer", "Notify", "Orders", "Payments", "Queue", "Search",
+    ];
+
+    private readonly IReadOnlyList<NetworkGraph.NetworkNode> _ringNodes = Ring();
+    private readonly IReadOnlyList<NetworkGraph.NetworkLink> _ringLinks = RingLinks();
+
+    private static List<NetworkGraph.NetworkNode> Ring()
+    {
+        var list = new List<NetworkGraph.NetworkNode> { P("core", "Core") };
+        for (var i = 1; i <= 18; i++) list.Add(P("r" + i, _services[i - 1], i % 3 == 0 ? "Batch" : "Online"));
+        return list;
+    }
+
+    private static List<NetworkGraph.NetworkLink> RingLinks()
+    {
+        var list = new List<NetworkGraph.NetworkLink>();
+        for (var i = 1; i <= 18; i++) list.Add(new("core", "r" + i));
+        return list;
+    }
+
+    private readonly IReadOnlyList<NetworkGraph.NetworkNode> _placed =
+    [
+        P("a", "Intake", "Step 1", 15, 30), P("b", "Review", "Step 2", 45, 18), P("c", "Approval", "Step 3", 78, 35),
+        P("d", "Archive", "Step 4", 30, 72), P("e", "Publish", "Step 5", 70, 78),
+    ];
+
+    private readonly IReadOnlyList<NetworkGraph.NetworkLink> _placedLinks =
+    [
+        new("a", "b"), new("b", "c"), new("a", "d"), new("c", "e"), new("d", "e"), new("b", "e"),
+    ];
+
+    private readonly IReadOnlyList<NetworkGraph.NetworkNode> _many = Many();
+    private readonly IReadOnlyList<NetworkGraph.NetworkLink> _manyLinks = ManyLinks();
+
+    private static List<NetworkGraph.NetworkNode> Many()
+        => Enumerable.Range(0, 60).Select(i => P("n" + i, i == 0 ? "Everyone" : "Member " + i)).ToList();
+
+    private static List<NetworkGraph.NetworkLink> ManyLinks()
+    {
+        var list = new List<NetworkGraph.NetworkLink>();
+        for (var i = 1; i < 60; i++)
+        {
+            if (i % 2 == 0) list.Add(new("n0", "n" + i));
+            if (i > 3) list.Add(new("n" + i, "n" + (i * 7 % 59 + 1)));
+        }
+        return list;
+    }
+
+    private sealed record Var(string Name, string Default, string Controls);
+
+    private readonly Var[] _vars =
+    [
+        new("--lumeo-network-graph-surface", "var(--color-card)", "Tray background (outer edge)"),
+        new("--lumeo-network-graph-glow", "color-mix(in oklab, var(--color-primary) 9%, var(--color-card))", "Tray background (centre glow)"),
+        new("--lumeo-network-graph-border", "var(--color-border)", "Tray border"),
+        new("--lumeo-network-graph-radius", "var(--radius-xl)", "Tray corner radius"),
+        new("--lumeo-network-graph-line", "color-mix(in oklab, var(--color-foreground) 22%, transparent)", "Links"),
+        new("--lumeo-network-graph-line-active", "var(--color-primary)", "Links and faces lit by hover or focus"),
+        new("--lumeo-network-graph-flow", "var(--color-primary)", "The light travelling along links"),
+        new("--lumeo-network-graph-node-surface", "var(--color-background)", "Face background"),
+        new("--lumeo-network-graph-node-border", "var(--color-border)", "Face and label border"),
+        new("--lumeo-network-graph-node-ink", "var(--color-foreground)", "Face content colour"),
+        new("--lumeo-network-graph-hub-ring", "var(--color-primary)", "The hub's border and soft pulse"),
+        new("--lumeo-network-graph-label-surface", "var(--color-popover)", "Label background"),
+        new("--lumeo-network-graph-label-ink", "var(--color-popover-foreground)", "Label text"),
+    ];
+
+    private const string _basicCode = @"<NetworkGraph Nodes=""_nodes"" Links=""_links"" HubId=""studio""
+              OnNodeClick=""@(id => _picked = id)"" />
+
+@code {
+    private string? _picked;
+
+    // Id and Label are required; Role, ImageUrl, Icon, Fallback, X, Y and Size are optional.
+    private readonly IReadOnlyList<NetworkGraph.NetworkNode> _nodes = new List<NetworkGraph.NetworkNode>
+    {
+        new(""studio"", ""Northwind Studio"", ""Hub""),
+        new(""ada"", ""Ada Okafor"", ""Design lead""),
+        new(""ben"", ""Ben Hartmann"", ""Engineering""),
+    };
+
+    // Unknown ids are ignored; the direction does not matter.
+    private readonly IReadOnlyList<NetworkGraph.NetworkLink> _links = new List<NetworkGraph.NetworkLink>
+    {
+        new(""studio"", ""ada""), new(""studio"", ""ben""), new(""ada"", ""ben""),
+    };
+}";
+
+    private const string _orbitCode = @"<NetworkGraph Nodes=""_nodes"" Links=""_links"" HubId=""core""
+              Layout=""NetworkGraph.GraphLayout.Orbit"" OrbitSpeed=""1"" />";
+
+    private const string _bareCode = @"<NetworkGraph Nodes=""_nodes"" Links=""_links""
+              Variant=""NetworkGraph.GraphVariant.Bare"" Flow=""false"" />
+
+@code {
+    // X and Y are percentages of the graph's width and height (web layout only).
+    private readonly IReadOnlyList<NetworkGraph.NetworkNode> _nodes = new List<NetworkGraph.NetworkNode>
+    {
+        new(""a"", ""Intake"", ""Step 1"", X: 15, Y: 30),
+        new(""b"", ""Review"", ""Step 2"", X: 45, Y: 18),
+        new(""c"", ""Approval"", ""Step 3"", X: 78, Y: 35),
+    };
+}";
+
+    private const string _bigCode = @"<!-- Up to 200 nodes and 1000 links; nodes without X/Y are placed on rings around the hub. -->
+<NetworkGraph Nodes=""_nodes"" Links=""_links"" HubId=""n0"" />";
+
+    private const string _themeCode = @"<NetworkGraph Nodes=""_nodes"" Links=""_links"" HubId=""studio""
+              style=""--lumeo-network-graph-flow: var(--color-chart-2);
+                     --lumeo-network-graph-line-active: var(--color-chart-2);
+                     --lumeo-network-graph-hub-ring: var(--color-chart-2)"" />";
+}

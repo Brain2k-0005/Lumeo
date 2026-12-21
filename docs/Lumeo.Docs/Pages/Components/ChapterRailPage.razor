@@ -1,0 +1,256 @@
+@page "/components/chapter-rail"
+@using System.Globalization
+@implements IDisposable
+
+<PageTitle>ChapterRail — Lumeo</PageTitle>
+
+<PageHeader Title="ChapterRail" Description="A chapter timeline and scrubber: one segment per chapter, a played fill, a playhead, and a preview card with thumbnail, title and timestamp that follows the pointer." />
+
+<InstallUsage Component="ChapterRail" />
+
+<div class="mt-10 space-y-3">
+    <Heading Id="when-to-use" Level="2" Class="scroll-mt-20">When to Use</Heading>
+    <ul class="list-disc list-inside space-y-1 text-muted-foreground text-sm">
+        <li>The seek bar under a video or audio player, when the content has chapters people want to jump between.</li>
+        <li>Previewing where a click lands before it lands: hover, keyboard focus and dragging all show the chapter and the time.</li>
+        <li>Any progress through a timed sequence, such as a lesson or a guided tour, where each part has a name.</li>
+    </ul>
+</div>
+
+<div class="mt-8 rounded-md border border-border/40 bg-muted/30 p-4">
+    <Heading Id="data-model" Level="3" Class="scroll-mt-20 text-sm">How it works</Heading>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        The rail does not play anything. You give it <code class="font-mono text-[13px]">Duration</code>, the <code class="font-mono text-[13px]">Chapters</code>
+        (<code class="font-mono text-[13px]">ChapterRail.Chapter(Title, Start, ThumbnailUrl)</code>) and the position, and it reports where the user wants to be through
+        <code class="font-mono text-[13px]">OnChange</code> (while dragging, throttled to about 16 times a second, and on every key press) and
+        <code class="font-mono text-[13px]">OnCommit</code> (on release and after every key press). A chapter ends where the next one begins.
+        Without chapters the rail is one unnamed segment. Chapters outside the timeline are ignored and equal starts are merged.
+    </Lumeo.Text>
+    <Lumeo.Text Size="sm" Color="muted" Class="mt-2">
+        Scrubbing runs in the browser: the playhead, the fill and the preview card move without a Blazor render per frame, so dragging stays smooth over a slow
+        Blazor Server connection. While a drag is in progress a new <code class="font-mono text-[13px]">Value</code> from the parent is held back until release.
+        With <code class="font-mono text-[13px]">Snap</code> on, a position within five pixels of a chapter start jumps to that start; otherwise it is rounded to
+        <code class="font-mono text-[13px]">Step</code>.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="8" Class="mt-8">
+    <ComponentDemo Title="With thumbnails and simulated playback" Code="@_codeDefault">
+        <div class="w-full max-w-2xl space-y-3 pt-28">
+            <ChapterRail Chapters="@_chapters" Duration="240" Value="@_position"
+                         OnChange="@(s => OnScrub(s))" OnCommit="@(s => OnScrub(s))" />
+            <Flex Gap="2" Align="center">
+                <Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" OnClick="@TogglePlay">@(_playing ? "Pause" : "Play")</Button>
+                <Lumeo.Text Size="sm" Color="muted">The rail only seeks; this demo moves it on a timer.</Lumeo.Text>
+            </Flex>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Uncontrolled, with callbacks" Code="@_codeUncontrolled">
+        <div class="w-full max-w-2xl space-y-3 pt-28">
+            <ChapterRail Chapters="@_chapters" Duration="240" DefaultValue="53"
+                         OnChange="@(s => _changed = s)" OnCommit="@(s => _committed = s)" />
+            <Lumeo.Text Size="sm" Color="muted">Last change: @Sec(_changed) · Last commit: @Sec(_committed)</Lumeo.Text>
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="No thumbnails, 5 second steps, no snapping, no header" Code="@_codePlain">
+        <div class="w-full max-w-2xl pt-20">
+            <ChapterRail Chapters="@_plainChapters" Duration="240" DefaultValue="100" Step="5" Snap="false" ShowTime="false" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Thinner segments, wider gaps, bigger playhead and card" Code="@_codeSizes">
+        <div class="w-full max-w-2xl pt-32">
+            <ChapterRail Chapters="@_chapters" Duration="240" DefaultValue="120" Height="4" Gap="10" ThumbSize="20" PreviewWidth="200" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="No chapters, and disabled" Code="@_codeEmpty">
+        <div class="w-full max-w-2xl space-y-6">
+            <ChapterRail Duration="240" DefaultValue="75" ShowPreview="false" />
+            <ChapterRail Chapters="@_chapters" Duration="240" DefaultValue="75" Disabled="true" />
+        </div>
+    </ComponentDemo>
+
+    <ComponentDemo Title="Recoloured with CSS variables" Code="@_codeStyled">
+        <div class="w-full max-w-2xl pt-28">
+            <ChapterRail Chapters="@_chapters" Duration="240" DefaultValue="140"
+                         style="--lumeo-chapter-rail-accent: var(--color-destructive); --lumeo-chapter-rail-surface: var(--color-card)" />
+        </div>
+    </ComponentDemo>
+</Stack>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="css-variables" Level="2" Class="scroll-mt-20">Styling</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        Every colour is a CSS variable with a theme default, so light and dark mode follow the theme. Override a variable in your theme or app CSS, or per
+        instance with <code class="font-mono text-[13px]">style="--lumeo-chapter-rail-accent: ..."</code>. The defaults have zero specificity, so a plain
+        <code class="font-mono text-[13px]">.lumeo-chapter-rail</code> rule of yours wins. There is no colour parameter.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Variable</th><th class="p-2 font-medium">Default</th><th class="p-2 font-medium">Used for</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-chapter-rail-accent</td><td class="p-2 font-mono text-[13px]">var(--color-primary)</td><td class="p-2">The played part of each chapter and the playhead.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-chapter-rail-surface</td><td class="p-2 font-mono text-[13px]">var(--color-popover)</td><td class="p-2">Background of the preview card.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">--lumeo-chapter-rail-ink</td><td class="p-2 font-mono text-[13px]">var(--color-foreground)</td><td class="p-2">Header and preview text, and the tint of the unplayed track.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-10 space-y-3">
+    <Heading Id="keyboard" Level="2" Class="scroll-mt-20">Keyboard &amp; accessibility</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        The rail is a single <code class="font-mono text-[13px]">slider</code> named by <code class="font-mono text-[13px]">AriaLabel</code>, with
+        <code class="font-mono text-[13px]">aria-valuenow</code> in seconds and a spoken <code class="font-mono text-[13px]">aria-valuetext</code> such as
+        "1:23 of 4:00, Chapter: Setup" (localised through <code class="font-mono text-[13px]">ChapterRail.ValueText</code>). The preview card is decoration for the
+        eyes and is hidden from assistive technology; the header repeats the value text and is hidden too.
+    </Lumeo.Text>
+    <div class="overflow-x-auto rounded-md border border-border/40">
+        <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-left">
+                <tr><th class="p-2 font-medium">Key</th><th class="p-2 font-medium">Action</th></tr>
+            </thead>
+            <tbody class="text-muted-foreground">
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Left</kbd> <kbd>Down</kbd> / <kbd>Right</kbd> <kbd>Up</kbd></td><td class="p-2">Seek back / forward by <code class="font-mono text-[13px]">Step</code> seconds.</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Page Up</kbd></td><td class="p-2">Jump to the start of the previous chapter (the start of the timeline when there is none).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Page Down</kbd></td><td class="p-2">Jump to the start of the next chapter (the end when there is none).</td></tr>
+                <tr class="border-t border-border/40"><td class="p-2"><kbd>Home</kbd> / <kbd>End</kbd></td><td class="p-2">Go to the start / the end.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <Lumeo.Text Size="sm" Color="muted">
+        Keyboard focus shows the preview card at the playhead. Pointer input works with mouse, pen and touch (pointer capture); vertical swipes still scroll the page.
+        Segments and the playhead grow on hover, focus and drag; that motion is switched off for <code class="font-mono text-[13px]">prefers-reduced-motion</code>.
+    </Lumeo.Text>
+</div>
+
+<Stack Gap="6" Class="mt-12">
+    <Heading Level="2">API Reference</Heading>
+    <Stack>
+        <Heading Level="3" Class="mb-3">ChapterRail</Heading>
+        <PropsTable Slug="chapter-rail" />
+    </Stack>
+    <Stack>
+        <Heading Level="3" Class="mb-3">ChapterRail.Chapter</Heading>
+        <div class="overflow-x-auto rounded-md border border-border/40">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/40 text-left">
+                    <tr><th class="p-2 font-medium">Member</th><th class="p-2 font-medium">Type</th><th class="p-2 font-medium">Description</th></tr>
+                </thead>
+                <tbody class="text-muted-foreground">
+                    <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">Title</td><td class="p-2 font-mono text-[13px]">string</td><td class="p-2">Shown in the header, the preview and the spoken value.</td></tr>
+                    <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">Start</td><td class="p-2 font-mono text-[13px]">double</td><td class="p-2">Where the chapter begins, in seconds.</td></tr>
+                    <tr class="border-t border-border/40"><td class="p-2 font-mono text-[13px]">ThumbnailUrl</td><td class="p-2 font-mono text-[13px]">string?</td><td class="p-2">Image shown in the preview while the position is inside the chapter. Optional.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </Stack>
+</Stack>
+
+<div class="mt-12">
+    <Heading Id="related" Level="2" Class="scroll-mt-20">Related Components</Heading>
+    <ul class="mt-4 space-y-2 text-sm">
+        <li><a href="/components/trim-range" class="text-primary hover:underline">Trim Range</a> — Select an interval of a waveform.</li>
+        <li><a href="/components/slider" class="text-primary hover:underline">Slider</a> — Single and dual thumb range input.</li>
+        <li><a href="/components/audio-player" class="text-primary hover:underline">Audio Player</a> — Full audio playback controls.</li>
+    </ul>
+</div>
+
+@code {
+    private double? _changed;
+    private double? _committed;
+    private double _position = 53;
+    private bool _playing;
+    private System.Threading.Timer? _timer;
+
+    // Demo data lives here on purpose: the component ships without sample content.
+    // The thumbnails are small SVG scenes drawn in code, no image files.
+    private static readonly (string Title, double Start)[] _outline =
+    {
+        ("Welcome", 0), ("The problem", 38), ("First sketch", 71), ("Building it", 112),
+        ("Edge cases", 158), ("Wrap up", 203),
+    };
+
+    private IReadOnlyList<ChapterRail.Chapter> _chapters = Array.Empty<ChapterRail.Chapter>();
+    private IReadOnlyList<ChapterRail.Chapter> _plainChapters = Array.Empty<ChapterRail.Chapter>();
+
+    protected override void OnInitialized()
+    {
+        _chapters = _outline.Select((c, i) => new ChapterRail.Chapter(c.Title, c.Start, Thumb(i))).ToList();
+        _plainChapters = _outline.Select(c => new ChapterRail.Chapter(c.Title, c.Start)).ToList();
+    }
+
+    private static string Thumb(int i)
+    {
+        var hue = (i * 57 + 200) % 360;
+        var svg =
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'>" +
+            $"<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl({hue} 70% 62%)'/><stop offset='1' stop-color='hsl({(hue + 40) % 360} 65% 38%)'/></linearGradient></defs>" +
+            "<rect width='160' height='90' fill='url(#g)'/>" +
+            $"<circle cx='{30 + i * 20}' cy='{28 + (i % 3) * 8}' r='{14 + (i % 4) * 4}' fill='white' fill-opacity='.35'/>" +
+            $"<rect x='{20 + i * 6}' y='56' width='{90 - i * 6}' height='10' rx='5' fill='white' fill-opacity='.55'/>" +
+            $"<rect x='{20 + i * 6}' y='71' width='{50 + i * 5}' height='6' rx='3' fill='white' fill-opacity='.35'/>" +
+            "</svg>";
+        return "data:image/svg+xml," + Uri.EscapeDataString(svg);
+    }
+
+    private static string Sec(double? s) => s is { } v ? string.Create(CultureInfo.InvariantCulture, $"{v:0.#}s") : "none yet";
+
+    private void OnScrub(double seconds) => _position = seconds;
+
+    private void TogglePlay()
+    {
+        _playing = !_playing;
+        if (_playing)
+        {
+            _timer = new System.Threading.Timer(_ => _ = InvokeAsync(() =>
+            {
+                _position = _position >= 240 ? 0 : _position + 0.5;
+                StateHasChanged();
+            }), null, 500, 500);
+        }
+        else
+        {
+            _timer?.Dispose();
+            _timer = null;
+        }
+    }
+
+    public void Dispose() => _timer?.Dispose();
+
+    private readonly string _codeDefault = @"<ChapterRail Chapters=""@chapters"" Duration=""240"" Value=""@position""
+             OnChange=""@(s => position = s)"" OnCommit=""@(s => player.Seek(s))"" />
+
+@code {
+    double position = 53;
+    IReadOnlyList<ChapterRail.Chapter> chapters = new[]
+    {
+        new ChapterRail.Chapter(""Welcome"", 0, ""/thumbs/welcome.jpg""),
+        new ChapterRail.Chapter(""The problem"", 38, ""/thumbs/problem.jpg""),
+        // ...
+    };
+}";
+
+    private readonly string _codeUncontrolled = @"<ChapterRail Chapters=""@chapters"" Duration=""240"" DefaultValue=""53""
+             OnChange=""@(s => changed = s)"" OnCommit=""@(s => committed = s)"" />";
+
+    private readonly string _codePlain = @"<ChapterRail Chapters=""@chapters"" Duration=""240"" DefaultValue=""100""
+             Step=""5"" Snap=""false"" ShowTime=""false"" />";
+
+    private readonly string _codeSizes = @"<ChapterRail Chapters=""@chapters"" Duration=""240"" DefaultValue=""120""
+             Height=""4"" Gap=""10"" ThumbSize=""20"" PreviewWidth=""200"" />";
+
+    private readonly string _codeEmpty = @"<ChapterRail Duration=""240"" DefaultValue=""75"" ShowPreview=""false"" />
+<ChapterRail Chapters=""@chapters"" Duration=""240"" DefaultValue=""75"" Disabled=""true"" />";
+
+    private readonly string _codeStyled = @"<ChapterRail Chapters=""@chapters"" Duration=""240"" DefaultValue=""140""
+             style=""--lumeo-chapter-rail-accent: var(--color-destructive); --lumeo-chapter-rail-surface: var(--color-card)"" />
+
+/* or once, in your app CSS */
+.lumeo-chapter-rail { --lumeo-chapter-rail-ink: var(--color-muted-foreground); }";
+}

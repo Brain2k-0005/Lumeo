@@ -184,6 +184,20 @@
         </Container>
     </ComponentDemo>
 
+    <ComponentDemo Title="Segments (multi-part)" Code="@_segmentsCode">
+        <Container MaxWidth="md" Center="false" Padding="">
+            <Stack Gap="4">
+                <Lumeo.Text Size="sm" Color="muted">
+                    Stacked parts in one bar, like a context meter. Each segment carries its own amount; labels are announced
+                    through <code>aria-valuetext</code> and shown as a tooltip.
+                </Lumeo.Text>
+                <Progress Max="200" Segments="_contextSegments" ShowLabel="true" Size="Lumeo.Size.Lg" />
+                <Progress Max="100" Segments="_roleSegments" Size="Lumeo.Size.Lg" />
+                <Lumeo.Text Size="xs" Color="muted">Top: default colours by position. Bottom: explicit roles via Variant.</Lumeo.Text>
+            </Stack>
+        </Container>
+    </ComponentDemo>
+
     <ComponentDemo Title="Sizes" Code="@_sizeCode">
         <Container MaxWidth="md" Center="false" Padding="">
             <Stack Gap="4">
@@ -323,6 +337,19 @@
 </div>
 
 <div class="mt-12 space-y-4">
+    <Heading Id="segments-rules" Level="2" Class="scroll-mt-20">How segments are laid out</Heading>
+    <Lumeo.Text Size="sm" Color="muted">
+        <code>Segments</code> takes a list of <code>Progress.ProgressSegment(Value, Label?, Variant?, Class?)</code>. Each
+        <code>Value</code> is in units of <code>Max</code> and the parts are placed end to end from the left; a part that would
+        pass <code>Max</code> is cut off there and negative values count as 0. While segments are set they replace
+        <code>Value</code>: the percentage label and <code>aria-valuenow</code> use the sum. The colour is a role, never a colour
+        string: set <code>Variant</code>, or leave it null to use the theme variable for the segment's position.
+        Segments apply to the linear shape and are ignored by the circular shape, <code>ColorRanges</code>, gradients and the
+        indeterminate state. To colour a single fill by how far along it is, use <code>ColorRanges</code> instead.
+    </Lumeo.Text>
+</div>
+
+<div class="mt-12 space-y-4">
     <Heading Id="css-variables" Level="2" Class="scroll-mt-20">CSS variables</Heading>
     <Lumeo.Text Size="sm" Color="muted">
         The bar fill and the ring stroke are painted from one custom property. Its default follows the variant and is declared with
@@ -343,6 +370,11 @@
                     <TableCell><code>--lumeo-progress-fill</code></TableCell>
                     <TableCell><code>var(--color-primary)</code> (Success, Warning and Destructive use the matching theme token)</TableCell>
                     <TableCell>Colour of the linear fill and the circular stroke.</TableCell>
+                </TableRow>
+                <TableRow>
+                    <TableCell><code>--lumeo-progress-segment-1</code> … <code>-6</code></TableCell>
+                    <TableCell><code>var(--color-success)</code>, <code>warning</code>, <code>destructive</code>, <code>primary</code>, <code>info</code>, <code>muted-foreground</code></TableCell>
+                    <TableCell>Colour of the n-th segment (position 7 and up cycles back to 1). Override per theme, in app CSS or per instance with <code>style</code>.</TableCell>
                 </TableRow>
             </TableBody>
         </Table>
@@ -381,6 +413,37 @@
 
     private void Increase() => _value = Math.Min(100, _value + 10);
     private void Decrease() => _value = Math.Max(0, _value - 10);
+
+    private static readonly IReadOnlyList<Progress.ProgressSegment> _contextSegments = new[]
+    {
+        new Progress.ProgressSegment(30, "System prompt"),
+        new Progress.ProgressSegment(55, "Conversation"),
+        new Progress.ProgressSegment(40, "Attached files"),
+    };
+    private static readonly IReadOnlyList<Progress.ProgressSegment> _roleSegments = new[]
+    {
+        new Progress.ProgressSegment(25, "Healthy", Progress.ProgressVariant.Success),
+        new Progress.ProgressSegment(40, "Warm", Progress.ProgressVariant.Warning),
+        new Progress.ProgressSegment(20, "Hot", Progress.ProgressVariant.Destructive),
+    };
+
+    private string _segmentsCode = @"<Progress Max=""200"" Segments=""_segments"" ShowLabel=""true"" />
+
+@code {
+    // Each segment's Value is in units of Max; they are laid end to end.
+    private static readonly IReadOnlyList<Progress.ProgressSegment> _segments = new[]
+    {
+        new Progress.ProgressSegment(30, ""System prompt""),
+        new Progress.ProgressSegment(55, ""Conversation""),
+        new Progress.ProgressSegment(40, ""Attached files""),
+    };
+}
+
+@* Or pick the colour role explicitly *@
+<Progress Segments=""@(new[] {
+    new Progress.ProgressSegment(25, ""Healthy"", Progress.ProgressVariant.Success),
+    new Progress.ProgressSegment(40, ""Warm"", Progress.ProgressVariant.Warning),
+    new Progress.ProgressSegment(20, ""Hot"", Progress.ProgressVariant.Destructive) })"" />";
 
     private double _rangeValue = 35;
     private static readonly IReadOnlyList<Progress.ProgressColorRange> _usageRanges = new[]
