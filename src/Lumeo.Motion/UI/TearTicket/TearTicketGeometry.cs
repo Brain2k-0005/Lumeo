@@ -12,11 +12,11 @@ namespace Lumeo;
 /// </summary>
 internal static class TearTicketGeometry
 {
-    internal readonly record struct Box(double X, double Y, double W, double H);
+    internal readonly record struct TicketBox(double X, double Y, double W, double H);
 
-    internal readonly record struct Bridge(double V0, double V1);
+    internal readonly record struct TicketBridge(double V0, double V1);
 
-    internal sealed record Shape(
+    internal sealed record TicketShape(
         bool Vertical,
         double Width,
         double Height,
@@ -30,9 +30,9 @@ internal static class TearTicketGeometry
         string StubPath,
         string BodyCut,
         string StubCut,
-        Box BodyBox,
-        Box StubBox,
-        IReadOnlyList<Bridge> Bridges)
+        TicketBox BodyBox,
+        TicketBox StubBox,
+        IReadOnlyList<TicketBridge> Bridges)
     {
         /// <summary>Length of the tear line (the ticket side the stub is attached along).</summary>
         public double LineLength => Vertical ? Width : Height;
@@ -62,7 +62,7 @@ internal static class TearTicketGeometry
     internal const int MaxHoles = 60;
 
     /// <summary>Clamps and sanitises every input so a bad parameter can never produce a broken path.</summary>
-    internal static Shape Compute(
+    internal static TicketShape Compute(
         double width, double height, double stubSize, double radius,
         int holes, double holeSize, double notch, double roughness, int seed, bool vertical)
     {
@@ -86,19 +86,19 @@ internal static class TearTicketGeometry
         var stubLocalU = tearU - margin;            // canonical u of the stub box's left edge
 
         // Bridges: the intact paper between consecutive bites along the tear line.
-        var bridges = new List<Bridge>();
+        var bridges = new List<TicketBridge>();
         var centres = new List<double>();
         for (var i = 0; i < holes; i++) centres.Add(spacing * (i + 0.5));
         var cursor = n;
         foreach (var yc in centres)
         {
-            bridges.Add(new Bridge(cursor, yc - r));
+            bridges.Add(new TicketBridge(cursor, yc - r));
             cursor = yc + r;
         }
-        bridges.Add(new Bridge(cursor, vtot - n));
+        bridges.Add(new TicketBridge(cursor, vtot - n));
 
         // The jagged polyline of one bridge (interior points only), shared by both pieces.
-        List<(double V, double J)> Jitter(int index, Bridge b)
+        List<(double V, double J)> Jitter(int index, TicketBridge b)
         {
             var pts = new List<(double, double)>();
             if (roughness <= 0) return pts;
@@ -216,19 +216,19 @@ internal static class TearTicketGeometry
         var bodyPath = Piece(true, out var bodyCut);
         var stubPath = Piece(false, out var stubCut);
 
-        Box bodyBox, stubBox;
+        TicketBox bodyBox, stubBox;
         if (vertical)
         {
-            bodyBox = new Box(0, 0, width, tearU + margin);
-            stubBox = new Box(0, tearU - margin, width, stubSize + margin);
+            bodyBox = new TicketBox(0, 0, width, tearU + margin);
+            stubBox = new TicketBox(0, tearU - margin, width, stubSize + margin);
         }
         else
         {
-            bodyBox = new Box(0, 0, tearU + margin, height);
-            stubBox = new Box(tearU - margin, 0, stubSize + margin, height);
+            bodyBox = new TicketBox(0, 0, tearU + margin, height);
+            stubBox = new TicketBox(tearU - margin, 0, stubSize + margin, height);
         }
 
-        return new Shape(vertical, width, height, tearU, margin, radius, hs, n, holes,
+        return new TicketShape(vertical, width, height, tearU, margin, radius, hs, n, holes,
             bodyPath, stubPath, bodyCut, stubCut, bodyBox, stubBox, bridges);
     }
 }

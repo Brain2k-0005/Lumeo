@@ -117,7 +117,7 @@ public class PatternLockTests : IAsyncLifetime
         Assert.Equal(9, cut.FindAll("button.lumeo-pl-dot").Count);
         var group = cut.Find("[role=group]");
         Assert.Equal("Draw your unlock pattern", cut.Find(".lumeo-pl-title").TextContent);
-        Assert.Contains(cut.Find(".lumeo-pl-title").Id, group.GetAttribute("aria-labelledby") ?? "");
+        Assert.Contains(cut.Find(".lumeo-pl-title").Id!, group.GetAttribute("aria-labelledby") ?? "");
         Assert.Equal("Use your usual pattern.", cut.Find(".lumeo-pl-hint").TextContent);
         Assert.Equal("Dot 1, row 1, column 1", cut.FindAll("button.lumeo-pl-dot")[0].GetAttribute("aria-label"));
         Assert.Equal("Dot 6, row 2, column 3", cut.FindAll("button.lumeo-pl-dot")[5].GetAttribute("aria-label"));
