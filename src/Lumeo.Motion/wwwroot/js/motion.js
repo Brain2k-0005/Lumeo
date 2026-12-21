@@ -1803,6 +1803,7 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
             return;
         }
         const idx = sectorAt(dx, dy);
+        setSubActive(-1);   // back inside the root ring: a child touched on the way no longer counts
         setActive(isDisabled(idx) ? -1 : idx);
     }
 

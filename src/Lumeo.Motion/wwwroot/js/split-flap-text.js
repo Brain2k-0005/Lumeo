@@ -240,6 +240,7 @@ export function configure(el, opts) {
     for (const c of st.cells) setStatic(c, ' ');
     st.shown = Math.min(Math.max(st.shown, 0), st.frames.length - 1);
     showFrame(st, st.shown, false);
+    if (framesChanged) report(st, st.shown);
     schedule(st, st.interval);
     return;
   }

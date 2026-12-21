@@ -51,7 +51,8 @@ public class RubberStampTests : IAsyncLifetime
         var d = new DateTimeOffset(2026, 12, 18, 14, 32, 0, TimeSpan.Zero);
         Assert.Equal("18 DEC 2026", StampLook.DateText(d, new CultureInfo("en-US")));
         Assert.Equal("14:32", StampLook.TimeText(d, new CultureInfo("de-DE")));
-        Assert.Equal("2:32 PM", StampLook.TimeText(d, new CultureInfo("en-US")));
+        // ICU separates the designator with a narrow no-break space, NLS with a plain one
+        Assert.Equal("2:32 PM", StampLook.TimeText(d, new CultureInfo("en-US")).Replace('\u202F', ' '));
         Assert.StartsWith("18 DÉC", StampLook.DateText(d, new CultureInfo("fr-FR")));
     }
 

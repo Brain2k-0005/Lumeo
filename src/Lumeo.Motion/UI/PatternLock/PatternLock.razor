@@ -321,12 +321,15 @@
         }
         var attempt = new List<int>(_path);
         _attempt = attempt;
-        await OnAttempt.InvokeAsync(attempt);
         if (ServerMode)
         {
+            // Pending before the callback, so a handler that checks and calls SetResultAsync itself is heard.
             _state = PatternLockState.Pending;
+            StateHasChanged();
+            await OnAttempt.InvokeAsync(attempt);
             return;
         }
+        await OnAttempt.InvokeAsync(attempt);
         var expected = PatternPath.Normalize(Pattern, Size_);
         await FinishAsync(PatternPath.SameSequence(expected, attempt), attempt);
     }

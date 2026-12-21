@@ -247,6 +247,25 @@ public class PatternLockTests : IAsyncLifetime
         Assert.Equal(attempt, result.Attempt);
     }
 
+    [Theory]
+    [InlineData(true, "success")]
+    [InlineData(false, "error")]
+    public async Task SetResult_Inside_An_Awaited_OnAttempt_Is_Heard(bool ok, string expected)
+    {
+        IRenderedComponent<L.PatternLock>? cut = null;
+        var completed = 0;
+        cut = Render(p => p.Add(c => c.ResultDuration, 0)
+            .Add(c => c.OnAttempt, EventCallback.Factory.Create<IReadOnlyList<int>>(this, async _ =>
+            {
+                await Task.Yield();
+                await cut!.Instance.SetResultAsync(ok);
+            }))
+            .Add(c => c.OnComplete, EventCallback.Factory.Create<L.PatternLock.PatternResult>(this, _ => completed++)));
+        await Stroke(cut, 0, 1, 2, 5);
+        Assert.Equal(expected, State(cut));
+        Assert.Equal(1, completed);
+    }
+
     [Fact]
     public async Task SetResult_False_Counts_A_Failure_And_SetResult_Without_An_Attempt_Does_Nothing()
     {

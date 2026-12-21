@@ -53,7 +53,9 @@ public sealed record Testimonial(
         {
             if (string.IsNullOrWhiteSpace(Url)) return null;
             var u = Url.Trim();
-            if (u.StartsWith("//", StringComparison.Ordinal)) return null;
+            if (u[0] == '\\') return null;                                            // browsers read a backslash as a slash
+            // Decided before Uri.TryCreate: on Linux and macOS a rooted path parses as an absolute file: URI.
+            if (u[0] == '/') return u.Length > 1 && u[1] is '/' or '\\' ? null : u;
             if (Uri.TryCreate(u, UriKind.Absolute, out var abs))
                 return abs.Scheme is "http" or "https" ? u : null;
             return u.Contains(':') ? null : u;

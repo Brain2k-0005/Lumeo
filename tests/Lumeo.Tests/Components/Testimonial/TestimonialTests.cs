@@ -55,6 +55,9 @@ public class TestimonialTests : IAsyncLifetime
     [InlineData("JAVASCRIPT:alert(1)", null)]
     [InlineData("data:text/html,x", null)]
     [InlineData("//evil.example/x", null)]
+    [InlineData("/\\evil.example/x", null)]
+    [InlineData("\\\\evil.example\\x", null)]
+    [InlineData("/", "/")]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void Only_safe_urls_become_links(string? url, string? expected)

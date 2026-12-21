@@ -215,7 +215,7 @@ export function init(root, img, glass, canvas, opts, dotnet) {
     };
 
     if (img.complete && img.naturalWidth) prepare();
-    else on(img, 'load', prepare);
+    on(img, 'load', prepare);   // also after a later change of Src
     layout(s);
 
     if (typeof ResizeObserver === 'function') {
