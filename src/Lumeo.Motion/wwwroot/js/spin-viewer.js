@@ -10,6 +10,8 @@ const MAX_BYTES = 50 * 1024 * 1024;       // model file(s) size cap
 const MAX_VERTICES = 2_000_000;           // after baking
 const MAX_TRIANGLES = 4_000_000;
 const MAX_NODES = 100_000;
+const MAX_PRIMITIVES = 10_000;             // one draw call each
+const MAX_BUFFERS = 64;
 const MAX_DPR = 2;
 const MAX_PIXELS = 4_000_000;             // backing store cap (per canvas)
 const FOV_Y = 28 * Math.PI / 180;
@@ -94,11 +96,39 @@ async function fetchBytes(url, signal, budget) {
   const res = await fetch(url, { signal });
   if (!res.ok) throw new SpinError('load', 'HTTP ' + res.status);
   const len = Number(res.headers.get('content-length'));
-  if (len && len > MAX_BYTES) throw new SpinError('size');
-  const buf = await res.arrayBuffer();
-  budget.used += buf.byteLength;
-  if (buf.byteLength > MAX_BYTES || budget.used > MAX_BYTES) throw new SpinError('size');
-  return buf;
+  if (len && budget.used + len > MAX_BYTES) {
+    res.body?.cancel().catch(() => {});
+    throw new SpinError('size');
+  }
+  if (!res.body) return new ArrayBuffer(0);
+  // content-length may be missing or describe the compressed size, so the cap is enforced while the body streams in
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    budget.used += value.byteLength;
+    if (budget.used > MAX_BYTES) {
+      reader.cancel().catch(() => {});
+      throw new SpinError('size');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.byteLength; }
+  return out.buffer;
+}
+
+/** A file named inside the model may only be a data: URI or come from the model's own origin. */
+function resolveResource(uri, base) {
+  let u;
+  try { u = new URL(uri, base); } catch { throw new SpinError('load', 'invalid resource uri'); }
+  if (u.protocol === 'data:') return u.href;
+  if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.origin !== new URL(base).origin) throw new SpinError('load', 'resource on another origin');
+  return u.href;
 }
 
 function parseGlb(buf) {
@@ -272,6 +302,8 @@ async function loadImage(ctx, index) {
   const img = ctx.json.images && ctx.json.images[index];
   if (!img) return null;
   try {
+    if (ctx.texCount >= MAX_TEXTURES) throw new SpinError('size', 'too many textures');
+    ctx.texCount++;
     let blob;
     if (img.bufferView !== undefined) {
       const bv = ctx.json.bufferViews && ctx.json.bufferViews[img.bufferView];
@@ -280,14 +312,8 @@ async function loadImage(ctx, index) {
       const start = bv.byteOffset || 0;
       blob = new Blob([buf.subarray(start, start + bv.byteLength)], { type: img.mimeType || 'image/png' });
     } else if (img.uri) {
-      const res = await fetch(new URL(img.uri, ctx.baseUrl), { signal: ctx.signal });
-      if (!res.ok) return null;
-      blob = await res.blob();
-      ctx.budget.used += blob.size;
-      if (ctx.budget.used > MAX_BYTES) throw new SpinError('size');
+      blob = new Blob([await fetchBytes(resolveResource(img.uri, ctx.baseUrl), ctx.signal, ctx.budget)], { type: img.mimeType || 'image/png' });
     } else return null;
-    if (ctx.texCount >= MAX_TEXTURES) throw new SpinError('size', 'too many textures');
-    ctx.texCount++;
     const head = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
     const dim = imageSize(head);
     if (!dim) return null;                                      // unknown format: never decoded, the mesh still shows
@@ -302,7 +328,7 @@ async function loadImage(ctx, index) {
     }
     return bmp;
   } catch (e) {
-    if (e instanceof SpinError) throw e;
+    if (e instanceof SpinError && e.code !== 'load') throw e;
     if (e && e.name === 'AbortError') throw e;
     return null;                       // a texture that cannot be decoded is skipped, the mesh still shows
   }
@@ -325,13 +351,14 @@ export async function loadModel(url, signal) {
   if (required.some(e => /draco|meshopt|basisu|spz|gaussian/i.test(e))) throw new SpinError('unsupported', 'compressed geometry');
 
   const buffers = [];
+  if ((json.buffers || []).length > MAX_BUFFERS) throw new SpinError('size', 'too many buffers');
   for (let i = 0; i < (json.buffers || []).length; i++) {
     const b = json.buffers[i];
     if (!b.uri) {
       if (i !== 0 || !bin) throw new SpinError('load', 'missing buffer data');
       buffers.push(bin);
     } else {
-      const bytes = await fetchBytes(new URL(b.uri, abs).href, signal, budget);
+      const bytes = await fetchBytes(resolveResource(b.uri, abs), signal, budget);
       buffers.push(new Uint8Array(bytes));
     }
   }
@@ -339,6 +366,7 @@ export async function loadModel(url, signal) {
 
   // collect scene roots
   const nodes = json.nodes || [];
+  if (nodes.length > MAX_NODES) throw new SpinError('size', 'too many nodes');
   let roots;
   if (json.scenes && json.scenes.length) roots = (json.scenes[json.scene || 0] || json.scenes[0]).nodes || [];
   else {
@@ -364,28 +392,40 @@ export async function loadModel(url, signal) {
   const fallbackMaterial = { base: [1, 1, 1, 1], metallic: 0, roughness: 0.8, textureIndex: -1, emissive: [0, 0, 0], alphaMode: 'OPAQUE', cutoff: 0.5, doubleSided: false };
 
   const prims = [];
-  let vertexTotal = 0, triTotal = 0, visited = 0;
-  const stack = roots.map(r => ({ i: r, m: ident(), depth: 0 }));
+  let vertexTotal = 0, triTotal = 0, primTotal = 0;
+  const stack = [];
+  // glTF nodes form a strict tree: a node reached twice (shared child, cycle, repeated root) is refused, so the
+  // stack can never hold more entries than there are nodes.
+  const seen = new Set();
+  const enter = (i, m, depth) => {
+    if (!nodes[i]) return;
+    if (seen.has(i)) throw new SpinError('load', 'node reached twice');
+    seen.add(i);
+    stack.push({ i, m, depth });
+  };
+  for (const r of roots) enter(r, ident(), 0);
   while (stack.length) {
     const { i, m, depth } = stack.pop();
     const node = nodes[i];
-    if (!node || depth > 64) continue;
-    if (++visited > MAX_NODES) throw new SpinError('size');
+    if (depth > 64) continue;
     const world = mul(m, nodeLocal(node));
     if (node.mesh !== undefined && json.meshes && json.meshes[node.mesh]) {
       const nm = normalMatrix(world);
       for (const p of json.meshes[node.mesh].primitives || []) {
+        if (++primTotal > MAX_PRIMITIVES) throw new SpinError('size', 'too many primitives');
         const mode = p.mode === undefined ? 4 : p.mode;
         if (mode < 4 || mode > 6) continue;                      // points and lines are not drawn
         const attrs = p.attributes || {};
         if (attrs.POSITION === undefined) continue;
         const lpos = readAccessor(ctx, attrs.POSITION, false, { max: Math.min(MAX_VERTICES - vertexTotal, MAX_TRIANGLES * 3 - triTotal * 3) });
         const count = lpos.length / 3;
+        if (!count) continue;
         vertexTotal += count;
         if (vertexTotal > MAX_VERTICES) throw new SpinError('size');
         let idx = p.indices !== undefined ? readAccessor(ctx, p.indices, true, { max: mode === 4 ? (MAX_TRIANGLES - triTotal) * 3 : (MAX_TRIANGLES - triTotal) + 2 }) : Uint32Array.from({ length: count }, (_, k) => k);
         if (triTotal + triangleCount(mode, idx.length) > MAX_TRIANGLES) throw new SpinError('size');
         idx = toTriangles(mode, idx);
+        if (!idx.length) continue;
         const flip = nm.det < 0;
         const tri = new Uint32Array(idx.length);
         for (let k = 0; k < idx.length; k += 3) {
@@ -420,7 +460,7 @@ export async function loadModel(url, signal) {
         prims.push({ pos, nrm, uv, idx: tri, mat });
       }
     }
-    for (const c of node.children || []) stack.push({ i: c, m: world, depth: depth + 1 });
+    for (const c of node.children || []) enter(c, world, depth + 1);
   }
   if (!prims.length) throw new SpinError('load', 'the file contains no triangle meshes');
 
