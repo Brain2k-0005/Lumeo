@@ -92,8 +92,8 @@ const easeOut = t => 1 - Math.pow(1 - t, 3);
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
 const BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 
-async function fetchBytes(url, signal, budget) {
-  const res = await fetch(url, { signal });
+async function fetchBytes(url, signal, budget, redirect = 'follow') {
+  const res = await fetch(url, { signal, redirect });
   if (!res.ok) throw new SpinError('load', 'HTTP ' + res.status);
   const len = Number(res.headers.get('content-length'));
   if (len && budget.used + len > MAX_BYTES) {
@@ -122,7 +122,7 @@ async function fetchBytes(url, signal, budget) {
   return out.buffer;
 }
 
-/** A file named inside the model may only be a data: URI or come from the model's own origin. */
+/** A file named inside the model may only be a data: URI or come from the model's own origin (fetched without redirects). */
 function resolveResource(uri, base) {
   let u;
   try { u = new URL(uri, base); } catch { throw new SpinError('load', 'invalid resource uri'); }
@@ -312,7 +312,7 @@ async function loadImage(ctx, index) {
       const start = bv.byteOffset || 0;
       blob = new Blob([buf.subarray(start, start + bv.byteLength)], { type: img.mimeType || 'image/png' });
     } else if (img.uri) {
-      blob = new Blob([await fetchBytes(resolveResource(img.uri, ctx.baseUrl), ctx.signal, ctx.budget)], { type: img.mimeType || 'image/png' });
+      blob = new Blob([await fetchBytes(resolveResource(img.uri, ctx.baseUrl), ctx.signal, ctx.budget, 'error')], { type: img.mimeType || 'image/png' });
     } else return null;
     const head = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
     const dim = imageSize(head);
@@ -358,7 +358,7 @@ export async function loadModel(url, signal) {
       if (i !== 0 || !bin) throw new SpinError('load', 'missing buffer data');
       buffers.push(bin);
     } else {
-      const bytes = await fetchBytes(resolveResource(b.uri, abs), signal, budget);
+      const bytes = await fetchBytes(resolveResource(b.uri, abs), signal, budget, 'error');
       buffers.push(new Uint8Array(bytes));
     }
   }
@@ -366,6 +366,7 @@ export async function loadModel(url, signal) {
 
   // collect scene roots
   const nodes = json.nodes || [];
+  if (!Array.isArray(nodes)) throw new SpinError('load', 'invalid nodes');
   if (nodes.length > MAX_NODES) throw new SpinError('size', 'too many nodes');
   let roots;
   if (json.scenes && json.scenes.length) roots = (json.scenes[json.scene || 0] || json.scenes[0]).nodes || [];
@@ -398,7 +399,7 @@ export async function loadModel(url, signal) {
   // stack can never hold more entries than there are nodes.
   const seen = new Set();
   const enter = (i, m, depth) => {
-    if (!nodes[i]) return;
+    if (!isUint(i) || i >= nodes.length || !nodes[i]) throw new SpinError('load', 'invalid node index');
     if (seen.has(i)) throw new SpinError('load', 'node reached twice');
     seen.add(i);
     stack.push({ i, m, depth });
