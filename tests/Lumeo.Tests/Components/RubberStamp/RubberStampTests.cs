@@ -154,9 +154,9 @@ public class RubberStampTests : IAsyncLifetime
         Assert.Equal(new L.RubberStamp.StampDecision?[] { L.RubberStamp.StampDecision.Rejected, null }, seen);
         Assert.Empty(cut.FindAll("[data-kind=withdraw]"));
         Assert.Null(cut.Find("[data-kind=approve]").GetAttribute("disabled"));
-        // and a new decision works again
+        // and a new decision works again (the click may queue behind the end of the withdrawal)
         cut.Find("[data-kind=approve]").Click();
-        Assert.Equal("approved", Decision(cut));
+        cut.WaitForAssertion(() => Assert.Equal("approved", Decision(cut)), TimeSpan.FromSeconds(3));
     }
 
     [Fact]
