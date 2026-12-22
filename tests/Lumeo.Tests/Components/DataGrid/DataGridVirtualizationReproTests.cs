@@ -109,7 +109,7 @@ public class DataGridVirtualizationReproTests : IAsyncLifetime
         var cut = _ctx.Render<Lumeo.DataGrid<Row>>(p => p
             .Add(g => g.Items, Rows(200))
             .Add(g => g.Columns, Cols())
-            .Add(g => g.IsLoading, true)
+            .Add(g => g.Loading, true)
             .Add(g => g.ShowPagination, false)
             .Add(g => g.PageSize, pageSize));
 

@@ -162,7 +162,7 @@ public class GanttV3Phase3T6Tests : IAsyncLifetime
         var cut = RenderTree(p => p
             .Add(c => c.Tasks, HierarchyFixture())
             .Add(c => c.ShowRowCheckboxes, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         var checkbox = cut.Find(".lumeo-gantt-v3-tree-checkbox");
         Assert.True(checkbox.HasAttribute("disabled"));
@@ -237,11 +237,11 @@ public class GanttV3Phase3T6Tests : IAsyncLifetime
         var cut = RenderTree(p => p
             .Add(c => c.Tasks, HierarchyFixture())
             .Add(c => c.ShowRowCheckboxes, true)
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.SelectedIdsChanged, (ISet<string> _) => { fired = true; }));
 
         var tree = cut.FindComponent<L.GanttTree>();
-        await cut.InvokeAsync(() => tree.Instance.OnRowSelectionChange.InvokeAsync(("grandchild1", true)));
+        await cut.InvokeAsync(() => tree.Instance.OnRowSelectionChanged.InvokeAsync(("grandchild1", true)));
 
         Assert.False(fired);
     }
@@ -273,7 +273,7 @@ public class GanttV3Phase3T6Tests : IAsyncLifetime
         var cut = RenderTree(p => p
             .Add(c => c.Tasks, HierarchyFixture())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Empty(cut.FindAll("[data-row-reorder-grip]"));
         Assert.NotEmpty(cut.FindAll(".lumeo-gantt-v3-tree-reorder-grip")); // still visible, just inert
@@ -338,7 +338,7 @@ public class GanttV3Phase3T6Tests : IAsyncLifetime
         var cut = RenderTree(p => p
             .Add(c => c.Tasks, HierarchyFixture())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.OnRowReorder, (GanttRowReorder _) => fired = true));
 
         var reorder = new GanttRowReorder("child2", "root1", "root1", 1, 0);

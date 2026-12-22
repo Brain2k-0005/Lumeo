@@ -75,7 +75,7 @@ public class DataGridVirtualizedLoadingStateTests : IAsyncLifetime
             .Add(g => g.Items, Array.Empty<Row>())
             .Add(g => g.Columns, Cols())
             .Add(g => g.Virtualized, true)
-            .Add(g => g.IsLoading, true)
+            .Add(g => g.Loading, true)
             .Add(g => g.OnRangeRequest, (Func<DataGridRangeRequest, ValueTask<DataGridRangeResponse<Row>>>)Provider));
 
         // A direct refresh only reaches the provider if <Virtualize> is actually mounted
@@ -94,7 +94,7 @@ public class DataGridVirtualizedLoadingStateTests : IAsyncLifetime
             .Add(g => g.Items, Array.Empty<Row>())
             .Add(g => g.Columns, Cols())
             .Add(g => g.Virtualized, true)
-            .Add(g => g.IsLoading, true)
+            .Add(g => g.Loading, true)
             .Add(g => g.OnRangeRequest, (DataGridRangeRequest req) =>
                 ValueTask.FromResult(new DataGridRangeResponse<Row>(new List<Row>(), 0))));
 
@@ -118,7 +118,7 @@ public class DataGridVirtualizedLoadingStateTests : IAsyncLifetime
             .Add(g => g.Items, Array.Empty<Row>())
             .Add(g => g.Columns, Cols())
             .Add(g => g.Virtualized, true)
-            .Add(g => g.IsLoading, false)
+            .Add(g => g.Loading, false)
             .Add(g => g.OnRangeRequest, (Func<DataGridRangeRequest, ValueTask<DataGridRangeResponse<Row>>>)Provider));
 
         await cut.InvokeAsync(() => cut.Instance.RefreshVirtualizedAsync());
@@ -134,7 +134,7 @@ public class DataGridVirtualizedLoadingStateTests : IAsyncLifetime
         var cut = _ctx.Render<Lumeo.DataGrid<Row>>(p => p
             .Add(g => g.Items, Data)
             .Add(g => g.Columns, Cols())
-            .Add(g => g.IsLoading, true));
+            .Add(g => g.Loading, true));
 
         Assert.NotEmpty(cut.FindAll("[data-slot='skeleton']"));
         // None of the real row content should have rendered under the plain skeleton path.

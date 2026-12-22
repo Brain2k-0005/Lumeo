@@ -1,9 +1,9 @@
 namespace Lumeo.GanttV3;
 
 /// <summary>
-/// Pure, static dependency-arrow geometry — a faithful 1:1 port of gantt-v2.js's
+/// Pure, static dependency-arrow geometry — a faithful 1:1 port of legacy-gantt.js's
 /// arrow-drawing block (<c>render()</c>'s trailing <c>tasks.forEach</c> loop,
-/// gantt-v2.js lines 646-669). Read end-to-end before porting: v2 uses exactly
+/// legacy-gantt.js lines 646-669). Read end-to-end before porting: v2 uses exactly
 /// ONE routing formula for every dependency edge — there is no branch for
 /// "target left of source", "same row", or any other relative geometry; the
 /// elbow path and arrowhead are computed identically regardless of where the
@@ -33,7 +33,7 @@ internal static class GanttArrowRouting
     /// const midX = sx + 12;
     /// const path = `M ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ty} L ${tx - 4} ${ty}`;
     /// </code>
-    /// (gantt-v2.js lines 654-659). Because v2 has no "target behind source"
+    /// (legacy-gantt.js lines 654-659). Because v2 has no "target behind source"
     /// branch, a backward dependency (target's left edge is to the LEFT of
     /// <c>midX</c>) still routes through the same forward-projecting elbow —
     /// the path visually loops out to the right of the source bar before
@@ -59,7 +59,7 @@ internal static class GanttArrowRouting
     /// <code>
     /// points: `${tx - 6},${ty - 4} ${tx},${ty} ${tx - 6},${ty + 4}`
     /// </code>
-    /// (gantt-v2.js line 665).
+    /// (legacy-gantt.js line 665).
     /// </summary>
     internal static string ComputeArrowheadPoints(BarGeometry target, int barHeight)
     {
@@ -68,7 +68,7 @@ internal static class GanttArrowRouting
         return FormattableString.Invariant($"{tx - 6},{ty - 4} {tx},{ty} {tx - 6},{ty + 4}");
     }
 
-    // sx = source.x + source.w; sy = source.y + BAR_HEIGHT / 2 (gantt-v2.js:654-655).
+    // sx = source.x + source.w; sy = source.y + BAR_HEIGHT / 2 (legacy-gantt.js:654-655).
     // "source.y" in v2 is the bar's already-computed top (taskById's stored `y`,
     // itself `barY` — see GanttScale.BarTop's remarks), not the row's raw top.
     //
@@ -87,7 +87,7 @@ internal static class GanttArrowRouting
         return (source.X + source.Width, sy);
     }
 
-    // tx = target.x; ty = target.y + BAR_HEIGHT / 2 (gantt-v2.js:656-657).
+    // tx = target.x; ty = target.y + BAR_HEIGHT / 2 (legacy-gantt.js:656-657).
     private static (double X, double Y) TargetEdge(BarGeometry target, int barHeight)
     {
         var ty = GanttScale.BarTop(target.RowIndex, barHeight) + barHeight / 2.0;

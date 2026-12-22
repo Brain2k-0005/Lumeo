@@ -130,7 +130,7 @@ public class FiltersTests : IAsyncLifetime
     [Fact]
     public void A_Veto_Refuses_The_Change()
     {
-        var cut = Render(p => p.Add(f => f.DefaultQuery, Preset()).Add(f => f.OnBeforeQueryChange, (FilterQueryChange c) => false));
+        var cut = Render(p => p.Add(f => f.DefaultQuery, Preset()).Add(f => f.OnBeforeQueryChanged, (FilterQueryChange c) => false));
         Chips(cut)[0].QuerySelector("[data-segment='menu']")!.Click();
         cut.FindAll("[role='menuitem']").First(e => e.TextContent.Contains("Remove")).Click();
         Assert.Equal(2, Chips(cut).Count);

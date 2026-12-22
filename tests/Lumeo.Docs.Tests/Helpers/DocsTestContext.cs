@@ -240,10 +240,6 @@ internal sealed class NoopInteropService : IComponentInteropService
     // Scheduler
 
     // Gantt
-    public Task<string> GanttInitAsync(ElementReference el, object dotNetRef, object options) => Task.FromResult(string.Empty);
-    public Task GanttSetTasksAsync(string id, IEnumerable<object> tasks) => Task.CompletedTask;
-    public Task GanttChangeViewModeAsync(string id, string mode) => Task.CompletedTask;
-    public Task GanttDestroyAsync(string id) => Task.CompletedTask;
 
     // Rich Text Editor
     public ValueTask<string> RichTextInitAsync<T>(ElementReference elementRef, DotNetObjectReference<T> dotNetRef, object options) where T : class

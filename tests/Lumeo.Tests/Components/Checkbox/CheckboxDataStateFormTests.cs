@@ -35,7 +35,7 @@ public class CheckboxDataStateFormTests : IAsyncLifetime
     [Fact]
     public void DataState_Indeterminate_When_Indeterminate()
     {
-        var cut = _ctx.Render<Lumeo.Checkbox>(p => p.Add(c => c.IsIndeterminate, true));
+        var cut = _ctx.Render<Lumeo.Checkbox>(p => p.Add(c => c.Indeterminate, true));
         Assert.Equal("indeterminate", cut.Find("[role=checkbox]").GetAttribute("data-state"));
     }
 
@@ -135,7 +135,7 @@ public class CheckboxDataStateFormTests : IAsyncLifetime
         var cut = _ctx.Render<Lumeo.Checkbox>(p => p
             .Add(c => c.Name, "opt")
             .Add(c => c.Checked, true)
-            .Add(c => c.IsIndeterminate, true));
+            .Add(c => c.Indeterminate, true));
 
         Assert.False(cut.Find("input[type=checkbox]").HasAttribute("checked"));
     }

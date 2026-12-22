@@ -21,7 +21,7 @@ public class SidebarAriaCurrentTests : IAsyncLifetime
     public void Active_Item_Exposes_AriaCurrent_Page()
     {
         var cut = _ctx.Render<L.SidebarMenuButton>(p => p
-            .Add(x => x.IsActive, true)
+            .Add(x => x.Active, true)
             .Add(x => x.Href, "/dashboard")
             .AddChildContent("Dashboard"));
 
@@ -32,7 +32,7 @@ public class SidebarAriaCurrentTests : IAsyncLifetime
     public void Inactive_Item_Has_No_AriaCurrent()
     {
         var cut = _ctx.Render<L.SidebarMenuButton>(p => p
-            .Add(x => x.IsActive, false)
+            .Add(x => x.Active, false)
             .Add(x => x.Href, "/settings")
             .AddChildContent("Settings"));
 

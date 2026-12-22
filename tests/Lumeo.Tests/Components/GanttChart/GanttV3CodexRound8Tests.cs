@@ -204,7 +204,7 @@ public class GanttV3CodexRound8Tests : IAsyncLifetime
     public void BarGeometry_Truncates_A_Tasks_Time_Of_Day_The_Same_As_v2s_ParseDate(L.GanttViewMode mode)
     {
         // Bug fix (Codex round 8 review, P2 #4): v2's normalizeTasks/parseDate
-        // (gantt-v2.js) truncate Start/End to a plain calendar date BEFORE the
+        // (legacy-gantt.js) truncate Start/End to a plain calendar date BEFORE the
         // renderer ever sees them, unconditionally on view mode - v3 had no
         // equivalent, so a task carrying a real time-of-day rendered at that
         // exact fractional pixel offset instead. A task with a 14:37 start/end
@@ -264,7 +264,7 @@ public class GanttV3CodexRound8Tests : IAsyncLifetime
     {
         // v2 never actually filters a milestone on this rule at all - it
         // forces `end = start` for every milestone BEFORE the End<Start check
-        // runs (gantt-v2.js line 90), so the rule can never trip for one.
+        // runs (legacy-gantt.js line 90), so the rule can never trip for one.
         // Mirrored the same way: a milestone's End/Start relationship is
         // never even compared.
         var milestone = new L.GanttTask("m1", "Kickoff", D(2026, 1, 5), D(2026, 1, 5), IsMilestone: true);
@@ -279,7 +279,7 @@ public class GanttV3CodexRound8Tests : IAsyncLifetime
     {
         // Bug fix (Codex round 8 review, P2 #5): mirrors v2's own arrow loop
         // (`const source = taskById.get(depId); if (!source) continue;` -
-        // gantt-v2.js line 653), which silently skips an arrow whose source
+        // legacy-gantt.js line 653), which silently skips an arrow whose source
         // task was itself dropped by normalizeTasks' End<Start filter. Since
         // BuildVisibleRows now drops the invalid task from Rows entirely,
         // GanttArrowLayer's own geometryByTaskId lookup naturally can't find

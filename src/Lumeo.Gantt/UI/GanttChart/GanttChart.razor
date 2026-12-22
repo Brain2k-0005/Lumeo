@@ -112,11 +112,11 @@
                            Tasks="@_state.Tasks"
                            SelectedIds="@_state.SelectedIds"
                            ShowRowCheckboxes="@ShowRowCheckboxes"
-                           OnRowSelectionChange="HandleRowSelectionChangeAsync"
+                           OnRowSelectionChanged="HandleRowSelectionChangeAsync"
                            AllowRowReorder="@AllowRowReorder"
                            CanDropRow="CanDropRow"
                            OnRowReorder="HandleRowReorderAsync"
-                           Readonly="@Readonly" />
+                           ReadOnly="@ReadOnly" />
             }
             <GanttTimeline Tasks="@_state.Tasks"
                            Rows="@rows"
@@ -144,7 +144,7 @@
                            ScrollHostLeadingOffset="@ScrollHostLeadingOffset"
                            LeadingPaneWidth="@(EffectiveShowTreePane ? EffectiveTreePaneTotalWidth : 0)"
                            ScrollHost="@_scrollPaneRef"
-                           Readonly="@Readonly"
+                           ReadOnly="@ReadOnly"
                            OnTaskUpdate="HandleTaskUpdateAsync"
                            OnTaskClick="OnTaskClick"
                            SelectedIds="@_state.SelectedIds"
@@ -290,11 +290,15 @@
     /// </summary>
     [Parameter] public bool? ShowTreePane { get; set; }
 
-    /// <summary>Disables drag-to-move/-resize editing in the chart (design spec Phase 2, T1 — v2-parity <c>Readonly</c>). Default <c>false</c>.</summary>
-    [Parameter] public bool Readonly { get; set; }
+    /// <summary>Disables drag-to-move/-resize editing in the chart (design spec Phase 2, T1 — v2-parity <c>ReadOnly</c>). Default <c>false</c>.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
-    /// <summary>Raised after a task bar's start/end dates change via drag/resize, with the updated task (design spec Phase 2, T1 — v2-parity <c>OnDateChange</c>, same contract as v2's <c>Gantt.OnDateChange</c>). Also folded into <see cref="TasksChanged"/>.</summary>
-    [Parameter] public EventCallback<GanttTask> OnDateChange { get; set; }
+    /// <summary>Raised after a task bar's start/end dates change via drag/resize, with the updated task (design spec Phase 2, T1 — v2-parity <c>OnDateChanged</c>, same contract as v2's <c>Gantt.OnDateChange</c>). Also folded into <see cref="TasksChanged"/>.</summary>
+    [Parameter] public EventCallback<GanttTask> OnDateChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnDateChanged"/>.</summary>
+    [Obsolete("Use OnDateChanged instead. OnDateChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<GanttTask> OnDateChange { get => OnDateChanged; set => OnDateChanged = value; }
 
     /// <summary>
     /// Unified commit GATE (Phase 4 — the REUI <c>onEventUpdate</c> analog,
@@ -306,7 +310,7 @@
     /// discriminates which gesture — BEFORE anything commits to this chart's
     /// state, so a consumer can:
     /// <list type="bullet">
-    ///   <item><b>Reject</b> (<see cref="GanttUpdateResult.Reject"/>/<c>false</c>): nothing commits — no state change, no <see cref="OnDateChange"/>/<see cref="OnProgressChange"/>/<see cref="OnTaskCreate"/>, no <see cref="TasksChanged"/>.</item>
+    ///   <item><b>Reject</b> (<see cref="GanttUpdateResult.Reject"/>/<c>false</c>): nothing commits — no state change, no <see cref="OnDateChanged"/>/<see cref="OnProgressChanged"/>/<see cref="OnTaskCreate"/>, no <see cref="TasksChanged"/>.</item>
     ///   <item><b>Accept</b> (<see cref="GanttUpdateResult.Accept"/>/<c>true</c>): commits exactly the proposed <see cref="GanttTaskUpdate.Task"/> — byte-identical to every Phase 1-3 "no handler wired up" render.</item>
     ///   <item><b>Accept with an adjustment</b> (<see cref="GanttUpdateResult.AcceptWith"/>): commits the proposal with <see cref="GanttUpdateAdjustment.Start"/>/<see cref="GanttUpdateAdjustment.End"/>/<see cref="GanttUpdateAdjustment.Progress"/> substituted in — e.g. snapping a drag to a host's own business-hour grid.</item>
     /// </list>
@@ -319,8 +323,12 @@
     /// </summary>
     [Parameter] public Func<GanttTaskUpdate, GanttUpdateResult>? OnTaskUpdate { get; set; }
 
-    /// <summary>Raised after a task bar's progress changes via the progress handle (design spec Phase 2, T2 — v2-parity <c>OnProgressChange</c>, same contract as v2's <c>Gantt.OnProgressChange</c>). Also folded into <see cref="TasksChanged"/>.</summary>
-    [Parameter] public EventCallback<GanttTask> OnProgressChange { get; set; }
+    /// <summary>Raised after a task bar's progress changes via the progress handle (design spec Phase 2, T2 — v2-parity <c>OnProgressChanged</c>, same contract as v2's <c>Gantt.OnProgressChange</c>). Also folded into <see cref="TasksChanged"/>.</summary>
+    [Parameter] public EventCallback<GanttTask> OnProgressChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnProgressChanged"/>.</summary>
+    [Obsolete("Use OnProgressChanged instead. OnProgressChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<GanttTask> OnProgressChange { get => OnProgressChanged; set => OnProgressChanged = value; }
 
     /// <summary>Live scheduling drag-drop validator (design spec Phase 2, T2 — the REUI <c>canDropEvent</c> analog). See <see cref="GanttTimeline.CanDrop"/> for the full contract; passed straight through unchanged.</summary>
     [Parameter] public Func<GanttTask, GanttScheduleDropContext, bool>? CanDrop { get; set; }
@@ -330,7 +338,7 @@
     /// REUI-parity addition; v2 has no drag-create at all, so this defaults to
     /// <c>false</c>, keeping strict v2 parity until a caller opts in). Passed
     /// straight through to <see cref="GanttTimeline.AllowCreate"/> — see there for
-    /// the full contract, including why <see cref="Readonly"/> always wins over it.
+    /// the full contract, including why <see cref="ReadOnly"/> always wins over it.
     /// </summary>
     [Parameter] public bool AllowCreate { get; set; }
 
@@ -338,7 +346,7 @@
     /// Raised when a drag-create commits (design spec Phase 2, T3 — REUI parity;
     /// v2 has no equivalent). Fired alongside <see cref="OnTaskUpdate"/>
     /// (Source=<see cref="GanttTaskUpdateSource.Create"/>) — mirrors how
-    /// <see cref="OnProgressChange"/>/<see cref="OnDateChange"/> are each raised
+    /// <see cref="OnProgressChanged"/>/<see cref="OnDateChanged"/> are each raised
     /// alongside <see cref="OnTaskUpdate"/> for their own gesture, per source, in
     /// <see cref="HandleTaskUpdateAsync"/>. Also folded into <see cref="TasksChanged"/>
     /// (the new task is APPENDED, not merged-by-id, for this source).
@@ -489,7 +497,7 @@
     /// never round-trips through Blazor mid-gesture) with the new width, already
     /// clamped. Fires whenever a delegate is present, whether or not
     /// <see cref="TreePaneWidth"/> itself is set — notification and control are
-    /// separate concerns (mirrors <c>OnProgressChange</c>/<c>OnDateChange</c>
+    /// separate concerns (mirrors <c>OnProgressChanged</c>/<c>OnDateChanged</c>
     /// firing independent of <c>TasksChanged</c>). Control specifically is
     /// decided by <see cref="TreePaneWidth"/>'s own nullability: when it is
     /// non-null (CONTROLLED) and the consumer does not update its own bound
@@ -538,7 +546,7 @@
     /// <see cref="GanttTree.AllowRowReorder"/> — see its own remarks for the
     /// within-bucket-only scope (cross-parent/cross-group moves are <see
     /// cref="GanttTask.ParentId"/> edits, out of scope, never offered by the
-    /// drag UI). <see cref="Readonly"/> blocks it unconditionally.
+    /// drag UI). <see cref="ReadOnly"/> blocks it unconditionally.
     /// </summary>
     [Parameter] public bool AllowRowReorder { get; set; }
 
@@ -584,7 +592,7 @@
     /// Renders a Lumeo <c>ContextMenu</c> at the pointer when a bar is right-clicked
     /// (design spec Phase 3, T8). Passed straight through to
     /// <see cref="GanttTimeline.BarContextMenu"/> — see its own remarks for the full
-    /// contract, including why this is deliberately independent of <see cref="Readonly"/>.
+    /// contract, including why this is deliberately independent of <see cref="ReadOnly"/>.
     /// </summary>
     [Parameter] public RenderFragment<GanttTask>? BarContextMenu { get; set; }
 
@@ -804,7 +812,7 @@
         StateHasChanged();
         // Notifying is a SEPARATE concern from ownership — any listener (bound
         // or not) is told the resolved, clamped value every time, mirroring how
-        // OnProgressChange/OnDateChange fire regardless of TasksChanged.
+        // OnProgressChanged/OnDateChanged fire regardless of TasksChanged.
         return TreePaneWidthChanged.HasDelegate ? TreePaneWidthChanged.InvokeAsync(clamped) : Task.CompletedTask;
     }
 
@@ -1093,7 +1101,7 @@
     // pair in this component already has.
     private async Task HandleRowSelectionChangeAsync((string Key, bool Selected) change)
     {
-        if (Readonly) return; // defensive server-side guard (design spec Phase 3, T6 "Readonly blocks both") — GanttTree's own Checkbox.Disabled=Readonly already prevents the click client-side; this is the untrusted-boundary backstop every JSInvokable in this campaign already applies to ITS OWN surface, extended here to a plain EventCallback for the same reason
+        if (ReadOnly) return; // defensive server-side guard (design spec Phase 3, T6 "ReadOnly blocks both") — GanttTree's own Checkbox.Disabled=ReadOnly already prevents the click client-side; this is the untrusted-boundary backstop every JSInvokable in this campaign already applies to ITS OWN surface, extended here to a plain EventCallback for the same reason
 
         var targets = GanttSelectionModel.ResolveLeafIds(GanttRowModel.FilterValidDurationTasks(_state.Tasks), change.Key);
         if (targets.Count == 0) return;
@@ -2184,8 +2192,8 @@
             .ToList();
     }
 
-    // Faithful port of gantt-v2.js's render() min/max + per-unit padding preamble
-    // (gantt-v2.js lines 155-190) — GanttScale.BuildDateUnits deliberately leaves
+    // Faithful port of legacy-gantt.js's render() min/max + per-unit padding preamble
+    // (legacy-gantt.js lines 155-190) — GanttScale.BuildDateUnits deliberately leaves
     // this to its caller (see its own remarks), and this is that caller.
     // Bug fix (Codex round 9 review, P2 #2/#3): two related gaps against v2's
     // own normalizeTasks pipeline (truncate -> filter), both closed here by
@@ -2909,7 +2917,7 @@
         // why this is the ONE breaking change the promotion ships). Evaluated
         // FIRST, against the RAW proposal GanttTimeline handed up — nothing
         // below has touched _state yet, so a Reject genuinely commits
-        // NOTHING (no state mutation, no OnDateChange/OnProgressChange/
+        // NOTHING (no state mutation, no OnDateChanged/OnProgressChanged/
         // OnTaskCreate, no TasksChanged). `OnTaskUpdate is null` (no consumer
         // gate wired up) accepts unconditionally — byte-identical to every
         // pre-promotion render, where this callback was a post-commit
@@ -3086,12 +3094,12 @@
         if (rangeExpanded && capturedCenter is not null) EmitScrollIntent(capturedCenter);
 
         // Phase 2, T2/T3 — v2 parity: v2's Gantt.razor fires JsOnDateChange OR
-        // JsOnProgressChange depending on WHICH gesture committed (gantt-v2.js's
-        // commitDrag calls exactly one of them per branch, gantt-v2.js:750/756/761
+        // JsOnProgressChange depending on WHICH gesture committed (legacy-gantt.js's
+        // commitDrag calls exactly one of them per branch, legacy-gantt.js:750/756/761
         // -> Gantt.razor's JsOnDateChange/JsOnProgressChange, lines 483-515) — never
         // both for the same edit. T3's OnTaskCreate joins that same per-source
         // branch (v2 has no equivalent gesture at all, so this is a v3-only leg,
-        // not a v2-parity one) — a Create never also fires OnDateChange, even
+        // not a v2-parity one) — a Create never also fires OnDateChanged, even
         // though it does carry Start/End like a date change would. OnTaskUpdate
         // (v3's own unified addition) is no longer a THIRD notification fired
         // here (Phase 4 — see the gate call at the top of this method): it was
@@ -3111,15 +3119,15 @@
         // (or a subscriber's own handler) does with it.
         if (update.Source == GanttTaskUpdateSource.Progress)
         {
-            if (OnProgressChange.HasDelegate) await OnProgressChange.InvokeAsync(update.Task);
+            if (OnProgressChanged.HasDelegate) await OnProgressChanged.InvokeAsync(update.Task);
         }
         else if (update.Source == GanttTaskUpdateSource.Create)
         {
             if (OnTaskCreate.HasDelegate) await OnTaskCreate.InvokeAsync(update);
         }
-        else if (OnDateChange.HasDelegate)
+        else if (OnDateChanged.HasDelegate)
         {
-            await OnDateChange.InvokeAsync(update.Task);
+            await OnDateChanged.InvokeAsync(update.Task);
         }
 
         if (TasksChanged.HasDelegate)
@@ -3155,7 +3163,7 @@
     // await specifically guards against simply cannot arise here.
     private async Task HandleRowReorderAsync(GanttRowReorder reorder)
     {
-        if (Readonly) return; // defensive server-side guard (design spec Phase 3, T6 "Readonly blocks both") — GanttTree's own JSInvokable guard already no-ops before ever bubbling this far (Phase-2 lesson: a gesture already in flight at a mid-drag Readonly flip); belt-and-suspenders against a future/buggy direct caller
+        if (ReadOnly) return; // defensive server-side guard (design spec Phase 3, T6 "ReadOnly blocks both") — GanttTree's own JSInvokable guard already no-ops before ever bubbling this far (Phase-2 lesson: a gesture already in flight at a mid-drag ReadOnly flip); belt-and-suspenders against a future/buggy direct caller
 
         var reordered = GanttReorderModel.Move(_state.Tasks, reorder.TaskId, reorder.NewIndex);
         if (ReferenceEquals(reordered, _state.Tasks)) return; // GanttReorderModel.Move's own no-op contract (unresolvable id, filtered-out task, or already at that index) — nothing to commit

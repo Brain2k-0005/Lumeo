@@ -4,11 +4,11 @@
    otherwise, so a sub entry that opens something is still keyboard-reachable. *@
 @if (Href is not null)
 {
-    <a href="@Href" data-slot="sidebar-menu-sub-button" data-sidebar="menu-sub-button" data-size="@SizeAttr" data-active="@(IsActive ? "true" : "false")" aria-current="@(IsActive ? "page" : null)" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</a>
+    <a href="@Href" data-slot="sidebar-menu-sub-button" data-sidebar="menu-sub-button" data-size="@SizeAttr" data-active="@(Active ? "true" : "false")" aria-current="@(Active ? "page" : null)" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</a>
 }
 else
 {
-    <button type="button" data-slot="sidebar-menu-sub-button" data-sidebar="menu-sub-button" data-size="@SizeAttr" data-active="@(IsActive ? "true" : "false")" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</button>
+    <button type="button" data-slot="sidebar-menu-sub-button" data-sidebar="menu-sub-button" data-size="@SizeAttr" data-active="@(Active ? "true" : "false")" class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</button>
 }
 
 @code {
@@ -27,7 +27,11 @@ else
     [Parameter] public SubSize Size { get; set; } = SubSize.Md;
 
     /// <summary>Highlights the entry as the current one.</summary>
-    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Active"/>.</summary>
+    [Obsolete("Use Active instead. IsActive will be removed in 7.0.")]
+    [Parameter] public bool IsActive { get => Active; set => Active = value; }
 
     public enum SubSize
     {
@@ -43,7 +47,7 @@ else
         "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
         "[&>span:last-child]:truncate [&>svg]:size-[var(--lumeo-icon-size,calc(var(--spacing,0.25rem)*4))] [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
         Size == SubSize.Sm ? "text-xs" : "text-sm",
-        Cx.When(IsActive, "bg-sidebar-accent text-sidebar-accent-foreground"),
+        Cx.When(Active, "bg-sidebar-accent text-sidebar-accent-foreground"),
         "group-data-[collapsible=icon]:hidden",
         Class);
 }

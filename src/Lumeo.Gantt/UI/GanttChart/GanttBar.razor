@@ -11,8 +11,8 @@
 
 @* GanttBar — v3's single task-bar renderer (design spec Phase 2, T2 "read-only
    markup"). Renders EITHER a duration bar (background + progress fill) or,
-   for Task.IsMilestone, a diamond (a rotated square — port of gantt-v2.js's
-   SVG polygon geometry, gantt-v2.js lines 459-484: a square of side BarHeight
+   for Task.IsMilestone, a diamond (a rotated square — port of legacy-gantt.js's
+   SVG polygon geometry, legacy-gantt.js lines 459-484: a square of side BarHeight
    rotated 45deg is exactly the same shape as v2's 4-point diamond polygon).
    Positioning is entirely via the --lumeo-gantt-bar-* CSS custom properties
    set on the absolutely positioned Tooltip wrapper (the wrapper carries the
@@ -83,16 +83,16 @@
             {
                 <span class="lumeo-gantt-v3-bar-label-outside @OutsideLabelClass absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap">@Task.Name</span>
             }
-            @* Progress handle (Phase 2, T2 — v2 parity: gantt-v2.js:564-574's
+            @* Progress handle (Phase 2, T2 — v2 parity: legacy-gantt.js:564-574's
                progressHandle circle, "small circle at the right edge of progress
-               overlay", shown only on hover via opacity 0->1, gantt-v2.js:578-586's
+               overlay", shown only on hover via opacity 0->1, legacy-gantt.js:578-586's
                mouseenter/mouseleave — ported here as a pure CSS group-hover reveal
                (WrapperClass carries "group"; see its own remarks) instead of JS
                enter/leave listeners, since Blazor already renders the element
                declaratively. v2 never creates this element at all when readonly
-               (gantt-v2.js:555 `if (!readonly) { ... progressHandle = ... }`) or
+               (legacy-gantt.js:555 `if (!readonly) { ... progressHandle = ... }`) or
                for a milestone (the milestone branch returns before reaching it,
-               gantt-v2.js:504) — both mirrored here as an @if guard, not a CSS
+               legacy-gantt.js:504) — both mirrored here as an @if guard, not a CSS
                display:none, so gantt-v3.js's delegated pointerdown never even has
                a [data-gantt-progress-handle] element to hit-test in either case.
                Rendered as a SIBLING of the @InnerClass div (not nested inside it)
@@ -101,7 +101,7 @@
                the bar's rounded corners) — both are still descendants of the
                "group"-classed, data-task-id-carrying Tooltip wrapper, which is
                all gantt-v3.js's `e.target.closest('[data-task-id]')` needs. *@
-            @if (!Task.IsMilestone && !Readonly)
+            @if (!Task.IsMilestone && !ReadOnly)
             {
                 <div class="@ProgressHandleClass"
                      style="@ProgressHandleStyle" data-gantt-progress-handle="true"></div>
@@ -124,11 +124,11 @@
        `hidden` (Tailwind's display:none) keeps this out of layout/paint and
        off the accessibility tree entirely while idle; gantt-v3.js's makeGhost
        strips both the class and any inline display:none the instant it clones
-       this node into a live ghost. Gated on !Readonly — see
+       this node into a live ghost. Gated on !ReadOnly — see
        GanttTimeline.SyncDragRegistrationAsync's own "no listeners at all when
-       Readonly" contract: no drag ever starts on a Readonly chart, so there is
+       ReadOnly" contract: no drag ever starts on a ReadOnly chart, so there is
        nothing for this template to ever be cloned into. *@
-    @if (DragGhostTemplate is not null && !Readonly)
+    @if (DragGhostTemplate is not null && !ReadOnly)
     {
         <div class="hidden absolute rounded-sm" style="@WrapperStyle" data-gantt-ghost-template="true" aria-hidden="true">
             <div class="@InnerClass">
@@ -272,12 +272,12 @@
     /// <summary>
     /// Disables the progress handle (design spec Phase 2, T2 — v2 parity:
     /// <c>Gantt.Readonly</c>/<c>GanttTimeline.Readonly</c>). Threaded down from
-    /// <see cref="Lumeo.GanttTimeline"/>'s own <c>Readonly</c> parameter — mirrors
-    /// gantt-v2.js's own <c>if (!readonly) { progressHandle = ... }</c> (never
-    /// creating the handle element at all when readonly, gantt-v2.js:555). Default
+    /// <see cref="Lumeo.GanttTimeline"/>'s own <c>ReadOnly</c> parameter — mirrors
+    /// legacy-gantt.js's own <c>if (!readonly) { progressHandle = ... }</c> (never
+    /// creating the handle element at all when readonly, legacy-gantt.js:555). Default
     /// <c>false</c> (interactive).
     /// </summary>
-    [Parameter] public bool Readonly { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>
     /// Suppresses this bar's OWN native <c>onclick</c> wiring while still keeping
@@ -285,7 +285,7 @@
     /// reconciliation fix — CRITICAL: <c>OnTaskClick</c> double-firing on every
     /// non-readonly pointer click). <see cref="Lumeo.GanttTimeline"/> registers its
     /// OWN JS-driven delegated pointerdown listener whenever it isn't
-    /// <see cref="Lumeo.GanttTimeline.Readonly"/> (gantt-v3.js's
+    /// <see cref="Lumeo.GanttTimeline.ReadOnly"/> (gantt-v3.js's
     /// <c>ganttV3.registerDrag</c>), which ALREADY discriminates a below-threshold
     /// click from a drag and invokes <c>NotifyTaskClick</c> exactly once per
     /// pointer click — independently of this component's own native
@@ -294,8 +294,8 @@
     /// its own engine's registration has actually been CONFIRMED (its interop
     /// register call returned without throwing — see
     /// <c>GanttTimeline.SyncDragRegistrationAsync</c>'s own remarks), not merely
-    /// whenever <c>!Readonly</c> (registration never depends on
-    /// <c>AllowCreate</c>/<c>CanDrop</c>, only on <c>Readonly</c>). Bug fix (Codex P2
+    /// whenever <c>!ReadOnly</c> (registration never depends on
+    /// <c>AllowCreate</c>/<c>CanDrop</c>, only on <c>ReadOnly</c>). Bug fix (Codex P2
     /// finding "Keep pointer clicks when drag interop is unavailable"): a custom
     /// <c>IComponentInteropService</c> that never overrides
     /// <c>GanttV3RegisterDragAsync</c> (inheriting its default no-op), or a register
@@ -327,13 +327,13 @@
     // a "group-hover:opacity-100" utility on HOVER OF THIS WRAPPER — the same
     // element gantt-v3.js hit-tests via [data-task-id] (see WrapperAttributes) —
     // rather than needing a JS mouseenter/mouseleave pair (v2's own approach,
-    // gantt-v2.js:578-586).
+    // legacy-gantt.js:578-586).
     //
     // Bug fix (Codex round 4, P2 #7): Task.CustomClass never reached the
     // rendered bar at all — GanttTimeline already hands this component the
     // FULL Task object (`Task="row.Task"`), so no cross-component forwarding
     // was actually missing; WrapperClass itself just never merged it in. v2
-    // parity note: gantt-v2.js documents a `customClass` task field in its
+    // parity note: legacy-gantt.js documents a `customClass` task field in its
     // own schema comment (line 12) but its renderer never actually applies it
     // anywhere to a bar element — v2's own feature is unshipped/dead code, so
     // there is no existing v2 PLACEMENT to mirror here; merged onto the outer
@@ -352,7 +352,7 @@
     // so vertical touch scroll keeps working; only horizontal, which the
     // engine DOES claim once a drag starts, is opted out of native handling.
     // Deliberately scoped to non-readonly ONLY (matches SyncDragRegistration
-    // Async's own "no listener at all when Readonly" contract exactly) —
+    // Async's own "no listener at all when ReadOnly" contract exactly) —
     // PR #381's own dead-scroll-zone regression came from touch-action:none
     // applied BROADLY (a whole container, always), not from a small,
     // conditionally-applied touch-action on the exact elements a gesture is
@@ -370,7 +370,7 @@
     // re-anchor never touches this class since it was never on the token
     // scale to begin with). rounded-sm = --radius-sm = 6px, an exact match,
     // brought into the token system for the first time.
-    private string WrapperClass => Cx.Merge("group absolute rounded-sm transition-shadow hover:shadow-md", !Readonly ? "touch-pan-y" : null, Task.CustomClass, Class);
+    private string WrapperClass => Cx.Merge("group absolute rounded-sm transition-shadow hover:shadow-md", !ReadOnly ? "touch-pan-y" : null, Task.CustomClass, Class);
 
     // Bug fix (Codex round 4, P2 #5; moved Codex round 5, P1 #1 / P2 #2/#3):
     // the focus-visible ring classes used to live on WrapperClass (the outer
@@ -397,8 +397,8 @@
     // if a consumer's milestone happened to carry an End different from Start
     // (nothing enforces they match), the tooltip claimed a multi-day range for
     // a bar that visually occupies a single point, which is misleading. v2
-    // parity: gantt-v2.js's own normalizeTasks forces `end = start` for every
-    // milestone (gantt-v2.js:90) BEFORE its tooltip ever reads it, so v2's
+    // parity: legacy-gantt.js's own normalizeTasks forces `end = start` for every
+    // milestone (legacy-gantt.js:90) BEFORE its tooltip ever reads it, so v2's
     // tooltip always shows a same-date range for milestones, never the raw
     // (possibly inconsistent) end. Reproduced here at display time — Task.End
     // itself is left untouched, this only affects what the tooltip shows.
@@ -408,7 +408,7 @@
     // bounding-box DIAGONAL of BarHeight*sqrt(2) — sizing the square to the full
     // wrapper box (the old "h-full w-full") therefore rendered a diamond ~41%
     // LARGER than v2's, which draws its diamond polygon with vertices at
-    // center +/- BarHeight/2 (gantt-v2.js lines 465-470) — a bounding box of
+    // center +/- BarHeight/2 (legacy-gantt.js lines 465-470) — a bounding box of
     // EXACTLY BarHeight, not BarHeight*sqrt(2). Scaling the square's side down
     // to BarHeight/sqrt(2) before rotating makes the ROTATED bounding box come
     // out to exactly BarHeight again, matching v2 (and GanttScale.BarGeometry's
@@ -521,7 +521,7 @@
     // Design spec Phase 3, T7 — "falls back beside the bar when too narrow".
     // No v2 threshold exists to port for parity (see
     // GanttScale.MinInBarLabelWidth's own remarks — a full-file search of
-    // gantt-v2.js found no width-gated label-placement logic at all); this is
+    // legacy-gantt.js found no width-gated label-placement logic at all); this is
     // v3-only. Milestones never reach this — the markup's own @if guards on
     // !Task.IsMilestone for both branches, matching the milestone label's
     // existing unconditional "always beside" treatment above.
@@ -557,7 +557,7 @@
     // a dark-mode contrast collision for Lumeo's default "zinc" scheme, where
     // --color-primary and --color-foreground are the LITERAL SAME token value in
     // dark mode — see ProgressStyle's own remarks for the live-confirmed proof.
-    // A halo sidesteps the problem entirely, the same fix gantt-v2.js's label
+    // A halo sidesteps the problem entirely, the same fix legacy-gantt.js's label
     // `stroke`/paint-order now uses (see its own remarks for the full mechanism):
     // contrast is measured between the glyph's OWN foreground colour and the
     // halo's background colour — the one pairing every theme defines as MAXIMALLY
@@ -579,7 +579,7 @@
         ? FormattableString.Invariant($"color:{fg};{TextHaloStyle}")
         : TextHaloStyle;
 
-    // "Small circle at the right edge of progress overlay" (gantt-v2.js:564-574) —
+    // "Small circle at the right edge of progress overlay" (legacy-gantt.js:564-574) —
     // v2 positions its circle's CENTER at the progress boundary (cx = x1 + progressW);
     // this port's equivalent is centering the handle div's own horizontal midpoint
     // at that same {progress}% mark along the bar's own width via a logical
@@ -756,7 +756,7 @@
             attrs["role"] = "button";
             // CRITICAL fix (Phase-1/Phase-2 reconciliation): see
             // SuppressPointerClick's own remarks — GanttTimeline's delegated JS
-            // pointer engine (registered whenever it isn't Readonly) already
+            // pointer engine (registered whenever it isn't ReadOnly) already
             // invokes NotifyTaskClick exactly once per below-threshold pointer
             // click, so wiring this native onclick TOO double-fires OnTaskClick
             // for the identical physical click. onkeydown above is NEVER gated
@@ -1008,7 +1008,7 @@
                 ["data-task-id"] = Task.Id,
                 // Phase 2, T1 — the JS drag engine (gantt-v3.js) reads these directly
                 // at pointerdown so it can compute the committed Start/End via its own
-                // addDays (mirrors gantt-v2.js's toLocalDateString/parseDate) without a
+                // addDays (mirrors legacy-gantt.js's toLocalDateString/parseDate) without a
                 // JS->.NET round trip mid-drag; ghost-only dragging with ONE commit on
                 // drop depends on JS already having the original dates in hand.
                 // "yyyy-MM-dd" — no time component, matching GanttTask's date-only

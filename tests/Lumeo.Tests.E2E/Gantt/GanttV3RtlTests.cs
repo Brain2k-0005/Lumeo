@@ -5,7 +5,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 
 /// <summary>
 /// v3-ONLY: RTL scroll-normalization regression coverage (Codex round 3, P2 #7).
-/// v2 has no RTL-aware scroll handling to compare against (gantt-v2.js's
+/// v2 has no RTL-aware scroll handling to compare against (legacy-gantt.js's
 /// tryScroll assumes an LTR scrollLeft convention outright), so there is no v2
 /// parity baseline here — this asserts v3's own behavior against Lumeo's
 /// standard RTL idiom, <c>DirectionProvider</c> (see <c>GanttV3Page.razor</c>'s

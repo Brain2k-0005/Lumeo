@@ -57,7 +57,6 @@ public static class ShowcaseResolver
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["FlowCanvas"] = new[] { "Lumeo.Flow.dll" },
-            ["Gantt"] = new[] { "Lumeo.Gantt.dll" },
             ["GanttChart"] = new[] { "Lumeo.Gantt.dll" },
             ["Scheduler"] = new[] { "Lumeo.Scheduler.dll" },
             ["Spreadsheet"] = new[] { "Lumeo.Spreadsheet.dll" },

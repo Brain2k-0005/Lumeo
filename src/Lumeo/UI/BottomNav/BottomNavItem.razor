@@ -46,7 +46,11 @@ else
     [Parameter] public string IconSize { get; set; } = "h-5 w-5";
 
     /// <summary>Manual active-state override. When null, active is inferred from the current route matching <see cref="Href"/>.</summary>
-    [Parameter] public bool? IsActive { get; set; }
+    [Parameter] public bool? Active { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Active"/>.</summary>
+    [Obsolete("Use Active instead. IsActive will be removed in 7.0.")]
+    [Parameter] public bool? IsActive { get => Active; set => Active = value; }
 
     /// <summary>Click handler — fires for both <c>&lt;a&gt;</c> and <c>&lt;button&gt;</c> renderings (link navigation still proceeds).</summary>
     [Parameter] public EventCallback OnClick { get; set; }
@@ -98,7 +102,7 @@ else
 
     private void RecomputeActive()
     {
-        if (IsActive is not null) { _active = IsActive.Value; return; }
+        if (Active is not null) { _active = Active.Value; return; }
         if (string.IsNullOrEmpty(Href)) { _active = false; return; }
         // Compare PATHS only: the query string and fragment never participate in
         // NavLink-style active matching, so a navigation to /orders?status=open

@@ -78,7 +78,6 @@ var componentToPackage = new Dictionary<string, string>(StringComparer.OrdinalIg
     // Spreadsheet satellite
     ["Spreadsheet"] = "Lumeo.Spreadsheet",
     // Gantt satellite
-    ["Gantt"] = "Lumeo.Gantt",
     ["GanttChart"] = "Lumeo.Gantt",
     // Flow satellite
     ["FlowCanvas"] = "Lumeo.Flow",
@@ -227,7 +226,6 @@ var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCas
     ["Scheduler"] = "Data Display",
     ["Spreadsheet"] = "Data Display",
     ["Sparkline"] = "Data Display",
-    ["Gantt"] = "Data Display",
     ["GanttChart"] = "Data Display",
     ["FlowCanvas"] = "Data Display",
     ["Map"] = "Data Display",
@@ -399,7 +397,6 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["CreditCard"] = "Payment card form: number, expiry, CVV and cardholder name with live formatting, card-type detection and a card picture that follows the fields. UI only; real payments need a PCI-compliant provider.",
     ["EmojiPicker"] = "Emoji picker: search over English names and keywords, category tabs, a frequently used list, an optional skin tone and keyboard navigation through the grid.",
     ["Reactions"] = "Emoji reactions on a message: a hover/focus bar of quick reactions, count chips that toggle, and a smile that opens the full emoji panel. The app owns the counts.",
-    ["Gantt"] = "DEPRECATED, removed in 6.0 — use GanttChart. The legacy SVG timeline (gantt-v2).",
     ["GanttChart"] = "Project timeline with dependency arrows, milestones, hierarchy tree pane, summary rollups, and a reject/accept/adjust drag commit gate.",
     ["FlowCanvas"] = "Node/flow editor canvas — templated nodes, SVG edges, pan, pointer-anchored wheel zoom, node drag with snapping, background grid and zoom controls.",
     ["Barcode"] = "Inline SVG Code 128B barcode renderer (scannable).",
@@ -488,7 +485,7 @@ var descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCa
     ["MapHeatmap"] = "Heatmap layer child for Map: renders a density overlay from a collection of (lat, lon, intensity) points.",
     ["MapLegend"] = "Legend overlay container for Map — shows a titled list of color-keyed labels inside the map viewport.",
     ["MapLegendItem"] = "Single color-swatch + label row inside a MapLegend.",
-    ["MapPopup"] = "Stand-alone popup anchored to a geographic coordinate inside Map — toggled via IsOpen, independent of any marker.",
+    ["MapPopup"] = "Stand-alone popup anchored to a geographic coordinate inside Map — toggled via Open, independent of any marker.",
     ["MapArc"] = "Great-circle arc drawn between two coordinates on Map, with animated dash-draw effect.",
     ["MapCircle"] = "Filled circle layer on Map defined by center coordinates and radius in meters.",
     ["MapPolygon"] = "Filled polygon layer on Map defined by an ordered list of coordinate vertices.",
@@ -1090,9 +1087,6 @@ foreach (var dir in componentDirs)
         ["registryUrl"] = $"https://lumeo.nativ.sh/registry/{componentKey}.json",
         ["testCoverage"] = ComputeTestCoverage(name),
     };
-    // Components slated for removal (CS0618 [Obsolete] in source). Emitted only when true so
-    // every other registry entry stays byte-identical.
-    if (name == "Gantt") entry["deprecated"] = true;
     components[componentKey] = entry;
 }
 

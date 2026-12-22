@@ -45,9 +45,9 @@ public class CheckboxKeyboardTests : IAsyncLifetime
         bool? checkedResult = null;
         bool? indeterminateResult = null;
         var cut = _ctx.Render<L.Checkbox>(p => p
-            .Add(c => c.IsIndeterminate, true)
+            .Add(c => c.Indeterminate, true)
             .Add(c => c.CheckedChanged, v => checkedResult = v)
-            .Add(c => c.IsIndeterminateChanged, v => indeterminateResult = v));
+            .Add(c => c.IndeterminateChanged, v => indeterminateResult = v));
 
         cut.Find("button[role='checkbox']").Click();
 

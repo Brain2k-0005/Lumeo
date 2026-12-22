@@ -39,7 +39,7 @@ public class ProgressDataStateTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.Progress>(p => p
             .Add(x => x.Value, 40)
-            .Add(x => x.IsIndeterminate, true));
+            .Add(x => x.Indeterminate, true));
 
         var bar = cut.Find("[role=progressbar]");
         Assert.Equal("indeterminate", bar.GetAttribute("data-state"));

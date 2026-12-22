@@ -24,7 +24,7 @@ public class BadgeRemovableTests : IAsyncLifetime
     public void Removable_Button_Has_Visible_FocusVisible_Ring()
     {
         var cut = _ctx.Render<Lumeo.Badge>(p => p
-            .Add(b => b.IsRemovable, true)
+            .Add(b => b.Removable, true)
             .AddChildContent("Tag"));
 
         var cls = cut.Find("button").GetAttribute("class") ?? "";
@@ -44,7 +44,7 @@ public class BadgeRemovableTests : IAsyncLifetime
     {
         var removed = false;
         var cut = _ctx.Render<Lumeo.Badge>(p => p
-            .Add(b => b.IsRemovable, true)
+            .Add(b => b.Removable, true)
             .Add(b => b.OnRemove, EventCallback.Factory.Create(this, () => removed = true))
             .AddChildContent("Tag"));
 
@@ -64,7 +64,7 @@ public class BadgeRemovableTests : IAsyncLifetime
         // Simulates an unkeyed list recycling this component instance for a
         // different item: a stale _isRemoved latch would hide the new badge.
         var cut = _ctx.Render<Lumeo.Badge>(p => p
-            .Add(b => b.IsRemovable, true)
+            .Add(b => b.Removable, true)
             .Add(b => b.OnRemove, EventCallback.Factory.Create(this, () => { }))
             .AddChildContent("First"));
 
@@ -72,7 +72,7 @@ public class BadgeRemovableTests : IAsyncLifetime
 
         // Re-render the same instance with new bound content (parameter change).
         cut.Render(p => p
-            .Add(b => b.IsRemovable, true)
+            .Add(b => b.Removable, true)
             .Add(b => b.OnRemove, EventCallback.Factory.Create(this, () => { }))
             .AddChildContent("Second"));
 

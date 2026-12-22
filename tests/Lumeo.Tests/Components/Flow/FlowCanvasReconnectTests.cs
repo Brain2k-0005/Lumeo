@@ -65,7 +65,7 @@ public class FlowCanvasReconnectTests : FlowCanvasTestBase
     [Fact]
     public async Task Readonly_Rejects_A_Reconnect()
     {
-        var (cut, _, currentEdges) = RenderBoundWithEdges(ThreeNodes(), OneEdge(), p => p.Add(c => c.Readonly, true));
+        var (cut, _, currentEdges) = RenderBoundWithEdges(ThreeNodes(), OneEdge(), p => p.Add(c => c.ReadOnly, true));
 
         var accepted = await cut.InvokeAsync(() => cut.Instance.CommitReconnect("a-b", "target", "c", null));
 

@@ -44,7 +44,11 @@ else
     [Parameter] public string? Tooltip { get; set; }
 
     /// <summary>Marks this button as the current page: adds <c>aria-current="page"</c> and highlights it with the accent background.</summary>
-    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Active"/>.</summary>
+    [Obsolete("Use Active instead. IsActive will be removed in 7.0.")]
+    [Parameter] public bool IsActive { get => Active; set => Active = value; }
 
     /// <summary>
     /// Row height: <see cref="ButtonSize.Default"/> 32px, <see cref="ButtonSize.Sm"/> 28px
@@ -99,8 +103,8 @@ else
     // slotAttrs carries aria-describedby (only while the tooltip is open) so the link
     // itself is described to screen readers on focus.
     private RenderFragment Anchor(IReadOnlyDictionary<string, object>? slotAttrs) => Href is null
-        ? @<button type="button" class="@CssClass" data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size="@SizeAttr" data-active="@(IsActive ? "true" : "false")" @attributes="MergeAttrs(slotAttrs)">@Inner</button>
-        : @<a href="@Href" class="@CssClass" data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size="@SizeAttr" data-active="@(IsActive ? "true" : "false")" aria-current="@(IsActive ? "page" : null)" @attributes="MergeAttrs(slotAttrs)">@Inner</a>;
+        ? @<button type="button" class="@CssClass" data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size="@SizeAttr" data-active="@(Active ? "true" : "false")" @attributes="MergeAttrs(slotAttrs)">@Inner</button>
+        : @<a href="@Href" class="@CssClass" data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size="@SizeAttr" data-active="@(Active ? "true" : "false")" aria-current="@(Active ? "page" : null)" @attributes="MergeAttrs(slotAttrs)">@Inner</a>;
 
     private RenderFragment Inner =>
         @<text>
@@ -155,7 +159,7 @@ else
         "transition-[width,height,padding]",
         // Collapsed rail buttons shrink to p-2 icon squares inside the 3rem (w-12) rail —
         // shadcn's group-data-[collapsible=icon]:!p-2 on a SIDEBAR_WIDTH_ICON rail.
-        Cx.When(IsActive, "bg-sidebar-accent text-sidebar-accent-foreground font-medium"),
+        Cx.When(Active, "bg-sidebar-accent text-sidebar-accent-foreground font-medium"),
         Class);
 
     // shadcn sidebar parity: NO opacity fade on the label — shadcn's menu-button text is

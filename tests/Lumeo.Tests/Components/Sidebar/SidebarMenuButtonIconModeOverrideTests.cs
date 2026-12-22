@@ -23,7 +23,7 @@ public class SidebarMenuButtonIconModeOverrideTests : IAsyncLifetime
 
     private IRenderedComponent<L.SidebarProvider> RenderRail(string? extraClass, L.SidebarMenuButton.ButtonSize size = L.SidebarMenuButton.ButtonSize.Default)
         => _ctx.Render<L.SidebarProvider>(p => p
-            .Add(x => x.IsCollapsed, true)
+            .Add(x => x.Collapsed, true)
             .AddChildContent<L.SidebarComponent>(sb => sb
                 .AddChildContent<L.SidebarMenuButton>(btn =>
                 {

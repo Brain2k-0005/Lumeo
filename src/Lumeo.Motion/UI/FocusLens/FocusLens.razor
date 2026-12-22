@@ -68,7 +68,11 @@
     [Parameter] public string? Description { get; set; }
 
     /// <summary>Raised when the lens settles: pointer released or left, or an arrow key moved it. The point is in image fractions 0 to 1, or null when the lens is hidden with Escape.</summary>
-    [Parameter] public EventCallback<LensPoint?> OnPositionChange { get; set; }
+    [Parameter] public EventCallback<LensPoint?> OnPositionChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnPositionChanged"/>.</summary>
+    [Obsolete("Use OnPositionChanged instead. OnPositionChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<LensPoint?> OnPositionChange { get => OnPositionChanged; set => OnPositionChanged = value; }
 
     /// <summary>Additional CSS classes merged onto the root element.</summary>
     [Parameter] public string? Class { get; set; }
@@ -172,7 +176,7 @@
     public async Task OnLensPosition(double x, double y)
     {
         if (_disposed) return;
-        await OnPositionChange.InvokeAsync(new LensPoint(Math.Clamp(x, 0, 1), Math.Clamp(y, 0, 1)));
+        await OnPositionChanged.InvokeAsync(new LensPoint(Math.Clamp(x, 0, 1), Math.Clamp(y, 0, 1)));
     }
 
     /// <summary>Called by the module when Escape hides the lens.</summary>
@@ -180,7 +184,7 @@
     public async Task OnLensHidden()
     {
         if (_disposed) return;
-        await OnPositionChange.InvokeAsync(null);
+        await OnPositionChanged.InvokeAsync(null);
     }
 
     private string RootClass => Cx.Merge("lumeo-focus-lens", Class);

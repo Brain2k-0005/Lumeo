@@ -113,7 +113,7 @@ public class AgentMessageTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.AgentMessage>(p => p
             .Add(m => m.Role, Lumeo.AgentMessage.AgentMessageRole.Assistant)
-            .Add(m => m.IsStreaming, true)
+            .Add(m => m.Streaming, true)
             .AddChildContent("hi"));
 
         Assert.Contains("animate-pulse", cut.Markup);
@@ -124,7 +124,7 @@ public class AgentMessageTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.AgentMessage>(p => p
             .Add(m => m.Role, Lumeo.AgentMessage.AgentMessageRole.User)
-            .Add(m => m.IsStreaming, true)
+            .Add(m => m.Streaming, true)
             .AddChildContent("hi"));
 
         Assert.Contains("animate-pulse", cut.Markup);

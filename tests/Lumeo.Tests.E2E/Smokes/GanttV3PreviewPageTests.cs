@@ -26,9 +26,8 @@ public class GanttV3PreviewPageTests : PlaywrightTestBase
     // its weight divisor so it can never hit 0/NaN, Quarter's column math is
     // pure constant arithmetic, no index/range op that could throw). This
     // page is the heaviest in the whole Smoke suite by a wide margin — FIVE
-    // live GanttChart/Gantt instances rendered at once (flat, grouped, tree,
-    // tree-columns+splitter, quarter+settings-menu over a ~15-month roadmap,
-    // plus the v2 reference) — yet it inherited the SAME 15000ms constant
+    // live GanttChart instances rendered at once (flat, grouped, tree,
+    // tree-columns+splitter, quarter+settings-menu over a ~15-month roadmap) — yet it inherited the SAME 15000ms constant
     // every single-instance Smoke page uses, and unlike the other
     // multi-circuit-heavy Gantt spec (GanttParityTestBase/
     // GanttSequentialCollection, added in T4 for the identical class of
@@ -52,7 +51,7 @@ public class GanttV3PreviewPageTests : PlaywrightTestBase
 
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        foreach (var headingId in new[] { "v3-flat", "v3-grouped", "v3-tree", "v3-tree-columns", "v3-summary-bars", "v3-settings-quarter", "v2-reference" })
+        foreach (var headingId in new[] { "v3-flat", "v3-grouped", "v3-tree", "v3-tree-columns", "v3-summary-bars", "v3-settings-quarter" })
         {
             await Page.Locator($"#{headingId}").WaitForAsync(new() { Timeout = HeavyPageTimeoutMs });
         }

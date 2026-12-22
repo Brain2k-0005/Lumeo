@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-22
+
+### Breaking changes
+- `Readonly` is spelled `ReadOnly` on `FlowCanvas`, `GanttChart` and its parts, and `AutoPlay` is spelled `Autoplay` on `VideoEmbed` (#721). Razor markup accepts both spellings; C# code that names the property needs the new one.
+- The original `Gantt` component is removed; it was deprecated in 5.15. Use `GanttChart`. `gantt-v2.js`, `lumeo-gantt.css` and the interop methods of the old engine are removed with it.
+
 ### Added
 - **`MoodSlider`** can show emojis (#720): `Face="MoodFaceStyle.Emoji"` replaces the drawn face with one emoji per level, `MoodLevel.Emoji` sets your own.
 
 ### Changed
 - **`Envelope`** pulls the card fully out of the sleeve before it lands on top (#719); it used to slide inwards and then jump in front of the flap. Opening takes 1 s instead of 0.6 s and reverses smoothly at any point. On screens up to 40rem wide the card leaves over the top edge. `--lumeo-envelope-exit-x` and `--lumeo-envelope-exit-y` set the path.
+- **Consistent parameter names** (#721). Boolean states lose the `Is` prefix (`IsLoading` is `Loading`), change events end in `Changed` (`OnOpenChange` is `OnOpenChanged`), milliseconds carry no suffix (`DurationMs` is `Duration`) and seconds end in `Seconds`. The old names keep working until 7.0 and produce a CS0618 warning that names the replacement. The full table is in `MIGRATION.md`.
 - The API tables in the docs use the same column names on every page, starting with "Properties" (#721).
 
 ### Fixed

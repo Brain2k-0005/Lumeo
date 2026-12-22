@@ -2,7 +2,7 @@ using System.Text.Json;
 using Xunit;
 using L = Lumeo;
 
-namespace Lumeo.Tests.Components.Gantt;
+namespace Lumeo.Tests.Components.GanttChart;
 
 /// <summary>
 /// Regression coverage for GanttV3's additive <see cref="L.GanttTask.ParentId"/>

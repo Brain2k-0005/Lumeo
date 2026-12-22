@@ -20,14 +20,14 @@
                 @if (Selectable)
                 {
                     <th class="h-10 w-10 px-2 text-left align-middle font-medium text-muted-foreground" role="columnheader" scope="col">
-                        <Checkbox Checked="@IsAllSelected" IsIndeterminate="@IsSomeSelected" CheckedChanged="@ToggleSelectAll" AriaLabel="Select all rows" />
+                        <Checkbox Checked="@IsAllSelected" Indeterminate="@IsSomeSelected" CheckedChanged="@ToggleSelectAll" AriaLabel="Select all rows" />
                     </th>
                 }
                 @HeaderTemplate
             </tr>
         </thead>
         <tbody class="[&_tr:last-child]:border-0" role="rowgroup">
-            @if (IsLoading)
+            @if (Loading)
             {
                 @for (var i = 0; i < SkeletonRows; i++)
                 {
@@ -101,13 +101,17 @@
     [Parameter] public RenderFragment? HeaderTemplate { get; set; }
     /// <summary>Per-row content, rendered once for each item in <see cref="Items"/> and given the current item as its context. Typically one <c>&lt;td&gt;</c> per column.</summary>
     [Parameter] public RenderFragment<TItem>? RowTemplate { get; set; }
-    /// <summary>Content rendered inside each skeleton row while <see cref="IsLoading"/> is <see langword="true"/>. Rendered <see cref="SkeletonRows"/> times.</summary>
+    /// <summary>Content rendered inside each skeleton row while <see cref="Loading"/> is <see langword="true"/>. Rendered <see cref="SkeletonRows"/> times.</summary>
     [Parameter] public RenderFragment? LoadingTemplate { get; set; }
     /// <summary>Content shown in place of the table body when <see cref="Items"/> is <see langword="null"/> or empty. Falls back to a centered "No results." message when unset.</summary>
     [Parameter] public RenderFragment? EmptyTemplate { get; set; }
     /// <summary>Shows <see cref="SkeletonRows"/> loading rows (via <see cref="LoadingTemplate"/>) instead of the real data while <see langword="true"/>.</summary>
-    [Parameter] public bool IsLoading { get; set; }
-    /// <summary>Number of skeleton rows rendered while <see cref="IsLoading"/> is <see langword="true"/>. Default 5.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
+    /// <summary>Number of skeleton rows rendered while <see cref="Loading"/> is <see langword="true"/>. Default 5.</summary>
     [Parameter] public int SkeletonRows { get; set; } = 5;
     /// <summary>Additional CSS classes merged onto the <c>&lt;table&gt;</c> element.</summary>
     [Parameter] public string? Class { get; set; }
@@ -170,7 +174,7 @@
     // not yet shown); in the empty state the "No results" placeholder carries no
     // grid roles, so only the header row counts.
     private int AriaRowCount =>
-        IsLoading ? Math.Max(SkeletonRows, 0) + 1
+        Loading ? Math.Max(SkeletonRows, 0) + 1
         : (Items is null || !Items.Any()) ? 1
         : _itemsList.Count + 1;
 

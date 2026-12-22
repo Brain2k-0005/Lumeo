@@ -19,7 +19,7 @@
                plain aria-label add. Group-key context so a screen reader
                announces WHICH group it toggles. *@
             <button type="button" class="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-muted focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-1"
-                    aria-label="@(IsExpanded ? L["DataGrid.CollapseGroup", GroupKey ?? ""] : L["DataGrid.ExpandGroup", GroupKey ?? ""])">
+                    aria-label="@(Expanded ? L["DataGrid.CollapseGroup", GroupKey ?? ""] : L["DataGrid.ExpandGroup", GroupKey ?? ""])">
                 <SvgGlyph Svg="@(LumeoIcons.ChevronDown)" class="@ChevronClasses" />
             </button>
             <span class="text-sm">@GroupKey</span>
@@ -49,10 +49,14 @@
 
     /// <summary>Whether the group's rows are currently shown. Controls the chevron
     /// rotation; the actual show/hide of child rows is handled by the caller.</summary>
-    [Parameter] public bool IsExpanded { get; set; }
+    [Parameter] public bool Expanded { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Expanded"/>.</summary>
+    [Obsolete("Use Expanded instead. IsExpanded will be removed in 7.0.")]
+    [Parameter] public bool IsExpanded { get => Expanded; set => Expanded = value; }
 
     /// <summary>Fires when the row (or its chevron) is clicked, to toggle
-    /// <see cref="IsExpanded"/> in the owner.</summary>
+    /// <see cref="Expanded"/> in the owner.</summary>
     [Parameter] public EventCallback OnToggle { get; set; }
 
     /// <summary>Number of columns the group label cell spans, matching the grid's
@@ -80,7 +84,7 @@
 
     // Single ChevronDown that rotates -90deg when collapsed; smooth like Accordion.
     private string ChevronClasses =>
-        $"h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200{(IsExpanded ? "" : " -rotate-90")}";
+        $"h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200{(Expanded ? "" : " -rotate-90")}";
 
     private string? IndentStyle => Level > 0 ? $"padding-left: {0.75 + Level * 1.25:0.##}rem;" : null;
 

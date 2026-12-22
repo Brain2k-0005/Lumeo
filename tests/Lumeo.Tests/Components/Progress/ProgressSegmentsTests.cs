@@ -100,7 +100,7 @@ public class ProgressSegmentsTests : IAsyncLifetime
     [Fact]
     public void Segments_AreIgnoredWhenIndeterminateOrCircular()
     {
-        Assert.Empty(Render(Three, p => p.Add(b => b.IsIndeterminate, true)).FindAll("[data-slot='progress-segment']"));
+        Assert.Empty(Render(Three, p => p.Add(b => b.Indeterminate, true)).FindAll("[data-slot='progress-segment']"));
         Assert.Empty(Render(Three, p => p.Add(b => b.Shape, Lumeo.Progress.ProgressShape.Circular)).FindAll("[data-slot='progress-segment']"));
     }
 

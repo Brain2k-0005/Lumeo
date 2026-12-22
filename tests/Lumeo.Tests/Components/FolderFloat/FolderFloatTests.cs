@@ -201,7 +201,7 @@ public class FolderFloatTests : IAsyncLifetime
         var cut = Render(p => p
             .Add(c => c.Trigger, Lumeo.FolderFloat.FolderTrigger.Click)
             .Add(c => c.OpenChanged, EventCallback.Factory.Create<bool>(this, v => changed.Add(v)))
-            .Add(c => c.OnOpenChange, EventCallback.Factory.Create<bool>(this, v => seen.Add(v))));
+            .Add(c => c.OnOpenChanged, EventCallback.Factory.Create<bool>(this, v => seen.Add(v))));
         await cut.Find("button.lumeo-ff-front").ClickAsync();
         Assert.True(IsOpen(cut));
         Assert.Equal("true", cut.Find("button.lumeo-ff-front").GetAttribute("aria-expanded"));

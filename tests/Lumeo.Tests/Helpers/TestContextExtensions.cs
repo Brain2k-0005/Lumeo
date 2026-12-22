@@ -26,6 +26,18 @@ public static class TestContextExtensions
         => BunitContext.DefaultWaitTimeout = TimeSpan.FromSeconds(10);
 
     /// <summary>
+    /// WaitForAssertion blocks its thread. On a CI runner with few cores the waiting tests can hold every
+    /// pool thread, and the pool then adds only one or two per second, so the Task.Delay a test waits for
+    /// does not get to continue before the limit. Start with enough threads instead.
+    /// </summary>
+    [ModuleInitializer]
+    internal static void RaiseThreadPoolMinimum()
+    {
+        ThreadPool.GetMinThreads(out var workers, out var io);
+        ThreadPool.SetMinThreads(Math.Max(workers, 100), io);
+    }
+
+    /// <summary>
     /// Registers all Lumeo services with bUnit's mock JSInterop in loose mode.
     /// Call this before rendering any Lumeo component that depends on services.
     /// </summary>

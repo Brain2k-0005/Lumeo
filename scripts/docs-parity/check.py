@@ -266,10 +266,16 @@ def extract_source_params_by_type(files, src_root):
             continue
         with open(fp, encoding="utf-8") as f:
             text = f.read()
-        names = {m.group(2) for m in PARAM_DECL_RE.finditer(text)}
+        # An [Obsolete] alias of a renamed parameter must not get a row of its own;
+        # recognise it like a cascading parameter instead of requiring it.
+        names, obsolete = set(), set()
+        for m in PARAM_DECL_RE.finditer(text):
+            head = text[: m.start()].rstrip().rsplit("\n", 1)[-1]
+            (obsolete if "[Obsolete(" in head else names).add(m.group(2))
         type_params.setdefault(type_name, set()).update(names)
         cnames = {m.group(2) for m in CASCADING_DECL_RE.finditer(text)}
         cnames.update(m.group(1) for m in TYPEPARAM_RE.finditer(text))
+        cnames.update(obsolete)
         cascading_params.setdefault(type_name, set()).update(cnames)
     return type_params, cascading_params, file_errors
 
@@ -790,7 +796,7 @@ def main():
         # page. Without this scoping, a table for one sibling type "absorbs"
         # an identically named parameter that actually lives on a different
         # type (e.g. ContextMenuPage.razor documents ContextMenuTrigger's
-        # LongPressMs/MoveTolerancePx under the ContextMenu heading; a flat
+        # LongPressDelay/MoveTolerancePx under the ContextMenu heading; a flat
         # by-name set would wrongly treat ContextMenuTrigger as documented
         # too, since both types declare unrelated params under the same
         # names elsewhere).
@@ -946,7 +952,7 @@ def main():
                 # (the common case — this alone covers a table whose heading
                 # names one of the *current* slug's own files, since two
                 # sibling files of the same component, e.g. ContextMenu's
-                # own table documenting ContextMenuTrigger's LongPressMs,
+                # own table documenting ContextMenuTrigger's LongPressDelay,
                 # are both already in all_stale_check_params), PLUS whatever
                 # the table's specific owner heading additionally resolves
                 # to: a plain model type found anywhere under src/ (e.g.

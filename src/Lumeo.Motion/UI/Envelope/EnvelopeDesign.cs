@@ -41,7 +41,11 @@ public abstract class EnvelopeDesign : ComponentBase
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Called when the card starts to open or to go back in.</summary>
-    [Parameter] public EventCallback<bool> OnOpenChange { get; set; }
+    [Parameter] public EventCallback<bool> OnOpenChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnOpenChanged"/>.</summary>
+    [Obsolete("Use OnOpenChanged instead. OnOpenChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<bool> OnOpenChange { get => OnOpenChanged; set => OnOpenChanged = value; }
 
     /// <summary>Additional CSS classes for the outer button.</summary>
     [Parameter] public string? Class { get; set; }
@@ -81,7 +85,7 @@ public abstract class EnvelopeDesign : ComponentBase
                 ["Preset"] = Preset,
                 ["ShowCaption"] = ShowCaption,
                 ["DefaultOpen"] = DefaultOpen,
-                ["OnOpenChange"] = OnOpenChange,
+                ["OnOpenChanged"] = OnOpenChanged,
             };
             if (Label is not null) d["Label"] = Label;
             if (Class is not null) d["Class"] = Class;

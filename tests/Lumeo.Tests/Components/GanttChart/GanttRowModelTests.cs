@@ -7,7 +7,7 @@ namespace Lumeo.Tests.Components.GanttV3;
 /// Regression tests for <see cref="GanttRowModel"/> — the pure row-flattening
 /// logic feeding GanttTree/GanttTimeline/GanttArrowLayer (design spec Phase 2,
 /// T3). Covers: flat <see cref="GanttTask.GroupLabel"/> grouping (v2 parity —
-/// header rows interleaved per gantt-v2.js's <c>lastGroupLabel</c> transition
+/// header rows interleaved per legacy-gantt.js's <c>lastGroupLabel</c> transition
 /// check), <see cref="GanttTask.ParentId"/> hierarchy nesting/depth, collapse
 /// filtering in both modes, and the <c>ShowTreePane</c> default.
 /// </summary>
@@ -131,7 +131,7 @@ public class GanttRowModelTests
     public void Empty_String_GroupLabel_Is_Treated_As_Ungrouped_Like_V2s_JS_Truthiness_Check()
     {
         // Regression (Codex round 2, P2 #6): v2's JS gates its header check on
-        // `task.groupLabel && ...` (gantt-v2.js:428) — an empty string is falsy
+        // `task.groupLabel && ...` (legacy-gantt.js:428) — an empty string is falsy
         // in JS, so v2 never starts a header for it and never indents the task.
         // GanttTask.GroupLabel is a C# string?, where "" and null are distinct
         // values, so a consumer that sets GroupLabel = "" (rather than leaving

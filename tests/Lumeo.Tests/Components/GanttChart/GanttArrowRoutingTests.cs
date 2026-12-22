@@ -5,8 +5,8 @@ namespace Lumeo.Tests.Components.GanttV3;
 
 /// <summary>
 /// Fixture-coordinate regression tests for <see cref="GanttArrowRouting"/> —
-/// the C# port of gantt-v2.js's dependency-arrow drawing block (<c>render()</c>'s
-/// trailing <c>tasks.forEach</c> loop, gantt-v2.js lines 646-669). Every expected
+/// the C# port of legacy-gantt.js's dependency-arrow drawing block (<c>render()</c>'s
+/// trailing <c>tasks.forEach</c> loop, legacy-gantt.js lines 646-669). Every expected
 /// value below is hand-derived by literally executing that JS block on paper:
 /// <code>
 /// sx = source.x + source.w

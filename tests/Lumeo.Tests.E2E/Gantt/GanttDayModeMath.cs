@@ -4,10 +4,10 @@ namespace Lumeo.Tests.E2E.Gantt;
 
 /// <summary>
 /// Independent re-derivation of the Day-view-mode pixel math shared by v2
-/// (<c>gantt-v2.js</c>'s <c>dateToX</c>/bar-geometry inline computation) and v3
+/// (<c>legacy-gantt.js</c>'s <c>dateToX</c>/bar-geometry inline computation) and v3
 /// (<c>Lumeo.GanttV3.GanttScale</c>, which is <c>internal</c> and not
 /// referenceable from this project). Deliberately NOT a copy-paste of either —
-/// written directly from the two source files' documented formulas (gantt-v2.js
+/// written directly from the two source files' documented formulas (legacy-gantt.js
 /// lines 209-230, 455, 508-512, 654-659) so the parity harness has a THIRD,
 /// ground-truth value to compare v2's and v3's rendered output against, not
 /// just against each other (a shared bug in both renderers would otherwise be
@@ -21,14 +21,14 @@ internal static class GanttDayModeMath
     internal const int DefaultBarHeightPx = 22;
     internal const int HeaderHeightPx = 56;
 
-    /// <summary>gantt-v2.js: <c>startDate = addDays(minDate, -cfg.padBefore * cfg.step)</c> (padBefore=60, step=1 for Day).</summary>
+    /// <summary>legacy-gantt.js: <c>startDate = addDays(minDate, -cfg.padBefore * cfg.step)</c> (padBefore=60, step=1 for Day).</summary>
     internal static DateTime Origin(DateTime minTaskStart) => minTaskStart.Date.AddDays(-PadDays);
 
-    /// <summary>gantt-v2.js's <c>dateToX</c> for <c>unit === 'day'</c>: <c>(dayDiff(origin, d) / step) * colW</c>.</summary>
+    /// <summary>legacy-gantt.js's <c>dateToX</c> for <c>unit === 'day'</c>: <c>(dayDiff(origin, d) / step) * colW</c>.</summary>
     internal static double DateToX(DateTime origin, DateTime date) => (date.Date - origin.Date).TotalDays * ColumnWidth;
 
     /// <summary>
-    /// gantt-v2.js's regular-bar branch (lines 508-512): <c>x1 = dateToX(start); x2 = dateToX(end+1day); w = max(8, x2-x1)</c>.
+    /// legacy-gantt.js's regular-bar branch (lines 508-512): <c>x1 = dateToX(start); x2 = dateToX(end+1day); w = max(8, x2-x1)</c>.
     /// Milestone branch (lines 461-463): bounding-box left = <c>dateToX(start) + colW/2 - barHeight/2</c>, width = barHeight.
     /// </summary>
     internal static (double X, double Width) BarGeometry(DateTime origin, DateTime start, DateTime end, bool isMilestone, int barHeight = DefaultBarHeightPx)
@@ -45,15 +45,15 @@ internal static class GanttDayModeMath
         return (x1, Math.Max(8, x2 - x1));
     }
 
-    /// <summary>gantt-v2.js line 455: <c>barY = rowY + (ROW_HEIGHT - BAR_HEIGHT) / 2</c>, relative to the row canvas (HEADER_HEIGHT excluded — the caller's own concern).</summary>
+    /// <summary>legacy-gantt.js line 455: <c>barY = rowY + (ROW_HEIGHT - BAR_HEIGHT) / 2</c>, relative to the row canvas (HEADER_HEIGHT excluded — the caller's own concern).</summary>
     internal static double BarTop(int rowIndex, int barHeight = DefaultBarHeightPx) =>
         (rowIndex * RowHeightPx) + (RowHeightPx - barHeight) / 2.0;
 
     /// <summary>
-    /// gantt-v2.js's arrow block (lines 654-659): <c>sx=source.x+source.w; sy=source.y+H/2; tx=target.x; ty=target.y+H/2; midX=sx+12</c>,
+    /// legacy-gantt.js's arrow block (lines 654-659): <c>sx=source.x+source.w; sy=source.y+H/2; tx=target.x; ty=target.y+H/2; midX=sx+12</c>,
     /// path <c>M sx sy L midX sy L midX ty L (tx-4) ty</c>. Returns the 4 path points in order.
     /// "source.y"/"target.y" in v2 is the bar's already-computed <c>barY</c>
-    /// (gantt-v2.js line 455), which — unlike this file's own <see cref="BarTop"/>
+    /// (legacy-gantt.js line 455), which — unlike this file's own <see cref="BarTop"/>
     /// — DOES include HEADER_HEIGHT (v2 is one flat SVG canvas; there is no
     /// split header/row coordinate space to omit it for), so it's added here
     /// explicitly rather than folded into <see cref="BarTop"/> itself (which

@@ -28,7 +28,7 @@
      class="@RootClass"
      style="@RootStyle"
      data-flow-fit-pending="@(FitViewOnInit ? "" : null)"
-     data-readonly="@(Readonly ? "" : null)"
+     data-readonly="@(ReadOnly ? "" : null)"
      data-flow-virtualized="@(OnlyRenderVisibleNodes ? "" : null)"
      @attributes="AdditionalAttributes">
     <div @ref="_paneRef"
@@ -51,7 +51,7 @@
                         <FlowNodeHost @key="node.Id" Node="node" />
                     }
                 </div>
-                @if (EdgesReconnectable && !Readonly)
+                @if (EdgesReconnectable && !ReadOnly)
                 {
                     @* Reconnect grab handles: a SEPARATE overlay, rendered AFTER (so painted above)
                        the node layer — an edge's anchor point routinely coincides exactly with a
@@ -162,7 +162,7 @@
     /// <summary>The mouse wheel zooms, anchored on the pointer (a plain wheel — no modifier — like React Flow; the page does not scroll while the pointer is over the canvas).</summary>
     [Parameter] public bool ZoomOnScroll { get; set; } = true;
 
-    /// <summary>Dragging from a source <see cref="FlowHandle"/> to a target handle proposes a connection (pointer or keyboard — Enter on a source handle, then Enter on a target). ANDed with <see cref="FlowNode.Connectable"/> on both ends, <see cref="Readonly"/> and the controls' lock toggle.</summary>
+    /// <summary>Dragging from a source <see cref="FlowHandle"/> to a target handle proposes a connection (pointer or keyboard — Enter on a source handle, then Enter on a target). ANDed with <see cref="FlowNode.Connectable"/> on both ends, <see cref="ReadOnly"/> and the controls' lock toggle.</summary>
     [Parameter] public bool NodesConnectable { get; set; } = true;
 
     /// <summary>Nodes and edges can be selected: click, shift/ctrl-click to toggle, shift-drag for a marquee (<see cref="SelectionOnShiftDrag"/>). ANDed with <see cref="FlowNode.Selectable"/> per node.</summary>
@@ -175,7 +175,7 @@
     [Parameter] public IReadOnlyList<string> DeleteKey { get; set; } = new[] { "Delete", "Backspace" };
 
     /// <summary>Turns every editing gesture off (node drag, keyboard move, connect and delete). Pan, zoom, selection and click events keep working.</summary>
-    [Parameter] public bool Readonly { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>
     /// When set, the canvas records a snapshot after every committed change (drag stop, keyboard
@@ -417,8 +417,8 @@
     internal bool Locked => _locked;
     /// <summary>The effective <see cref="SnapToGrid"/> — the last value from the parameter or an internal toggle (<see cref="SetSnapToGridAsync"/>), whichever happened more recently.</summary>
     internal bool EffectiveSnapToGrid => _snapOverride;
-    internal bool CanMoveNodes => NodesDraggable && !Readonly && !_locked;
-    internal bool CanConnectGlobally => NodesConnectable && !Readonly && !_locked;
+    internal bool CanMoveNodes => NodesDraggable && !ReadOnly && !_locked;
+    internal bool CanConnectGlobally => NodesConnectable && !ReadOnly && !_locked;
     internal bool CanConnect(FlowNode node) => CanConnectGlobally && node.Connectable;
     internal bool CanSelectEdges => ElementsSelectable;
     internal string AriaLabelFor(FlowNode node) => NodeAriaLabel?.Invoke(node) ?? node.Id;
@@ -668,11 +668,11 @@
 
     private FlowEngineOptions BuildOptions() => new(
         MinZoom, MaxZoom, EffectiveSnapToGrid, SnapGrid.X, SnapGrid.Y,
-        CanMoveNodes, PanOnDrag, ZoomOnScroll, Readonly,
+        CanMoveNodes, PanOnDrag, ZoomOnScroll, ReadOnly,
         FitViewOnInit, FitViewPadding,
         CanConnectGlobally, ElementsSelectable, SelectionOnShiftDrag, Direction == LayoutDirection.Rtl,
-        EdgesReconnectable && !Readonly, BuildStrings(),
-        ConnectionMode == FlowConnectionMode.Loose, HelperLines && !Readonly, HelperLineThreshold, ValidateOnHover,
+        EdgesReconnectable && !ReadOnly, BuildStrings(),
+        ConnectionMode == FlowConnectionMode.Loose, HelperLines && !ReadOnly, HelperLineThreshold, ValidateOnHover,
         OnlyRenderVisibleNodes);
 
     private FlowEngineStrings BuildStrings() => new(
@@ -1097,10 +1097,10 @@
                 new HashSet<string>(_state.SelectedEdgeIds, StringComparer.Ordinal)))
             : Task.CompletedTask;
 
-    /// <summary>Deletes the current selection: honours <see cref="Readonly"/> and each element's <c>Deletable</c> flag. Without <see cref="OnDelete"/> the canvas removes the selected nodes (plus every edge touching one of them) and the directly selected edges itself.</summary>
+    /// <summary>Deletes the current selection: honours <see cref="ReadOnly"/> and each element's <c>Deletable</c> flag. Without <see cref="OnDelete"/> the canvas removes the selected nodes (plus every edge touching one of them) and the directly selected edges itself.</summary>
     internal async Task DeleteSelectionAsync()
     {
-        if (Readonly) return;
+        if (ReadOnly) return;
         var nodeIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var id in _state.SelectedNodeIds)
         {
@@ -1227,7 +1227,7 @@
 
     private async Task ResizeByKeyboardAsync(FlowNode node, string key)
     {
-        if (Readonly || _locked) return;
+        if (ReadOnly || _locked) return;
         var current = _nodes.FirstOrDefault(n => n.Id == node.Id);
         if (current is null || !_resizers.TryGetValue(node.Id, out var limits)) return;
 
@@ -1303,11 +1303,11 @@
     /// <see cref="FlowNode.Extent"/> is kept). A selected node whose ancestor is also selected comes
     /// along inside that ancestor. The new group's id comes from <see cref="NewNodeId"/> (called with
     /// the draft group node) or defaults to <c>"flow-group-" + a short GUID</c>; it becomes the
-    /// selection. Raises <see cref="NodesChanged"/>; a no-op when <see cref="Readonly"/> or nothing is selected.
+    /// selection. Raises <see cref="NodesChanged"/>; a no-op when <see cref="ReadOnly"/> or nothing is selected.
     /// </summary>
     public async Task GroupSelectionAsync()
     {
-        if (Readonly || _state.SelectedNodeIds.Count == 0) return;
+        if (ReadOnly || _state.SelectedNodeIds.Count == 0) return;
         var hierarchy = _state.Hierarchy;
         var selected = _state.SelectedNodeIds;
         var members = _nodes.Where(n => selected.Contains(n.Id) && !hierarchy.AncestorsOf(n.Id).Any(selected.Contains)).ToList();
@@ -1360,11 +1360,11 @@
     /// absolute positions. When no selected node is a group, the selected nodes that sit inside a group
     /// are taken out of it instead (one level up, same absolute position). The former children (or the
     /// detached nodes) become the selection. Raises <see cref="NodesChanged"/> (and
-    /// <see cref="EdgesChanged"/> when a group had edges); a no-op when <see cref="Readonly"/>.
+    /// <see cref="EdgesChanged"/> when a group had edges); a no-op when <see cref="ReadOnly"/>.
     /// </summary>
     public async Task UngroupSelectionAsync()
     {
-        if (Readonly || _state.SelectedNodeIds.Count == 0) return;
+        if (ReadOnly || _state.SelectedNodeIds.Count == 0) return;
         var hierarchy = _state.Hierarchy;
         var dissolve = new HashSet<string>(_state.SelectedNodeIds.Where(hierarchy.HasChildren), StringComparer.Ordinal);
         var nextSelection = new List<string>();
@@ -1421,7 +1421,7 @@
     // as most desktop editors), internal edges remapped, the new nodes selected.
     private async Task PasteNodesAsync(List<FlowNode> nodes, List<FlowEdge> edges)
     {
-        if (Readonly || nodes.Count == 0) return;
+        if (ReadOnly || nodes.Count == 0) return;
         var idMap = new Dictionary<string, string>(StringComparer.Ordinal);
         var newNodes = new List<FlowNode>(nodes.Count);
         foreach (var n in nodes)
@@ -1459,7 +1459,7 @@
 
     internal async Task CommitEdgeLabelAsync(FlowEdge edge, string? newLabel)
     {
-        if (Readonly) return;
+        if (ReadOnly) return;
         var trimmed = string.IsNullOrEmpty(newLabel) ? null : newLabel;
         var updated = edge with { Label = trimmed };
         await EmitEdgesAsync(_edges.Select(e => e.Id == edge.Id ? updated : e).ToList());
@@ -1918,7 +1918,7 @@
         if (OnPaneClick.HasDelegate) await OnPaneClick.InvokeAsync(new FlowPoint(x, y));
     }
 
-    /// <summary>Engine callback: a connection (pointer drop or keyboard commit) proposed source→target. Validated against <see cref="NodesConnectable"/>, both nodes' <c>Connectable</c>, <see cref="Readonly"/> and <see cref="IsValidConnection"/>; returns whether it was accepted. Not meant for application code.</summary>
+    /// <summary>Engine callback: a connection (pointer drop or keyboard commit) proposed source→target. Validated against <see cref="NodesConnectable"/>, both nodes' <c>Connectable</c>, <see cref="ReadOnly"/> and <see cref="IsValidConnection"/>; returns whether it was accepted. Not meant for application code.</summary>
     [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
     public async Task<bool> CommitConnect(string source, string? sourceHandle, string target, string? targetHandle)
     {
@@ -1946,14 +1946,14 @@
     /// <summary>
     /// Engine callback: an existing edge's end (<paramref name="movingEnd"/>: "source" or "target")
     /// was dragged onto a new handle. Re-validated against <see cref="NodesConnectable"/>, the new
-    /// endpoint node's <c>Connectable</c>, <see cref="Readonly"/>/<see cref="EdgesReconnectable"/> and
+    /// endpoint node's <c>Connectable</c>, <see cref="ReadOnly"/>/<see cref="EdgesReconnectable"/> and
     /// <see cref="IsValidConnection"/> (built from the edge's OTHER, unmoved end); returns whether it
     /// was accepted. Not meant for application code.
     /// </summary>
     [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
     public async Task<bool> CommitReconnect(string edgeId, string movingEnd, string newNodeId, string? newHandleId)
     {
-        if (!EdgesReconnectable || Readonly || !CanConnectGlobally) return false;
+        if (!EdgesReconnectable || ReadOnly || !CanConnectGlobally) return false;
         if (string.IsNullOrEmpty(edgeId) || string.IsNullOrEmpty(newNodeId)) return false;
         var edge = _edges.FirstOrDefault(e => e.Id == edgeId);
         if (edge is null) return false; // Deletable does not gate a reconnect — only a delete
@@ -2005,7 +2005,7 @@
     [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
     public async Task<bool> CommitNodeResize(string id, double x, double y, double width, double height, int generation)
     {
-        if (Readonly || _locked || generation != _state.Generation || string.IsNullOrEmpty(id)
+        if (ReadOnly || _locked || generation != _state.Generation || string.IsNullOrEmpty(id)
             || !double.IsFinite(x) || !double.IsFinite(y) || !(width > 0) || !(height > 0))
         {
             return false;

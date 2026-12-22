@@ -83,7 +83,7 @@ public class FlowCanvasConnectTests : FlowCanvasTestBase
     public async Task Readonly_Rejects_Every_Connection()
     {
         var (cut, _, currentEdges) = RenderBoundWithEdges(ThreeNodes(), new List<L.FlowEdge>(),
-            p => p.Add(c => c.Readonly, true));
+            p => p.Add(c => c.ReadOnly, true));
 
         Assert.False(await cut.InvokeAsync(() => cut.Instance.CommitConnect("a", null, "b", null)));
         Assert.Empty(currentEdges());

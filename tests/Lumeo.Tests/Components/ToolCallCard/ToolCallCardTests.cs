@@ -131,7 +131,7 @@ public class ToolCallCardTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.ToolCallCard>(p => p
             .Add(c => c.ToolName, "x")
-            .Add(c => c.DurationMs, 250L));
+            .Add(c => c.Duration, 250L));
 
         Assert.Contains("250ms", cut.Markup);
     }
@@ -141,7 +141,7 @@ public class ToolCallCardTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.ToolCallCard>(p => p
             .Add(c => c.ToolName, "x")
-            .Add(c => c.DurationMs, 2500L));
+            .Add(c => c.Duration, 2500L));
 
         Assert.Contains("2.5s", cut.Markup);
     }

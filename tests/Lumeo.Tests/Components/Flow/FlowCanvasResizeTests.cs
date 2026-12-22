@@ -76,7 +76,7 @@ public class FlowCanvasResizeTests : FlowCanvasTestBase
     [Fact]
     public async Task Readonly_Rejects_A_Resize_Commit()
     {
-        var (cut, currentNodes) = RenderBound(ThreeNodes(), p => p.Add(c => c.Readonly, true));
+        var (cut, currentNodes) = RenderBound(ThreeNodes(), p => p.Add(c => c.ReadOnly, true));
 
         var accepted = await cut.InvokeAsync(() => cut.Instance.CommitNodeResize("a", 0, 0, 200, 200, cut.Instance._state.Generation));
 

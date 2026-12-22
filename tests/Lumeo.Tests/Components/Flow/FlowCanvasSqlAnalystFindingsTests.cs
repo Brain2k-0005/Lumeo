@@ -80,7 +80,7 @@ public class FlowCanvasSqlAnalystFindingsTests : FlowCanvasTestBase
     {
         var cut = Ctx.Render<L.FlowCanvas>(p => p
             .Add(c => c.Nodes, new List<L.FlowNode> { new("a", 0, 0) })
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.NodeTemplate, NodeTemplateWithHandles));
 
         var handles = cut.FindAll("[data-flow-node='a'] [data-flow-handle]");

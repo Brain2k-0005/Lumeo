@@ -1788,77 +1788,8 @@ public sealed class ComponentInteropService : IComponentInteropService
         return $"{url}?v={_jsModuleVersion}";
     }
 
-    // --- Gantt (Frappe Gantt wrapper) ---
-    // Frappe Gantt is a small SVG-based lib (~20KB gzip) but we still lazy-load
-    // it so apps without a Gantt anywhere don't pay the bundle cost.
-
-    private IJSObjectReference? _ganttModule;
-
-    private async Task<IJSObjectReference> GetGanttModuleAsync()
-    {
-        _ganttModule ??= await _jsRuntime.InvokeAsync<IJSObjectReference>(
-            "import", "./_content/Lumeo.Gantt/js/gantt-v2.js");
-        return _ganttModule;
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    public async Task<string> GanttInitAsync(Microsoft.AspNetCore.Components.ElementReference el, object dotNetRef, object options)
-    {
-        var module = await GetGanttModuleAsync();
-        return await module.InvokeAsync<string>("gantt.init", el, dotNetRef, options);
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    public async Task GanttSetTasksAsync(string id, IEnumerable<object> tasks)
-    {
-        try
-        {
-            var module = await GetGanttModuleAsync();
-            await module.InvokeVoidAsync("gantt.setTasks", id, tasks);
-        }
-        catch (JSDisconnectedException) { }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    public async Task GanttRefreshAsync(string id, object options)
-    {
-        try
-        {
-            var module = await GetGanttModuleAsync();
-            await module.InvokeVoidAsync("gantt.refresh", id, options);
-        }
-        catch (JSDisconnectedException) { }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    public async Task GanttChangeViewModeAsync(string id, string mode)
-    {
-        try
-        {
-            var module = await GetGanttModuleAsync();
-            await module.InvokeVoidAsync("gantt.changeViewMode", id, mode);
-        }
-        catch (JSDisconnectedException) { }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    public async Task GanttDestroyAsync(string id)
-    {
-        try
-        {
-            if (_ganttModule is null) return;
-            await _ganttModule.InvokeVoidAsync("gantt.destroy", id);
-        }
-        catch (JSDisconnectedException) { }
-    }
-
     // --- GanttV3 (Blazor-rendered timeline) scroll interop ---
-    // Its own tiny module (gantt-v3.js), separate from gantt-v2's Frappe-style
+    // Its own tiny module (gantt-v3.js), separate from legacy-gantt's Frappe-style
     // wrapper module above — v3 has no JS renderer of its own, only this one
     // scroll helper, so a shared module would be a needless coupling between
     // the two independently-lifecycled Gantt implementations.
@@ -2582,18 +2513,6 @@ public sealed class ComponentInteropService : IComponentInteropService
             try
             {
                 await _motionModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // Circuit disconnected, safe to ignore
-            }
-        }
-
-        if (_ganttModule is not null)
-        {
-            try
-            {
-                await _ganttModule.DisposeAsync();
             }
             catch (JSDisconnectedException)
             {

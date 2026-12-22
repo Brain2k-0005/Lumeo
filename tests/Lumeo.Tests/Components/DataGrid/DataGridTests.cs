@@ -59,7 +59,7 @@ public class DataGridTests : IAsyncLifetime
             .Add(x => x.PageSize, pageSize)
             .Add(x => x.ShowPagination, showPagination)
             .Add(x => x.SelectionMode, selectionMode)
-            .Add(x => x.IsLoading, isLoading)
+            .Add(x => x.Loading, isLoading)
             .Add(x => x.Class, cssClass));
     }
 
@@ -509,7 +509,7 @@ public class DataGridTests : IAsyncLifetime
             .Add(x => x.ServerMode, true)
             .Add(x => x.Items, new List<TestItem>())
             .Add(x => x.Columns, GetColumns())
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.TotalCount, 0));
 
         // Skeleton rows shown when loading — DataGridBody uses SkeletonRowCount=PageSize (default 10)
@@ -533,7 +533,7 @@ public class DataGridTests : IAsyncLifetime
             .Add(x => x.Items, serverItems)
             .Add(x => x.Columns, GetColumns())
             .Add(x => x.TotalCount, 2)
-            .Add(x => x.IsLoading, false));
+            .Add(x => x.Loading, false));
 
         Assert.Contains("ServerAlice", cut.Markup);
         Assert.Contains("ServerBob", cut.Markup);

@@ -26,10 +26,6 @@ public class GanttParityVisualTests : GanttParityTestBase
     private const int PixelDeltaThreshold = 30;  // same Manhattan-distance threshold
 
     [Theory]
-    [InlineData("v2", "Day")]
-    [InlineData("v2", "Week")]
-    [InlineData("v2", "Month")]
-    [InlineData("v2", "Year")]
     [InlineData("v3", "Day")]
     [InlineData("v3", "Week")]
     [InlineData("v3", "Month")]
@@ -50,7 +46,7 @@ public class GanttParityVisualTests : GanttParityTestBase
         }
 
         // Bug fix (Codex round 5 review, Important #2): both v2 and v3 resolve
-        // "today" from the BROWSER's real clock (v2's gantt-v2.js directly,
+        // "today" from the BROWSER's real clock (v2's legacy-gantt.js directly,
         // v3 via getLocalDateIso() — see GanttChart's own Codex round 2, P2 #9
         // remarks on why it reads the browser's date rather than the server's).
         // The v3-only scroll-to-today LATCH below (added for round 2's P1 fix)
@@ -61,7 +57,7 @@ public class GanttParityVisualTests : GanttParityTestBase
         // (or several) further along the SAME baseline image every time the
         // suite runs on a later date — exactly what caused the recurring,
         // seemingly-random v2 baseline diffs this round flagged. Freezing the
-        // browser's own Date BEFORE the page loads (test-side only — gantt-v2.js/
+        // browser's own Date BEFORE the page loads (test-side only — legacy-gantt.js/
         // gantt-v3.js are untouched) makes "today" a fixed instant chosen
         // WITHIN SharedTasks' own date range for both routes, converting the
         // marker's rendered position from clock-derived to effectively
@@ -90,7 +86,7 @@ public class GanttParityVisualTests : GanttParityTestBase
         await Page.SetViewportSizeAsync(ViewportWidth, ViewportHeight);
         await GotoHost($"/e2e/gantt-{route}?viewMode={viewMode}");
 
-        var rootTestId = route == "v2" ? "gantt-v2-root" : "gantt-v3-root";
+        var rootTestId = "gantt-v3-root";
         await Page.Locator($"[data-testid='{rootTestId}'] [data-task-id]").First
             .WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15000 });
 

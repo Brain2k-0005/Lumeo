@@ -266,10 +266,10 @@ public class TestimonialTests : IAsyncLifetime
     [Fact]
     public void Marquee_style_carries_the_computed_duration()
     {
-        var withSpeed = _ctx.Render<TestimonialMarquee>(p => p.Add(c => c.Testimonials, Many(1)).Add(c => c.Duration, 10).Add(c => c.Speed, 4.0));
+        var withSpeed = _ctx.Render<TestimonialMarquee>(p => p.Add(c => c.Testimonials, Many(1)).Add(c => c.DurationSeconds, 10).Add(c => c.Speed, 4.0));
         Assert.Contains("--lumeo-testimonial-marquee-duration:10s", withSpeed.Find("section").GetAttribute("style"));
 
-        var withDuration = _ctx.Render<TestimonialMarquee>(p => p.Add(c => c.Testimonials, Many(1)).Add(c => c.Duration, 12.5));
+        var withDuration = _ctx.Render<TestimonialMarquee>(p => p.Add(c => c.Testimonials, Many(1)).Add(c => c.DurationSeconds, 12.5));
         Assert.Contains("--lumeo-testimonial-marquee-duration:12.5s", withDuration.Find("section").GetAttribute("style"));
     }
 
@@ -280,7 +280,7 @@ public class TestimonialTests : IAsyncLifetime
         try
         {
             System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
-            var cut = _ctx.Render<TestimonialMarquee>(p => p.Add(c => c.Testimonials, Many(1)).Add(c => c.Duration, 12.5));
+            var cut = _ctx.Render<TestimonialMarquee>(p => p.Add(c => c.Testimonials, Many(1)).Add(c => c.DurationSeconds, 12.5));
             Assert.Contains("12.5s", cut.Find("section").GetAttribute("style"));
         }
         finally
@@ -303,7 +303,7 @@ public class TestimonialTests : IAsyncLifetime
     {
         var cut = _ctx.Render<TestimonialMarquee>(p => p
             .Add(c => c.Testimonials, Many(1))
-            .Add(c => c.Duration, 30)
+            .Add(c => c.DurationSeconds, 30)
             .AddUnmatched("data-testid", "m1")
             .AddUnmatched("style", "--lumeo-testimonial-gap: 2rem"));
         Assert.Equal("m1", cut.Find("section").GetAttribute("data-testid"));

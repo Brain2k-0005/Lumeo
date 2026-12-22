@@ -134,7 +134,7 @@ public class PaginationTests : IAsyncLifetime
     public void PaginationItem_Not_Active_Has_Hover_Classes()
     {
         var cut = _ctx.Render<L.PaginationItem>(p => p
-            .Add(c => c.IsActive, false)
+            .Add(c => c.Active, false)
             .AddChildContent("1"));
         var cls = cut.Find("button").GetAttribute("class") ?? "";
         Assert.Contains("hover:bg-accent", cls);
@@ -144,7 +144,7 @@ public class PaginationTests : IAsyncLifetime
     public void PaginationItem_Active_Has_Border_And_Background()
     {
         var cut = _ctx.Render<L.PaginationItem>(p => p
-            .Add(c => c.IsActive, true)
+            .Add(c => c.Active, true)
             .AddChildContent("1"));
         var cls = cut.Find("button").GetAttribute("class") ?? "";
         Assert.Contains("border", cls);

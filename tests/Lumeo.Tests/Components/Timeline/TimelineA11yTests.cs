@@ -93,7 +93,7 @@ public class TimelineA11yTests : IAsyncLifetime
             .AddChildContent<Lumeo.TimelineItem>(i => i.Add(x => x.Title, "One"))
             .AddChildContent<Lumeo.TimelineItem>(i => i
                 .Add(x => x.Title, "Two")
-                .Add(x => x.IsActive, true)));
+                .Add(x => x.Active, true)));
 
         var current = cut.FindAll("[aria-current='step']");
         Assert.Single(current);

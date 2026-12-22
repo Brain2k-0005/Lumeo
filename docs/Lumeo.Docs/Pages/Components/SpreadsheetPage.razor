@@ -25,7 +25,7 @@
         objects. Each holds its cells by address (<code class="font-mono text-[13px]">Cells["B3"]</code>), and a cell holds its
         <code class="font-mono text-[13px]">Value</code> as typed, plus its formatting. A number is stored in invariant form
         (<code class="font-mono text-[13px]">1.5</code>) whatever the app's culture; a value starting with <code class="font-mono text-[13px]">=</code> is a formula.
-        The spreadsheet edits the list and its cells in place and reports each change through <code class="font-mono text-[13px]">OnCellsChange</code>,
+        The spreadsheet edits the list and its cells in place and reports each change through <code class="font-mono text-[13px]">OnCellsChanged</code>,
         so the workbook can be saved as it changes. What a cell shows follows the current culture, so
         <code class="font-mono text-[13px]">1234.5</code> reads <code class="font-mono text-[13px]">1.234,50</code> in German.
         Typing follows it too: in German <code class="font-mono text-[13px]">1,5</code> and <code class="font-mono text-[13px]">1.234,5</code> are numbers,
@@ -40,8 +40,8 @@
                    Description="Click a cell and type to replace it, or press Enter or F2 to edit it. Totals follow what you type. Use the arrow keys, Shift + arrow to select, and Ctrl + C and Ctrl + V to copy between ranges.">
         <div class="w-full min-w-0">
             <Spreadsheet Sheets="@_budget" Height="22rem" AriaLabel="Household budget"
-                         OnCellsChange="@(e => _lastChange = $"{e.Sheet.Name}: {string.Join(", ", e.Addresses)}")"
-                         OnSelectionChange="@(e => _selection = e.Range)" />
+                         OnCellsChanged="@(e => _lastChange = $"{e.Sheet.Name}: {string.Join(", ", e.Addresses)}")"
+                         OnSelectionChanged="@(e => _selection = e.Range)" />
             <Lumeo.Text Size="sm" Color="muted" Class="mt-3">
                 Selection: <span data-testid="budget-selection">@(_selection ?? "A1")</span>.
                 Last change: <span data-testid="budget-change">@(_lastChange ?? "none yet")</span>.
@@ -259,7 +259,7 @@
                 <tr><td class="p-3 font-mono text-xs text-primary">ActiveCell</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 text-muted-foreground">The address of the active cell, where typing goes, such as <code class="font-mono text-[13px]">B3</code>.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">SelectedRange</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 text-muted-foreground">The selected range, such as <code class="font-mono text-[13px]">B3:D8</code>, or the active cell's address for one cell.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">ActiveSheet</td><td class="p-3 font-mono text-xs text-muted-foreground">Worksheet</td><td class="p-3 text-muted-foreground">The sheet being shown.</td></tr>
-                <tr><td class="p-3 font-mono text-xs text-primary">SetCellAsync(address, value, sheetIndex?)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;bool&gt;</td><td class="p-3 text-muted-foreground">Sets a cell as if it were typed (numbers are read in the current culture), so it can be undone and is reported through <code class="font-mono text-[13px]">OnCellsChange</code>.</td></tr>
+                <tr><td class="p-3 font-mono text-xs text-primary">SetCellAsync(address, value, sheetIndex?)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;bool&gt;</td><td class="p-3 text-muted-foreground">Sets a cell as if it were typed (numbers are read in the current culture), so it can be undone and is reported through <code class="font-mono text-[13px]">OnCellsChanged</code>.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">GetDisplayText(address, sheetIndex?)</td><td class="p-3 font-mono text-xs text-muted-foreground">string</td><td class="p-3 text-muted-foreground">What a cell shows: its result, formatted for the current culture.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">SelectAsync(range)</td><td class="p-3 font-mono text-xs text-muted-foreground">Task&lt;bool&gt;</td><td class="p-3 text-muted-foreground">Selects a cell or range and scrolls it into view. The first corner becomes the active cell.</td></tr>
                 <tr><td class="p-3 font-mono text-xs text-primary">UndoAsync() / RedoAsync()</td><td class="p-3 font-mono text-xs text-muted-foreground">Task</td><td class="p-3 text-muted-foreground">Undo and redo, which cover values, pasting, clearing, formatting and sheet changes.</td></tr>
@@ -777,8 +777,8 @@
 
     private const string _codeBudget = """
         <Spreadsheet Sheets="_budget" Height="22rem" AriaLabel="Household budget"
-                     OnCellsChange="@(e => _lastChange = $"{e.Sheet.Name}: {string.Join(", ", e.Addresses)}")"
-                     OnSelectionChange="@(e => _selection = e.Range)" />
+                     OnCellsChanged="@(e => _lastChange = $"{e.Sheet.Name}: {string.Join(", ", e.Addresses)}")"
+                     OnSelectionChanged="@(e => _selection = e.Range)" />
 
         @code {
             private List<Worksheet> _budget = new();
@@ -886,7 +886,7 @@
 
             private async Task SetPrice()
             {
-                await _sheet!.SetCellAsync("B2", "25");   // typed input: undoable, reported through OnCellsChange
+                await _sheet!.SetCellAsync("B2", "25");   // typed input: undoable, reported through OnCellsChanged
                 await _sheet.SelectAsync("B4");           // select and scroll into view
                 var total = _sheet.GetDisplayText("B4");  // what the cell shows
             }

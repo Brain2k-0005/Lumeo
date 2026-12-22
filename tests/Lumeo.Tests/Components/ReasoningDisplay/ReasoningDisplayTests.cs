@@ -36,7 +36,7 @@ public class ReasoningDisplayTests : IAsyncLifetime
     public void Default_Summary_When_Streaming_Is_Thinking()
     {
         var cut = _ctx.Render<Lumeo.ReasoningDisplay>(p => p
-            .Add(r => r.IsStreaming, true));
+            .Add(r => r.Streaming, true));
 
         Assert.Contains("Thinking", cut.Markup);
     }
@@ -45,7 +45,7 @@ public class ReasoningDisplayTests : IAsyncLifetime
     public void DurationMs_Renders_Reasoned_For_Summary()
     {
         var cut = _ctx.Render<Lumeo.ReasoningDisplay>(p => p
-            .Add(r => r.DurationMs, 2500L));
+            .Add(r => r.Duration, 2500L));
 
         Assert.Contains("Reasoned for", cut.Markup);
         Assert.Contains("2.5", cut.Markup);
@@ -91,7 +91,7 @@ public class ReasoningDisplayTests : IAsyncLifetime
     public void IsStreaming_Adds_Pulse_Indicator()
     {
         var cut = _ctx.Render<Lumeo.ReasoningDisplay>(p => p
-            .Add(r => r.IsStreaming, true));
+            .Add(r => r.Streaming, true));
 
         Assert.Contains("animate-pulse", cut.Markup);
     }

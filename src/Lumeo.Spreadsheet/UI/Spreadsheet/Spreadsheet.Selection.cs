@@ -63,8 +63,8 @@ public partial class Spreadsheet
         var key = _active + "|" + ActiveCell + "|" + SelectedRange;
         if (key == _lastNotified) return;
         _lastNotified = key;
-        if (!OnSelectionChange.HasDelegate) return;
-        await OnSelectionChange.InvokeAsync(new SheetSelectionEventArgs { SheetIndex = _active, ActiveCell = ActiveCell, Range = SelectedRange });
+        if (!OnSelectionChanged.HasDelegate) return;
+        await OnSelectionChanged.InvokeAsync(new SheetSelectionEventArgs { SheetIndex = _active, ActiveCell = ActiveCell, Range = SelectedRange });
     }
 
     /// <summary>Renders what changed and reports the selection. Every interaction ends here.</summary>

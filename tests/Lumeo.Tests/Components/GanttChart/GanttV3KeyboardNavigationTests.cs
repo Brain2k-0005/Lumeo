@@ -464,7 +464,7 @@ public class GanttV3KeyboardNavigationTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 31))
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => updateFired = true));
 
         await cut.Find("[data-task-id='t1'] > div")

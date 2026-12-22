@@ -1,14 +1,14 @@
 @namespace Lumeo
 @inject Lumeo.Services.Localization.ILumeoLocalizer L
 
-@if (IsDot && Pulse)
+@if (Dot && Pulse)
 {
     <span data-slot="badge" class="relative inline-flex h-2 w-2" @attributes="AdditionalAttributes">
         <span class="animate-ping absolute inline-flex h-full w-full rounded-[calc(var(--radius)*2)] opacity-75 @PulseColorClass"></span>
         <span class="relative inline-flex rounded-[calc(var(--radius)*2)] h-2 w-2 @DotClasses @Class"></span>
     </span>
 }
-else if (IsDot)
+else if (Dot)
 {
     <div data-slot="badge" class="@CssClass" @attributes="AdditionalAttributes"></div>
 }
@@ -20,7 +20,7 @@ else
             <span class="inline-flex items-center">@IconContent</span>
         }
         @ChildContent
-        @if (IsRemovable)
+        @if (Removable)
         {
             <button type="button" class="rounded-[calc(var(--radius)*2)] hover:bg-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1" @onclick="HandleRemove" aria-label="@L["Badge.Remove"]">
                 <SvgGlyph Svg="@(LumeoIcons.X)" class="h-3 w-3" />
@@ -30,7 +30,7 @@ else
 }
 
 @code {
-    /// <summary>The badge's content. Ignored when <see cref="IsDot"/> is true.</summary>
+    /// <summary>The badge's content. Ignored when <see cref="Dot"/> is true.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Icon slot. Named <c>IconContent</c> to avoid shadowing the <c>&lt;Icon&gt;</c> component.</summary>
@@ -53,14 +53,22 @@ else
     [Parameter] public bool Pill { get; set; }
     /// <summary>Renders the badge as a small filled dot instead of a chip with text — for
     /// status indicators. When set, <see cref="ChildContent"/>/<see cref="IconContent"/>/
-    /// <see cref="IsRemovable"/> are not rendered.</summary>
-    [Parameter] public bool IsDot { get; set; }
+    /// <see cref="Removable"/> are not rendered.</summary>
+    [Parameter] public bool Dot { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Dot"/>.</summary>
+    [Obsolete("Use Dot instead. IsDot will be removed in 7.0.")]
+    [Parameter] public bool IsDot { get => Dot; set => Dot = value; }
     /// <summary>Adds a pulsing ping ring around a dot badge. Only has an effect when
-    /// <see cref="IsDot"/> is also true.</summary>
+    /// <see cref="Dot"/> is also true.</summary>
     [Parameter] public bool Pulse { get; set; }
     /// <summary>Renders a trailing remove (×) button that raises <see cref="OnRemove"/> when clicked.</summary>
-    [Parameter] public bool IsRemovable { get; set; }
-    /// <summary>Invoked when the remove button is clicked. Only rendered when <see cref="IsRemovable"/> is true.</summary>
+    [Parameter] public bool Removable { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Removable"/>.</summary>
+    [Obsolete("Use Removable instead. IsRemovable will be removed in 7.0.")]
+    [Parameter] public bool IsRemovable { get => Removable; set => Removable = value; }
+    /// <summary>Invoked when the remove button is clicked. Only rendered when <see cref="Removable"/> is true.</summary>
     [Parameter] public EventCallback OnRemove { get; set; }
 
     /// <summary>
@@ -95,7 +103,7 @@ else
             // That is the same contract Avatar's Shape=Circle already has here, which is why
             // both sit in RadiusTokenGuardTests' audited allowlist.
             var shape = Pill ? "rounded-full" : "rounded-sm";
-            return IsDot
+            return Dot
                 ? Cx.Merge("inline-flex h-2 w-2 rounded-[calc(var(--radius)*2)] p-0", VariantClasses, animatedClass, Class)
                 : Cx.Merge(BaseClasses, shape, TextClass, HeightClass, PadClass, VariantClasses, animatedClass, Class);
         }

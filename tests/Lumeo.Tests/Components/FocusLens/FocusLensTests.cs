@@ -155,7 +155,7 @@ public class FocusLensTests : IAsyncLifetime
     public async Task Position_Callback_Gets_Clamped_Fractions_And_Null_When_Hidden()
     {
         var points = new List<Lumeo.FocusLens.LensPoint?>();
-        var cut = Render(p => p.Add(c => c.OnPositionChange,
+        var cut = Render(p => p.Add(c => c.OnPositionChanged,
             Microsoft.AspNetCore.Components.EventCallback.Factory.Create<Lumeo.FocusLens.LensPoint?>(this, pt => points.Add(pt))));
         await cut.InvokeAsync(() => cut.Instance.OnLensPosition(0.25, 1.7));
         await cut.InvokeAsync(() => cut.Instance.OnLensHidden());
@@ -209,7 +209,7 @@ public class FocusLensTests : IAsyncLifetime
     public async Task Callbacks_After_Disposal_Are_Ignored()
     {
         var calls = 0;
-        var cut = Render(p => p.Add(c => c.OnPositionChange,
+        var cut = Render(p => p.Add(c => c.OnPositionChanged,
             Microsoft.AspNetCore.Components.EventCallback.Factory.Create<Lumeo.FocusLens.LensPoint?>(this, _ => calls++)));
         var instance = cut.Instance;
         await _ctx.DisposeComponentsAsync();

@@ -33,11 +33,19 @@
 
     /// <summary>Delay in milliseconds before the tooltip opens on hover. Defaults
     /// to 200. A value of 0 or less opens immediately.</summary>
-    [Parameter] public int ShowDelay { get; set; } = 200;
+    [Parameter] public int OpenDelay { get; set; } = 200;
+
+    /// <summary>Legacy alias for <see cref="OpenDelay"/>.</summary>
+    [Obsolete("Use OpenDelay instead. ShowDelay will be removed in 7.0.")]
+    [Parameter] public int ShowDelay { get => OpenDelay; set => OpenDelay = value; }
 
     /// <summary>Delay in milliseconds before the tooltip closes after the pointer
     /// leaves. Defaults to 0 (closes immediately).</summary>
-    [Parameter] public int HideDelay { get; set; } = 0;
+    [Parameter] public int CloseDelay { get; set; } = 0;
+
+    /// <summary>Legacy alias for <see cref="CloseDelay"/>.</summary>
+    [Obsolete("Use CloseDelay instead. HideDelay will be removed in 7.0.")]
+    [Parameter] public int HideDelay { get => CloseDelay; set => CloseDelay = value; }
 
     /// <summary>
     /// Extra classes for the tooltip's wrapper element (the <c>relative inline-flex</c>
@@ -81,14 +89,14 @@
     private void HandleMouseEnter()
     {
         _dispatch.Cancel();
-        if (ShowDelay <= 0)
+        if (OpenDelay <= 0)
         {
             _hovered = true;
             StateHasChanged();
         }
         else
         {
-            _dispatch.Schedule(ShowDelay, () => InvokeAsync(() =>
+            _dispatch.Schedule(OpenDelay, () => InvokeAsync(() =>
             {
                 _hovered = true;
                 StateHasChanged();
@@ -100,14 +108,14 @@
     private void HandleMouseLeave()
     {
         _dispatch.Cancel();
-        if (HideDelay <= 0)
+        if (CloseDelay <= 0)
         {
             _hovered = false;
             StateHasChanged();
         }
         else
         {
-            _dispatch.Schedule(HideDelay, () => InvokeAsync(() =>
+            _dispatch.Schedule(CloseDelay, () => InvokeAsync(() =>
             {
                 _hovered = false;
                 StateHasChanged();

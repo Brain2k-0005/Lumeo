@@ -100,8 +100,8 @@ public class CenterFlowTests : IAsyncLifetime
     public void The_Pulse_Timing_Follows_Duration_Interval_And_Length()
     {
         var cut = Render(1, p => p
-            .Add(c => c.PulseDuration, 4)
-            .Add(c => c.PulseInterval, 6)
+            .Add(c => c.PulseDurationSeconds, 4)
+            .Add(c => c.PulseIntervalSeconds, 6)
             .Add(c => c.PulseLength, 0.5));
         var style = cut.Find(".lumeo-center-flow-pulse").GetAttribute("style")!;
         Assert.Contains("animation-duration:10s", style);
@@ -114,7 +114,7 @@ public class CenterFlowTests : IAsyncLifetime
     {
         var cut = Render(1, p => p
             .Add(c => c.PulseLength, 5)
-            .Add(c => c.PulseDuration, -3)
+            .Add(c => c.PulseDurationSeconds, -3)
             .Add(c => c.LineWidth, 400)
             .Add(c => c.CenterSize, double.NaN));
         var pulse = cut.Find(".lumeo-center-flow-pulse").GetAttribute("style")!;

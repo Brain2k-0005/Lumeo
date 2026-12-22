@@ -73,7 +73,7 @@ public class AgentMessageListScrollTests : IAsyncLifetime
     public void Empty_Default_Shows_Localized_Title_And_Description()
     {
         var cut = _ctx.Render<Lumeo.AgentMessageList>(p => p
-            .Add(x => x.IsEmpty, true));
+            .Add(x => x.Empty, true));
 
         Assert.Contains("No messages yet", cut.Markup);
         Assert.Contains("Start a conversation", cut.Markup);
@@ -83,7 +83,7 @@ public class AgentMessageListScrollTests : IAsyncLifetime
     public void Empty_Slot_Overrides_Default()
     {
         var cut = _ctx.Render<Lumeo.AgentMessageList>(p => p
-            .Add(x => x.IsEmpty, true)
+            .Add(x => x.Empty, true)
             .Add(x => x.EmptyState, b => b.AddMarkupContent(0, "<span data-testid='es'>Ask me anything</span>")));
 
         Assert.NotNull(cut.Find("[data-testid='es']"));
@@ -94,7 +94,7 @@ public class AgentMessageListScrollTests : IAsyncLifetime
     public void Empty_Suppresses_Message_ChildContent()
     {
         var cut = _ctx.Render<Lumeo.AgentMessageList>(p => p
-            .Add(x => x.IsEmpty, true)
+            .Add(x => x.Empty, true)
             .AddChildContent("<span data-testid='msg'>hidden</span>"));
 
         Assert.Empty(cut.FindAll("[data-testid='msg']"));

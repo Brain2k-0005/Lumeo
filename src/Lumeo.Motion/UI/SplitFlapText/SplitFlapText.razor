@@ -108,7 +108,11 @@
     [Parameter] public bool Announce { get; set; }
 
     /// <summary>Called with the phrase (as written, not padded) every time the board starts flipping to a new one.</summary>
-    [Parameter] public EventCallback<string> OnPhraseChange { get; set; }
+    [Parameter] public EventCallback<string> OnPhraseChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnPhraseChanged"/>.</summary>
+    [Obsolete("Use OnPhraseChanged instead. OnPhraseChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<string> OnPhraseChange { get => OnPhraseChanged; set => OnPhraseChanged = value; }
 
     /// <summary>Additional CSS classes merged onto the root element.</summary>
     [Parameter] public string? Class { get; set; }
@@ -281,7 +285,7 @@
         var phrase = _phrases[index];
         _spoken = phrase.Replace('\n', ' ');
         StateHasChanged();
-        await OnPhraseChange.InvokeAsync(phrase);
+        await OnPhraseChanged.InvokeAsync(phrase);
     }
 
     public async ValueTask DisposeAsync()

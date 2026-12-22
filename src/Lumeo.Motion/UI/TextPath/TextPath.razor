@@ -98,7 +98,11 @@
     [Parameter] public bool Animated { get; set; }
 
     /// <summary>Seconds the text takes to travel the length of the path, clamped to 1 to 600. Default 20.</summary>
-    [Parameter] public double Duration { get; set; } = 20;
+    [Parameter] public double DurationSeconds { get; set; } = 20;
+
+    /// <summary>Legacy alias for <see cref="DurationSeconds"/>.</summary>
+    [Obsolete("Use DurationSeconds instead. Duration will be removed in 7.0.")]
+    [Parameter] public double Duration { get => DurationSeconds; set => DurationSeconds = value; }
 
     /// <summary>Direction of travel. Default <see cref="TextPathDirection.Forward"/>, towards the end of the path.</summary>
     [Parameter] public TextPathDirection Direction { get; set; } = TextPathDirection.Forward;
@@ -201,8 +205,8 @@
 
     private static string Fmt(double v) => (double.IsFinite(v) ? v : 0).ToString("0.####", CultureInfo.InvariantCulture);
 
-    private double DurationSeconds => double.IsFinite(Duration) ? Math.Clamp(Duration, 1, 600) : 20;
-    private string AnimDur => Fmt(Math.Max(0.2, DurationSeconds * _period)) + "s";
+    private double ClampedSeconds => double.IsFinite(DurationSeconds) ? Math.Clamp(DurationSeconds, 1, 600) : 20;
+    private string AnimDur => Fmt(Math.Max(0.2, ClampedSeconds * _period)) + "s";
     private string AnimFrom => Direction == TextPathDirection.Forward ? Fmt(StartOffset - _period * 100) + "%" : Fmt(StartOffset) + "%";
     private string AnimTo => Direction == TextPathDirection.Forward ? Fmt(StartOffset) + "%" : Fmt(StartOffset - _period * 100) + "%";
 

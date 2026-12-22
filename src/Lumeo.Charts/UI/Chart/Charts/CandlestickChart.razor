@@ -1,6 +1,6 @@
 @namespace Lumeo
 
-<Chart Option="@_option" Width="@Width" Height="@Height" Theme="@Theme" Class="@Class" IsLoading="@IsLoading" ShowLoadingSkeleton="@ShowLoadingSkeleton" SkeletonKind="@SkeletonKind" SkeletonStyle="@SkeletonStyle" ShowLoadingLabel="@ShowLoadingLabel" LoadingText="@LoadingText" PhantomCycleMs="@PhantomCycleMs" @attributes="AdditionalAttributes" />
+<Chart Option="@_option" Width="@Width" Height="@Height" Theme="@Theme" Class="@Class" Loading="@Loading" ShowLoadingSkeleton="@ShowLoadingSkeleton" SkeletonKind="@SkeletonKind" SkeletonStyle="@SkeletonStyle" ShowLoadingLabel="@ShowLoadingLabel" LoadingText="@LoadingText" PhantomCycleDuration="@PhantomCycleDuration" @attributes="AdditionalAttributes" />
 
 @code {
     /// <summary>Category labels along the axis, one per data point; series values are matched to these by index.</summary>
@@ -24,16 +24,24 @@
     /// <summary>Additional HTML attributes captured and forwarded to the chart's root element.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
     /// <summary>When true, overlays a shape-aware loading skeleton on top of the chart (consumer is fetching data). Flips back to the real chart once set to false.</summary>
-    [Parameter] public bool IsLoading { get; set; }
-    /// <summary>When true (default), renders a shape-aware skeleton while the chart has not yet mounted and whenever <see cref="IsLoading"/> is true. Set to <c>false</c> to opt out.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
+    /// <summary>When true (default), renders a shape-aware skeleton while the chart has not yet mounted and whenever <see cref="Loading"/> is true. Set to <c>false</c> to opt out.</summary>
     [Parameter] public bool ShowLoadingSkeleton { get; set; } = true;
     /// <summary>Shape family for the loading skeleton. Defaults to <c>ChartSkeletonKind.Candlestick</c> for this chart type; override if you want a different silhouette.</summary>
     [Parameter] public ChartSkeletonKind SkeletonKind { get; set; } = ChartSkeletonKind.Candlestick;
     /// <summary>Phantom (default) renders the real chart with placeholder data and morphs to real data via ECharts' option-change animation. Silhouette falls back to the legacy SVG skeleton overlay.</summary>
     [Parameter] public ChartSkeletonStyle SkeletonStyle { get; set; } = ChartSkeletonStyle.Phantom;
     /// <summary>Phantom-mode refresh interval in milliseconds. Lower = faster data cycling while loading. Defaults to 1400.</summary>
-    [Parameter] public int PhantomCycleMs { get; set; } = 1400;
-    /// <summary>When true (default), shows a small "Loading…" pill in the top-right corner whenever <see cref="IsLoading"/> is active. Works on top of any <see cref="SkeletonStyle"/>.</summary>
+    [Parameter] public int PhantomCycleDuration { get; set; } = 1400;
+
+    /// <summary>Legacy alias for <see cref="PhantomCycleDuration"/>.</summary>
+    [Obsolete("Use PhantomCycleDuration instead. PhantomCycleMs will be removed in 7.0.")]
+    [Parameter] public int PhantomCycleMs { get => PhantomCycleDuration; set => PhantomCycleDuration = value; }
+    /// <summary>When true (default), shows a small "Loading…" pill in the top-right corner whenever <see cref="Loading"/> is active. Works on top of any <see cref="SkeletonStyle"/>.</summary>
     [Parameter] public bool ShowLoadingLabel { get; set; } = true;
     /// <summary>Label rendered next to the spinner inside the loading pill. Set to empty to hide. Defaults to "Loading…".</summary>
     [Parameter] public string? LoadingText { get; set; } = "Loading…";

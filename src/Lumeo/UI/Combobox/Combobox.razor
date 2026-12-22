@@ -8,7 +8,7 @@
     var navItems = NavItems;
     var focusedItemId = _focusedIndex >= 0 && _focusedIndex < navItems.Count ? navItems[_focusedIndex].Id : null;
     var focusedItemValue = _focusedIndex >= 0 && _focusedIndex < navItems.Count ? navItems[_focusedIndex].Value : null;
-    var context = new ComboboxContext(Value, Values, SearchText, Open, Multiple, IsSearchLoading, Creatable,
+    var context = new ComboboxContext(Value, Values, SearchText, Open, Multiple, SearchLoading, Creatable,
         EventCallback.Factory.Create<string>(this, OnValueSelected),
         EventCallback.Factory.Create<bool>(this, SetOpen),
         EventCallback.Factory.Create<string>(this, OnSearchChanged),
@@ -96,11 +96,11 @@
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Deprecated alias for <see cref="Open"/>; forwards straight through.</summary>
-    [Obsolete("Use Open instead. IsOpen will be removed in a future release.")]
+    [Obsolete("Use Open instead. IsOpen will be removed in 7.0.")]
     [Parameter] public bool IsOpen { get => Open; set => Open = value; }
 
     /// <summary>Deprecated alias for <see cref="OpenChanged"/>; forwards straight through.</summary>
-    [Obsolete("Use OpenChanged instead. IsOpenChanged will be removed in a future release.")]
+    [Obsolete("Use OpenChanged instead. IsOpenChanged will be removed in 7.0.")]
     [Parameter] public EventCallback<bool> IsOpenChanged { get => OpenChanged; set => OpenChanged = value; }
 
     /// <summary>Unmatched attributes splatted onto the combobox's wrapper element.</summary>
@@ -130,11 +130,23 @@
 
     // Async search
     /// <summary>When set, invoked with the (debounced) search text so the consumer can fetch remote results and update <see cref="Items"/>/<see cref="ChildContent"/> accordingly.</summary>
-    [Parameter] public EventCallback<string> OnSearchAsync { get; set; }
-    /// <summary>Debounce delay in milliseconds before <see cref="OnSearchAsync"/> fires after the user stops typing (default <c>300</c>).</summary>
-    [Parameter] public int DebounceMs { get; set; } = 300;
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnSearch"/>.</summary>
+    [Obsolete("Use OnSearch instead. OnSearchAsync will be removed in 7.0.")]
+    [Parameter] public EventCallback<string> OnSearchAsync { get => OnSearch; set => OnSearch = value; }
+    /// <summary>Debounce delay in milliseconds before <see cref="OnSearch"/> fires after the user stops typing (default <c>300</c>).</summary>
+    [Parameter] public int DebounceDelay { get; set; } = 300;
+
+    /// <summary>Legacy alias for <see cref="DebounceDelay"/>.</summary>
+    [Obsolete("Use DebounceDelay instead. DebounceMs will be removed in 7.0.")]
+    [Parameter] public int DebounceMs { get => DebounceDelay; set => DebounceDelay = value; }
     /// <summary>When <c>true</c>, shows a loading indicator in the popover while an async search is in flight.</summary>
-    [Parameter] public bool IsSearchLoading { get; set; }
+    [Parameter] public bool SearchLoading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="SearchLoading"/>.</summary>
+    [Obsolete("Use SearchLoading instead. IsSearchLoading will be removed in 7.0.")]
+    [Parameter] public bool IsSearchLoading { get => SearchLoading; set => SearchLoading = value; }
 
     // Validation
     /// <summary>Marks the field as required, rendering a visual asterisk next to <see cref="Label"/>.</summary>
@@ -404,11 +416,11 @@
         // orphaned the still-mounted survivors (their _registered flag stays true, so they
         // never re-register), which killed keyboard nav and mis-reported ItemCount as 0 —
         // showing the ComboboxEmpty state underneath live results.
-        if (OnSearchAsync.HasDelegate)
+        if (OnSearch.HasDelegate)
         {
-            _dispatch.Schedule(DebounceMs, () => InvokeAsync(async () =>
+            _dispatch.Schedule(DebounceDelay, () => InvokeAsync(async () =>
             {
-                await OnSearchAsync.InvokeAsync(text);
+                await OnSearch.InvokeAsync(text);
                 StateHasChanged();
             }));
         }

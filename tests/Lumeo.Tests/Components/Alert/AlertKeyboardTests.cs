@@ -26,7 +26,7 @@ public class AlertKeyboardTests : IAsyncLifetime
     [Fact]
     public void Dismissible_Alert_Renders_A_Native_Tab_Reachable_Dismiss_Button()
     {
-        var cut = _ctx.Render<L.Alert>(p => p.Add(a => a.IsDismissible, true));
+        var cut = _ctx.Render<L.Alert>(p => p.Add(a => a.Dismissible, true));
 
         var button = cut.Find("button[aria-label='Dismiss']");
         Assert.Equal("button", button.GetAttribute("type"));
@@ -37,7 +37,7 @@ public class AlertKeyboardTests : IAsyncLifetime
     [Fact]
     public void NonDismissible_Alert_Introduces_No_Extra_Tab_Stop()
     {
-        var cut = _ctx.Render<L.Alert>(p => p.Add(a => a.IsDismissible, false));
+        var cut = _ctx.Render<L.Alert>(p => p.Add(a => a.Dismissible, false));
 
         Assert.Empty(cut.FindAll("button"));
     }

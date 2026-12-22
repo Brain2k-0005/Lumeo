@@ -46,7 +46,7 @@
                 }
                 @ChildContent
             </div>
-            @if (IsDismissible)
+            @if (Dismissible)
             {
                 <div class="shrink-0">
                     <button type="button" class="rounded-md hover:bg-foreground/10 focus:outline-none focus:ring-1 focus:ring-ring p-0.5" @onclick="Dismiss" aria-label="@L["Alert.Dismiss"]">
@@ -76,9 +76,13 @@
     [Parameter] public Density? Density { get; set; }
     [CascadingParameter] private Density? InheritedDensity { get; set; }
     /// <summary>Shows a close button that dismisses the alert on click. Default <c>false</c>.</summary>
-    [Parameter] public bool IsDismissible { get; set; }
+    [Parameter] public bool Dismissible { get; set; }
 
-    /// <summary>Invoked when the alert is dismissed, either via the close button or <see cref="AutoDismissMs"/> expiring.</summary>
+    /// <summary>Legacy alias for <see cref="Dismissible"/>.</summary>
+    [Obsolete("Use Dismissible instead. IsDismissible will be removed in 7.0.")]
+    [Parameter] public bool IsDismissible { get => Dismissible; set => Dismissible = value; }
+
+    /// <summary>Invoked when the alert is dismissed, either via the close button or <see cref="AutoDismissDelay"/> expiring.</summary>
     [Parameter] public EventCallback OnDismiss { get; set; }
 
     /// <summary>The alert's bold heading line, rendered above <see cref="Description"/>.</summary>
@@ -93,7 +97,11 @@
     [Parameter] public bool ShowIcon { get; set; } = true;
 
     /// <summary>Milliseconds until the alert dismisses itself automatically. Null (the default) disables auto-dismiss.</summary>
-    [Parameter] public int? AutoDismissMs { get; set; }
+    [Parameter] public int? AutoDismissDelay { get; set; }
+
+    /// <summary>Legacy alias for <see cref="AutoDismissDelay"/>.</summary>
+    [Obsolete("Use AutoDismissDelay instead. AutoDismissMs will be removed in 7.0.")]
+    [Parameter] public int? AutoDismissMs { get => AutoDismissDelay; set => AutoDismissDelay = value; }
 
     /// <summary>Additional CSS classes merged onto the alert's root element.</summary>
     [Parameter] public string? Class { get; set; }
@@ -107,10 +115,10 @@
 
     protected override void OnInitialized()
     {
-        if (AutoDismissMs.HasValue && AutoDismissMs.Value > 0)
+        if (AutoDismissDelay.HasValue && AutoDismissDelay.Value > 0)
         {
             _autoDismissCts = new CancellationTokenSource();
-            var timeout = AutoDismissMs.Value;
+            var timeout = AutoDismissDelay.Value;
             var token = _autoDismissCts.Token;
             // Dispatch via SafeAsyncDispatcher so any outer-task fault (e.g. circuit
             // already disposed) is caught and never surfaces as an unobserved task.

@@ -187,7 +187,7 @@ public class ProgressColorRangesTests : IAsyncLifetime
     [Fact]
     public void Indeterminate_Ignores_Ranges()
     {
-        var cut = Render(60, Ranges, p => p.Add(b => b.IsIndeterminate, true));
+        var cut = Render(60, Ranges, p => p.Add(b => b.Indeterminate, true));
         Assert.Null(Fill(cut));
     }
 

@@ -32,7 +32,7 @@
 
                 <AgentMessage Role="AgentMessage.AgentMessageRole.Assistant" Name="Lumeo Copilot" Timestamp="DateTimeOffset.Now.AddMinutes(-2)">
                     <ReasoningDisplay Text="User wants EMEA revenue breakdown. I should call the sales tool to pull Q1–Q4 numbers, then compute growth per sub-region. DACH looked strong last quarter."
-                                      DurationMs="2400" />
+                                      Duration="2400" />
                 </AgentMessage>
 
                 <AgentMessage Role="AgentMessage.AgentMessageRole.Tool">
@@ -40,17 +40,17 @@
                                   Status="ToolCallCard.ToolCallStatus.Success"
                                   Input="@("{\n  \"region\": \"EMEA\",\n  \"period\": \"2026-Q1\"\n}")"
                                   Output="@("{\n  \"DACH\": 12_400_000,\n  \"UK\": 9_800_000,\n  \"Nordics\": 4_200_000,\n  \"Iberia\": 3_100_000\n}")"
-                                  DurationMs="842" />
+                                  Duration="842" />
                 </AgentMessage>
 
-                <AgentMessage Role="AgentMessage.AgentMessageRole.Assistant" Name="Lumeo Copilot" IsStreaming="@_isStreaming">
-                    <StreamingText Text="@_streamedText" IsStreaming="@_isStreaming" />
+                <AgentMessage Role="AgentMessage.AgentMessageRole.Assistant" Name="Lumeo Copilot" Streaming="@_isStreaming">
+                    <StreamingText Text="@_streamedText" Streaming="@_isStreaming" />
                 </AgentMessage>
             </AgentMessageList>
 
             <PromptInput @bind-Value="_promptValue"
                          Placeholder="Ask a follow-up…"
-                         IsLoading="@_isStreaming"
+                         Loading="@_isStreaming"
                          OnSend="HandleSend">
                 <LeadingContent>
                     <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Attach file">
@@ -78,7 +78,7 @@
                     {
                         <AgentMessage Role="AgentMessage.AgentMessageRole.Tool">
                             <ToolCallCard ToolName="example_tool" Status="ToolCallCard.ToolCallStatus.Success"
-                                          Input="@("{}")" Output="OK" DurationMs="12" />
+                                          Input="@("{}")" Output="OK" Duration="12" />
                         </AgentMessage>
                     }
                     else
@@ -107,7 +107,7 @@
                 </AgentMessage>
                 <AgentMessage Role="AgentMessage.AgentMessageRole.Tool">
                     <ToolCallCard ToolName="example_tool" Status="ToolCallCard.ToolCallStatus.Success"
-                                  Input="@("{}")" Output="OK" DurationMs="12" />
+                                  Input="@("{}")" Output="OK" Duration="12" />
                 </AgentMessage>
             </AgentMessageList>
         </div>
@@ -139,9 +139,9 @@
         </div>
     </ComponentDemo>
 
-    <ComponentDemo Title="Empty State" Description="Set IsEmpty to show a placeholder while there are no messages — a localized default, or your own EmptyState slot." Code="@_emptyCode">
+    <ComponentDemo Title="Empty State" Description="Set Empty to show a placeholder while there are no messages — a localized default, or your own EmptyState slot." Code="@_emptyCode">
         <div class="w-full max-w-xl h-[220px] rounded-lg border border-border/60">
-            <AgentMessageList IsEmpty="true">
+            <AgentMessageList Empty="true">
                 <EmptyState>
                     <Icon Name="MessageCircle" Size="Lumeo.Size.Lg" Class="text-muted-foreground" />
                     <p class="text-sm font-medium text-foreground">No messages yet</p>
@@ -213,7 +213,7 @@
                             <td class="p-3 text-muted-foreground">Extra rows to render above/below the viewport to smooth scrolling.</td>
                         </tr>
                         <tr>
-                            <td class="p-3 font-mono text-xs text-primary">IsEmpty</td>
+                            <td class="p-3 font-mono text-xs text-primary">Empty</td>
                             <td class="p-3 font-mono text-xs text-muted-foreground">bool</td>
                             <td class="p-3 font-mono text-xs text-muted-foreground">false</td>
                             <td class="p-3 text-muted-foreground">Renders the <code class="text-xs">EmptyState</code> slot (or a localized default) instead of the messages.</td>
@@ -222,7 +222,7 @@
                             <td class="p-3 font-mono text-xs text-primary">EmptyState</td>
                             <td class="p-3 font-mono text-xs text-muted-foreground">RenderFragment?</td>
                             <td class="p-3 font-mono text-xs text-muted-foreground">—</td>
-                            <td class="p-3 text-muted-foreground">Custom placeholder shown when <code class="text-xs">IsEmpty</code> is true.</td>
+                            <td class="p-3 text-muted-foreground">Custom placeholder shown when <code class="text-xs">Empty</code> is true.</td>
                         </tr>
                         <tr>
                             <td class="p-3 font-mono text-xs text-primary">ToMarkdown(…)</td>
@@ -291,7 +291,7 @@
                             <td class="p-3 text-muted-foreground">Culture used to format the timestamp. Defaults to <code class="text-xs">CultureInfo.CurrentCulture</code>.</td>
                         </tr>
                         <tr>
-                            <td class="p-3 font-mono text-xs text-primary">IsStreaming</td>
+                            <td class="p-3 font-mono text-xs text-primary">Streaming</td>
                             <td class="p-3 font-mono text-xs text-muted-foreground">bool</td>
                             <td class="p-3 font-mono text-xs text-muted-foreground">false</td>
                             <td class="p-3 text-muted-foreground">Appends a pulsing caret to the body while the model is generating.</td>
@@ -581,7 +581,7 @@
 """;
 
     private const string _emptyCode = """
-<AgentMessageList IsEmpty="@(_messages.Count == 0)">
+<AgentMessageList Empty="@(_messages.Count == 0)">
     <EmptyState>
         <Icon Name="MessageCircle" Size="Lumeo.Size.Lg" Class="text-muted-foreground" />
         <p class="text-sm font-medium">No messages yet</p>
@@ -597,12 +597,12 @@
     <AgentMessage Role="AgentMessage.AgentMessageRole.User" Name="You">
         Summarise the quarterly revenue for EMEA.
     </AgentMessage>
-    <AgentMessage Role="AgentMessage.AgentMessageRole.Assistant" Name="Copilot" IsStreaming="@_isStreaming">
-        <StreamingText Text="@_streamedText" IsStreaming="@_isStreaming" />
+    <AgentMessage Role="AgentMessage.AgentMessageRole.Assistant" Name="Copilot" Streaming="@_isStreaming">
+        <StreamingText Text="@_streamedText" Streaming="@_isStreaming" />
     </AgentMessage>
 </AgentMessageList>
 
-<PromptInput @bind-Value="_prompt" OnSend="HandleSend" IsLoading="@_isStreaming" />
+<PromptInput @bind-Value="_prompt" OnSend="HandleSend" Loading="@_isStreaming" />
 """;
 
     private const string _rolesCode = """
@@ -618,7 +618,7 @@
     </AgentMessage>
     <AgentMessage Role="AgentMessage.AgentMessageRole.Tool">
         <ToolCallCard ToolName="example_tool" Status="ToolCallCard.ToolCallStatus.Success"
-                      Input="{}" Output="OK" DurationMs="12" />
+                      Input="{}" Output="OK" Duration="12" />
     </AgentMessage>
 </AgentMessageList>
 """;

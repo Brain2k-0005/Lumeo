@@ -5,10 +5,10 @@
 // Gantt3.ComputeInitialRange pads ~60 day columns before the first task and
 // nothing ever moved scrollLeft off 0).
 //
-// Unlike v2 (gantt-v2.js), v3 never wipes/rebuilds its own DOM on a data
+// Unlike v2 (legacy-gantt.js), v3 never wipes/rebuilds its own DOM on a data
 // change — Blazor diffs it — so there is no "preserve scroll across
 // re-renders" concern here, only the retry-until-measurable pattern v2's own
-// tryScroll uses (gantt-v2.js lines 673-693): a freshly (or not yet) laid-out
+// tryScroll uses (legacy-gantt.js lines 673-693): a freshly (or not yet) laid-out
 // element can report clientWidth === 0 for the first few frames, so centering
 // immediately would silently no-op.
 
@@ -31,7 +31,7 @@ function diagLog(entry) {
 
 export const ganttV3 = {
     // Centers targetX (a pixel offset within the timeline's own scrollable
-    // content) in el's viewport — mirrors gantt-v2.js's tryScroll exactly:
+    // content) in el's viewport — mirrors legacy-gantt.js's tryScroll exactly:
     // `scrollLeft = max(0, targetX - clientWidth / 2)`, retried via
     // requestAnimationFrame up to 30 attempts until the element reports a
     // real width.
@@ -128,14 +128,14 @@ export const ganttV3 = {
     },
 
     // Browser-local "today" as yyyy-MM-dd (Codex round 2, P2 #9): v2 derives
-    // "today" via the BROWSER's `new Date()` (gantt-v2.js:326-327); Gantt3/
+    // "today" via the BROWSER's `new Date()` (legacy-gantt.js:326-327); Gantt3/
     // GanttTimeline previously used C#'s DateTime.Today, which on Blazor Server
     // is the SERVER's local date, not the visiting browser's — a consumer whose
     // browser and server sit in different timezones (or either side of a UTC
     // date-line boundary near midnight) could see "today" land on the wrong
     // calendar day: the marker in the wrong column, GanttNav's Today button
     // recentering on the wrong date. Same local-field construction (never
-    // toISOString) as gantt-v2.js's own toLocalDateString, for the same reason:
+    // toISOString) as legacy-gantt.js's own toLocalDateString, for the same reason:
     // toISOString converts to UTC first, which can roll the calendar day
     // backward in a positive-UTC-offset timezone.
     getLocalDateIso() {
@@ -582,13 +582,13 @@ function fromNativeScrollLeft(el, nativeValue, directionOverride) {
 // commit) via the `isRtl` flag computed in reg.onPointerDown, rather than
 // here in shared module-level math, since only that one mode is affected.
 //
-// Every rule below is a deliberate port of gantt-v2.js's pointer/drag handling
+// Every rule below is a deliberate port of legacy-gantt.js's pointer/drag handling
 // (lines 590-763) — ported faithfully with the ORIGINAL line numbers cited
 // per-rule so a future reader can diff intent, not just behavior:
-//   - hit zones + drag-vs-click threshold: gantt-v2.js:590-643
-//   - live visual update during move: gantt-v2.js:698-720 (applyDragVisual)
-//   - day-snapped commit + end/start clamp: gantt-v2.js:736-764 (commitDrag)
-//   - date parse/format helpers: gantt-v2.js:53-63 (parseDate), 66 (addDays),
+//   - hit zones + drag-vs-click threshold: legacy-gantt.js:590-643
+//   - live visual update during move: legacy-gantt.js:698-720 (applyDragVisual)
+//   - day-snapped commit + end/start clamp: legacy-gantt.js:736-764 (commitDrag)
+//   - date parse/format helpers: legacy-gantt.js:53-63 (parseDate), 66 (addDays),
 //     117-122 (toLocalDateString)
 // Deltas not ported: v2's RESIZE_HANDLE_W is 8px and right-edge only (v2 has no
 // left-edge resize at all — REUI parity added resize-left here); this port uses
@@ -597,9 +597,9 @@ function fromNativeScrollLeft(el, nativeValue, directionOverride) {
 //
 // Phase 2, T2 additions (progress drag, click, CanDrop) — same file, same
 // registerDrag/onPointerDown closure, three new v2-parity/REUI-analog behaviors:
-//   - progress-handle drag + commit: gantt-v2.js:564-574 (handle geometry),
+//   - progress-handle drag + commit: legacy-gantt.js:564-574 (handle geometry),
 //     715-719/758 (applyDragVisual/commitDrag progress branches)
-//   - click-vs-drag: gantt-v2.js:617-622 (a below-threshold 'move'-mode
+//   - click-vs-drag: legacy-gantt.js:617-622 (a below-threshold 'move'-mode
 //     mousedown falls back to a click; 'resize'/'progress' modes do not)
 //   - CanDrop live validation has NO v2 equivalent (REUI canDropEvent analog) —
 //     see GanttTimeline.ValidateDrop's remarks for the .NET side.
@@ -615,18 +615,18 @@ function fromNativeScrollLeft(el, nativeValue, directionOverride) {
 // do) and the date-format helpers below.
 
 const RESIZE_HANDLE_PX = 6;
-// gantt-v2.js:610 `if (Math.abs(dx) > 3) dragInitiated = true;` — pixels of
+// legacy-gantt.js:610 `if (Math.abs(dx) > 3) dragInitiated = true;` — pixels of
 // pointer travel before a mousedown-on-a-bar counts as a drag rather than a
 // click. Falling BELOW this threshold fires a click instead when mode ===
 // 'move' (Phase 2, T2 — NotifyTaskClick — see onPointerUp), matching
-// gantt-v2.js:617-622; for 'resize'/'progress' modes it simply cancels with no
+// legacy-gantt.js:617-622; for 'resize'/'progress' modes it simply cancels with no
 // commit and no click (v2 parity — v2 has no click fallback for those modes
 // either).
 const DRAG_THRESHOLD_PX = 3;
 // Purely a visual floor for the ghost's rendered width during an active resize
 // (never lets the ghost collapse to something unreadable/inverted on screen).
 // Distinct from the DAY-based minimum-duration clamp applied at COMMIT time
-// (mirrors gantt-v2.js:710 `Math.max(8, barW + dx)`, which is likewise a
+// (mirrors legacy-gantt.js:710 `Math.max(8, barW + dx)`, which is likewise a
 // visual-only floor — v2's actual commit-time duration clamp is line 755's
 // `if (task.end < task.start) task.end = task.start`).
 const GHOST_MIN_WIDTH_PX = 8;
@@ -705,7 +705,7 @@ function hasActiveDrag() {
     return activeDragGestureCount > 0;
 }
 
-// gantt-v2.js:53-63 (parseDate) — v3 only ever receives its own "yyyy-MM-dd"
+// legacy-gantt.js:53-63 (parseDate) — v3 only ever receives its own "yyyy-MM-dd"
 // data-task-start/-end attributes (see GanttBar.razor), never a free-form
 // string or Date, so this is the regex branch only, trimmed accordingly.
 function parseIsoDate(s) {
@@ -714,7 +714,7 @@ function parseIsoDate(s) {
     return new Date(+m[1], +m[2] - 1, +m[3]);
 }
 
-// gantt-v2.js:66 (addDays) — local-midnight calendar arithmetic, DST-safe the
+// legacy-gantt.js:66 (addDays) — local-midnight calendar arithmetic, DST-safe the
 // same way v2's is (JS Date setters roll the calendar day forward/back using
 // the LOCAL timezone, which is exactly what a "shift by whole days" drag needs
 // — see GanttScale's own TZ/DST-safety note for why the C# side never touches
@@ -725,7 +725,7 @@ function addDays(d, n) {
     return x;
 }
 
-// gantt-v2.js:117-122 (toLocalDateString) — LOCAL calendar fields, never
+// legacy-gantt.js:117-122 (toLocalDateString) — LOCAL calendar fields, never
 // toISOString() (which converts to UTC and can roll the date across midnight
 // in a positive-UTC-offset timezone). C# parses this with
 // DateTime.TryParseExact("yyyy-MM-dd", ...), so the two sides agree on format
@@ -756,7 +756,7 @@ function clampProgress(p) {
     return Math.max(0, Math.min(100, p));
 }
 
-// gantt-v2.js:745-755 commitDrag's move/resize-end/resize-start branches,
+// legacy-gantt.js:745-755 commitDrag's move/resize-end/resize-start branches,
 // EXTRACTED so onPointerMove's CanDrop-candidate preview and onPointerUp's
 // actual commit compute the identical date for "the same" snapped drag
 // position — a live-preview/commit mismatch would let the ghost show one
@@ -769,11 +769,11 @@ function computeSnappedDates(mode, movedDays, origStart, origEnd) {
         newEnd = addDays(origEnd, movedDays);
     } else if (mode === 'resize-end') {
         newEnd = addDays(origEnd, movedDays);
-        // gantt-v2.js:755 `if (task.end < task.start) task.end = task.start;`
+        // legacy-gantt.js:755 `if (task.end < task.start) task.end = task.start;`
         if (newEnd < origStart) newEnd = origStart;
     } else if (mode === 'resize-start') {
         // REUI-parity addition (v2 has no left-edge resize to mirror) —
-        // symmetric clamp to gantt-v2.js:755, against the FIXED end.
+        // symmetric clamp to legacy-gantt.js:755, against the FIXED end.
         newStart = addDays(origStart, movedDays);
         if (newStart > origEnd) newStart = origEnd;
     }
@@ -823,10 +823,10 @@ function setGhostInvalid(ghost, invalid) {
     }
 }
 
-// gantt-v2.js:591-596 hit-zone dispatch, generalized to BOTH edges (v2 only
-// ever had a right-edge resizeHandle, gantt-v2.js:556-562) and forced to
+// legacy-gantt.js:591-596 hit-zone dispatch, generalized to BOTH edges (v2 only
+// ever had a right-edge resizeHandle, legacy-gantt.js:556-562) and forced to
 // 'move' for a milestone (v2 draws milestones with no resize/progress
-// handles at all, gantt-v2.js:472-505 — the milestone <g> only ever gets
+// handles at all, legacy-gantt.js:472-505 — the milestone <g> only ever gets
 // mouseenter/mouseleave/click listeners, never mousedown; v3's move-only
 // milestone drag is a deliberate v3 ADDITION consistent with that "no resize"
 // half of v2's behavior, not a straight port of a v2 drag path — v2 never
@@ -999,7 +999,7 @@ function registerDrag(el, dotNetRef, options) {
         if (!origStart || !origEnd) return; // malformed data-* — nothing sane to drag
         const origProgress = readBarProgress(barEl);
 
-        // gantt-v2.js:593 `e.preventDefault();` — stops the browser's native text
+        // legacy-gantt.js:593 `e.preventDefault();` — stops the browser's native text
         // selection / drag-image gesture from fighting the pointer drag.
         e.preventDefault();
 
@@ -1181,7 +1181,7 @@ function registerDrag(el, dotNetRef, options) {
                 // ONLY the original, never the ghost that is the live preview.
                 barEl.setAttribute('data-dragging', '');
             }
-            // gantt-v2.js:698-720 (applyDragVisual) — the ghost-only v3
+            // legacy-gantt.js:698-720 (applyDragVisual) — the ghost-only v3
             // equivalent: 'move' translates the whole ghost, 'resize-end'
             // grows/shrinks from the right (left edge fixed), 'resize-start'
             // grows/shrinks from the left (right edge fixed), 'progress'
@@ -1197,7 +1197,7 @@ function registerDrag(el, dotNetRef, options) {
                 ghost.style.left = newLeft + 'px';
                 ghost.style.width = (geo.left + geo.width - newLeft) + 'px';
             } else if (mode === 'progress') {
-                // gantt-v2.js:716 `Math.max(0, Math.min(100, origProgress + (dx / barW) * 100))`.
+                // legacy-gantt.js:716 `Math.max(0, Math.min(100, origProgress + (dx / barW) * 100))`.
                 // RTL note: `isRtl` negates dx so the fill's leading edge
                 // (anchored at the LOGICAL start — see isRtl's own remarks)
                 // keeps tracking the pointer instead of moving opposite it.
@@ -1231,7 +1231,7 @@ function registerDrag(el, dotNetRef, options) {
             cleanup();
             diagLog({ ev: 'drag-pointerup', taskId, mode, dx: up.clientX - startClientX, dragInitiated });
             if (!dragInitiated) {
-                // gantt-v2.js:617-622 — below the drag threshold, a 'move'-mode
+                // legacy-gantt.js:617-622 — below the drag threshold, a 'move'-mode
                 // mousedown falls back to a click. Only 'move' has this fallback in
                 // v2 (a below-threshold 'resize'/'progress'-mode mousedown is NOT a
                 // click there either), so this port narrows the same way. Milestones
@@ -1247,28 +1247,28 @@ function registerDrag(el, dotNetRef, options) {
             const dx = up.clientX - startClientX;
 
             if (mode === 'progress') {
-                // gantt-v2.js:758 `Math.round(origProgress + (dx / barW) * 100)`,
+                // legacy-gantt.js:758 `Math.round(origProgress + (dx / barW) * 100)`,
                 // clamped exactly like normalizeTasks' own progress clamp
-                // (gantt-v2.js:81). No CanDrop validation for progress (plan:
+                // (legacy-gantt.js:81). No CanDrop validation for progress (plan:
                 // "Progress drag is NOT validated — CanDrop is about scheduling").
                 // RTL note: same sign flip as the move-preview branch above —
                 // the pointer-up commit must agree with what the ghost last showed.
                 const newProgress = Math.round(clampProgress(origProgress + ((isRtl ? -dx : dx) / geo.width) * 100));
-                if (newProgress === origProgress) return; // gantt-v2.js:759 no-op, no commit
+                if (newProgress === origProgress) return; // legacy-gantt.js:759 no-op, no commit
                 if (dragDotNet) dragDotNet.invokeMethodAsync('CommitProgress', taskId, newProgress).catch(() => {});
                 return;
             }
 
-            // gantt-v2.js:743 `const dayPx = pixelsPerDay(inst.viewMode);` — here
+            // legacy-gantt.js:743 `const dayPx = pixelsPerDay(inst.viewMode);` — here
             // pixelsPerDay comes from .NET (dragOptions.pixelsPerDay), never
             // re-derived: GanttScale.ViewModes is the single source of truth.
             const dayPx = dragOptions && dragOptions.pixelsPerDay > 0 ? dragOptions.pixelsPerDay : 1;
-            // gantt-v2.js:746/752 `Math.round(dx / dayPx)` — Math.round, not a
+            // legacy-gantt.js:746/752 `Math.round(dx / dayPx)` — Math.round, not a
             // custom tie-break: unlike GanttScale.PixelToDate (which mirrors
             // Math.round's negative-tie behavior in C# via RoundToInt), this
             // literally IS the JS Math.round v2 used, so no port is needed.
             const movedDays = Math.round(dx / dayPx);
-            if (movedDays === 0) return; // gantt-v2.js:747/753 no-op re-render, no commit
+            if (movedDays === 0) return; // legacy-gantt.js:747/753 no-op re-render, no commit
 
             const { newStart, newEnd } = computeSnappedDates(mode, movedDays, origStart, origEnd);
 
@@ -1446,7 +1446,7 @@ function startCreateDrag(dragOptions, dragDotNet, reg, trackEl, e) {
         if (mv.pointerId !== pointerId) return;
         const dx = mv.clientX - startClientX;
         if (!dragInitiated) {
-            // gantt-v2.js:610-style threshold (DRAG_THRESHOLD_PX) — the actual
+            // legacy-gantt.js:610-style threshold (DRAG_THRESHOLD_PX) — the actual
             // "below-threshold release -> no ghost residue, no call" gate the
             // plan asks for; once past it, the resulting snapped range is
             // guaranteed at least one day (span >= 1 snap unit) by construction.

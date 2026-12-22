@@ -1,7 +1,7 @@
 @namespace Lumeo
 
-<button data-slot="alert-dialog-action" class="@CssClass" disabled="@IsLoading" @onclick="DoAction" @attributes="AdditionalAttributes">
-    @if (IsLoading)
+<button data-slot="alert-dialog-action" class="@CssClass" disabled="@Loading" @onclick="DoAction" @attributes="AdditionalAttributes">
+    @if (Loading)
     {
         <Spinner Class="h-4 w-4 me-2" />
     }
@@ -14,11 +14,15 @@
     /// <summary>The button's content, typically the confirming action label (e.g. "Delete").</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Invoked when the action button is clicked, before the dialog auto-closes (via <c>Context.TryDismiss("action")</c>) unless <see cref="IsLoading"/> is <c>true</c>.</summary>
+    /// <summary>Invoked when the action button is clicked, before the dialog auto-closes (via <c>Context.TryDismiss("action")</c>) unless <see cref="Loading"/> is <c>true</c>.</summary>
     [Parameter] public EventCallback OnAction { get; set; }
 
     /// <summary>When <c>true</c>, shows a spinner and disables the button, and suppresses the auto-close so the dialog stays open while an async action is in flight.</summary>
-    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
 
     /// <summary>
     /// Visual variant, the same set as <see cref="Button.Variant"/>. Defaults to
@@ -52,7 +56,7 @@
     private async Task DoAction()
     {
         await OnAction.InvokeAsync();
-        if (!IsLoading)
+        if (!Loading)
         {
             // Route the auto-close through the gate so OnBeforeClose can
             // veto with reason="action" (e.g. validation failed mid-action).

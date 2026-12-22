@@ -46,7 +46,7 @@ public class BlurFadeTests : IAsyncLifetime
     public void DurationMs_Applies_To_Css_Variable()
     {
         var cut = _ctx.Render<Lumeo.BlurFade>(p => p
-            .Add(b => b.DurationMs, 1200));
+            .Add(b => b.Duration, 1200));
 
         Assert.Contains("--lumeo-blur-duration: 1200ms", cut.Find("div").GetAttribute("style"));
     }

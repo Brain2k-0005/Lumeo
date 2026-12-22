@@ -876,10 +876,6 @@ public class TrackingInteropService : IComponentInteropService
     public ValueTask AiDisposeAutoScroll(string elementId) => ValueTask.CompletedTask;
     public ValueTask AiScrollToBottom(string elementId) => ValueTask.CompletedTask;
 
-    public Task<string> GanttInitAsync(ElementReference el, object dotNetRef, object options) => Task.FromResult(string.Empty);
-    public Task GanttSetTasksAsync(string id, IEnumerable<object> tasks) => Task.CompletedTask;
-    public Task GanttChangeViewModeAsync(string id, string mode) => Task.CompletedTask;
-    public Task GanttDestroyAsync(string id) => Task.CompletedTask;
 
     // GanttV3 scroll-to-center tracking (P1 fix, Codex review wave) — records
     // each requested target X so a test can assert the timeline centers on

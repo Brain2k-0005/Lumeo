@@ -16,7 +16,7 @@
               style="@TextareaStyle"
               placeholder="@Placeholder"
               rows="1"
-              disabled="@IsLoading"
+              disabled="@Loading"
               maxlength="@MaxLengthAttr"
               @bind:get="Value"
               @bind:set="HandleBoundInput"
@@ -29,7 +29,7 @@
             {
                 <button type="button"
                         class="@AttachButtonClass"
-                        disabled="@IsLoading"
+                        disabled="@Loading"
                         aria-label="@L["PromptInput.Attach"]"
                         @onclick="HandleAttachClick">
                     <SvgGlyph Svg="@(LumeoIcons.Paperclip)" class="h-4 w-4" />
@@ -43,7 +43,7 @@
                 <span class="@CounterClass" aria-live="polite">@CounterText</span>
             }
             @TrailingContent
-            @if (IsLoading && OnStop.HasDelegate)
+            @if (Loading && OnStop.HasDelegate)
             {
                 <button type="button"
                         class="@StopButtonClass"
@@ -59,7 +59,7 @@
                         disabled="@IsSendDisabled"
                         aria-label="@L["PromptInput.Send"]"
                         @onclick="HandleSendClick">
-                    @if (IsLoading)
+                    @if (Loading)
                     {
                         @* Md, not Sm: this swaps in for a 16px arrow, and Spinner's ladder moved down a rung
                    in 5.0 - Sm is 12px now, so the send affordance shrank the moment loading began. *@
@@ -88,14 +88,18 @@
     [Parameter] public int MinHeight { get; set; } = 56;
     /// <summary>Disables the textarea and swaps the send button for a spinner (or the Stop button when
     /// <see cref="OnStop"/> is bound), indicating a response is in flight.</summary>
-    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
     /// <summary>Invoked with the current text when the user sends (Send button click, or Enter without
     /// Shift/Ctrl/Alt/Meta).</summary>
     [Parameter] public EventCallback<string> OnSend { get; set; }
 
     /// <summary>
     /// Invoked when the user clicks the Stop button. The Stop button only
-    /// replaces Send while <see cref="IsLoading"/> is true AND this callback is
+    /// replaces Send while <see cref="Loading"/> is true AND this callback is
     /// bound — so a consumer that doesn't support cancellation keeps the
     /// previous disabled-spinner behaviour unchanged.
     /// </summary>
@@ -178,7 +182,7 @@
     private string? MaxLengthAttr => MaxLength?.ToString();
 
     private bool IsSendDisabled =>
-        IsLoading || (DisableSendOnEmpty && string.IsNullOrWhiteSpace(Value));
+        Loading || (DisableSendOnEmpty && string.IsNullOrWhiteSpace(Value));
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

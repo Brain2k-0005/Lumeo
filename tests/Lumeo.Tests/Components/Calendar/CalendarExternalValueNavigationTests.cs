@@ -44,7 +44,7 @@ public class CalendarExternalValueNavigationTests : IAsyncLifetime
     public void External_RangeStart_Change_Navigates_Displayed_Month()
     {
         var cut = _ctx.Render<L.Calendar>(p => p
-            .Add(c => c.IsRange, true)
+            .Add(c => c.Range, true)
             .Add(c => c.RangeStart, new DateOnly(2024, 3, 10)));
         Assert.Contains(MonthHeader(new DateOnly(2024, 3, 1)), cut.Markup);
 
@@ -112,7 +112,7 @@ public class CalendarExternalValueNavigationTests : IAsyncLifetime
         // manual month browsing must survive the round trip.
         var start = new DateOnly(2024, 3, 10);
         var cut = _ctx.Render<L.Calendar>(p => p
-            .Add(c => c.IsRange, true)
+            .Add(c => c.Range, true)
             .Add(c => c.RangeStart, start));
 
         cut.FindAll("button[type='button']")[2].Click(); // browse to April

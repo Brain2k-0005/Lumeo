@@ -277,10 +277,6 @@ public class TourStateResetOnDismissTests : IAsyncLifetime
         public ValueTask AiObserveAutoScroll(string elementId) => _inner.AiObserveAutoScroll(elementId);
         public ValueTask AiDisposeAutoScroll(string elementId) => _inner.AiDisposeAutoScroll(elementId);
         public ValueTask AiScrollToBottom(string elementId) => _inner.AiScrollToBottom(elementId);
-        public Task<string> GanttInitAsync(ElementReference el, object dotNetRef, object options) => _inner.GanttInitAsync(el, dotNetRef, options);
-        public Task GanttSetTasksAsync(string id, IEnumerable<object> tasks) => _inner.GanttSetTasksAsync(id, tasks);
-        public Task GanttChangeViewModeAsync(string id, string mode) => _inner.GanttChangeViewModeAsync(id, mode);
-        public Task GanttDestroyAsync(string id) => _inner.GanttDestroyAsync(id);
         public ValueTask RegisterToolbarOverflow(string elementId, Func<int, int, Task> handler) => _inner.RegisterToolbarOverflow(elementId, handler);
         public ValueTask UnregisterToolbarOverflow(string elementId) => _inner.UnregisterToolbarOverflow(elementId);
         public ValueTask<string> RichTextInitAsync<T>(ElementReference elementRef, DotNetObjectReference<T> dotNetRef, object options) where T : class => _inner.RichTextInitAsync(elementRef, dotNetRef, options);

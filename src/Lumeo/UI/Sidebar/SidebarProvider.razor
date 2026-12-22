@@ -30,11 +30,19 @@
     /// <summary>The sidebar layout (typically a <see cref="SidebarComponent"/> plus the main content area) that consumes the cascaded <see cref="SidebarState"/>.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Whether the sidebar is collapsed. Pair with <see cref="IsCollapsedChanged"/> for two-way binding; leave unbound for uncontrolled use (state is then self-managed and, with <see cref="PersistCollapsed"/>, persisted to localStorage).</summary>
-    [Parameter] public bool IsCollapsed { get; set; }
+    /// <summary>Whether the sidebar is collapsed. Pair with <see cref="CollapsedChanged"/> for two-way binding; leave unbound for uncontrolled use (state is then self-managed and, with <see cref="PersistCollapsed"/>, persisted to localStorage).</summary>
+    [Parameter] public bool Collapsed { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Collapsed"/>.</summary>
+    [Obsolete("Use Collapsed instead. IsCollapsed will be removed in 7.0.")]
+    [Parameter] public bool IsCollapsed { get => Collapsed; set => Collapsed = value; }
 
     /// <summary>Raised when the collapsed state changes (via <see cref="Toggle"/> or the keyboard shortcut).</summary>
-    [Parameter] public EventCallback<bool> IsCollapsedChanged { get; set; }
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="CollapsedChanged"/>.</summary>
+    [Obsolete("Use CollapsedChanged instead. IsCollapsedChanged will be removed in 7.0.")]
+    [Parameter] public EventCallback<bool> IsCollapsedChanged { get => CollapsedChanged; set => CollapsedChanged = value; }
 
     /// <summary>Layout strategy for the sidebar when collapsed. Defaults to <see cref="SidebarVariant.Push"/>.</summary>
     [Parameter] public SidebarVariant Variant { get; set; } = SidebarVariant.Push;
@@ -61,7 +69,7 @@
 
     /// <summary>
     /// When true, the collapsed / expanded state survives page reloads — the provider
-    /// reads <see cref="IsCollapsed"/> from <c>localStorage[PersistenceKey]</c> on first
+    /// reads <see cref="Collapsed"/> from <c>localStorage[PersistenceKey]</c> on first
     /// render and writes back on every change. Falls back to the parameter value when
     /// JS is unavailable (SSR, prerender, JSDisconnectedException). Opt-in to keep
     /// existing consumers' behaviour untouched.
@@ -101,10 +109,10 @@
     private bool _viewportSubscribed;
 
     // Uncontrolled collapse state lives in a private backing field, NOT in the
-    // [Parameter] IsCollapsed. Blazor re-applies [Parameter] values from the parent
+    // [Parameter] Collapsed. Blazor re-applies [Parameter] values from the parent
     // on every render, so self-managing state (Toggle, the PersistCollapsed restore)
-    // by writing back into IsCollapsed got silently clobbered whenever an unrelated
-    // parent re-render pushed the original literal IsCollapsed value down again —
+    // by writing back into Collapsed got silently clobbered whenever an unrelated
+    // parent re-render pushed the original literal Collapsed value down again —
     // most damagingly wiping a value just restored from localStorage. Mirrors the
     // Collapsible fix (#246). (#11)
     private bool _isCollapsed;
@@ -119,28 +127,28 @@
     // immediate redundant write.
     private bool? _lastPersisted;
 
-    // State the cascade actually renders from. Controlled (IsCollapsedChanged bound):
-    // the parent owns it, so mirror IsCollapsed verbatim. Uncontrolled: use our own
+    // State the cascade actually renders from. Controlled (CollapsedChanged bound):
+    // the parent owns it, so mirror Collapsed verbatim. Uncontrolled: use our own
     // backing field so parent re-renders — and same-literal parameter pushes after a
     // localStorage restore — can't clobber it.
-    private bool EffectiveIsCollapsed => IsCollapsedChanged.HasDelegate ? IsCollapsed : _isCollapsed;
+    private bool EffectiveIsCollapsed => CollapsedChanged.HasDelegate ? Collapsed : _isCollapsed;
 
     // True when the sidebar should render + behave as collapsed for descendants. For
-    // MiniRail this is IsCollapsed unless the user is hovering / keyboard-focused on
+    // MiniRail this is Collapsed unless the user is hovering / keyboard-focused on
     // the rail. Other variants ignore the hover state.
     private bool EffectiveCollapsed
         => EffectiveIsCollapsed && !(Variant == SidebarVariant.MiniRail && _hoverExpanded);
 
     protected override void OnParametersSet()
     {
-        // Seed the uncontrolled backing field from IsCollapsed on first set (honours
-        // an initial IsCollapsed="true") and whenever the bound IsCollapsed value
+        // Seed the uncontrolled backing field from Collapsed on first set (honours
+        // an initial Collapsed="true") and whenever the bound Collapsed value
         // actually changes (lets callers still drive it imperatively), but never on
         // the no-op re-applications that caused the reset / localStorage clobber.
-        if (!_initialized || IsCollapsed != _lastCollapsedParam)
+        if (!_initialized || Collapsed != _lastCollapsedParam)
         {
-            _isCollapsed = IsCollapsed;
-            _lastCollapsedParam = IsCollapsed;
+            _isCollapsed = Collapsed;
+            _lastCollapsedParam = Collapsed;
             _initialized = true;
         }
     }
@@ -205,14 +213,14 @@
                     {
                         // Write the restored value into our backing field (the
                         // uncontrolled source of truth) so a later same-literal
-                        // IsCollapsed parameter push can't clobber it — the whole point
+                        // Collapsed parameter push can't clobber it — the whole point
                         // of the fix. Deliberately do NOT touch _lastCollapsedParam: it
                         // mirrors the *parameter*, which the consumer hasn't changed, so
                         // OnParametersSet must treat the re-applied literal as a no-op
                         // and leave the restored state intact. Also notify the parent so
                         // a controlled consumer can adopt the persisted value.
                         _isCollapsed = restored;
-                        await IsCollapsedChanged.InvokeAsync(restored);
+                        await CollapsedChanged.InvokeAsync(restored);
                         StateHasChanged();
                     }
                 }
@@ -284,17 +292,17 @@
     private async Task Toggle()
     {
         var next = !EffectiveIsCollapsed;
-        // Uncontrolled (IsCollapsedChanged not bound): self-manage via the backing
+        // Uncontrolled (CollapsedChanged not bound): self-manage via the backing
         // field so an unrelated parent re-render — which re-applies the original
-        // literal IsCollapsed — can't revert the toggle. Deliberately do NOT touch
+        // literal Collapsed — can't revert the toggle. Deliberately do NOT touch
         // _lastCollapsedParam: the *parameter* hasn't changed, so OnParametersSet must
         // keep treating the re-applied literal as a no-op. Controlled: don't mutate our
         // own state — fire the callback and render from the value the parent pushes
         // back down (OnParametersSet re-seeds when it differs), so we never desync if
         // the parent rejects or transforms the change. Mirrors Collapsible (#246). (#11)
-        if (!IsCollapsedChanged.HasDelegate)
+        if (!CollapsedChanged.HasDelegate)
             _isCollapsed = next;
-        await IsCollapsedChanged.InvokeAsync(next);
+        await CollapsedChanged.InvokeAsync(next);
         await InvokeAsync(StateHasChanged);
         // Persistence is centralised in PersistIfChangedAsync (run from OnAfterRenderAsync
         // after the StateHasChanged above re-renders), so a parameter-driven change is

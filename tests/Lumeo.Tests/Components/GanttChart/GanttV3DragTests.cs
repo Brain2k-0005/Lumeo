@@ -15,7 +15,7 @@ namespace Lumeo.Tests.Components.GanttV3;
 /// merely a listener that no-ops) and the CommitDrag JSInvokable ->
 /// GanttTaskUpdate -> GanttChart state-merge pipeline. gantt-v3.js's pointer/ghost
 /// geometry itself never executes in bUnit's headless DOM (same limitation
-/// GanttInteropTests documents for v2's gantt-v2.js) — that gets its coverage
+/// GanttInteropTests documents for v2's legacy-gantt.js) — that gets its coverage
 /// from T4's Playwright suite.
 /// </summary>
 public class GanttV3DragTests : IAsyncLifetime
@@ -54,7 +54,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
 
         Assert.Equal(1, _interop.GanttV3RegisterDragCallCount);
         Assert.Equal(0, _interop.GanttV3UnregisterDragCallCount);
@@ -68,7 +68,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Equal(0, _interop.GanttV3RegisterDragCallCount);
         Assert.Equal(0, _interop.GanttV3UnregisterDragCallCount);
@@ -82,7 +82,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
         Assert.Equal(1, _interop.GanttV3RegisterDragCallCount);
 
         cut.Render(p => p
@@ -90,7 +90,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Equal(1, _interop.GanttV3UnregisterDragCallCount);
     }
@@ -192,7 +192,7 @@ public class GanttV3DragTests : IAsyncLifetime
     [Fact]
     public async Task CommitDrag_ResizeEnd_Clamps_To_Start_When_Inverted()
     {
-        // Defensive clamp (mirrors gantt-v2.js:755 `if (task.end < task.start)
+        // Defensive clamp (mirrors legacy-gantt.js:755 `if (task.end < task.start)
         // task.end = task.start;`) — gantt-v3.js already applies the same clamp
         // before calling CommitDrag, but this JSInvokable is itself a public
         // surface, so the .NET side guards independently too.
@@ -306,7 +306,7 @@ public class GanttV3DragTests : IAsyncLifetime
         var cut = _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1 })
             .Add(c => c.TasksChanged, (IEnumerable<L.GanttTask> ts) => { pushedTasks = ts; })
-            .Add(c => c.OnDateChange, (L.GanttTask t) => { dateChanged = t; })
+            .Add(c => c.OnDateChanged, (L.GanttTask t) => { dateChanged = t; })
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate u) => { taskUpdate = u; return true; }));
 
         var timeline = cut.FindComponent<L.GanttTimeline>();
@@ -349,7 +349,7 @@ public class GanttV3DragTests : IAsyncLifetime
         var cut = _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1 })
             .Add(c => c.TasksChanged, (IEnumerable<L.GanttTask> _) => tasksChangedFired = true)
-            .Add(c => c.OnDateChange, (L.GanttTask _) => dateChangedFired = true)
+            .Add(c => c.OnDateChanged, (L.GanttTask _) => dateChangedFired = true)
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => false));
 
         var timeline = cut.FindComponent<L.GanttTimeline>();
@@ -510,7 +510,7 @@ public class GanttV3DragTests : IAsyncLifetime
         var cut = _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1 })
             .Add(c => c.TasksChanged, (IEnumerable<L.GanttTask> _) => order.Add("TasksChanged"))
-            .Add(c => c.OnDateChange, (L.GanttTask _) => order.Add("OnDateChange"))
+            .Add(c => c.OnDateChanged, (L.GanttTask _) => order.Add("OnDateChange"))
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => { order.Add("OnTaskUpdate"); return true; }));
 
         var timeline = cut.FindComponent<L.GanttTimeline>();
@@ -524,7 +524,7 @@ public class GanttV3DragTests : IAsyncLifetime
     {
         _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1 })
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Equal(0, _interop.GanttV3RegisterDragCallCount);
     }
@@ -553,7 +553,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
 
         // The register call landed (and _dragRegistered was set true
         // synchronously, before its own await) even though it's still
@@ -607,7 +607,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
 
         Assert.Equal(1, _interop.GanttV3RegisterDragCallCount);
         var unregisterCountBeforeFlip = _interop.GanttV3UnregisterDragCallCount;
@@ -619,7 +619,7 @@ public class GanttV3DragTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         var unregisterCountAfterFlip = _interop.GanttV3UnregisterDragCallCount;
         Assert.True(unregisterCountAfterFlip > unregisterCountBeforeFlip,
@@ -698,12 +698,12 @@ public class GanttV3DragTests : IAsyncLifetime
         // from exactly that: touch-action:none applied broadly, always).
         var cutInteractive = _ctx.Render<L.GanttBar>(p => p
             .Add(c => c.Task, Task1).Add(c => c.X, 0d).Add(c => c.Width, 100d).Add(c => c.RowIndex, 0)
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
         Assert.Contains("touch-pan-y", cutInteractive.Find("[data-task-id='t1']").ClassList);
 
         var cutReadonly = _ctx.Render<L.GanttBar>(p => p
             .Add(c => c.Task, Task1).Add(c => c.X, 0d).Add(c => c.Width, 100d).Add(c => c.RowIndex, 0)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
         Assert.DoesNotContain("touch-pan-y", cutReadonly.Find("[data-task-id='t1']").ClassList);
     }
 

@@ -114,7 +114,11 @@
     [Parameter] public bool AnimateIn { get; set; } = true;
 
     /// <summary>Raised with the index of the deck that opens, or null when the row returns to rest. Only listened to when set.</summary>
-    [Parameter] public EventCallback<int?> OnActiveChange { get; set; }
+    [Parameter] public EventCallback<int?> OnActiveChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnActiveChanged"/>.</summary>
+    [Obsolete("Use OnActiveChanged instead. OnActiveChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<int?> OnActiveChange { get => OnActiveChanged; set => OnActiveChanged = value; }
 
     /// <summary>Accessible name of the list. Null uses the localised "Collections".</summary>
     [Parameter] public string? AriaLabel { get; set; }
@@ -206,14 +210,14 @@
 
     private EventCallback<MouseEventArgs> Handler(int index, bool enter)
     {
-        if (!OnActiveChange.HasDelegate) return default;
+        if (!OnActiveChanged.HasDelegate) return default;
         // No receiver: the row itself has nothing to re-render when a deck opens (the CSS does that), only the parent's callback runs.
         return new EventCallback<MouseEventArgs>(null, (Func<MouseEventArgs, Task>)(_ => SetHover(enter ? index : null, index)));
     }
 
     private EventCallback<FocusEventArgs> FocusHandler(int index, bool enter)
     {
-        if (!OnActiveChange.HasDelegate) return default;
+        if (!OnActiveChanged.HasDelegate) return default;
         return new EventCallback<FocusEventArgs>(null, (Func<FocusEventArgs, Task>)(_ => SetFocus(enter ? index : null, index)));
     }
 
@@ -236,7 +240,7 @@
         var active = _hover ?? _focus;
         if (active == _reported) return;
         _reported = active;
-        await OnActiveChange.InvokeAsync(active);
+        await OnActiveChanged.InvokeAsync(active);
     }
 
     private RenderFragment DeckBody(Deck deck, List<Face> faces, int n) => __builder =>

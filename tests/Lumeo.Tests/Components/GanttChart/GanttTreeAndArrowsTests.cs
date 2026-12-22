@@ -179,7 +179,7 @@ public class GanttTreeAndArrowsTests : IAsyncLifetime
         // (row.Task == null) previously rendered NOTHING in the timeline's row
         // canvas at all — an empty gap — even though the sibling GanttTree pane
         // already shows a labeled summary row for the identical slot. v2 parity:
-        // gantt-v2.js:428-449 draws a full-width, translucent, labeled stripe.
+        // legacy-gantt.js:428-449 draws a full-width, translucent, labeled stripe.
         var tasks = new[]
         {
             new L.GanttTask("t1", "Design", D(2026, 1, 1), D(2026, 1, 5)) { GroupLabel = "Phase 1" },

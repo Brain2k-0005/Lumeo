@@ -229,7 +229,7 @@
 
             @* Empty state (Codex round 3, P2 #4): v2 renders a centered "No
                tasks to display" text node when tasks.length === 0
-               (gantt-v2.js:407-417); v3 previously rendered nothing at all —
+               (legacy-gantt.js:407-417); v3 previously rendered nothing at all —
                a blank grid with no explanation for why. Ported as a plain
                centered message rather than v2's SVG <text> (v3 has no SVG
                canvas to place it on), localized via the same Gantt.* resource
@@ -332,7 +332,7 @@
                                track div was not, so a tall AllowCreate chart
                                still materialized all N of these on every
                                render. Only rendered at all when AllowCreate is
-                               on AND not Readonly (Readonly wins
+                               on AND not ReadOnly (ReadOnly wins
                                unconditionally — see AllowCreate's own remarks)
                                so the opt-in feature costs nothing (no extra
                                DOM, no extra hit-test surface) for every
@@ -354,12 +354,12 @@
                                is null there), so there is no risk of
                                duplicating the pair the group-header stripe
                                below already carries for its own row. *@
-                            @if (AllowCreate && !Readonly)
+                            @if (AllowCreate && !ReadOnly)
                             {
                                 @* touch-pan-y — see GanttBar.WrapperClass's own remarks on the
                                    identical fix ("Opt touch drag targets out of native
                                    horizontal panning"); unconditional here since this whole
-                                   block is already gated on AllowCreate && !Readonly. *@
+                                   block is already gated on AllowCreate && !ReadOnly. *@
                                 <div class="absolute touch-pan-y" data-gantt-row-track="true" data-row-key="@("task:" + row.Task.Id)" style="@RowTrackStyle(row.RowIndex)"></div>
                             }
                             @* data-selected is LEAF-ONLY (Codex review of the styling-hooks
@@ -373,7 +373,7 @@
                             <GanttBar Task="row.Task" X="row.X" Width="row.Width" RowIndex="row.RowIndex"
                                       BarHeight="EffectiveBarHeight" Color="@row.Color" BarTemplate="BarTemplate"
                                       DragGhostTemplate="DragGhostTemplate"
-                                      Readonly="@Readonly" OnTaskClick="OnTaskClick"
+                                      ReadOnly="@ReadOnly" OnTaskClick="OnTaskClick"
                                       CalendarSystem="@CalendarSystem" Culture="@Culture"
                                       SuppressPointerClick="@_dragConfirmed"
                                       Selected="@(!row.IsParent && SelectedIds.Contains(row.Task.Id))" Now="@EffectiveNow"
@@ -447,7 +447,7 @@
                                GanttRowKind.GroupHeader slot rendered NOTHING here at all —
                                an empty gap in the row canvas — even though GanttTree (the
                                sibling pane) already shows a labeled summary row for the
-                               SAME slot. v2 parity: gantt-v2.js:428-449 draws a full-width
+                               SAME slot. v2 parity: legacy-gantt.js:428-449 draws a full-width
                                translucent stripe (tokens.accent, 0.18 fill-opacity) plus an
                                uppercase, bold, muted-color label, left-padded 8px, vertically
                                centered in the row — ported below via Tailwind utilities +
@@ -473,7 +473,7 @@
                                AllowCreate's drag-create path was unreachable
                                for any grouped row. Fixed by carrying the SAME
                                data-* pair directly on the stripe (gated on the
-                               identical AllowCreate/Readonly condition the
+                               identical AllowCreate/ReadOnly condition the
                                task branch's own track div uses, so a chart
                                with the feature off still emits neither
                                attribute) — see GanttTimelineRow.GroupRowKey's
@@ -489,14 +489,14 @@
                                it. *@
                             @* touch-pan-y (Codex P2 finding "Opt touch drag targets out of
                                native horizontal panning" — see GanttBar.WrapperClass's own
-                               remarks): gated on the SAME AllowCreate && !Readonly condition
+                               remarks): gated on the SAME AllowCreate && !ReadOnly condition
                                as the data-gantt-row-track/data-row-key pair above — this
                                stripe is only ever an actual drag TARGET when both are true;
                                otherwise it's just a label, with no gesture to protect. *@
                             <div class="@GroupHeaderClass"
                                  style="@GroupHeaderStyle(row.RowIndex)"
-                                 data-gantt-row-track="@(AllowCreate && !Readonly ? "true" : null)"
-                                 data-row-key="@(AllowCreate && !Readonly ? row.GroupRowKey : null)">@row.Label</div>
+                                 data-gantt-row-track="@(AllowCreate && !ReadOnly ? "true" : null)"
+                                 data-row-key="@(AllowCreate && !ReadOnly ? row.GroupRowKey : null)">@row.Label</div>
                             @* Design spec Phase 3, T3 — a GroupHeader row never has its own
                                GanttBar (Task is always null), so this is the row's ONLY bar-like
                                content besides the label stripe above. *@
@@ -882,14 +882,14 @@
 
     /// <summary>
     /// Disables drag-to-move/-resize (design spec Phase 2, T1 — v2-parity
-    /// <c>Readonly</c>). Default <c>false</c> (interactive). Gates the CALL
+    /// <c>ReadOnly</c>). Default <c>false</c> (interactive). Gates the CALL
     /// SITE: when true, <see cref="SyncDragRegistrationAsync"/> never calls
     /// <see cref="Lumeo.Services.IComponentInteropService.GanttV3RegisterDragAsync{T}"/>
     /// at all — no pointer listener is ever attached, matching the plan's "no
     /// listeners at all when readonly" requirement (not merely "listeners that
     /// no-op").
     /// </summary>
-    [Parameter] public bool Readonly { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>
     /// Raised once, on drop, after a drag-move/-resize commits (design spec
@@ -920,12 +920,12 @@
     /// REUI-parity addition; v2 has no drag-create at all, so the default is
     /// <c>false</c>, which keeps a v3 chart's interaction surface strict v2 parity
     /// until a caller explicitly opts in). When <c>true</c> (and not
-    /// <see cref="Readonly"/>), a pointer-down on a row's empty track background
+    /// <see cref="ReadOnly"/>), a pointer-down on a row's empty track background
     /// (never a bar — see the row canvas markup's own per-task-row
     /// <c>data-gantt-row-track</c> div, in <see cref="RowItems"/>'s Virtualize
     /// item template, for the hit-test ordering) followed by a horizontal drag paints a create-ghost spanning the
     /// snapped range, committing via <see cref="CommitCreate"/> on release.
-    /// <see cref="Readonly"/> WINS over this unconditionally: when readonly, NO
+    /// <see cref="ReadOnly"/> WINS over this unconditionally: when readonly, NO
     /// listeners are ever registered at all (see <see cref="SyncDragRegistrationAsync"/>),
     /// so a readonly chart never creates regardless of this flag's value — the
     /// same "no listeners at all, not merely listeners that no-op" contract T1
@@ -1101,7 +1101,7 @@
     /// Renders a Lumeo <c>ContextMenu</c> at the pointer when a bar is right-clicked
     /// (design spec Phase 3, T8). Null (the default) leaves right-click on a bar
     /// alone — the browser's native context menu shows, exactly as before this
-    /// parameter existed. Deliberately independent of <see cref="Readonly"/> — a
+    /// parameter existed. Deliberately independent of <see cref="ReadOnly"/> — a
     /// context menu is a VIEW action, not an edit; see
     /// <see cref="NotifyBarContextMenu"/>'s own remarks for the full reasoning and
     /// the drag-isolation contract (a right-click landing on a bar mid-gesture is
@@ -1337,8 +1337,8 @@
     // Design spec Phase 3, T8 — bar context-menu bookkeeping (see
     // SyncBarContextMenuRegistrationAsync/NotifyBarContextMenu). Deliberately
     // its OWN registration flag, not folded into _dragRegistered — this
-    // channel's registration is independent of Readonly (see BarContextMenu's
-    // own remarks), so it cannot share _dragRegistered's Readonly-gated
+    // channel's registration is independent of ReadOnly (see BarContextMenu's
+    // own remarks), so it cannot share _dragRegistered's ReadOnly-gated
     // lifecycle.
     private bool _barContextMenuRegistered;
     private bool _barContextMenuOpen;
@@ -1439,7 +1439,7 @@
     private GanttScaleConfig Cfg => GanttScale.GetConfig(ViewMode);
 
     // Bug fix (Codex round 17 review, P2): v2 resolves both overrides via a
-    // plain JS truthy check (gantt-v2.js: `inst.columnWidth ? ... : ...` /
+    // plain JS truthy check (legacy-gantt.js: `inst.columnWidth ? ... : ...` /
     // `inst.barHeight || DEFAULT_BAR_HEIGHT`) — 0 (or a negative value) is
     // FALSY, so v2 silently treats it the same as "unset" and falls back to
     // the default. `??` only checks for null, so a caller passing an explicit
@@ -1806,9 +1806,9 @@
     }
 
     // v2 parity (Codex round 2, P2 #8): v2's scroll-to-today gate is
-    // `todayPx > 0` (gantt-v2.js:684) — deliberately LOOSER than the
+    // `todayPx > 0` (legacy-gantt.js:684) — deliberately LOOSER than the
     // today-LINE marker's own render gate (`todayInRange`, upper+lower
-    // bounded, gantt-v2.js:329, mirrored by TodayInRange above). v2 still
+    // bounded, legacy-gantt.js:329, mirrored by TodayInRange above). v2 still
     // attempts `scrollLeft = todayPx - w/2` even when today is PAST the
     // rendered window's end, relying on the BROWSER's own scrollLeft clamp
     // (assigning past the max valid value clamps to the far edge) to land at
@@ -1826,7 +1826,7 @@
     // center on today" — a consumer setting TodayHighlight="false" (wanting no
     // visual line, nothing more) got the EXACT SAME "empty grid on first
     // paint" regression the P1 fix above exists to prevent, just gated by a
-    // different flag. v2 parity: gantt-v2.js's scroll block (lines 673-693,
+    // different flag. v2 parity: legacy-gantt.js's scroll block (lines 673-693,
     // tryScroll) runs unconditionally — only the marker draw a few lines
     // later is gated by inst.todayHighlight !== false. TodayHighlight now
     // controls ONLY TodayInRange (the marker); the scroll-attempt is
@@ -1843,7 +1843,7 @@
     //
     // Bug fix (Codex round 5, P2 #9): this used to ALSO require
     // "ScrollTargetX > 0" (matching v2's identical `todayPx > 0` gate,
-    // gantt-v2.js:684), skipping the scroll ATTEMPT entirely whenever the
+    // legacy-gantt.js:684), skipping the scroll ATTEMPT entirely whenever the
     // target fell before the very first rendered column — relying on the
     // DOM's own untouched default scrollLeft to already show "the earliest
     // edge" instead of an explicit clamp. That default only happens to BE
@@ -1930,14 +1930,14 @@
     // data-gantt-row-track/data-row-key pair's identical gate.
     private string GroupHeaderClass => Cx.Merge(
         "lumeo-gantt-v3-group-header absolute inset-x-0 flex items-center bg-accent/[0.18] px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground",
-        AllowCreate && !Readonly ? "touch-pan-y" : null);
+        AllowCreate && !ReadOnly ? "touch-pan-y" : null);
 
     private string RowsContainerStyle =>
         FormattableString.Invariant($"height:{Math.Max(1, EffectiveRows.Count) * GanttScale.RowHeight}px;width:{TotalWidth}px;");
 
     // One row slot's already-resolved geometry, computed fresh from GanttScale
     // each render — see GanttScale.BarGeometry for the underlying math (a 1:1
-    // port of gantt-v2.js's dateToX usage: render() lines 508-512 for a regular
+    // port of legacy-gantt.js's dateToX usage: render() lines 508-512 for a regular
     // bar, lines 459-463 for a milestone's diamond center). Task is null for a
     // GanttRowKind.GroupHeader slot — Virtualize still allocates it a slot (so
     // RowIndex stays list-position-aligned for every OTHER row, which its
@@ -2205,7 +2205,7 @@
         row.Kind == GanttRowKind.Task ? "task:" + row.Task!.Id : row.ToggleKey!;
 
     // P1 fix (Codex review wave): center the DOM's actual scrollLeft on today,
-    // mirroring gantt-v2.js's init-time tryScroll (lines 673-693) — WITHOUT
+    // mirroring legacy-gantt.js's init-time tryScroll (lines 673-693) — WITHOUT
     // this, GanttChart.ComputeInitialRange's ~60-day padding before the earliest
     // task left scrollLeft at its default 0, showing an empty grid on first
     // paint (the committed v3 Day visual baseline showed exactly this bug).
@@ -2219,7 +2219,7 @@
     //
     // Phase 2, T1 — SyncDragRegistrationAsync is checked on EVERY render (not
     // just firstRender), both here and at the end of the non-firstRender path
-    // below, so a runtime Readonly/CanDrop/AllowCreate flip re-syncs the JS
+    // below, so a runtime ReadOnly/CanDrop/AllowCreate flip re-syncs the JS
     // pointer listener immediately rather than only at mount.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -2936,8 +2936,8 @@
     // Phase 2, T1 — (un)registers gantt-v3.js's pointer drag engine against
     // _scrollHostRef (the row-canvas element — where bars/tracks actually
     // live, regardless of which element a caller-supplied ScrollHost makes
-    // the scroll owner). Readonly is checked FRESH on every render (not just
-    // first-render — see OnAfterRenderAsync above), so a runtime Readonly flip
+    // the scroll owner). ReadOnly is checked FRESH on every render (not just
+    // first-render — see OnAfterRenderAsync above), so a runtime ReadOnly flip
     // un-registers/re-registers instead of only taking effect at mount.
     // Re-registering when the drag-relevant OPTIONS change (a ColumnWidth
     // override, or a ViewMode zoom that changes EffectiveColumnWidth/
@@ -2946,7 +2946,7 @@
     // instead of attaching a second listener.
     private async Task SyncDragRegistrationAsync()
     {
-        if (Readonly)
+        if (ReadOnly)
         {
             if (_dragRegistered)
             {
@@ -2995,7 +2995,7 @@
         // register call that genuinely throws, must not leave every bar's
         // native onclick suppressed forever with no delegated listener ever
         // actually attached (GanttBar's own SuppressPointerClick reads
-        // _dragConfirmed below, not merely "not Readonly"). A thrown
+        // _dragConfirmed below, not merely "not ReadOnly"). A thrown
         // exception here is swallowed (not re-thrown) — the chart degrades
         // to native-click-only rather than taking the whole render down —
         // and _dragRegistered reverts too, so a LATER render (an options
@@ -3051,7 +3051,7 @@
         // Bug fix (Codex P2 finding, "Tear down drag registration after an
         // in-flight dispose"): _dragRegistered was set TRUE synchronously
         // above, before this await even started, so DisposeAsync (or a
-        // Readonly flip on a LATER render) landing while the interop call
+        // ReadOnly flip on a LATER render) landing while the interop call
         // above is still in flight already sees this as "registered" and
         // fires its own unregister immediately — which can race this
         // register call's own (still in-flight) JS-side effects and lose,
@@ -3061,11 +3061,11 @@
         // pointer activity. Mirrors RegisterVerticalScrollTrackingAsync's own
         // identical race fix: explicitly await the register call (done
         // above), then re-check BOTH states this method itself branches on
-        // — _disposed (DisposeAsync) and Readonly (a runtime flip) — and
+        // — _disposed (DisposeAsync) and ReadOnly (a runtime flip) — and
         // issue one more unregister if either now disagrees, deterministically
-        // closing the ordering gap DisposeAsync's/the Readonly branch's own
+        // closing the ordering gap DisposeAsync's/the ReadOnly branch's own
         // best-effort attempt can't guarantee alone.
-        if (_disposed || Readonly)
+        if (_disposed || ReadOnly)
         {
             try { await Interop.GanttV3UnregisterDragAsync(_scrollHostRef); }
             catch (JSDisconnectedException) { }
@@ -3078,9 +3078,9 @@
     // EVERY render (see both OnAfterRenderAsync call sites' own remarks), so a
     // runtime BarContextMenu wire/un-wire re-syncs immediately.
     //
-    // Deliberately INDEPENDENT of Readonly — see BarContextMenu's own remarks
+    // Deliberately INDEPENDENT of ReadOnly — see BarContextMenu's own remarks
     // for why a context menu is a view action, not an edit, and must not
-    // share the drag engine's "no listeners at all when Readonly" contract.
+    // share the drag engine's "no listeners at all when ReadOnly" contract.
     // Idempotent per gantt-v3.js's own registerBarContextMenu (re-registering
     // just swaps the stored dotNetRef in place), so this only needs to gate
     // on "has BarContextMenu ever been set", not track any options equality
@@ -3207,7 +3207,7 @@
         }
     }
 
-    // gantt-v2.js's pixelsPerDay(viewMode) (lines 727-734) ported to C# as
+    // legacy-gantt.js's pixelsPerDay(viewMode) (lines 727-734) ported to C# as
     // GanttScale.PixelsPerDay — "JS never re-derives" the snap config (Global
     // constraints), so this number is computed HERE and handed to JS as a
     // plain number, never recomputed from a view-mode table on the JS side.
@@ -3245,7 +3245,7 @@
         // Phase 2, T3 — gates whether gantt-v3.js's onPointerDown even LOOKS for
         // a [data-gantt-row-track] hit when no bar was hit. The row-track
         // elements themselves are also only rendered at all when this is true
-        // (see the markup's own @if (AllowCreate && !Readonly) guard) — this
+        // (see the markup's own @if (AllowCreate && !ReadOnly) guard) — this
         // flag is defense-in-depth on top of "the elements don't even exist",
         // not the only thing stopping a stray create-drag.
         ["allowCreate"] = options.AllowCreate,
@@ -3296,16 +3296,16 @@
     /// still resolves correctly — any task with an active drag is, by
     /// definition, currently rendered and therefore present there.
     ///
-    /// A small defensive clamp mirrors gantt-v2.js:755's
+    /// A small defensive clamp mirrors legacy-gantt.js:755's
     /// <c>if (task.end &lt; task.start) task.end = task.start;</c> (and its
     /// resize-start mirror) even though gantt-v3.js already applies the SAME
     /// clamp before ever calling this — JSInvokable is a public surface a
     /// future/buggy JS caller could still hit with an inverted range, and this
     /// costs nothing to also guard on the .NET side.
     ///
-    /// Phase-end fix-round: also no-ops when <see cref="Readonly"/> is true.
+    /// Phase-end fix-round: also no-ops when <see cref="ReadOnly"/> is true.
     /// <see cref="SyncDragRegistrationAsync"/> unregisters the delegated
-    /// pointerdown listener on a Readonly flip, but a drag ALREADY in flight at
+    /// pointerdown listener on a ReadOnly flip, but a drag ALREADY in flight at
     /// the moment of that flip has its move/up handlers living in gantt-v3.js's
     /// own per-drag closure (attached directly to the bar element, not routed
     /// through the delegated listener) — those survive the flip and still call
@@ -3316,7 +3316,7 @@
     [JSInvokable]
     public async Task CommitDrag(string taskId, string mode, string newStartIso, string newEndIso)
     {
-        if (Readonly) return;
+        if (ReadOnly) return;
 
         var original = FindTask(taskId);
         if (original is null) return;
@@ -3363,18 +3363,18 @@
     /// <see cref="CommitDrag"/>'s own defensive clamp already documents) or when
     /// <paramref name="rowKey"/> doesn't resolve to any currently-rendered row.
     ///
-    /// Phase-end fix-round: ALSO no-ops when <see cref="Readonly"/> is true —
+    /// Phase-end fix-round: ALSO no-ops when <see cref="ReadOnly"/> is true —
     /// the original guard checked only <see cref="AllowCreate"/>, which left a
-    /// chart with BOTH <c>Readonly=true</c> AND <c>AllowCreate=true</c> mutable
-    /// via a direct JSInvokable call (Readonly is supposed to win over
+    /// chart with BOTH <c>ReadOnly=true</c> AND <c>AllowCreate=true</c> mutable
+    /// via a direct JSInvokable call (ReadOnly is supposed to win over
     /// AllowCreate unconditionally, per this parameter's own remarks). Same
     /// mid-drag-flip reachability reasoning as <see cref="CommitDrag"/>'s own
-    /// Readonly guard.
+    /// ReadOnly guard.
     /// </summary>
     [JSInvokable]
     public async Task CommitCreate(string rowKey, string startIso, string endIso)
     {
-        if (Readonly || !AllowCreate) return;
+        if (ReadOnly || !AllowCreate) return;
 
         if (!DateTime.TryParseExact(startIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)) return;
         if (!DateTime.TryParseExact(endIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)) return;
@@ -3432,7 +3432,7 @@
     /// <summary>
     /// JS -&gt; .NET progress-drag commit (design spec Phase 2, T2): fired exactly
     /// ONCE, on drop, by gantt-v3.js's progress-handle pointer path — v2 parity
-    /// (gantt-v2.js's <c>commitDrag</c> progress branch, lines 757-761) via a
+    /// (legacy-gantt.js's <c>commitDrag</c> progress branch, lines 757-761) via a
     /// dedicated JSInvokable rather than overloading <see cref="CommitDrag"/>,
     /// since a progress edit carries an int percentage, not two ISO dates.
     /// <paramref name="progress"/> is clamped 0-100 defensively (gantt-v3.js's own
@@ -3440,14 +3440,14 @@
     /// "JSInvokable is a public surface" reasoning as <see cref="CommitDrag"/>'s
     /// own defensive clamp).
     ///
-    /// Phase-end fix-round: also no-ops when <see cref="Readonly"/> is true —
+    /// Phase-end fix-round: also no-ops when <see cref="ReadOnly"/> is true —
     /// same mid-drag-flip reachability reasoning as <see cref="CommitDrag"/>'s
-    /// own Readonly guard.
+    /// own ReadOnly guard.
     /// </summary>
     [JSInvokable]
     public async Task CommitProgress(string taskId, int progress)
     {
-        if (Readonly) return;
+        if (ReadOnly) return;
 
         var original = FindTask(taskId);
         if (original is null) return;
@@ -3462,13 +3462,13 @@
     /// it wasn't part of this task's deliverable"). Called by gantt-v3.js's
     /// <c>onPointerUp</c> ONLY when the pointer-down/up pair never crossed
     /// <c>DRAG_THRESHOLD_PX</c> AND the resolved mode was <c>'move'</c> — mirrors
-    /// gantt-v2.js:617-622 exactly: a below-threshold 'resize'/'progress'-mode
+    /// legacy-gantt.js:617-622 exactly: a below-threshold 'resize'/'progress'-mode
     /// mousedown is NOT a click fallback in v2 either (only 'move' has one), and
     /// v3's milestones always resolve to 'move' (T1's <c>resolveHitMode</c>), so
     /// they get click-on-no-drag for free without a separate code path — unlike
     /// v2, where milestones have their own unconditional <c>click</c> listener
-    /// (gantt-v2.js:501-503) that fires even when <c>readonly</c>. v3 does NOT
-    /// reproduce that asymmetry: <see cref="Readonly"/> gates the ENTIRE delegated
+    /// (legacy-gantt.js:501-503) that fires even when <c>readonly</c>. v3 does NOT
+    /// reproduce that asymmetry: <see cref="ReadOnly"/> gates the ENTIRE delegated
     /// pointerdown listener (no listeners at all — <see
     /// cref="SyncDragRegistrationAsync"/>'s own contract), so a readonly v3 chart
     /// never fires <see cref="OnTaskClick"/> for ANY bar via THIS path (milestones
@@ -3484,17 +3484,17 @@
     /// v2 bug.
     ///
     /// Phase-end fix-round: the "no listeners at all" contract above is only
-    /// true for a Readonly chart from the START of a drag session — a drag
-    /// already in flight at the moment of a MID-drag Readonly flip has its
+    /// true for a ReadOnly chart from the START of a drag session — a drag
+    /// already in flight at the moment of a MID-drag ReadOnly flip has its
     /// pointerup handler living in gantt-v3.js's own per-drag closure
     /// (attached directly to the bar element), which survives the flip and
     /// still calls this JSInvokable on release. Guarded here too, same
-    /// reasoning as <see cref="CommitDrag"/>'s own Readonly guard.
+    /// reasoning as <see cref="CommitDrag"/>'s own ReadOnly guard.
     /// </summary>
     [JSInvokable]
     public async Task NotifyTaskClick(string taskId)
     {
-        if (Readonly) return;
+        if (ReadOnly) return;
 
         var task = FindTask(taskId);
         if (task is null) return;
@@ -3512,9 +3512,9 @@
     /// unconditional <c>e.button !== 0</c> gate), unrelated to this channel's native
     /// 'contextmenu' event entirely.
     ///
-    /// Deliberately does NOT check <see cref="Readonly"/> — see <see
+    /// Deliberately does NOT check <see cref="ReadOnly"/> — see <see
     /// cref="BarContextMenu"/>'s own remarks: a context menu is a view action, not an
-    /// edit, and stays available on a Readonly chart by design (the caller's own menu
+    /// edit, and stays available on a ReadOnly chart by design (the caller's own menu
     /// content decides what actions to offer there, exactly like <see
     /// cref="GanttBar"/>'s tooltip/keyboard focus already do). Guards only on <see
     /// cref="BarContextMenu"/> itself being set — a defensive, "public surface, don't
@@ -3554,20 +3554,20 @@
     /// candidate position is the safer default over permitting one.
     ///
     /// Phase-end fix-round: returns <c>true</c> (never blocks, never consults
-    /// <see cref="CanDrop"/>) when <see cref="Readonly"/> is true. Unlike the
+    /// <see cref="CanDrop"/>) when <see cref="ReadOnly"/> is true. Unlike the
     /// commit/notify JSInvokables above, permitting rather than no-opping is
     /// correct here — a readonly chart drops nothing anyway (its ghost never
     /// commits), so ValidateDrop's verdict is inert either way; returning
     /// <c>true</c> just avoids invoking a consumer's <see cref="CanDrop"/>
     /// predicate (and the invalid-ghost paint it would drive) for a drag that,
     /// by the time it started, should never have been possible in the first
-    /// place under a mid-drag Readonly flip (same reachability reasoning as
+    /// place under a mid-drag ReadOnly flip (same reachability reasoning as
     /// <see cref="CommitDrag"/>'s own guard).
     /// </summary>
     [JSInvokable]
     public bool ValidateDrop(string taskId, string mode, string startIso, string endIso)
     {
-        if (Readonly) return true;
+        if (ReadOnly) return true;
         if (CanDrop is null) return true;
 
         var task = FindTask(taskId);
@@ -3617,7 +3617,7 @@
     [JSInvokable]
     public Task CommitWheelZoom(string modeStr, double contentX, double offsetPx)
     {
-        if (!WheelZoom) return Task.CompletedTask; // JSInvokable is a public surface — don't trust a stray call blindly, same reasoning as CommitDrag's own Readonly guard
+        if (!WheelZoom) return Task.CompletedTask; // JSInvokable is a public surface — don't trust a stray call blindly, same reasoning as CommitDrag's own ReadOnly guard
         if (!Enum.TryParse<GanttViewMode>(modeStr, out var newMode) || newMode == ViewMode) return Task.CompletedTask;
 
         var anchorDate = GanttScale.PixelToDateContinuous(ViewMode, Origin, contentX - ScrollHostLeadingOffset, EffectiveColumnWidth, CalendarSystem);
@@ -3769,7 +3769,7 @@
     /// </summary>
     private async Task CommitKeyboardTimingChangeAsync(GanttTask task, string key)
     {
-        if (Readonly) return;
+        if (ReadOnly) return;
 
         // Resolve the LIVE task — repeated Shift+Arrow presses must each
         // apply against whatever the LAST commit actually produced (once

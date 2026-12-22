@@ -287,7 +287,7 @@ public class FanHoverTests : IAsyncLifetime
     // ---- active deck callback -----------------------------------------------------------------
 
     private IRenderedComponent<L.FanHover> WithCallback(List<int?> log)
-        => Render(Decks(("a", 2), ("b", 2), ("c", 2)), p => p.Add(c => c.OnActiveChange, EventCallback.Factory.Create<int?>(this, v => log.Add(v))));
+        => Render(Decks(("a", 2), ("b", 2), ("c", 2)), p => p.Add(c => c.OnActiveChanged, EventCallback.Factory.Create<int?>(this, v => log.Add(v))));
 
     [Fact]
     public void Hover_Reports_The_Open_Deck_And_Null_When_The_Row_Returns_To_Rest()

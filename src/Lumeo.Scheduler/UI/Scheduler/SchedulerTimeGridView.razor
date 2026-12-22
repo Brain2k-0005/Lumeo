@@ -101,7 +101,7 @@
                                 }
                                 else
                                 {
-                                    <Tooltip ShowDelay="400" Class="w-full">
+                                    <Tooltip OpenDelay="400" Class="w-full">
                                         <TooltipTrigger AsChild="true">
                                             <ChildContentSlot Context="pillSlot">
                                                 <button type="button" class="@AllDayPillClasses(slot)" style="@PillStyle(slot.Source)"
@@ -254,7 +254,7 @@
                                the clock, so the wrapper collapses to a zero-size box at its flow
                                position — hundreds of pixels away, which is where the tooltip
                                opened (reported against the running docs). *@
-                            <Tooltip ShowDelay="400" Class="static" AnchorElementId="@PillId(key)">
+                            <Tooltip OpenDelay="400" Class="static" AnchorElementId="@PillId(key)">
                                 <TooltipTrigger AsChild="true">
                                     <ChildContentSlot Context="pillSlot">
                                         <button type="button"
@@ -382,7 +382,11 @@
 
     [Parameter] public EventCallback<SchedulerEvent> OnEventClick { get; set; }
     [Parameter] public EventCallback<SchedulerDateRange> OnDateSelect { get; set; }
-    [Parameter] public EventCallback OnRequestPrev { get; set; }
+    [Parameter] public EventCallback OnRequestPrevious { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnRequestPrevious"/>.</summary>
+    [Obsolete("Use OnRequestPrevious instead. OnRequestPrev will be removed in 7.0.")]
+    [Parameter] public EventCallback OnRequestPrev { get => OnRequestPrevious; set => OnRequestPrevious = value; }
     [Parameter] public EventCallback OnRequestNext { get; set; }
     [Parameter] public Func<SchedulerEvent, string?>? ResolveEventColor { get; set; }
     [Parameter] public Func<SchedulerEvent, string?>? ResolveEventClassNames { get; set; }
@@ -431,7 +435,11 @@
     [Parameter] public IReadOnlyList<DayOfWeek>? BusinessDays { get; set; }
 
     /// <summary>Raised after a move/resize drag commits (post-<see cref="CanDrop"/> validation, ghost already removed).</summary>
-    [Parameter] public EventCallback<SchedulerEvent> OnEventChange { get; set; }
+    [Parameter] public EventCallback<SchedulerEvent> OnEventChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnEventChanged"/>.</summary>
+    [Obsolete("Use OnEventChanged instead. OnEventChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<SchedulerEvent> OnEventChange { get => OnEventChanged; set => OnEventChanged = value; }
 
     [Parameter] public string? Class { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
@@ -1187,7 +1195,7 @@
             case "Home": nextHour = 0; break;
             case "End": nextHour = _slotStarts.Length - 1; break;
             case "PageUp":
-                if (OnRequestPrev.HasDelegate) await OnRequestPrev.InvokeAsync();
+                if (OnRequestPrevious.HasDelegate) await OnRequestPrevious.InvokeAsync();
                 return;
             case "PageDown":
                 if (OnRequestNext.HasDelegate) await OnRequestNext.InvokeAsync();
@@ -1314,7 +1322,7 @@
         // and with TIMES, not just the date: in a time grid the times are the
         // whole point of the gesture. Covers resize as well as move, which is
         // why the wording is "now <start> to <end>" rather than "moved to".
-        // Gated on OnEventChange (Codex review of this PR, P2): with no handler
+        // Gated on OnEventChanged (Codex review of this PR, P2): with no handler
         // the gesture is ghost-only and the real block snaps back, so announcing
         // a reschedule would describe something that did not persist.
         // A CanDrop adjustment can snap the event back to exactly where it
@@ -1322,10 +1330,10 @@
         // not these (Codex review of this PR, P2). Announcing a move for an
         // unchanged event states something that did not happen.
         if (updated.Start == src.Start && updated.End == src.End && updated.AllDay == src.AllDay) return;
-        if (!OnEventChange.HasDelegate) return;
+        if (!OnEventChanged.HasDelegate) return;
         // See SchedulerMonthView's twin: announce only once the handler
         // has completed, so a faulted persist cannot be heard as success.
-        await OnEventChange.InvokeAsync(updated);
+        await OnEventChanged.InvokeAsync(updated);
         Announce(L["Scheduler.Announce.EventRescheduled",
             src.Title, FormatAnnounceMoment(updated.Start), FormatAnnounceMoment(updated.End)]);
     }

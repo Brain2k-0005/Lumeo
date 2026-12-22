@@ -7,7 +7,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// Base class for the Gantt v2/v3 parity harness (feat/gantt-v3, T4). Unlike
 /// every other spec in this project — which drives the docs WASM site
 /// (<see cref="PlaywrightTestBase"/>'s default base URL, port 5287/5290) —
-/// these specs drive <c>tests/Lumeo.Tests.ServerHost</c>'s NEW <c>/e2e/gantt-v2</c>
+/// these specs drive <c>tests/Lumeo.Tests.ServerHost</c>'s NEW <c>/e2e/legacy-gantt</c>
 /// / <c>/e2e/gantt-v3</c> / <c>/e2e/gantt-v3-tree</c> pages (a Blazor SERVER host,
 /// real SignalR circuit, no WASM boot). <see cref="PlaywrightTestBase.BaseUrl"/>
 /// is a non-virtual get-only property seeded once from <c>LUMEO_E2E_BASE_URL</c>

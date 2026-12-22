@@ -224,7 +224,7 @@ namespace Lumeo.Tests.Components.SpreadsheetUi
             var data = Sheet("Data", ("A1", "5"), ("A2", "=A1+1"), ("C1", "=A2*10"));
             var report = Sheet("Report", ("A1", "=Data!A2"));
             var changes = new List<SheetChangeEventArgs>();
-            var cut = Render(Book(data, report), p => p.Add(s => s.OnCellsChange, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<SheetChangeEventArgs>(this, e => changes.Add(e))));
+            var cut = Render(Book(data, report), p => p.Add(s => s.OnCellsChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<SheetChangeEventArgs>(this, e => changes.Add(e))));
             await Select(cut, "A1:A2");
             await Key(cut, "x", ctrl: true);
             await cut.InvokeAsync(() => cut.Instance.SwitchSheetAsync(1));

@@ -220,7 +220,7 @@ public class SchedulerTimeGridViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 11, 9, 0), D(2026, 3, 11, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerTimeGridView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent e) => changed = e));
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent e) => changed = e));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag(Key("e1", D(2026, 3, 11, 9, 0)), "move", "2026-03-13", 60));
 
@@ -338,7 +338,7 @@ public class SchedulerTimeGridViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 11, 9, 0), D(2026, 3, 11, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerTimeGridView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent e) => changed = e)
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent e) => changed = e)
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext ctx) =>
                 L.SchedulerDropResult.AcceptWith(new L.SchedulerDropAdjustment(Start: ctx.ProposedStart.AddMinutes(15), End: ctx.ProposedEnd.AddMinutes(15)))));
 
@@ -359,7 +359,7 @@ public class SchedulerTimeGridViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 11, 9, 0), D(2026, 3, 11, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerTimeGridView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => fired = true)
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => fired = true)
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext _) => L.SchedulerDropResult.Reject));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag(Key("e1", D(2026, 3, 11, 9, 0)), "move", "2026-03-13", 60));

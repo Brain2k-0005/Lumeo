@@ -55,7 +55,7 @@ public class GanttV3RowReorderReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.Rows, Rows())
             .Add(c => c.Tasks, Tasks())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.OnRowReorder, (GanttRowReorder _) => { fired = true; }));
 
         await cut.InvokeAsync(() => cut.Instance.CommitRowReorder("child2", 0));
@@ -86,7 +86,7 @@ public class GanttV3RowReorderReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.Rows, Rows())
             .Add(c => c.Tasks, Tasks())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.CanDropRow, (L.GanttTask _, GanttDropContext _) => { canDropInvoked = true; return false; }));
 
         var result = cut.Instance.ValidateRowDrop("child2", 0);
@@ -109,14 +109,14 @@ public class GanttV3RowReorderReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.Rows, Rows())
             .Add(c => c.Tasks, Tasks())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, false)
+            .Add(c => c.ReadOnly, false)
             .Add(c => c.OnRowReorder, (GanttRowReorder _) => { fired = true; }));
 
         cut.Render(p => p
             .Add(c => c.Rows, Rows())
             .Add(c => c.Tasks, Tasks())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         await cut.InvokeAsync(() => cut.Instance.CommitRowReorder("child2", 0));
 
@@ -131,14 +131,14 @@ public class GanttV3RowReorderReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.Rows, Rows())
             .Add(c => c.Tasks, Tasks())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, false)
+            .Add(c => c.ReadOnly, false)
             .Add(c => c.CanDropRow, (L.GanttTask _, GanttDropContext _) => { canDropInvoked = true; return false; }));
 
         cut.Render(p => p
             .Add(c => c.Rows, Rows())
             .Add(c => c.Tasks, Tasks())
             .Add(c => c.AllowRowReorder, true)
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.CanDropRow, (L.GanttTask _, GanttDropContext _) => { canDropInvoked = true; return false; }));
 
         var result = cut.Instance.ValidateRowDrop("child2", 0);

@@ -40,7 +40,7 @@ public class FlowEdgeLayerReconnectTests : FlowCanvasTestBase
     [Fact]
     public void Readonly_Suppresses_The_Handles_Even_When_Selected()
     {
-        var (cut, _, _) = RenderBoundWithEdges(ThreeNodes(), OneEdge(), p => p.Add(c => c.Readonly, true));
+        var (cut, _, _) = RenderBoundWithEdges(ThreeNodes(), OneEdge(), p => p.Add(c => c.ReadOnly, true));
         cut.Find("[data-flow-edge][data-edge-id='a-b']").Click(); // selection itself still works under Readonly
         Assert.Empty(cut.FindAll("[data-flow-edge-end]"));
     }

@@ -50,7 +50,7 @@ public class CalendarExternalValueFocusRealignTests : IAsyncLifetime
     public void External_RangeStart_change_within_month_realigns_roving_tabindex()
     {
         var cut = _ctx.Render<L.Calendar>(p => p
-            .Add(c => c.IsRange, true)
+            .Add(c => c.Range, true)
             .Add(c => c.RangeStart, new DateOnly(2024, 6, 10)));
 
         Assert.Equal("10", Tabbable(cut).TextContent.Trim());
