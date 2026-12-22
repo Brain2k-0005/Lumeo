@@ -86,6 +86,7 @@ public class ParameterNamingTests
     {
         var t = Nullable.GetUnderlyingType(type) ?? type;
         if (t == typeof(bool)) return !(current as bool? ?? false);
+        if (t == typeof(EventCallback)) return new EventCallback(null, (Action)(() => { }));
         if (t == typeof(int)) return 1234;
         if (t == typeof(long)) return 1234L;
         if (t == typeof(double)) return 12.5;

@@ -1,6 +1,6 @@
 # Lumeo component catalog
 
-All 226 components by category, plus 21 full-page patterns and the 60 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
+All 225 components by category, plus 21 full-page patterns and the 60 theme tokens. Generated from `components-api.json` (`node skills/lumeo/gen-catalog.mjs`).
 
 > This is the **offline fallback**. When the `lumeo-mcp` server is connected, prefer `lumeo_search` / `lumeo_get_component` / `lumeo_get_example` — they give the live, complete per-parameter API.
 

@@ -266,10 +266,16 @@ def extract_source_params_by_type(files, src_root):
             continue
         with open(fp, encoding="utf-8") as f:
             text = f.read()
-        names = {m.group(2) for m in PARAM_DECL_RE.finditer(text)}
+        # An [Obsolete] alias of a renamed parameter must not get a row of its own;
+        # recognise it like a cascading parameter instead of requiring it.
+        names, obsolete = set(), set()
+        for m in PARAM_DECL_RE.finditer(text):
+            head = text[: m.start()].rstrip().rsplit("\n", 1)[-1]
+            (obsolete if "[Obsolete(" in head else names).add(m.group(2))
         type_params.setdefault(type_name, set()).update(names)
         cnames = {m.group(2) for m in CASCADING_DECL_RE.finditer(text)}
         cnames.update(m.group(1) for m in TYPEPARAM_RE.finditer(text))
+        cnames.update(obsolete)
         cascading_params.setdefault(type_name, set()).update(cnames)
     return type_params, cascading_params, file_errors
 

@@ -106,7 +106,7 @@ cadences (both tagged with an xunit `Category` trait):
   icon-rendering component, and one satellite). Fast; runs on **every PR** as part
   of the normal `dotnet test Lumeo.slnx` in `ci.yml`.
 - `Category=EjectGateFull` — **every** registered component (`add --all`) in one
-  fresh project, one `dotnet build`. Slow (~226 components); excluded from the
+  fresh project, one `dotnet build`. Slow (~225 components); excluded from the
   per-PR run and instead runs weekly, on `workflow_dispatch`, and on every
   published release via `.github/workflows/eject-gate.yml`.
 
@@ -162,7 +162,7 @@ Every `.razor` file must include:
 - Boolean states have no `Is` prefix: `Loading`, `Open`, `Active`, `Collapsed`.
 - A two-way value `X` pairs with `XChanged`. Other events start with `On`, and events that report a change end in `Changed`: `OnOpenChanged`.
 - Times are milliseconds and carry no suffix: `Duration`, `OpenDelay`. A time in seconds ends in `Seconds`: `DurationSeconds`.
-- Write `ReadOnly` and `Autoplay`. Blazor ignores case in parameter names, so a wrong spelling can never be corrected with an alias.
+- Write `ReadOnly` and `Autoplay`. Blazor ignores case in parameter names, so two spellings cannot exist side by side and a later correction breaks C# callers.
 
 ### Overlay Components
 

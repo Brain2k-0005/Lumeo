@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-22
+
 ### Breaking changes
-- `Readonly` is spelled `ReadOnly` on `FlowCanvas`, `GanttChart` and its parts, and `AutoPlay` is spelled `Autoplay` on `VideoEmbed` (#721). Blazor ignores case in parameter names, so the old spelling cannot stay as an alias, and the compiler does not report it in markup: search your `.razor` files.
+- `Readonly` is spelled `ReadOnly` on `FlowCanvas`, `GanttChart` and its parts, and `AutoPlay` is spelled `Autoplay` on `VideoEmbed` (#721). Razor markup accepts both spellings; C# code that names the property needs the new one.
 - The original `Gantt` component is removed; it was deprecated in 5.15. Use `GanttChart`. `gantt-v2.js`, `lumeo-gantt.css` and the interop methods of the old engine are removed with it.
 
 ### Added

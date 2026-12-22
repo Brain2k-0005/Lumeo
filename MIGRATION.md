@@ -2,23 +2,13 @@
 
 ## Overview
 
-Two things need your attention: the old `Gantt` component is gone, and three parameters changed their upper and lower case. Everything else keeps compiling. Parameters with a new name still accept the old one until 7.0; the compiler shows a CS0618 warning that names the replacement.
+The original `Gantt` component is gone. Almost everything else keeps compiling: parameters with a new name still accept the old one until 7.0, and the compiler shows a CS0618 warning that names the replacement.
 
 If your build treats warnings as errors, rename the parameters in the table below first, or allow CS0618 for the time being.
 
 ## Breaking changes
 
-### 1. `Readonly` is now `ReadOnly`, and `AutoPlay` is now `Autoplay`
-
-Blazor ignores case in parameter names, so the old spelling cannot stay next to the new one. **Search your `.razor` files for these; the compiler does not report the old spelling in markup.** `Readonly="true"` then fails when the page renders, with "Unable to set property".
-
-| Old | New | Components |
-|---|---|---|
-| `Readonly` | `ReadOnly` | `FlowCanvas`, `GanttChart`, `GanttBar`, `GanttSettingsMenu`, `GanttTimeline`, `GanttTree` |
-| `ReadonlyChanged` | `ReadOnlyChanged` | `GanttSettingsMenu` (`@bind-ReadOnly`) |
-| `AutoPlay` | `Autoplay` | `VideoEmbed` |
-
-### 2. `Gantt` is removed
+### 1. `Gantt` is removed
 
 The original `Gantt` was deprecated in 5.15. Use `GanttChart` from the same package; `GanttTask` and `GanttViewMode` are unchanged.
 
@@ -39,6 +29,16 @@ The original `Gantt` was deprecated in 5.15. Use `GanttChart` from the same pack
 | all other parameters | same name |
 
 Also removed: the `Gantt*Async` methods for the old engine on `IComponentInteropService`, and the files `gantt-v2.js` and `lumeo-gantt.css`. Delete a `<link>` to `_content/Lumeo.Gantt/css/lumeo-gantt.css` if you have one.
+
+### 2. `Readonly` is now `ReadOnly`, and `AutoPlay` is now `Autoplay`
+
+Razor markup keeps working with either spelling, including `@bind-Readonly`. C# code that names the property, such as `chart.Readonly` or `nameof(GanttChart.Readonly)`, no longer compiles and needs the new spelling.
+
+| Old | New | Components |
+|---|---|---|
+| `Readonly` | `ReadOnly` | `FlowCanvas`, `GanttChart`, `GanttBar`, `GanttSettingsMenu`, `GanttTimeline`, `GanttTree` |
+| `ReadonlyChanged` | `ReadOnlyChanged` | `GanttSettingsMenu` (`@bind-ReadOnly`) |
+| `AutoPlay` | `Autoplay` | `VideoEmbed` |
 
 ## Renamed parameters (old names work until 7.0)
 
