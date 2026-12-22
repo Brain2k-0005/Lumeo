@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The `lumeo-fullstack` template restores again: its API project pinned `Microsoft.OpenApi` 2.9.0, below the 2.13.0 that ASP.NET Core 10.0.16 needs.
+
 ## [6.0.0] - 2026-12-22
 
 ### Breaking changes
