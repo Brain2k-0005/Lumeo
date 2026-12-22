@@ -235,7 +235,7 @@ to hold up in practice at 1440px in both themes.
 ## Wave 1 — Data Display category
 
 29 of the 33 `hasDocsPage: true` Data Display-category components have a live showcase
-(FlowCanvas joined the category in a later wave; Gantt, GanttChart and Scheduler were
+(FlowCanvas joined the category in a later wave; GanttChart and Scheduler were
 promoted from static to live in Phase 3b once `CatalogCard`/`SatelliteBoundShowcase`
 started lazy-loading a showcase's satellite assembly before mounting it — see
 `ShowcaseResolver.SatelliteAssembliesFor` and the exceptions below for the 4 that remain
@@ -256,8 +256,7 @@ static).
 | Filter | `FilterBar` with 2 dismissible pills — click × to remove one |
 | Filters | The query-builder chip row, `Size="Sm"`, one preset rule already applied |
 | FlowCanvas | Real `FlowCanvas` (satellite: `Lumeo.Flow`), 3 fixed step cards + 2 edges, fixed non-fitting viewport, no pan/zoom — drag a card |
-| Gantt (legacy SVG engine) | Real `Gantt` (satellite: `Lumeo.Gantt`), 3 fixed tasks + a milestone over a 3-day window — its own Day/Week/Month/Year toolbar is built in and always renders; drag a bar |
-| GanttChart (v3 engine) | Same fixed 3-task/milestone set on the real `GanttChart` — its row virtualizer copes fine with a list this small; drag a bar |
+| GanttChart | Same fixed 3-task/milestone set on the real `GanttChart` — its row virtualizer copes fine with a list this small; drag a bar |
 | Gauge | 2 small radial gauges (CPU/RAM) |
 | Image | A local inline-SVG data-URI "photo" (no external image host — deterministic, no network) |
 | ImageCompare | Local inline-SVG before/after data URIs, drag the divider |
@@ -275,7 +274,7 @@ static).
 
 ### Satellite-package showcases — lazy-load the assembly first
 
-FlowCanvas, Gantt, GanttChart and Scheduler live in satellite packages
+FlowCanvas, GanttChart and Scheduler live in satellite packages
 (`Lumeo.Flow`/`Lumeo.Gantt`/`Lumeo.Scheduler`) the `/components` catalog page never
 navigates to, so it never triggers `App.razor`'s route-based lazy load — mounting a live
 instance straight away threw a `TypeLoadException` the instant `CatalogCard` mounted it

@@ -22,7 +22,7 @@ public enum GanttRowKind
     /// <summary>A real <see cref="GanttTask"/> — either a root/leaf task (no hierarchy in play) or a hierarchy node (<see cref="GanttTask.ParentId"/> in play).</summary>
     Task,
 
-    /// <summary>A synthetic placeholder row carrying only a group label — v2's group-header row (gantt-v2.js lines 428-449). Never has a <see cref="GanttVisibleRow.Task"/>.</summary>
+    /// <summary>A synthetic placeholder row carrying only a group label — v2's group-header row (legacy-gantt.js lines 428-449). Never has a <see cref="GanttVisibleRow.Task"/>.</summary>
     GroupHeader,
 }
 
@@ -34,7 +34,7 @@ public enum GanttRowKind
 /// to both [panes]"). Its list POSITION is the row's slot index for
 /// <see cref="GanttScale.BarTop"/>/<see cref="GanttScale.BarGeometry"/> purposes —
 /// mirrors v2's <c>rowSlot</c> counter, which advances for group-header rows too
-/// (gantt-v2.js lines 420-452).
+/// (legacy-gantt.js lines 420-452).
 /// </summary>
 /// <param name="Kind">Task row or synthetic group-header row.</param>
 /// <param name="Task">The underlying task/milestone. Null only for a <see cref="GanttRowKind.GroupHeader"/> row.</param>
@@ -140,14 +140,14 @@ internal static class GanttRowModel
     }
 
     // Bug fix (Codex round 8 review, P2 #5; corrected Codex round 9 review,
-    // P2 #1): v2's normalizeTasks (gantt-v2.js) drops any task whose End is
+    // P2 #1): v2's normalizeTasks (legacy-gantt.js) drops any task whose End is
     // before its Start (`.filter(t => t.end >= t.start)`) BEFORE the renderer
     // ever sees it — no bar, no row; v3 had no equivalent, so a genuinely
     // invalid End<Start task rendered an 8px sliver bar (BarGeometry's own
     // Math.Max(8, ...) width clamp) instead of being dropped. Milestones are
     // effectively EXEMPT from v2's rule — not because the rule special-cases
     // them, but because normalizeTasks forces `end = start` for every
-    // milestone BEFORE this check runs (gantt-v2.js line 90: `if
+    // milestone BEFORE this check runs (legacy-gantt.js line 90: `if
     // (isMilestone && start) end = start`), so a milestone's own End/Start
     // relationship can never trip this filter in the first place. Mirrored
     // the same way here: a milestone's End is never compared against its
@@ -177,7 +177,7 @@ internal static class GanttRowModel
     // geometryByTaskId.TryGetValue lookup and is silently skipped, the exact
     // same outcome v2's own arrow loop produces for a filtered-out task
     // (`const source = taskById.get(depId); if (!source) continue;` —
-    // gantt-v2.js line 653) — no separate dependency-cleanup step needed.
+    // legacy-gantt.js line 653) — no separate dependency-cleanup step needed.
     internal static bool HasValidDuration(GanttTask task) =>
         task.IsMilestone || task.End.Date >= task.Start.Date;
 
@@ -316,7 +316,7 @@ internal static class GanttRowModel
     // ── Flat GroupLabel grouping (v2 parity) ────────────────────────────────
 
     /// <summary>
-    /// Faithful port of v2's group-header interleaving (gantt-v2.js lines
+    /// Faithful port of v2's group-header interleaving (legacy-gantt.js lines
     /// 420-452: <c>tasks.forEach</c> with the <c>lastGroupLabel</c> transition
     /// check). Note this reads <see cref="GanttTask.GroupLabel"/> — the field a
     /// consumer sets directly on each task — NOT the <c>GanttChart.GroupBy</c>
@@ -337,7 +337,7 @@ internal static class GanttRowModel
         foreach (var task in tasks)
         {
             // Bug fix (Codex round 2, P2 #6): v2's JS gates its own group-header
-            // check on plain truthiness (`task.groupLabel && ...`, gantt-v2.js:428)
+            // check on plain truthiness (`task.groupLabel && ...`, legacy-gantt.js:428)
             // — an EMPTY string is falsy in JS, so v2 treats it exactly like "no
             // group" (never starts a header, never indents). GanttTask.GroupLabel
             // is a C# string?, where "" and null are distinct, so a consumer that

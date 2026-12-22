@@ -229,7 +229,7 @@
 
             @* Empty state (Codex round 3, P2 #4): v2 renders a centered "No
                tasks to display" text node when tasks.length === 0
-               (gantt-v2.js:407-417); v3 previously rendered nothing at all —
+               (legacy-gantt.js:407-417); v3 previously rendered nothing at all —
                a blank grid with no explanation for why. Ported as a plain
                centered message rather than v2's SVG <text> (v3 has no SVG
                canvas to place it on), localized via the same Gantt.* resource
@@ -447,7 +447,7 @@
                                GanttRowKind.GroupHeader slot rendered NOTHING here at all —
                                an empty gap in the row canvas — even though GanttTree (the
                                sibling pane) already shows a labeled summary row for the
-                               SAME slot. v2 parity: gantt-v2.js:428-449 draws a full-width
+                               SAME slot. v2 parity: legacy-gantt.js:428-449 draws a full-width
                                translucent stripe (tokens.accent, 0.18 fill-opacity) plus an
                                uppercase, bold, muted-color label, left-padded 8px, vertically
                                centered in the row — ported below via Tailwind utilities +
@@ -1439,7 +1439,7 @@
     private GanttScaleConfig Cfg => GanttScale.GetConfig(ViewMode);
 
     // Bug fix (Codex round 17 review, P2): v2 resolves both overrides via a
-    // plain JS truthy check (gantt-v2.js: `inst.columnWidth ? ... : ...` /
+    // plain JS truthy check (legacy-gantt.js: `inst.columnWidth ? ... : ...` /
     // `inst.barHeight || DEFAULT_BAR_HEIGHT`) — 0 (or a negative value) is
     // FALSY, so v2 silently treats it the same as "unset" and falls back to
     // the default. `??` only checks for null, so a caller passing an explicit
@@ -1806,9 +1806,9 @@
     }
 
     // v2 parity (Codex round 2, P2 #8): v2's scroll-to-today gate is
-    // `todayPx > 0` (gantt-v2.js:684) — deliberately LOOSER than the
+    // `todayPx > 0` (legacy-gantt.js:684) — deliberately LOOSER than the
     // today-LINE marker's own render gate (`todayInRange`, upper+lower
-    // bounded, gantt-v2.js:329, mirrored by TodayInRange above). v2 still
+    // bounded, legacy-gantt.js:329, mirrored by TodayInRange above). v2 still
     // attempts `scrollLeft = todayPx - w/2` even when today is PAST the
     // rendered window's end, relying on the BROWSER's own scrollLeft clamp
     // (assigning past the max valid value clamps to the far edge) to land at
@@ -1826,7 +1826,7 @@
     // center on today" — a consumer setting TodayHighlight="false" (wanting no
     // visual line, nothing more) got the EXACT SAME "empty grid on first
     // paint" regression the P1 fix above exists to prevent, just gated by a
-    // different flag. v2 parity: gantt-v2.js's scroll block (lines 673-693,
+    // different flag. v2 parity: legacy-gantt.js's scroll block (lines 673-693,
     // tryScroll) runs unconditionally — only the marker draw a few lines
     // later is gated by inst.todayHighlight !== false. TodayHighlight now
     // controls ONLY TodayInRange (the marker); the scroll-attempt is
@@ -1843,7 +1843,7 @@
     //
     // Bug fix (Codex round 5, P2 #9): this used to ALSO require
     // "ScrollTargetX > 0" (matching v2's identical `todayPx > 0` gate,
-    // gantt-v2.js:684), skipping the scroll ATTEMPT entirely whenever the
+    // legacy-gantt.js:684), skipping the scroll ATTEMPT entirely whenever the
     // target fell before the very first rendered column — relying on the
     // DOM's own untouched default scrollLeft to already show "the earliest
     // edge" instead of an explicit clamp. That default only happens to BE
@@ -1937,7 +1937,7 @@
 
     // One row slot's already-resolved geometry, computed fresh from GanttScale
     // each render — see GanttScale.BarGeometry for the underlying math (a 1:1
-    // port of gantt-v2.js's dateToX usage: render() lines 508-512 for a regular
+    // port of legacy-gantt.js's dateToX usage: render() lines 508-512 for a regular
     // bar, lines 459-463 for a milestone's diamond center). Task is null for a
     // GanttRowKind.GroupHeader slot — Virtualize still allocates it a slot (so
     // RowIndex stays list-position-aligned for every OTHER row, which its
@@ -2205,7 +2205,7 @@
         row.Kind == GanttRowKind.Task ? "task:" + row.Task!.Id : row.ToggleKey!;
 
     // P1 fix (Codex review wave): center the DOM's actual scrollLeft on today,
-    // mirroring gantt-v2.js's init-time tryScroll (lines 673-693) — WITHOUT
+    // mirroring legacy-gantt.js's init-time tryScroll (lines 673-693) — WITHOUT
     // this, GanttChart.ComputeInitialRange's ~60-day padding before the earliest
     // task left scrollLeft at its default 0, showing an empty grid on first
     // paint (the committed v3 Day visual baseline showed exactly this bug).
@@ -3207,7 +3207,7 @@
         }
     }
 
-    // gantt-v2.js's pixelsPerDay(viewMode) (lines 727-734) ported to C# as
+    // legacy-gantt.js's pixelsPerDay(viewMode) (lines 727-734) ported to C# as
     // GanttScale.PixelsPerDay — "JS never re-derives" the snap config (Global
     // constraints), so this number is computed HERE and handed to JS as a
     // plain number, never recomputed from a view-mode table on the JS side.
@@ -3296,7 +3296,7 @@
     /// still resolves correctly — any task with an active drag is, by
     /// definition, currently rendered and therefore present there.
     ///
-    /// A small defensive clamp mirrors gantt-v2.js:755's
+    /// A small defensive clamp mirrors legacy-gantt.js:755's
     /// <c>if (task.end &lt; task.start) task.end = task.start;</c> (and its
     /// resize-start mirror) even though gantt-v3.js already applies the SAME
     /// clamp before ever calling this — JSInvokable is a public surface a
@@ -3432,7 +3432,7 @@
     /// <summary>
     /// JS -&gt; .NET progress-drag commit (design spec Phase 2, T2): fired exactly
     /// ONCE, on drop, by gantt-v3.js's progress-handle pointer path — v2 parity
-    /// (gantt-v2.js's <c>commitDrag</c> progress branch, lines 757-761) via a
+    /// (legacy-gantt.js's <c>commitDrag</c> progress branch, lines 757-761) via a
     /// dedicated JSInvokable rather than overloading <see cref="CommitDrag"/>,
     /// since a progress edit carries an int percentage, not two ISO dates.
     /// <paramref name="progress"/> is clamped 0-100 defensively (gantt-v3.js's own
@@ -3462,12 +3462,12 @@
     /// it wasn't part of this task's deliverable"). Called by gantt-v3.js's
     /// <c>onPointerUp</c> ONLY when the pointer-down/up pair never crossed
     /// <c>DRAG_THRESHOLD_PX</c> AND the resolved mode was <c>'move'</c> — mirrors
-    /// gantt-v2.js:617-622 exactly: a below-threshold 'resize'/'progress'-mode
+    /// legacy-gantt.js:617-622 exactly: a below-threshold 'resize'/'progress'-mode
     /// mousedown is NOT a click fallback in v2 either (only 'move' has one), and
     /// v3's milestones always resolve to 'move' (T1's <c>resolveHitMode</c>), so
     /// they get click-on-no-drag for free without a separate code path — unlike
     /// v2, where milestones have their own unconditional <c>click</c> listener
-    /// (gantt-v2.js:501-503) that fires even when <c>readonly</c>. v3 does NOT
+    /// (legacy-gantt.js:501-503) that fires even when <c>readonly</c>. v3 does NOT
     /// reproduce that asymmetry: <see cref="ReadOnly"/> gates the ENTIRE delegated
     /// pointerdown listener (no listeners at all — <see
     /// cref="SyncDragRegistrationAsync"/>'s own contract), so a readonly v3 chart

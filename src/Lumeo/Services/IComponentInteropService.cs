@@ -746,37 +746,11 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     /// <see cref="AiObserveScrollButton{T}"/>. Default no-op.</summary>
     ValueTask AiDisposeScrollButton(string elementId) => ValueTask.CompletedTask;
 
-    // Gantt (Frappe Gantt wrapper)
-    /// <summary>Legacy gantt-v2 interop.</summary>
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    Task<string> GanttInitAsync(Microsoft.AspNetCore.Components.ElementReference el, object dotNetRef, object options);
-    /// <summary>Legacy gantt-v2 interop.</summary>
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    Task GanttSetTasksAsync(string id, IEnumerable<object> tasks);
-    /// <summary>Legacy gantt-v2 interop.</summary>
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    Task GanttChangeViewModeAsync(string id, string mode);
-    /// <summary>Legacy gantt-v2 interop.</summary>
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    Task GanttDestroyAsync(string id);
-
-    /// <summary>
-    /// Pushes a partial options bag (any of readonly / todayHighlight / barHeight /
-    /// columnWidth — and optionally tasks / viewMode) to a LIVE Gantt instance and
-    /// re-renders it (gantt.refresh). The init-only options were previously captured
-    /// once at GanttInitAsync, so flipping Readonly / TodayHighlight / BarHeight /
-    /// ColumnWidth after init was silently ignored (battle-test wave 1 #2). Default
-    /// implementation is a no-op so existing implementers / test doubles keep
-    /// compiling and the non-Gantt paths are unaffected.
-    /// </summary>
-    /// <remarks>Used only by the deprecated Gantt component; removed in 6.0.</remarks>
-    Task GanttRefreshAsync(string id, object options) => Task.CompletedTask;
-
     /// <summary>
     /// Centers <paramref name="targetX"/> (a pixel offset within the timeline's own
     /// scrollable content) in <paramref name="el"/>'s viewport — GanttV3's own tiny
     /// scroll slice (gantt-v3.js), used to mirror v2's init-time
-    /// center-on-today behavior (gantt-v2.js's <c>tryScroll</c>) so the initial
+    /// center-on-today behavior (legacy-gantt.js's <c>tryScroll</c>) so the initial
     /// viewport shows task data instead of the empty padding columns
     /// <c>GanttChart.ComputeInitialRange</c> adds before the first task. Default no-op so
     /// existing implementers / test doubles keep compiling.
@@ -786,7 +760,7 @@ public interface IComponentInteropService : IAsyncDisposable, IDisposable
     /// <summary>
     /// Browser-local "today" as an ISO <c>"yyyy-MM-dd"</c> string (Codex round 2,
     /// P2 #9) — v2 parity: v2 derives "today" via the BROWSER's <c>new Date()</c>
-    /// (gantt-v2.js), while <c>GanttChart</c>/<c>GanttTimeline</c> previously used C#'s
+    /// (legacy-gantt.js), while <c>GanttChart</c>/<c>GanttTimeline</c> previously used C#'s
     /// <c>DateTime.Today</c>, which on Blazor Server is the SERVER's local date,
     /// not the visiting browser's. Called once from <c>GanttChart</c>'s first
     /// post-render (never during prerendering, where JS interop would throw —

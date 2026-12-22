@@ -6,8 +6,8 @@ namespace Lumeo.Tests.Components.GanttV3;
 
 /// <summary>
 /// Pure-math regression tests for <see cref="GanttScale"/> — the C# port of
-/// gantt-v2.js's <c>VIEW_MODES</c> table and its <c>dateToX</c>/<c>xToDate</c>/
-/// <c>pixelsPerDay</c> helpers (wwwroot/js/gantt-v2.js). No bUnit/DOM involved:
+/// legacy-gantt.js's <c>VIEW_MODES</c> table and its <c>dateToX</c>/<c>xToDate</c>/
+/// <c>pixelsPerDay</c> helpers (wwwroot/js/legacy-gantt.js). No bUnit/DOM involved:
 /// this is plain date/pixel arithmetic, asserted against values hand-derived
 /// from the JS source so a future edit to either side is caught by a mismatch
 /// here instead of a silent visual regression in the v3 render tree.
@@ -74,7 +74,7 @@ public class GanttScaleTests : IDisposable
         AssertConfig(GanttViewMode.HalfDay, 38, GanttScaleUnit.Hour, 12, 24, 24, GanttHeaderUpperKind.Day, GanttHeaderLowerKind.Time12h);
 
     // Design spec Phase 3, T2 — deliberate, PINNED v2 delta: v2's own
-    // headerFmt.upper for Day is 'month' (gantt-v2.js:31); v3's is now
+    // headerFmt.upper for Day is 'month' (legacy-gantt.js:31); v3's is now
     // GanttHeaderUpperKind.Week (ISO week bands — see GanttScale.ViewModes'
     // own remarks on that specific table entry). Every OTHER field (column
     // width/unit/step/padding/lower kind) is still an exact v2 port —

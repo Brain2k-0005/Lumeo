@@ -1,11 +1,9 @@
 namespace Lumeo.Tests.ServerHost.E2E;
 
 /// <summary>
-/// Deterministic task fixtures shared by the v2/v3 Gantt parity harness
-/// (feat/gantt-v3, T4 — see docs/superpowers/gantt-v3-t4-report.md). Rendered
-/// by BOTH <c>/e2e/gantt-v2</c> (Lumeo's <c>Gantt</c>) and <c>/e2e/gantt-v3</c>
-/// (the working-name <c>GanttChart</c>) so the Lumeo.Tests.E2E Playwright suite can
-/// assert render-equivalence against the SAME data.
+/// Deterministic task fixtures for the Gantt E2E harness (feat/gantt-v3, T4).
+/// Rendered by <c>/e2e/gantt-v3</c> (<c>GanttChart</c>) so the Lumeo.Tests.E2E
+/// Playwright suite can assert its geometry against independent math.
 ///
 /// Dates are hardcoded (March 2026) — NEVER <see cref="DateTime.Now"/>/
 /// <see cref="DateTime.Today"/> here, so every pixel/label assertion in the

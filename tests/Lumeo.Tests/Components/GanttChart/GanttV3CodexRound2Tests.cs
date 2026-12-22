@@ -78,7 +78,7 @@ public class GanttV3CodexRound2Tests : IAsyncLifetime
     [Fact]
     public void GanttTimeline_Attempts_A_Scroll_When_Today_Is_Past_The_Window_End()
     {
-        // v2 parity: v2's scroll gate is `todayPx > 0` (gantt-v2.js:684),
+        // v2 parity: v2's scroll gate is `todayPx > 0` (legacy-gantt.js:684),
         // looser than the marker's own render gate — v2 still attempts to
         // scroll toward today even when today is PAST the rendered window,
         // relying on the browser's scrollLeft clamp to land at the far-right

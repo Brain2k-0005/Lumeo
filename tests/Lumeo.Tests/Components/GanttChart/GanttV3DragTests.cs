@@ -15,7 +15,7 @@ namespace Lumeo.Tests.Components.GanttV3;
 /// merely a listener that no-ops) and the CommitDrag JSInvokable ->
 /// GanttTaskUpdate -> GanttChart state-merge pipeline. gantt-v3.js's pointer/ghost
 /// geometry itself never executes in bUnit's headless DOM (same limitation
-/// GanttInteropTests documents for v2's gantt-v2.js) — that gets its coverage
+/// GanttInteropTests documents for v2's legacy-gantt.js) — that gets its coverage
 /// from T4's Playwright suite.
 /// </summary>
 public class GanttV3DragTests : IAsyncLifetime
@@ -192,7 +192,7 @@ public class GanttV3DragTests : IAsyncLifetime
     [Fact]
     public async Task CommitDrag_ResizeEnd_Clamps_To_Start_When_Inverted()
     {
-        // Defensive clamp (mirrors gantt-v2.js:755 `if (task.end < task.start)
+        // Defensive clamp (mirrors legacy-gantt.js:755 `if (task.end < task.start)
         // task.end = task.start;`) — gantt-v3.js already applies the same clamp
         // before calling CommitDrag, but this JSInvokable is itself a public
         // surface, so the .NET side guards independently too.

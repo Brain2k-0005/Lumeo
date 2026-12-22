@@ -8,7 +8,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// Phase 2, T4 — the drag/resize/progress/create parity suite (design spec
 /// Phase 2's "Interactions" phase; plan <c>docs/superpowers/plans/2026-07-21-gantt-v3-phase2.md</c>
 /// task T4). Drives real Playwright <see cref="IMouse"/> pointer gestures (not
-/// JS-dispatched synthetic events) against BOTH <c>/e2e/gantt-v2</c> and
+/// JS-dispatched synthetic events) against BOTH <c>/e2e/legacy-gantt</c> and
 /// <c>/e2e/gantt-v3</c> — Chromium translates a real mouse device's
 /// down/move/up into genuine <c>PointerEvent</c>s as well as the legacy mouse
 /// events, so this exercises v2's <c>mousedown</c>/<c>mousemove</c>/<c>mouseup</c>
@@ -16,7 +16,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// listeners identically to a real user.
 ///
 /// Event sink: both host pages (Phase 2, T4 addition — see
-/// <c>GanttV2Page.razor</c>/<c>GanttV3Page.razor</c>'s own remarks) render the
+/// <c>the removed v2 harness page</c>/<c>GanttV3Page.razor</c>'s own remarks) render the
 /// LAST OnTaskClick/OnDateChange/OnProgressChange (both routes) and
 /// OnTaskUpdate/OnTaskCreate/TasksChanged (v3-only) payload as JSON into hidden
 /// <c>data-testid="event-sink-*"</c> elements, so a committed edit's exact
@@ -31,15 +31,15 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// tasks are used where a fresh, untouched task is needed (pin item K).
 ///
 /// Pin-item map (design spec Phase 2 T4 dispatch, letters A-K):
-///   A: <see cref="Move_drag_shifts_dates_identically_between_v2_and_v3"/>
-///   B: <see cref="Resize_right_edge_shifts_the_end_date_identically_between_v2_and_v3"/>,
-///      <see cref="Resize_left_edge_is_a_v3_only_addition_v2_has_no_left_resize_at_all"/>
-///   C: <see cref="Progress_drag_commits_the_same_rounded_percent_on_both_routes"/>
+///   A: <see cref="Move_drag_shifts_dates_and_preserves_duration"/>
+///   B: <see cref="Resize_right_edge_shifts_the_end_date"/>,
+///      <see cref="Resize_left_edge_shifts_the_start_date"/>
+///   C: <see cref="Progress_drag_commits_the_rounded_percent"/>
 ///   D: <see cref="Sub_threshold_interaction_on_the_move_zone_leaves_no_residue_no_commit_but_still_fires_a_click"/>,
 ///      <see cref="Sub_threshold_interaction_on_resize_and_progress_zones_leaves_no_residue_no_commit_and_no_click"/>
-///   E: <see cref="Milestone_pointerdown_drag_moves_the_whole_bar_in_v3_but_v2_has_no_milestone_drag_at_all"/>
-///   F: <see cref="Readonly_blocks_every_real_drag_gesture_on_both_routes"/>,
-///      <see cref="Readonly_milestone_click_fires_identically_on_v2_and_v3"/>
+///   E: <see cref="Milestone_pointerdown_drag_moves_the_whole_bar"/>
+///   F: <see cref="Readonly_blocks_every_real_drag_gesture"/>,
+///      <see cref="Readonly_milestone_click_fires_once"/>
 ///   G: <see cref="No_move_ghost_survives_a_completed_drag"/>,
 ///      <see cref="Pointercancel_mid_drag_removes_the_ghost_and_commits_nothing"/>
 ///   H: <see cref="Arrow_endpoints_reroute_correctly_after_a_move_drag"/>
@@ -52,7 +52,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 ///      <see cref="Drag_create_after_panning_computes_dates_from_the_new_origin"/>,
 ///      <see cref="Row_track_divs_align_with_their_rows_for_leaf_summary_and_group_header_contexts"/>,
 ///      <see cref="Sub_threshold_interaction_on_an_empty_track_creates_nothing"/>
-///   K: <see cref="Task_click_fires_with_the_current_payload_on_both_routes"/>,
+///   K: <see cref="Task_click_fires_with_the_current_payload"/>,
 ///      <see cref="A_completed_drag_never_also_fires_a_click_and_the_next_genuine_click_still_works"/>
 ///
 /// Interpretation call (pin item D): the dispatch's "NO ghost/commit/click"
@@ -65,7 +65,6 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// </summary>
 public class GanttDragParityTests : GanttParityTestBase
 {
-    private const string V2Root = "[data-testid='gantt-v2-root']";
     private const string V3Root = "[data-testid='gantt-v3-root']";
     private const string TreeRoot = "[data-testid='gantt-v3-tree-root']";
 
@@ -89,10 +88,6 @@ public class GanttDragParityTests : GanttParityTestBase
     private sealed record SinkUpdate(SinkTask Task, string Source);
 
     // ── Navigation / readiness ──────────────────────────────────────────────
-
-    private async Task WaitV2ReadyAsync() =>
-        await Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper").First
-            .WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15000 });
 
     private async Task WaitV3ReadyAsync() =>
         await Page.Locator($"{V3Root} [data-task-id]").First
@@ -204,20 +199,12 @@ public class GanttDragParityTests : GanttParityTestBase
     [InlineData("Day", DayPxDay * 3, 3)]       // 3 days @ 38px/day = 114px
     [InlineData("Week", DayPxWeek * 14, 14)]   // 14 days @ 20px/day = 280px (2 Week columns)
     [InlineData("Month", DayPxMonth * 30, 30)] // 30 days @ 4px/day = 120px (1 Month column)
-    public async Task Move_drag_shifts_dates_identically_between_v2_and_v3(string viewMode, int dxPixels, int expectedDayShift)
+    public async Task Move_drag_shifts_dates_and_preserves_duration(string viewMode, int dxPixels, int expectedDayShift)
     {
         var origStart = new DateTime(2026, 3, 8);
         var origEnd = new DateTime(2026, 3, 15);
         var expectedStart = origStart.AddDays(expectedDayShift);
         var expectedEnd = origEnd.AddDays(expectedDayShift);
-
-        await GotoHost($"/e2e/gantt-v2?viewMode={viewMode}");
-        await WaitV2ReadyAsync();
-        var v2Bar = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='fe3'] rect.lumeo-gantt-bar-bg");
-        var v2Center = await CenterAsync(v2Bar);
-        await DragAsync(v2Center, (v2Center.X + dxPixels, v2Center.Y));
-        var v2Json = await WaitForSinkChangeAsync("event-sink-datechange", null);
-        var v2Task = ParseTask(v2Json);
 
         await GotoHost($"/e2e/gantt-v3?viewMode={viewMode}&infiniteScroll=0");
         await WaitV3ReadyAsync();
@@ -228,29 +215,18 @@ public class GanttDragParityTests : GanttParityTestBase
         var v3Json = await WaitForSinkChangeAsync("event-sink-datechange", null);
         var v3Task = ParseTask(v3Json);
 
-        Assert.Equal(expectedStart, v2Task.Start);
-        Assert.Equal(expectedEnd, v2Task.End);
         Assert.Equal(expectedStart, v3Task.Start);
         Assert.Equal(expectedEnd, v3Task.End);
-        Assert.Equal(origEnd - origStart, v2Task.End - v2Task.Start);
         Assert.Equal(origEnd - origStart, v3Task.End - v3Task.Start);
     }
 
     // ── B: resize right (both routes); resize left (v3-only, no v2 equivalent) ──
 
     [Fact]
-    public async Task Resize_right_edge_shifts_the_end_date_identically_between_v2_and_v3()
+    public async Task Resize_right_edge_shifts_the_end_date()
     {
         var expectedEnd = new DateTime(2026, 3, 17); // 03-15 + 2 days
         const int dx = DayPxDay * 2;
-
-        await GotoHost("/e2e/gantt-v2");
-        await WaitV2ReadyAsync();
-        var v2Handle = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='fe3'] rect.lumeo-gantt-resize");
-        var v2From = await CenterAsync(v2Handle);
-        await DragAsync(v2From, (v2From.X + dx, v2From.Y));
-        var v2Json = await WaitForSinkChangeAsync("event-sink-datechange", null);
-        var v2Task = ParseTask(v2Json);
 
         await GotoHost("/e2e/gantt-v3?infiniteScroll=0");
         await WaitV3ReadyAsync();
@@ -260,17 +236,15 @@ public class GanttDragParityTests : GanttParityTestBase
         var v3Json = await WaitForSinkChangeAsync("event-sink-taskupdate", null);
         var v3Update = ParseUpdate(v3Json);
 
-        Assert.Equal(new DateTime(2026, 3, 8), v2Task.Start);
-        Assert.Equal(expectedEnd, v2Task.End);
         Assert.Equal("ResizeEnd", v3Update.Source);
         Assert.Equal(new DateTime(2026, 3, 8), v3Update.Task.Start);
         Assert.Equal(expectedEnd, v3Update.Task.End);
     }
 
     [Fact]
-    public async Task Resize_left_edge_is_a_v3_only_addition_v2_has_no_left_resize_at_all()
+    public async Task Resize_left_edge_shifts_the_start_date()
     {
-        // v2 has exactly ONE resize handle (right edge only, gantt-v2.js:556-562)
+        // v2 has exactly ONE resize handle (right edge only, legacy-gantt.js:556-562)
         // — no left-edge hit zone exists to drag at all, so this is a REUI-parity
         // v3 addition (T1 report design decision), asserted here as v3-only
         // behavior, not a v2/v3 comparison.
@@ -293,22 +267,14 @@ public class GanttDragParityTests : GanttParityTestBase
     // ── C: progress drag, payload parity ────────────────────────────────────
 
     [Fact]
-    public async Task Progress_drag_commits_the_same_rounded_percent_on_both_routes()
+    public async Task Progress_drag_commits_the_rounded_percent()
     {
         // fe3's bar width in Day mode is (end+1day - start) * 38px = 8 days * 38 = 304px.
         // Dragging the progress handle (initially at the LEFT edge — progress=0%)
         // right by exactly half that width lands on precisely 50% for both
-        // routes' Math.round-based commit formula (v2 gantt-v2.js:758; v3
+        // routes' Math.round-based commit formula (v2 legacy-gantt.js:758; v3
         // gantt-v3.js's onPointerUp progress branch).
         const int dx = 152;
-
-        await GotoHost("/e2e/gantt-v2");
-        await WaitV2ReadyAsync();
-        var v2Handle = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='fe3'] circle.lumeo-gantt-progress-handle");
-        var v2From = await CenterAsync(v2Handle);
-        await DragAsync(v2From, (v2From.X + dx, v2From.Y));
-        var v2Json = await WaitForSinkChangeAsync("event-sink-progresschange", null);
-        var v2Task = ParseTask(v2Json);
 
         await GotoHost("/e2e/gantt-v3?infiniteScroll=0");
         await WaitV3ReadyAsync();
@@ -318,7 +284,6 @@ public class GanttDragParityTests : GanttParityTestBase
         var v3Json = await WaitForSinkChangeAsync("event-sink-progresschange", null);
         var v3Task = ParseTask(v3Json);
 
-        Assert.Equal(50, v2Task.Progress);
         Assert.Equal(50, v3Task.Progress);
     }
 
@@ -377,7 +342,7 @@ public class GanttDragParityTests : GanttParityTestBase
     // ── E: milestone edge pointer-down moves (never resizes), v2 has none ──
 
     [Fact]
-    public async Task Milestone_pointerdown_drag_moves_the_whole_bar_in_v3_but_v2_has_no_milestone_drag_at_all()
+    public async Task Milestone_pointerdown_drag_moves_the_whole_bar()
     {
         const int dx = DayPxDay * 2;
 
@@ -392,34 +357,14 @@ public class GanttDragParityTests : GanttParityTestBase
         Assert.Equal("Move", update.Source); // moved, not resized — both Start AND End shift together
         Assert.Equal(new DateTime(2026, 3, 10), update.Task.Start);
         Assert.Equal(new DateTime(2026, 3, 10), update.Task.End);
-
-        // Pinned delta (T1 report design decision #5): v2's milestone <g> only
-        // ever registers mouseenter/mouseleave/click — never mousedown — so a
-        // real drag gesture on it is structurally a no-op in v2. Asserted here,
-        // not just documented, so a future accidental v2 change would be caught.
-        await GotoHost("/e2e/gantt-v2");
-        await WaitV2ReadyAsync();
-        var v2Milestone = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='fe-ms']");
-        var v2From = await CenterAsync(v2Milestone);
-        await DragAsync(v2From, (v2From.X + dx, v2From.Y));
-        Assert.True(string.IsNullOrEmpty(await ReadSinkRawAsync("event-sink-datechange")));
     }
 
     // ── F: readonly ──────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Readonly_blocks_every_real_drag_gesture_on_both_routes()
+    public async Task Readonly_blocks_every_real_drag_gesture()
     {
         const int dx = DayPxDay * 3;
-
-        await GotoHost("/e2e/gantt-v2?readonly=1");
-        await WaitV2ReadyAsync();
-        var v2Bar = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='fe3'] rect.lumeo-gantt-bar-bg");
-        var v2OrigX = await v2Bar.GetAttributeAsync("x");
-        var v2From = await CenterAsync(v2Bar);
-        await DragAsync(v2From, (v2From.X + dx, v2From.Y));
-        Assert.True(string.IsNullOrEmpty(await ReadSinkRawAsync("event-sink-datechange")));
-        Assert.Equal(v2OrigX, await v2Bar.GetAttributeAsync("x")); // no visual mutation either
 
         await GotoHost("/e2e/gantt-v3?readonly=1&infiniteScroll=0");
         await WaitV3ReadyAsync();
@@ -434,7 +379,7 @@ public class GanttDragParityTests : GanttParityTestBase
     }
 
     [Fact]
-    public async Task Readonly_milestone_click_fires_identically_on_v2_and_v3()
+    public async Task Readonly_milestone_click_fires_once()
     {
         // Phase-1 reconciliation update: this used to assert a pinned v2/v3
         // DEVIATION — "v3's Readonly unregisters the ENTIRE delegated
@@ -448,26 +393,12 @@ public class GanttDragParityTests : GanttParityTestBase
         // whether drag/resize editing is enabled. Readonly still fully gates
         // GanttTimeline's own delegated JS pointerdown listener (no ghost, no
         // CommitDrag/CommitProgress/NotifyTaskClick — see
-        // Readonly_blocks_every_real_drag_gesture_on_both_routes), but a real
+        // Readonly_blocks_every_real_drag_gesture), but a real
         // mouse click now reaches GanttBar's own independent path either way —
         // closing the v2/v3 gap this test used to pin instead of widening it:
         // v2's own milestone click listener was ALREADY unconditional
-        // (gantt-v2.js:501-503, never guarded by readonly), so v3 now matches
+        // (legacy-gantt.js:501-503, never guarded by readonly), so v3 now matches
         // it exactly rather than diverging from it.
-        await GotoHost("/e2e/gantt-v2?readonly=1");
-        await WaitV2ReadyAsync();
-        // Click the polygon itself, not the wrapping <g>: the group's own
-        // bounding box spans BOTH the diamond AND its label text (rendered to
-        // the diamond's right, gantt-v2.js:486-495), so a click at the GROUP's
-        // computed center can land in the empty gap between them — the bare
-        // <svg> canvas underneath then intercepts the pointer event instead.
-        var v2Milestone = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='fe-ms'] polygon");
-        await v2Milestone.ScrollIntoViewIfNeededAsync();
-        await v2Milestone.ClickAsync();
-        var v2Json = await WaitForSinkChangeAsync("event-sink-click", null);
-        Assert.Equal("fe-ms", ParseTask(v2Json).Id);
-        Assert.Equal("1", await ReadSinkRawAsync("event-sink-click-count"));
-
         await GotoHost("/e2e/gantt-v3?readonly=1&infiniteScroll=0");
         await WaitV3ReadyAsync();
         var v3Milestone = Page.Locator($"{V3Root} [data-task-id='fe-ms']");
@@ -1042,26 +973,8 @@ public class GanttDragParityTests : GanttParityTestBase
     // ── K: OnTaskClick ────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Task_click_fires_with_the_current_payload_on_both_routes()
+    public async Task Task_click_fires_with_the_current_payload()
     {
-        await GotoHost("/e2e/gantt-v2");
-        await WaitV2ReadyAsync();
-        // be4 (Progress=0, no dependencies) — a task with a NON-zero progress
-        // (e.g. be5) renders its progress-fill rect on top of the background
-        // rect (gantt-v2.js z-order), which can cover the bg rect's own
-        // center and intercept the click; be4's progress rect is zero-width.
-        var v2Bar = Page.Locator($"{V2Root} g.lumeo-gantt-bar-wrapper[data-task-id='be4'] rect.lumeo-gantt-bar-bg");
-        await v2Bar.ScrollIntoViewIfNeededAsync();
-        await v2Bar.ClickAsync();
-        var v2Json = await WaitForSinkChangeAsync("event-sink-click", null);
-        var v2Task = ParseTask(v2Json);
-        Assert.Equal("be4", v2Task.Id);
-        Assert.Equal(new DateTime(2026, 3, 25), v2Task.Start);
-        // CRITICAL fix (Phase-1/Phase-2 reconciliation): a pointer click must
-        // invoke OnTaskClick EXACTLY once, not merely leave the sink's final
-        // value correct (which a double-fire can't distinguish from a single one).
-        Assert.Equal("1", await ReadSinkRawAsync("event-sink-click-count"));
-
         await GotoHost("/e2e/gantt-v3?infiniteScroll=0");
         await WaitV3ReadyAsync();
         var v3Bar = Page.Locator($"{V3Root} [data-task-id='be4']");

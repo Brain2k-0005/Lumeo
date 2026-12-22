@@ -11,7 +11,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// Day/Week/Month/Year zoom toolbar (shared with v3, covered by
 /// <c>GanttParityTests.Toolbar_view_mode_switch_recomputes_header_identically</c>)
 /// and relies on native horizontal scroll plus a ONE-TIME auto-center-on-today at
-/// init (gantt-v2.js's <c>tryScroll</c>, lines 679-693) — there is no explicit
+/// init (legacy-gantt.js's <c>tryScroll</c>, lines 679-693) — there is no explicit
 /// "shift the visible window" or "recenter on today" affordance to click. GanttNav
 /// (<c>Today</c>/prev/next buttons + a windowed <c>VisibleRange</c>) is new v3
 /// functionality per the design spec, not a rendering-equivalence gap — so this

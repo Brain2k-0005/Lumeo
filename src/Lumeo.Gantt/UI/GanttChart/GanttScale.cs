@@ -4,8 +4,8 @@ namespace Lumeo.GanttV3;
 
 /// <summary>
 /// The unit of a <see cref="GanttViewMode"/>'s date grid columns. Mirrors the
-/// <c>unit</c> field of gantt-v2.js's <c>VIEW_MODES</c> table
-/// (wwwroot/js/gantt-v2.js, lines 29-36).
+/// <c>unit</c> field of legacy-gantt.js's <c>VIEW_MODES</c> table
+/// (wwwroot/js/legacy-gantt.js, lines 29-36).
 /// </summary>
 internal enum GanttScaleUnit
 {
@@ -33,8 +33,8 @@ internal enum GanttScaleUnit
 
 /// <summary>
 /// The upper (grouping) header row's label kind. Mirrors the
-/// <c>headerFmt.upper</c> values in gantt-v2.js's <c>VIEW_MODES</c> table and the
-/// <c>switch (cfg.headerFmt.upper)</c> in <c>render()</c> (gantt-v2.js lines 386-392).
+/// <c>headerFmt.upper</c> values in legacy-gantt.js's <c>VIEW_MODES</c> table and the
+/// <c>switch (cfg.headerFmt.upper)</c> in <c>render()</c> (legacy-gantt.js lines 386-392).
 /// <see cref="None"/> mirrors the empty-string upper format used by
 /// <see cref="GanttViewMode.Year"/>, which renders no upper row at all — v2's
 /// <c>if (upperText &amp;&amp; ...)</c> guard treats an empty string as falsy and skips it.
@@ -53,7 +53,7 @@ internal enum GanttHeaderUpperKind
     /// <summary>
     /// ISO-8601 week band, e.g. "W29 Jul 12 – 18" (design spec Phase 3, T2 —
     /// "Upper header week bands with ISO week numbers"). v3-ONLY: v2 has no
-    /// equivalent format string anywhere in <c>gantt-v2.js</c>'s <c>VIEW_MODES</c>
+    /// equivalent format string anywhere in <c>legacy-gantt.js</c>'s <c>VIEW_MODES</c>
     /// table. Replaces <see cref="Month"/> as <see cref="GanttViewMode.Day"/>'s
     /// own upper-header kind (a deliberate, pinned v2-look-delta — see
     /// <see cref="GanttScale.ViewModes"/>'s remarks on that specific entry);
@@ -66,8 +66,8 @@ internal enum GanttHeaderUpperKind
 
 /// <summary>
 /// The lower (per-column) header row's label kind. Mirrors the
-/// <c>headerFmt.lower</c> values in gantt-v2.js's <c>VIEW_MODES</c> table and the
-/// <c>switch (cfg.headerFmt.lower)</c> in <c>render()</c> (gantt-v2.js lines 366-375).
+/// <c>headerFmt.lower</c> values in legacy-gantt.js's <c>VIEW_MODES</c> table and the
+/// <c>switch (cfg.headerFmt.lower)</c> in <c>render()</c> (legacy-gantt.js lines 366-375).
 /// </summary>
 internal enum GanttHeaderLowerKind
 {
@@ -91,7 +91,7 @@ internal enum GanttHeaderLowerKind
 /// <summary>
 /// Per-<see cref="GanttViewMode"/> scale configuration: column width, snap unit/step,
 /// window padding, and the two header rows' label kinds. Value type mirroring one row
-/// of gantt-v2.js's <c>VIEW_MODES</c> table (wwwroot/js/gantt-v2.js, lines 29-36) —
+/// of legacy-gantt.js's <c>VIEW_MODES</c> table (wwwroot/js/legacy-gantt.js, lines 29-36) —
 /// see <see cref="GanttScale.ViewModes"/> for the exact port of that table.
 /// </summary>
 internal readonly record struct GanttScaleConfig(
@@ -108,7 +108,7 @@ internal readonly record struct GanttScaleConfig(
 /// that falls in January collapses into a single "January" run spanning those
 /// columns, instead of repeating the label per column. Mirrors v2's
 /// <c>lastUpperLabel</c> de-duplication in <c>render()</c>'s header-label loop
-/// (gantt-v2.js lines 351-404: <c>if (upperText &amp;&amp; upperText !== lastUpperLabel)</c>).
+/// (legacy-gantt.js lines 351-404: <c>if (upperText &amp;&amp; upperText !== lastUpperLabel)</c>).
 /// </summary>
 /// <param name="StartIndex">Index into the date-units array (see <see cref="GanttScale.BuildDateUnits"/>) where the run starts.</param>
 /// <param name="Span">Number of consecutive columns the run covers.</param>
@@ -117,7 +117,7 @@ internal readonly record struct GanttHeaderRun(int StartIndex, int Span, string 
 
 /// <summary>
 /// Pure, static date/pixel math for the Gantt v3 timeline — the behavioral
-/// source is gantt-v2.js's <c>VIEW_MODES</c> table plus the <c>render()</c>
+/// source is legacy-gantt.js's <c>VIEW_MODES</c> table plus the <c>render()</c>
 /// date-unit generation (lines 166-190), <c>dateToX</c>/<c>xToDate</c> closures
 /// (lines 209-256), and the standalone <c>pixelsPerDay()</c> helper (lines
 /// 727-734) used to snap drag deltas. Every method here is a faithful C# port
@@ -140,13 +140,13 @@ internal readonly record struct GanttHeaderRun(int StartIndex, int Span, string 
 /// </summary>
 internal static class GanttScale
 {
-    /// <summary>Row height in pixels for a single task row. Mirrors v2's <c>ROW_HEIGHT</c> (gantt-v2.js line 38).</summary>
+    /// <summary>Row height in pixels for a single task row. Mirrors v2's <c>ROW_HEIGHT</c> (legacy-gantt.js line 38).</summary>
     internal const int RowHeight = 36;
 
-    /// <summary>Default task-bar height in pixels. Mirrors v2's <c>DEFAULT_BAR_HEIGHT</c> (gantt-v2.js line 39).</summary>
+    /// <summary>Default task-bar height in pixels. Mirrors v2's <c>DEFAULT_BAR_HEIGHT</c> (legacy-gantt.js line 39).</summary>
     internal const int DefaultBarHeight = 22;
 
-    /// <summary>Header block height in pixels (both rows combined). Mirrors v2's <c>HEADER_HEIGHT</c> (gantt-v2.js line 40).</summary>
+    /// <summary>Header block height in pixels (both rows combined). Mirrors v2's <c>HEADER_HEIGHT</c> (legacy-gantt.js line 40).</summary>
     internal const int HeaderHeight = 56;
 
     /// <summary>
@@ -226,13 +226,13 @@ internal static class GanttScale
     /// in-bar task label falls back to rendering BESIDE the bar instead —
     /// same idea as <see cref="Lumeo.GanttBar"/>'s existing milestone label,
     /// which always renders outside its (small, fixed-size) diamond. v2
-    /// (gantt-v2.js) has NO equivalent narrow-bar threshold to port for
-    /// parity: its own regular-bar label (gantt-v2.js lines 540-550) is an
+    /// (legacy-gantt.js) has NO equivalent narrow-bar threshold to port for
+    /// parity: its own regular-bar label (legacy-gantt.js lines 540-550) is an
     /// unconditional SVG &lt;text&gt; node at a fixed x1+PADDING_X offset —
     /// no width comparison, no clipping, no outside-fallback branch anywhere
     /// in that file (verified by a full-file search for "big"/"outside"/
     /// "clip"/"getBBox"/"measureText" — zero matches; the milestone-only
-    /// outside-label branch, gantt-v2.js lines 486-495, is unconditional too,
+    /// outside-label branch, legacy-gantt.js lines 486-495, is unconditional too,
     /// never width-gated). v2's own label is simply left to visually overflow
     /// a too-narrow bar with nothing protecting it — not a behavior worth
     /// porting for "parity" (parity doctrine: v2 asserts only apply where v2
@@ -285,7 +285,7 @@ internal static class GanttScale
     internal const int MaxInfiniteScrollRangeUnits = 2000;
 
     /// <summary>
-    /// Faithful port of gantt-v2.js's <c>VIEW_MODES</c> table (lines 29-36). Every
+    /// Faithful port of legacy-gantt.js's <c>VIEW_MODES</c> table (lines 29-36). Every
     /// field below is copied verbatim from the corresponding JS literal; see each
     /// <see cref="GanttScaleUnit"/>/<see cref="GanttHeaderUpperKind"/>/<see cref="GanttHeaderLowerKind"/>
     /// member for the v2 string it replaces.
@@ -340,7 +340,7 @@ internal static class GanttScale
     /// Builds the list of column-start dates covering <paramref name="rangeStart"/>..<paramref name="rangeEnd"/>
     /// (inclusive of both ends where the unit's step lands on them), one entry per
     /// rendered timeline column. Faithful port of the per-unit date-unit generation
-    /// in v2's <c>render()</c> (gantt-v2.js lines 166-190) — <paramref name="rangeStart"/>/
+    /// in v2's <c>render()</c> (legacy-gantt.js lines 166-190) — <paramref name="rangeStart"/>/
     /// <paramref name="rangeEnd"/> here correspond to v2's already-padded
     /// <c>startDate</c>/<c>endDate</c> locals (padding itself is the windowing caller's
     /// concern — GanttState/GanttTimeline in later tasks — not this pure helper's).
@@ -364,7 +364,7 @@ internal static class GanttScale
             case GanttScaleUnit.Month:
             {
                 // for (let d = startDate; d <= endDate; d = addMonths(d, 1))
-                // v2 hardcodes +1 here (gantt-v2.js:176) rather than reading cfg.step —
+                // v2 hardcodes +1 here (legacy-gantt.js:176) rather than reading cfg.step —
                 // Month is the only mode using this unit and its VIEW_MODES step is 1,
                 // so `cfg.Step` and the literal 1 are equivalent today. Using cfg.Step
                 // instead of a hardcoded 1 is a deliberate generalization (keeps this
@@ -377,7 +377,7 @@ internal static class GanttScale
             case GanttScaleUnit.Year:
             {
                 // for (let y = startYear; y <= endYear; y++) dateUnits.push(new Date(y, 0, 1));
-                // v2 hardcodes +1 here too (gantt-v2.js:180) — same note as the Month
+                // v2 hardcodes +1 here too (legacy-gantt.js:180) — same note as the Month
                 // branch above: Year's VIEW_MODES step is 1, so cfg.Step === 1 today.
                 for (var y = GanttCalendar.Year(system, rangeStart); y <= GanttCalendar.Year(system, rangeEnd); y += cfg.Step)
                     units.Add(GanttCalendar.YearStartOf(system, y, rangeStart.Kind));
@@ -413,10 +413,10 @@ internal static class GanttScale
     /// <summary>
     /// Maps a date to its pixel X offset relative to <paramref name="origin"/> (the
     /// first date unit — v2's <c>dateUnits[0]</c>). Faithful port of v2's <c>dateToX</c>
-    /// closure (gantt-v2.js lines 209-230). <paramref name="columnWidthOverride"/>
+    /// closure (legacy-gantt.js lines 209-230). <paramref name="columnWidthOverride"/>
     /// (default null) scales the result by a caller-supplied column width instead of
     /// the view mode's own config width — v2 threads its <c>columnWidth</c> option
-    /// (<c>inst.columnWidth</c>, gantt-v2.js's <c>render()</c> <c>cfg</c> override,
+    /// (<c>inst.columnWidth</c>, legacy-gantt.js's <c>render()</c> <c>cfg</c> override,
     /// line 145) through EVERY use of <c>colW</c> including <c>dateToX</c> itself; this
     /// port originally only exposed the override on <see cref="BarGeometry"/>'s
     /// milestone-center term, silently leaving bar/today-marker pixel math on the
@@ -455,7 +455,7 @@ internal static class GanttScale
 
     /// <summary>
     /// Maps a pixel X offset (relative to <paramref name="origin"/>) back to a date.
-    /// Faithful port of v2's <c>xToDate</c> closure (gantt-v2.js lines 232-252).
+    /// Faithful port of v2's <c>xToDate</c> closure (legacy-gantt.js lines 232-252).
     /// Rounds to the nearest whole unit exactly as v2's <c>Math.round</c> does. JS
     /// <c>Math.round</c> rounds an exact half-integer tie toward POSITIVE infinity
     /// (<c>Math.round(-0.5) === -0</c>, <c>Math.round(-2.5) === -2</c>) — NOT away from
@@ -535,7 +535,7 @@ internal static class GanttScale
 
     // DateToPixel's Month formula is `monthsDiff + (day-1)/30.0` — a FIXED,
     // v2-parity approximation applied to EVERY month regardless of its
-    // actual length (gantt-v2.js's own `dayFraction = (d.getDate()-1)/30`,
+    // actual length (legacy-gantt.js's own `dayFraction = (d.getDate()-1)/30`,
     // ported verbatim). Origin is always day-1 of its month here (GanttScale's
     // own aligned-origin invariant — see BuildDateUnits/AlignToUnitStart's
     // remarks), so AddMonths lands on day-1 of the target month too.
@@ -752,7 +752,7 @@ internal static class GanttScale
     /// Pixels-per-calendar-day for the given view mode — used to snap a raw drag
     /// pixel delta to whole-day increments regardless of column granularity (e.g.
     /// Week's 140px columns represent 7 days, so 1 day = 20px). Faithful port of
-    /// v2's standalone <c>pixelsPerDay()</c> helper (gantt-v2.js lines 727-734),
+    /// v2's standalone <c>pixelsPerDay()</c> helper (legacy-gantt.js lines 727-734),
     /// used by <c>commitDrag</c> to convert a mouse-move delta into whole days.
     /// </summary>
     internal static double PixelsPerDay(GanttViewMode mode, int? columnWidthOverride = null)
@@ -779,7 +779,7 @@ internal static class GanttScale
     /// bar rendered in row slot <paramref name="rowIndex"/> at the given
     /// <paramref name="barHeight"/> — the bar is vertically centered within its
     /// <see cref="RowHeight"/>-tall row. Faithful port of the inline computation
-    /// duplicated across v2's regular-bar and milestone branches (gantt-v2.js:
+    /// duplicated across v2's regular-bar and milestone branches (legacy-gantt.js:
     /// <c>const barY = rowY + (ROW_HEIGHT - BAR_HEIGHT) / 2;</c>, line 455, where
     /// <c>rowY = HEADER_HEIGHT + idx * ROW_HEIGHT</c>, line 454 — the
     /// <c>HEADER_HEIGHT</c> term is the row CANVAS's own top offset, added by the
@@ -795,9 +795,9 @@ internal static class GanttScale
     /// Left pixel offset and width of a task's bar (or, for a milestone, its
     /// diamond's square bounding box) within the timeline canvas. Faithful port
     /// of v2's per-task geometry: milestone branch <c>cx = dateToX(task.start) +
-    /// colW/2; half = BAR_HEIGHT/2</c> (gantt-v2.js lines 461-463, bounding-box
+    /// colW/2; half = BAR_HEIGHT/2</c> (legacy-gantt.js lines 461-463, bounding-box
     /// left edge <c>cx - half</c>); regular-bar branch <c>x1 = dateToX(task.start);
-    /// x2 = dateToX(addDays(task.end, 1)); barW = max(8, x2 - x1)</c> (gantt-v2.js
+    /// x2 = dateToX(addDays(task.end, 1)); barW = max(8, x2 - x1)</c> (legacy-gantt.js
     /// lines 508-510 — the end-date's +1 day makes an inclusive end date render
     /// as a full day-wide segment rather than a zero-width sliver). Hoisted out of
     /// GanttTimeline.razor's own <c>RowItems</c> (T2) so <c>GanttArrowLayer</c> (T3)
@@ -816,7 +816,7 @@ internal static class GanttScale
     internal static (double X, double Width) BarGeometry(GanttTask task, GanttViewMode mode, DateTime origin, int columnWidth, int barHeight, CalendarSystem system = CalendarSystem.Gregorian)
     {
         // Bug fix (Codex round 8 review, P2 #4): v2's normalizeTasks/parseDate
-        // (gantt-v2.js) truncate every task's Start/End to a plain calendar
+        // (legacy-gantt.js) truncate every task's Start/End to a plain calendar
         // date — `d.getFullYear()/getMonth()/getDate()`, ALWAYS, unconditional
         // on view mode — BEFORE the renderer ever sees them; v2 has no notion
         // of a sub-day task time anywhere. v3 never had an equivalent
@@ -852,7 +852,7 @@ internal static class GanttScale
     /// <summary>
     /// The lower (per-column) header row's label for every date unit, in order.
     /// Faithful port of the <c>switch (cfg.headerFmt.lower)</c> block in v2's
-    /// <c>render()</c> (gantt-v2.js lines 366-375).
+    /// <c>render()</c> (legacy-gantt.js lines 366-375).
     /// </summary>
     internal static IReadOnlyList<string> LowerLabels(GanttViewMode mode, IReadOnlyList<DateTime> units, CalendarSystem system = CalendarSystem.Gregorian, CultureInfo? culture = null)
     {
@@ -923,7 +923,7 @@ internal static class GanttScale
     /// share the same upper-row text collapse into one <see cref="GanttHeaderRun"/>.
     /// Empty upper text (<see cref="GanttHeaderUpperKind.None"/>, i.e.
     /// <see cref="GanttViewMode.Year"/>) never starts a run, mirroring v2's
-    /// <c>if (upperText &amp;&amp; upperText !== lastUpperLabel)</c> guard (gantt-v2.js
+    /// <c>if (upperText &amp;&amp; upperText !== lastUpperLabel)</c> guard (legacy-gantt.js
     /// lines 386-404) — an empty string is falsy in JS and is never emitted.
     /// </summary>
     /// <param name="firstDayOfWeek">

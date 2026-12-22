@@ -61,8 +61,8 @@ public class GanttV3ProgressClickCanDropTests : IAsyncLifetime
     [Fact]
     public void GanttBar_Omits_Progress_Handle_For_Milestone_Even_When_Interactive()
     {
-        // v2 parity: gantt-v2.js's milestone branch returns before ever creating
-        // a progress handle (gantt-v2.js:504) — milestones have no progress.
+        // v2 parity: legacy-gantt.js's milestone branch returns before ever creating
+        // a progress handle (legacy-gantt.js:504) — milestones have no progress.
         var cut = _ctx.Render<L.GanttBar>(p => p
             .Add(c => c.Task, Milestone1).Add(c => c.X, 0d).Add(c => c.Width, 22d).Add(c => c.RowIndex, 0)
             .Add(c => c.ReadOnly, false));

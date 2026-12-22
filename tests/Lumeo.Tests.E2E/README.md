@@ -56,16 +56,15 @@ perceptual diff (ImageSharp). Add per-page tests as the docs surface stabilizes.
 
 ---
 
-## Gantt v2/v3 parity harness (feat/gantt-v3, T4)
+## Gantt harness (feat/gantt-v3, T4)
 
 `Gantt/*.cs` and `Visual/GanttParityVisualTests.cs` are a SEPARATE harness from
 everything else in this project: they drive `tests/Lumeo.Tests.ServerHost` (a
 Blazor Server host, real SignalR circuit, no WASM boot) instead of the docs
-WASM site, via `/e2e/gantt-v2`, `/e2e/gantt-v3`, and `/e2e/gantt-v3-tree` — new
-pages added to that project specifically for this harness, rendering the same
-deterministic fixture (`tests/Lumeo.Tests.ServerHost/E2E/GanttParityFixtures.cs`)
-through v2's `Gantt` (JS/SVG) and the working-name v3 `GanttChart` (plain Razor) so
-their DOM output can be asserted for render-equivalence.
+WASM site, via `/e2e/gantt-v3` and `/e2e/gantt-v3-tree` — pages added to that project
+specifically for this harness, rendering a deterministic fixture
+(`tests/Lumeo.Tests.ServerHost/E2E/GanttParityFixtures.cs`) through `GanttChart`
+so its DOM output can be asserted against independent geometry math.
 
 Because the base URL differs, these specs do NOT use `PlaywrightTestBase.Goto`/
 `BaseUrl` (docs site, `LUMEO_E2E_BASE_URL`) — see `Gantt/GanttParityTestBase.cs`'s

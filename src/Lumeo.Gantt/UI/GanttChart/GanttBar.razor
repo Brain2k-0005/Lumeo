@@ -11,8 +11,8 @@
 
 @* GanttBar — v3's single task-bar renderer (design spec Phase 2, T2 "read-only
    markup"). Renders EITHER a duration bar (background + progress fill) or,
-   for Task.IsMilestone, a diamond (a rotated square — port of gantt-v2.js's
-   SVG polygon geometry, gantt-v2.js lines 459-484: a square of side BarHeight
+   for Task.IsMilestone, a diamond (a rotated square — port of legacy-gantt.js's
+   SVG polygon geometry, legacy-gantt.js lines 459-484: a square of side BarHeight
    rotated 45deg is exactly the same shape as v2's 4-point diamond polygon).
    Positioning is entirely via the --lumeo-gantt-bar-* CSS custom properties
    set on the absolutely positioned Tooltip wrapper (the wrapper carries the
@@ -83,16 +83,16 @@
             {
                 <span class="lumeo-gantt-v3-bar-label-outside @OutsideLabelClass absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap">@Task.Name</span>
             }
-            @* Progress handle (Phase 2, T2 — v2 parity: gantt-v2.js:564-574's
+            @* Progress handle (Phase 2, T2 — v2 parity: legacy-gantt.js:564-574's
                progressHandle circle, "small circle at the right edge of progress
-               overlay", shown only on hover via opacity 0->1, gantt-v2.js:578-586's
+               overlay", shown only on hover via opacity 0->1, legacy-gantt.js:578-586's
                mouseenter/mouseleave — ported here as a pure CSS group-hover reveal
                (WrapperClass carries "group"; see its own remarks) instead of JS
                enter/leave listeners, since Blazor already renders the element
                declaratively. v2 never creates this element at all when readonly
-               (gantt-v2.js:555 `if (!readonly) { ... progressHandle = ... }`) or
+               (legacy-gantt.js:555 `if (!readonly) { ... progressHandle = ... }`) or
                for a milestone (the milestone branch returns before reaching it,
-               gantt-v2.js:504) — both mirrored here as an @if guard, not a CSS
+               legacy-gantt.js:504) — both mirrored here as an @if guard, not a CSS
                display:none, so gantt-v3.js's delegated pointerdown never even has
                a [data-gantt-progress-handle] element to hit-test in either case.
                Rendered as a SIBLING of the @InnerClass div (not nested inside it)
@@ -273,8 +273,8 @@
     /// Disables the progress handle (design spec Phase 2, T2 — v2 parity:
     /// <c>Gantt.Readonly</c>/<c>GanttTimeline.Readonly</c>). Threaded down from
     /// <see cref="Lumeo.GanttTimeline"/>'s own <c>ReadOnly</c> parameter — mirrors
-    /// gantt-v2.js's own <c>if (!readonly) { progressHandle = ... }</c> (never
-    /// creating the handle element at all when readonly, gantt-v2.js:555). Default
+    /// legacy-gantt.js's own <c>if (!readonly) { progressHandle = ... }</c> (never
+    /// creating the handle element at all when readonly, legacy-gantt.js:555). Default
     /// <c>false</c> (interactive).
     /// </summary>
     [Parameter] public bool ReadOnly { get; set; }
@@ -327,13 +327,13 @@
     // a "group-hover:opacity-100" utility on HOVER OF THIS WRAPPER — the same
     // element gantt-v3.js hit-tests via [data-task-id] (see WrapperAttributes) —
     // rather than needing a JS mouseenter/mouseleave pair (v2's own approach,
-    // gantt-v2.js:578-586).
+    // legacy-gantt.js:578-586).
     //
     // Bug fix (Codex round 4, P2 #7): Task.CustomClass never reached the
     // rendered bar at all — GanttTimeline already hands this component the
     // FULL Task object (`Task="row.Task"`), so no cross-component forwarding
     // was actually missing; WrapperClass itself just never merged it in. v2
-    // parity note: gantt-v2.js documents a `customClass` task field in its
+    // parity note: legacy-gantt.js documents a `customClass` task field in its
     // own schema comment (line 12) but its renderer never actually applies it
     // anywhere to a bar element — v2's own feature is unshipped/dead code, so
     // there is no existing v2 PLACEMENT to mirror here; merged onto the outer
@@ -397,8 +397,8 @@
     // if a consumer's milestone happened to carry an End different from Start
     // (nothing enforces they match), the tooltip claimed a multi-day range for
     // a bar that visually occupies a single point, which is misleading. v2
-    // parity: gantt-v2.js's own normalizeTasks forces `end = start` for every
-    // milestone (gantt-v2.js:90) BEFORE its tooltip ever reads it, so v2's
+    // parity: legacy-gantt.js's own normalizeTasks forces `end = start` for every
+    // milestone (legacy-gantt.js:90) BEFORE its tooltip ever reads it, so v2's
     // tooltip always shows a same-date range for milestones, never the raw
     // (possibly inconsistent) end. Reproduced here at display time — Task.End
     // itself is left untouched, this only affects what the tooltip shows.
@@ -408,7 +408,7 @@
     // bounding-box DIAGONAL of BarHeight*sqrt(2) — sizing the square to the full
     // wrapper box (the old "h-full w-full") therefore rendered a diamond ~41%
     // LARGER than v2's, which draws its diamond polygon with vertices at
-    // center +/- BarHeight/2 (gantt-v2.js lines 465-470) — a bounding box of
+    // center +/- BarHeight/2 (legacy-gantt.js lines 465-470) — a bounding box of
     // EXACTLY BarHeight, not BarHeight*sqrt(2). Scaling the square's side down
     // to BarHeight/sqrt(2) before rotating makes the ROTATED bounding box come
     // out to exactly BarHeight again, matching v2 (and GanttScale.BarGeometry's
@@ -521,7 +521,7 @@
     // Design spec Phase 3, T7 — "falls back beside the bar when too narrow".
     // No v2 threshold exists to port for parity (see
     // GanttScale.MinInBarLabelWidth's own remarks — a full-file search of
-    // gantt-v2.js found no width-gated label-placement logic at all); this is
+    // legacy-gantt.js found no width-gated label-placement logic at all); this is
     // v3-only. Milestones never reach this — the markup's own @if guards on
     // !Task.IsMilestone for both branches, matching the milestone label's
     // existing unconditional "always beside" treatment above.
@@ -557,7 +557,7 @@
     // a dark-mode contrast collision for Lumeo's default "zinc" scheme, where
     // --color-primary and --color-foreground are the LITERAL SAME token value in
     // dark mode — see ProgressStyle's own remarks for the live-confirmed proof.
-    // A halo sidesteps the problem entirely, the same fix gantt-v2.js's label
+    // A halo sidesteps the problem entirely, the same fix legacy-gantt.js's label
     // `stroke`/paint-order now uses (see its own remarks for the full mechanism):
     // contrast is measured between the glyph's OWN foreground colour and the
     // halo's background colour — the one pairing every theme defines as MAXIMALLY
@@ -579,7 +579,7 @@
         ? FormattableString.Invariant($"color:{fg};{TextHaloStyle}")
         : TextHaloStyle;
 
-    // "Small circle at the right edge of progress overlay" (gantt-v2.js:564-574) —
+    // "Small circle at the right edge of progress overlay" (legacy-gantt.js:564-574) —
     // v2 positions its circle's CENTER at the progress boundary (cx = x1 + progressW);
     // this port's equivalent is centering the handle div's own horizontal midpoint
     // at that same {progress}% mark along the bar's own width via a logical
@@ -1008,7 +1008,7 @@
                 ["data-task-id"] = Task.Id,
                 // Phase 2, T1 — the JS drag engine (gantt-v3.js) reads these directly
                 // at pointerdown so it can compute the committed Start/End via its own
-                // addDays (mirrors gantt-v2.js's toLocalDateString/parseDate) without a
+                // addDays (mirrors legacy-gantt.js's toLocalDateString/parseDate) without a
                 // JS->.NET round trip mid-drag; ghost-only dragging with ONE commit on
                 // drop depends on JS already having the original dates in hand.
                 // "yyyy-MM-dd" — no time component, matching GanttTask's date-only

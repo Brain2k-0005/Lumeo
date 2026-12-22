@@ -304,25 +304,15 @@ public class GanttV3InfiniteScrollTests : GanttParityTestBase
             "expected a normal (post-drag) near-leading-edge scroll to extend the range again");
     }
 
-    // Design spec Phase 3, T9, decision 1's own parity half: InfiniteScroll=false
-    // must byte-match v2's fixed padding, both AT MOUNT and once scrolled to
-    // either edge — v2 never had infinite scroll to begin with, so "byte-match"
-    // here means v3's OWN rendered total width equals v2's, and neither one
-    // ever grows past it.
+    // Design spec Phase 3, T9, decision 1: InfiniteScroll=false keeps the fixed
+    // initial padding, both AT MOUNT and once scrolled to either edge — the
+    // rendered total width never grows past what it was at mount.
     [Fact]
-    public async Task InfiniteScroll_False_Byte_Matches_V2s_Fixed_Padding_Both_At_Mount_And_At_Either_Edge()
+    public async Task InfiniteScroll_False_Keeps_Fixed_Padding_Both_At_Mount_And_At_Either_Edge()
     {
-        await GotoHost("/e2e/gantt-v2");
-        var v2Pane = Page.Locator("[data-testid='gantt-v2-root'] .lumeo-gantt-host");
-        await v2Pane.WaitForAsync(new() { Timeout = 15000 });
-        var v2ScrollWidth = await v2Pane.EvaluateAsync<double>("el => el.scrollWidth");
-
         await GotoHost("/e2e/gantt-v3?tree=0&infiniteScroll=0");
         await WaitReadyAsync();
         var v3ScrollWidthAtMount = await ScrollPane.EvaluateAsync<double>("el => el.scrollWidth");
-
-        Assert.True(Math.Abs(v2ScrollWidth - v3ScrollWidthAtMount) < 2.0,
-            $"expected v3(InfiniteScroll=false)'s rendered total width to byte-match v2's fixed padding, v2={v2ScrollWidth}, v3={v3ScrollWidthAtMount}");
 
         // Scroll to BOTH edges — neither grows the range under InfiniteScroll=false.
         await ScrollPane.EvaluateAsync("el => { el.scrollLeft = 0; el.dispatchEvent(new Event('scroll')); }");

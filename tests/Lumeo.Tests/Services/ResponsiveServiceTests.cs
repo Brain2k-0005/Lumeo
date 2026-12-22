@@ -221,10 +221,6 @@ public class ResponsiveServiceTests
         public ValueTask AiObserveAutoScroll(string elementId) => ValueTask.CompletedTask;
         public ValueTask AiDisposeAutoScroll(string elementId) => ValueTask.CompletedTask;
         public ValueTask AiScrollToBottom(string elementId) => ValueTask.CompletedTask;
-        public Task<string> GanttInitAsync(ElementReference el, object dotNetRef, object options) => Task.FromResult(string.Empty);
-        public Task GanttSetTasksAsync(string id, IEnumerable<object> tasks) => Task.CompletedTask;
-        public Task GanttChangeViewModeAsync(string id, string mode) => Task.CompletedTask;
-        public Task GanttDestroyAsync(string id) => Task.CompletedTask;
         public ValueTask<string> RichTextInitAsync<T>(ElementReference elementRef, DotNetObjectReference<T> dotNetRef, object options) where T : class => ValueTask.FromResult(string.Empty);
         public ValueTask RichTextSetContentAsync(string id, string? html) => ValueTask.CompletedTask;
         public ValueTask RichTextCommandAsync(string id, string name, params object?[]? args) => ValueTask.CompletedTask;

@@ -11,7 +11,7 @@ namespace Lumeo.Tests.E2E.Gantt;
 /// scrolling — a fixture that never actually scrolls would trivially "pass"
 /// a stays-visible assertion without proving anything.
 ///
-/// v2 has NO sticky header at all: gantt-v2.js's <c>render()</c> draws the
+/// v2 has NO sticky header at all: legacy-gantt.js's <c>render()</c> draws the
 /// header as plain <c>&lt;rect&gt;</c>/<c>&lt;text&gt;</c> elements INSIDE the
 /// same single scrollable <c>&lt;svg&gt;</c> canvas as the bars — no
 /// <c>position: sticky</c> anywhere in that file or in lumeo-gantt.css

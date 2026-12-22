@@ -4,15 +4,15 @@
 @using Lumeo.Tests.ServerHost.E2E
 @using Lumeo.Services
 
-@* Gantt v2/v3 parity harness (feat/gantt-v3, T4) — v3 counterpart of
-   GanttV2Page.razor. Renders the working-name GanttChart against the IDENTICAL
-   fixture + params (Height/GroupBy/BarColor) so every DOM measurement taken
-   here has a like-for-like v2 baseline. See GanttV2Page.razor's remarks for
-   the ?fixture / ?viewMode query params.
+@* Gantt E2E harness (feat/gantt-v3, T4). Renders GanttChart against a
+   deterministic fixture + params (Height/GroupBy/BarColor). ?fixture=today swaps
+   in the DateTime.Today-anchored fixture for the today-marker tests (see
+   GanttParityFixtures.TodayMarkerTasks' remarks); ?viewMode=<GanttViewMode>
+   seeds the initial zoom level.
 
    Phase 2, T4 (drag parity suite) additions:
-   - ?readonly=1 -> GanttChart.Readonly (shared with v2's ?readonly=1).
-   - ?allowCreate=1 -> GanttChart.AllowCreate (v3-only; REUI parity, no v2 equivalent).
+   - ?readonly=1 -> GanttChart.Readonly.
+   - ?allowCreate=1 -> GanttChart.AllowCreate (REUI parity).
    - ?candrop=1 -> wires a CanDrop predicate that rejects any proposed drag/resize
      landing with Start earlier than GanttParityFixtures.CanDropBlackoutBefore
      (see that field's remarks for why 2026-03-05 against fixture task "fe3" is a
@@ -22,8 +22,8 @@
      progress or create" call-frequency contract against the ACTUAL JS->.NET
      interop, not just BuildDragOptions' hasCanDrop flag (which is all bUnit
      could already assert without a real browser).
-   - Event sinks (click/dateChange/progressChange/taskUpdate/taskCreate) mirror
-     GanttV2Page.razor's — same rationale, same hidden <pre> convention. Also
+   - Event sinks (click/dateChange/progressChange/taskUpdate/taskCreate) are
+     hidden <pre data-testid> elements, one per event. Also
      TasksChanged is bound (making this route "controlled" in GanttChart's
      controlled/uncontrolled discriminator sense) purely as a pass-through
      (always accepts what GanttChart pushes) so a created task's ids are observable
