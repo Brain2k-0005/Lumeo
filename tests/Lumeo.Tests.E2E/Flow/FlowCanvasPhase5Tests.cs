@@ -184,8 +184,12 @@ public class FlowCanvasPhase5Tests : GanttParityTestBase
         {
             Assert.Fail("expected Ctrl+G to create group grp1" + await DumpAsync("p", "q"));
         }
-        Assert.Equal("grp1", (await NodeFieldsAsync("p"))[4]);
-        Assert.Equal("grp1", (await NodeFieldsAsync("q"))[4]);
+        // The canvas mounts the group before the page around it renders the committed node list, so wait for that list.
+        foreach (var id in new[] { "p", "q" })
+        {
+            for (var i = 0; i < 100 && (await NodeFieldsAsync(id))[4] != "grp1"; i++) await Task.Delay(50);
+            Assert.Equal("grp1", (await NodeFieldsAsync(id))[4]);
+        }
         await Assertions.Expect(NodeEl("grp1").Locator("[data-slot='flow-group']")).ToHaveCountAsync(1);
         await Assertions.Expect(NodeEl("grp1")).ToHaveAttributeAsync("aria-label", "grp1, 2 nodes");
 

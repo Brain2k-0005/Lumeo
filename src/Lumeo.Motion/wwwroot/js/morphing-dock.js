@@ -102,7 +102,10 @@ function fitBar(root, bar, room) {
   const set = (name, v, base) => { if (v === base) bar.style.removeProperty(name); else bar.style.setProperty(name, v + 'px'); };
   set('--lumeo-mdock-btn', b, btn);
   set('--lumeo-mdock-gap', g, gap);
-  bar.toggleAttribute('data-scroll', n * b + (n - 1) * g > room + 0.5);
+  const natural = n * b + Math.max(0, n - 1) * g;
+  bar.toggleAttribute('data-scroll', natural > room + 0.5);
+  // Computed, not measured: the bar is capped at the shell's current width, so measuring it would keep a dock small forever.
+  return Math.min(natural, Math.max(0, room));
 }
 
 function measureAndApply(st, o, animate) {
@@ -114,8 +117,7 @@ function measureAndApply(st, o, animate) {
   const padV = parseFloat(cs.paddingTop) || 0;
   const radius = parseFloat(getComputedStyle(root).getPropertyValue('--lumeo-mdock-radius')) || 0;
   const maxW = availableWidth(root, o.position);
-  fitBar(root, bar, maxW - pad * 2);
-  const barW = bar.offsetWidth;
+  const barW = fitBar(root, bar, maxW - pad * 2);
   const barH = bar.offsetHeight;
   const closedW = Math.ceil(barW + pad * 2);
   const closedH = Math.ceil(barH + padV * 2);
