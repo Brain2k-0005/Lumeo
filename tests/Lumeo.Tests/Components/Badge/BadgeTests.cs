@@ -167,7 +167,7 @@ public class BadgeTests : IAsyncLifetime
     public void Pulse_IsDot_Renders_Animate_Ping_Element()
     {
         var cut = _ctx.Render<Lumeo.Badge>(p => p
-            .Add(b => b.IsDot, true)
+            .Add(b => b.Dot, true)
             .Add(b => b.Pulse, true));
 
         var spans = cut.FindAll("span");
@@ -180,7 +180,7 @@ public class BadgeTests : IAsyncLifetime
     public void IsDot_Without_Pulse_Does_Not_Render_Animate_Ping()
     {
         var cut = _ctx.Render<Lumeo.Badge>(p => p
-            .Add(b => b.IsDot, true)
+            .Add(b => b.Dot, true)
             .Add(b => b.Pulse, false));
 
         // IsDot without Pulse renders a simple div, no animate-ping

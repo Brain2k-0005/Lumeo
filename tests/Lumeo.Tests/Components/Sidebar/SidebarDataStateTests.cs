@@ -36,7 +36,7 @@ public class SidebarDataStateTests : IAsyncLifetime
     {
         return _ctx.Render<L.SidebarProvider>(p =>
         {
-            p.Add(x => x.IsCollapsed, collapsed);
+            p.Add(x => x.Collapsed, collapsed);
             p.Add(x => x.Variant, variant);
             if (setShortcut) p.Add(x => x.ToggleShortcut, shortcut);
             p.Add(x => x.ChildContent, (RenderFragment)(b =>

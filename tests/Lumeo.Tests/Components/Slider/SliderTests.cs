@@ -188,7 +188,7 @@ public class SliderTests : IAsyncLifetime
     public void Range_Renders_Two_Inputs()
     {
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 20)
             .Add(s => s.ValueEnd, 80));
 
@@ -200,7 +200,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? start = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 20)
             .Add(s => s.ValueEnd, 50)
             .Add(s => s.ValueChanged, v => start = v));
@@ -216,7 +216,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? end = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 40)
             .Add(s => s.ValueEnd, 60)
             .Add(s => s.ValueEndChanged, v => end = v));
@@ -232,7 +232,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? start = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Step, 1)
             .Add(s => s.MinStepsBetweenThumbs, 10)
             .Add(s => s.Value, 20)
@@ -250,7 +250,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? end = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Step, 2)
             .Add(s => s.MinStepsBetweenThumbs, 5) // 5 * 2 = 10 unit gap
             .Add(s => s.Value, 30)
@@ -267,7 +267,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? start = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 20)
             .Add(s => s.ValueEnd, 80)
             .Add(s => s.ValueChanged, v => start = v));
@@ -311,7 +311,7 @@ public class SliderTests : IAsyncLifetime
         // thumb can only reach End-5=75 and the end thumb only Start+5=25; the
         // announced aria range must match (WAI-ARIA multi-thumb), not the full 0..100.
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 20)
             .Add(s => s.ValueEnd, 80)
             .Add(s => s.MinStepsBetweenThumbs, 5));
@@ -341,7 +341,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? start = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 50)
             .Add(s => s.ValueEnd, 50) // thumbs touching: start ceiling = 50 = Value
             .Add(s => s.ValueChanged, v => start = v));
@@ -362,7 +362,7 @@ public class SliderTests : IAsyncLifetime
     {
         double? end = null;
         var cut = _ctx.Render<Lumeo.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Value, 50)
             .Add(s => s.ValueEnd, 50) // thumbs touching: end floor = 50 = ValueEnd
             .Add(s => s.ValueEndChanged, v => end = v));

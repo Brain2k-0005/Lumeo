@@ -75,7 +75,7 @@ public class DataGridExpandableTests : IAsyncLifetime
             .Add(x => x.Columns, GetColumns())
             .Add(x => x.ShowToolbar, true)
             .Add(x => x.Expandable, true)
-            .Add(x => x.IsExpandedChanged, EventCallback.Factory.Create<bool>(this, v => lastFired = v)));
+            .Add(x => x.ExpandedChanged, EventCallback.Factory.Create<bool>(this, v => lastFired = v)));
 
         // Click the expand button — find it by its aria-label.
         var expandButton = cut.Find("[aria-label='Expand to fullscreen']");
@@ -96,7 +96,7 @@ public class DataGridExpandableTests : IAsyncLifetime
             .Add(x => x.Columns, GetColumns())
             .Add(x => x.ShowToolbar, true)
             .Add(x => x.Expandable, true)
-            .Add(x => x.IsExpanded, true));
+            .Add(x => x.Expanded, true));
 
         // The fullscreen overlay is present.
         Assert.Contains("fixed inset-0", cut.Markup);
@@ -112,8 +112,8 @@ public class DataGridExpandableTests : IAsyncLifetime
             .Add(x => x.Columns, GetColumns())
             .Add(x => x.ShowToolbar, true)
             .Add(x => x.Expandable, true)
-            .Add(x => x.IsExpanded, true)
-            .Add(x => x.IsExpandedChanged, EventCallback.Factory.Create<bool>(this, v => lastFired = v)));
+            .Add(x => x.Expanded, true)
+            .Add(x => x.ExpandedChanged, EventCallback.Factory.Create<bool>(this, v => lastFired = v)));
 
         // Confirm we start expanded.
         Assert.Contains("fixed inset-0", cut.Markup);

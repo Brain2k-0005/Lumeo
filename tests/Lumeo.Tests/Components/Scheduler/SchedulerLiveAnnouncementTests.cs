@@ -51,7 +51,7 @@ public class SchedulerLiveAnnouncementTests : IAsyncLifetime
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.AnchorDate, new DateTime(2026, 3, 15))
             .Add(c => c.Events, new[] { Standup })
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => { }));
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => { }));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("e1", "2026-03-12"));
 
@@ -142,7 +142,7 @@ public class SchedulerLiveAnnouncementTests : IAsyncLifetime
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.AnchorDate, new DateTime(2026, 3, 15))
             .Add(c => c.Events, new[] { Standup })
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => { })
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => { })
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext _)
                 => L.SchedulerDropResult.AcceptWith(new L.SchedulerDropAdjustment(Standup.Start, Standup.End))));
 
@@ -176,7 +176,7 @@ public class SchedulerLiveAnnouncementTests : IAsyncLifetime
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.AnchorDate, new DateTime(2026, 3, 15))
             .Add(c => c.Events, new[] { Standup })
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => { })
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => { })
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext _)
                 => L.SchedulerDropResult.AcceptWith(new L.SchedulerDropAdjustment(forced, forced.AddMinutes(30)))));
 
@@ -196,7 +196,7 @@ public class SchedulerLiveAnnouncementTests : IAsyncLifetime
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.AnchorDate, new DateTime(2026, 3, 15))
             .Add(c => c.Events, new[] { Standup })
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => throw new InvalidOperationException("persist failed")));
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => throw new InvalidOperationException("persist failed")));
 
         await Assert.ThrowsAnyAsync<Exception>(
             () => cut.InvokeAsync(() => cut.Instance.CommitDrag("e1", "2026-03-12")));

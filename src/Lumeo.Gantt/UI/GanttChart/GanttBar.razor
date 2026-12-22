@@ -101,7 +101,7 @@
                the bar's rounded corners) — both are still descendants of the
                "group"-classed, data-task-id-carrying Tooltip wrapper, which is
                all gantt-v3.js's `e.target.closest('[data-task-id]')` needs. *@
-            @if (!Task.IsMilestone && !Readonly)
+            @if (!Task.IsMilestone && !ReadOnly)
             {
                 <div class="@ProgressHandleClass"
                      style="@ProgressHandleStyle" data-gantt-progress-handle="true"></div>
@@ -124,11 +124,11 @@
        `hidden` (Tailwind's display:none) keeps this out of layout/paint and
        off the accessibility tree entirely while idle; gantt-v3.js's makeGhost
        strips both the class and any inline display:none the instant it clones
-       this node into a live ghost. Gated on !Readonly — see
+       this node into a live ghost. Gated on !ReadOnly — see
        GanttTimeline.SyncDragRegistrationAsync's own "no listeners at all when
-       Readonly" contract: no drag ever starts on a Readonly chart, so there is
+       ReadOnly" contract: no drag ever starts on a ReadOnly chart, so there is
        nothing for this template to ever be cloned into. *@
-    @if (DragGhostTemplate is not null && !Readonly)
+    @if (DragGhostTemplate is not null && !ReadOnly)
     {
         <div class="hidden absolute rounded-sm" style="@WrapperStyle" data-gantt-ghost-template="true" aria-hidden="true">
             <div class="@InnerClass">
@@ -272,12 +272,12 @@
     /// <summary>
     /// Disables the progress handle (design spec Phase 2, T2 — v2 parity:
     /// <c>Gantt.Readonly</c>/<c>GanttTimeline.Readonly</c>). Threaded down from
-    /// <see cref="Lumeo.GanttTimeline"/>'s own <c>Readonly</c> parameter — mirrors
+    /// <see cref="Lumeo.GanttTimeline"/>'s own <c>ReadOnly</c> parameter — mirrors
     /// gantt-v2.js's own <c>if (!readonly) { progressHandle = ... }</c> (never
     /// creating the handle element at all when readonly, gantt-v2.js:555). Default
     /// <c>false</c> (interactive).
     /// </summary>
-    [Parameter] public bool Readonly { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>
     /// Suppresses this bar's OWN native <c>onclick</c> wiring while still keeping
@@ -285,7 +285,7 @@
     /// reconciliation fix — CRITICAL: <c>OnTaskClick</c> double-firing on every
     /// non-readonly pointer click). <see cref="Lumeo.GanttTimeline"/> registers its
     /// OWN JS-driven delegated pointerdown listener whenever it isn't
-    /// <see cref="Lumeo.GanttTimeline.Readonly"/> (gantt-v3.js's
+    /// <see cref="Lumeo.GanttTimeline.ReadOnly"/> (gantt-v3.js's
     /// <c>ganttV3.registerDrag</c>), which ALREADY discriminates a below-threshold
     /// click from a drag and invokes <c>NotifyTaskClick</c> exactly once per
     /// pointer click — independently of this component's own native
@@ -294,8 +294,8 @@
     /// its own engine's registration has actually been CONFIRMED (its interop
     /// register call returned without throwing — see
     /// <c>GanttTimeline.SyncDragRegistrationAsync</c>'s own remarks), not merely
-    /// whenever <c>!Readonly</c> (registration never depends on
-    /// <c>AllowCreate</c>/<c>CanDrop</c>, only on <c>Readonly</c>). Bug fix (Codex P2
+    /// whenever <c>!ReadOnly</c> (registration never depends on
+    /// <c>AllowCreate</c>/<c>CanDrop</c>, only on <c>ReadOnly</c>). Bug fix (Codex P2
     /// finding "Keep pointer clicks when drag interop is unavailable"): a custom
     /// <c>IComponentInteropService</c> that never overrides
     /// <c>GanttV3RegisterDragAsync</c> (inheriting its default no-op), or a register
@@ -352,7 +352,7 @@
     // so vertical touch scroll keeps working; only horizontal, which the
     // engine DOES claim once a drag starts, is opted out of native handling.
     // Deliberately scoped to non-readonly ONLY (matches SyncDragRegistration
-    // Async's own "no listener at all when Readonly" contract exactly) —
+    // Async's own "no listener at all when ReadOnly" contract exactly) —
     // PR #381's own dead-scroll-zone regression came from touch-action:none
     // applied BROADLY (a whole container, always), not from a small,
     // conditionally-applied touch-action on the exact elements a gesture is
@@ -370,7 +370,7 @@
     // re-anchor never touches this class since it was never on the token
     // scale to begin with). rounded-sm = --radius-sm = 6px, an exact match,
     // brought into the token system for the first time.
-    private string WrapperClass => Cx.Merge("group absolute rounded-sm transition-shadow hover:shadow-md", !Readonly ? "touch-pan-y" : null, Task.CustomClass, Class);
+    private string WrapperClass => Cx.Merge("group absolute rounded-sm transition-shadow hover:shadow-md", !ReadOnly ? "touch-pan-y" : null, Task.CustomClass, Class);
 
     // Bug fix (Codex round 4, P2 #5; moved Codex round 5, P1 #1 / P2 #2/#3):
     // the focus-visible ring classes used to live on WrapperClass (the outer
@@ -756,7 +756,7 @@
             attrs["role"] = "button";
             // CRITICAL fix (Phase-1/Phase-2 reconciliation): see
             // SuppressPointerClick's own remarks — GanttTimeline's delegated JS
-            // pointer engine (registered whenever it isn't Readonly) already
+            // pointer engine (registered whenever it isn't ReadOnly) already
             // invokes NotifyTaskClick exactly once per below-threshold pointer
             // click, so wiring this native onclick TOO double-fires OnTaskClick
             // for the identical physical click. onkeydown above is NEVER gated

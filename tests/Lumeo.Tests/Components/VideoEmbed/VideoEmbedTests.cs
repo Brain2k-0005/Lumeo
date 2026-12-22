@@ -291,7 +291,7 @@ public class VideoEmbedTests : IAsyncLifetime
     [Fact]
     public void AutoPlay_Adds_Autoplay_Param_To_The_Url()
     {
-        var frame = Render(p => p.Add(x => x.Src, "https://youtu.be/dQw4w9WgXcQ").Add(x => x.AutoPlay, true)).Find("iframe");
+        var frame = Render(p => p.Add(x => x.Src, "https://youtu.be/dQw4w9WgXcQ").Add(x => x.Autoplay, true)).Find("iframe");
         Assert.Contains("autoplay=1", frame.GetAttribute("src"));
     }
 
@@ -348,7 +348,7 @@ public class VideoEmbedTests : IAsyncLifetime
     [Fact]
     public void Direct_File_AutoPlay_Is_Muted_And_Inline()
     {
-        var video = Render(p => p.Add(x => x.Src, "https://cdn.example.com/a.mp4").Add(x => x.AutoPlay, true)).Find("video");
+        var video = Render(p => p.Add(x => x.Src, "https://cdn.example.com/a.mp4").Add(x => x.Autoplay, true)).Find("video");
         Assert.True(video.HasAttribute("autoplay"));
         Assert.True(video.HasAttribute("muted"));
         Assert.True(video.HasAttribute("playsinline"));

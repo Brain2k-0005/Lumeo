@@ -87,12 +87,12 @@ public partial class Spreadsheet
 
     private async Task ReportChangeAsync(ISpreadsheetCommand command)
     {
-        if (OnCellsChange.HasDelegate)
+        if (OnCellsChanged.HasDelegate)
         {
             foreach (var child in command is CompositeCommand c ? c.Children : new[] { command })
             {
                 if (child.Touched.Count == 0 || child.SheetIndex < 0 || child.SheetIndex >= Sheets.Count) continue;
-                await OnCellsChange.InvokeAsync(new SheetChangeEventArgs
+                await OnCellsChanged.InvokeAsync(new SheetChangeEventArgs
                 {
                     SheetIndex = child.SheetIndex,
                     Sheet = Sheets[child.SheetIndex],

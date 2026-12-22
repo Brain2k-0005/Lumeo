@@ -71,7 +71,7 @@ public class SidebarContentScrollDefaultsTests : IAsyncLifetime
     private IRenderedComponent<L.SidebarProvider> RenderWithProvider(bool isCollapsed)
     {
         return _ctx.Render<L.SidebarProvider>(p => p
-            .Add(x => x.IsCollapsed, isCollapsed)
+            .Add(x => x.Collapsed, isCollapsed)
             .Add(x => x.ChildContent, (RenderFragment)(b =>
             {
                 b.OpenComponent<L.SidebarContent>(0);

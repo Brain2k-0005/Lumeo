@@ -2,7 +2,7 @@
 @implements IDisposable
 
 @*  Stand-alone popup anchored to a geographic coordinate, independent of any
-    marker. Place inside <Map> ChildContent. Toggle visibility via IsOpen.
+    marker. Place inside <Map> ChildContent. Toggle visibility via Open.
 
     The ChildContent (or Html string) renders into a hidden host div so JS can
     read its innerHTML — the same pattern used by MapMarker's rich popup. *@
@@ -22,10 +22,18 @@
     [Parameter] public double Lon { get; set; }
 
     /// <summary>Whether the popup is currently visible.</summary>
-    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public bool Open { get; set; }
 
-    /// <summary>Two-way callback for <see cref="IsOpen"/>, fired when the user dismisses the popup via its close button or a map-background click.</summary>
-    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    /// <summary>Legacy alias for <see cref="Open"/>.</summary>
+    [Obsolete("Use Open instead. IsOpen will be removed in 7.0.")]
+    [Parameter] public bool IsOpen { get => Open; set => Open = value; }
+
+    /// <summary>Two-way callback for <see cref="Open"/>, fired when the user dismisses the popup via its close button or a map-background click.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OpenChanged"/>.</summary>
+    [Obsolete("Use OpenChanged instead. IsOpenChanged will be removed in 7.0.")]
+    [Parameter] public EventCallback<bool> IsOpenChanged { get => OpenChanged; set => OpenChanged = value; }
 
     /// <summary>Show a close (×) button inside the popup.</summary>
     [Parameter] public bool CloseButton { get; set; } = true;
@@ -84,8 +92,8 @@
     [JSInvokable]
     public async Task OnPopupClosed()
     {
-        IsOpen = false;
-        if (IsOpenChanged.HasDelegate) await IsOpenChanged.InvokeAsync(false);
+        Open = false;
+        if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(false);
     }
 
     public void Dispose()

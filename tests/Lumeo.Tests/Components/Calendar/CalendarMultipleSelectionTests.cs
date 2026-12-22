@@ -26,7 +26,7 @@ public class CalendarMultipleSelectionTests : IAsyncLifetime
         EventCallback<List<DateOnly>?>? changed = null)
         => _ctx.Render<L.Calendar>(p =>
         {
-            p.Add(c => c.IsMultiple, true);
+            p.Add(c => c.Multiple, true);
             p.Add(c => c.Value, Anchor); // anchors the displayed month to June 2024
             if (values is not null) p.Add(c => c.Values, values);
             if (changed.HasValue) p.Add(c => c.ValuesChanged, changed.Value);
@@ -114,7 +114,7 @@ public class CalendarMultipleSelectionTests : IAsyncLifetime
         var cb = EventCallback.Factory.Create<List<DateOnly>?>(this, v => captured = v ?? new());
         var cut = _ctx.Render<L.Calendar>(p =>
         {
-            p.Add(c => c.IsMultiple, true);
+            p.Add(c => c.Multiple, true);
             p.Add(c => c.Values, new List<DateOnly> { new(2024, 3, 10), new(2024, 6, 20) });
             p.Add(c => c.ValuesChanged, cb);
         });
@@ -139,7 +139,7 @@ public class CalendarMultipleSelectionTests : IAsyncLifetime
         var cb = EventCallback.Factory.Create<List<DateOnly>?>(this, v => captured = v ?? new());
         var cut = _ctx.Render<L.Calendar>(p =>
         {
-            p.Add(c => c.IsMultiple, true);
+            p.Add(c => c.Multiple, true);
             p.Add(c => c.Value, Anchor);
             p.Add(c => c.MaxDate, new DateOnly(2024, 6, 15));
             p.Add(c => c.Values, new List<DateOnly>());

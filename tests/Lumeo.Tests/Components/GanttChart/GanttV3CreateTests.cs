@@ -103,7 +103,7 @@ public class GanttV3CreateTests : IAsyncLifetime
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
             .Add(c => c.AllowCreate, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Empty(cut.FindAll("[data-gantt-row-track]"));
     }
@@ -117,7 +117,7 @@ public class GanttV3CreateTests : IAsyncLifetime
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
             .Add(c => c.AllowCreate, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Equal(0, _interop.GanttV3RegisterDragCallCount);
     }
@@ -197,7 +197,7 @@ public class GanttV3CreateTests : IAsyncLifetime
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 20))
             .Add(c => c.AllowCreate, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         var stripe = cut.Find(".lumeo-gantt-v3-group-header");
         Assert.Null(stripe.GetAttribute("data-gantt-row-track"));
@@ -425,7 +425,7 @@ public class GanttV3CreateTests : IAsyncLifetime
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1 })
             .Add(c => c.AllowCreate, true)
             .Add(c => c.OnTaskCreate, (GanttTaskUpdate u) => { created = u.Task; })
-            .Add(c => c.OnDateChange, (L.GanttTask _) => { dateChangedFired = true; })
+            .Add(c => c.OnDateChanged, (L.GanttTask _) => { dateChangedFired = true; })
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate u) => { taskUpdate = u; return true; }));
 
         var timeline = cut.FindComponent<L.GanttTimeline>();

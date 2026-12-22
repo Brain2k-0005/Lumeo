@@ -55,7 +55,7 @@ public class FlowCanvasInteropTests : FlowCanvasTestBase
     public void An_Option_Change_Pushes_New_Options_Without_Re_Registering()
     {
         var cut = Ctx.Render<L.FlowCanvas>(p => p.Add(c => c.Nodes, ThreeNodes()));
-        cut.Render(p => p.Add(c => c.Readonly, true));
+        cut.Render(p => p.Add(c => c.ReadOnly, true));
 
         Assert.Equal(1, Interop.FlowRegisterCanvasCallCount);
         Assert.Equal(1, Interop.FlowUpdateOptionsCallCount);
@@ -111,7 +111,7 @@ public class FlowCanvasInteropTests : FlowCanvasTestBase
         Assert.Equal(3, cut.FindAll("[data-flow-node]").Count);
 
         // Nothing registered, so nothing to update or unregister.
-        cut.Render(p => p.Add(c => c.Readonly, true));
+        cut.Render(p => p.Add(c => c.ReadOnly, true));
         Assert.Equal(0, Interop.FlowUpdateOptionsCallCount);
         await cut.Instance.DisposeAsync();
         Assert.Equal(0, Interop.FlowUnregisterCanvasCallCount);

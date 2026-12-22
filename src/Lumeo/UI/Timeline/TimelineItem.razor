@@ -111,9 +111,13 @@ else
     /// When set, marks this item as the "active" (current) item. When the
     /// parent <see cref="Timeline"/> has <c>Animated="true"</c>, this item's
     /// indicator pulses. If the parent also sets <c>ActiveIndex</c>, that
-    /// value wins — use <c>IsActive</c> for static cases only.
+    /// value wins — use <c>Active</c> for static cases only.
     /// </summary>
-    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Active"/>.</summary>
+    [Obsolete("Use Active instead. IsActive will be removed in 7.0.")]
+    [Parameter] public bool IsActive { get => Active; set => Active = value; }
 
     /// <summary>Additional CSS classes merged onto the item's root <c>div</c>.</summary>
     [Parameter] public string? Class { get; set; }
@@ -176,7 +180,7 @@ else
     }
 
     // Derived state, preferring the parent's ActiveIndex if set — otherwise
-    // falling back to the legacy per-item IsActive flag.
+    // falling back to the legacy per-item Active flag.
     private enum ProgressState { Pending, Completed, Active }
 
     private ProgressState State
@@ -189,7 +193,7 @@ else
                 if (_index == idx) return ProgressState.Active;
                 return ProgressState.Pending;
             }
-            return IsActive ? ProgressState.Active : ProgressState.Pending;
+            return Active ? ProgressState.Active : ProgressState.Pending;
         }
     }
 

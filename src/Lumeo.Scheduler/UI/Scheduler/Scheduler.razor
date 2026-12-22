@@ -119,8 +119,8 @@
                                         ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                         ResolveEventResourceName="@ResolveFirstPartyResourceName"
                                         OnEventClick="@EffectiveEventClick" OnDateSelect="@DateSelectFor(pane.CalendarId)"
-                                        OnEventChange="@OnFirstPartyEventChangeAsync"
-                                        OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
+                                        OnEventChanged="@OnFirstPartyEventChangeAsync"
+                                        OnRequestPrevious="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 case SchedulerView.Week:
                     <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture" Days="7"
@@ -135,8 +135,8 @@
                                            ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                            ResolveEventResourceName="@ResolveFirstPartyResourceName"
                                            OnEventClick="@EffectiveEventClick" OnDateSelect="@DateSelectFor(pane.CalendarId)"
-                                           OnEventChange="@OnFirstPartyEventChangeAsync"
-                                           OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
+                                           OnEventChanged="@OnFirstPartyEventChangeAsync"
+                                           OnRequestPrevious="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 case SchedulerView.Day:
                     <SchedulerTimeGridView Events="@pane.Events" AnchorDate="@_fpAnchor" CalendarSystem="@CalendarSystem" Culture="@Culture" Days="1"
@@ -151,8 +151,8 @@
                                            ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                            ResolveEventResourceName="@ResolveFirstPartyResourceName"
                                            OnEventClick="@EffectiveEventClick" OnDateSelect="@DateSelectFor(pane.CalendarId)"
-                                           OnEventChange="@OnFirstPartyEventChangeAsync"
-                                           OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
+                                           OnEventChanged="@OnFirstPartyEventChangeAsync"
+                                           OnRequestPrevious="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 case SchedulerView.MultiDay:
                     @* Days != 7 makes the time grid start at the anchor itself instead of a
@@ -170,8 +170,8 @@
                                            ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                            ResolveEventResourceName="@ResolveFirstPartyResourceName"
                                            OnEventClick="@EffectiveEventClick" OnDateSelect="@DateSelectFor(pane.CalendarId)"
-                                           OnEventChange="@OnFirstPartyEventChangeAsync"
-                                           OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
+                                           OnEventChanged="@OnFirstPartyEventChangeAsync"
+                                           OnRequestPrevious="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 case SchedulerView.Timeline when Resources is { Count: > 0 }:
                     @* Today comes from the DISPLAY zone (Codex review, P2): events are
@@ -213,8 +213,8 @@
                                            ResolveEventClassNames="@ResolveFirstPartyClassNames"
                                            ResolveEventResourceName="@ResolveFirstPartyResourceName"
                                            OnEventClick="@EffectiveEventClick" OnDateSelect="@DateSelectFor(pane.CalendarId)"
-                                           OnEventChange="@OnFirstPartyEventChangeAsync"
-                                           OnRequestPrev="@PrevAsync" OnRequestNext="@NextAsync" />
+                                           OnEventChanged="@OnFirstPartyEventChangeAsync"
+                                           OnRequestPrevious="@PrevAsync" OnRequestNext="@NextAsync" />
                     break;
                 default:
                     @* List maps to the agenda view — the same "flat, chronological"
@@ -524,7 +524,11 @@
     /// <summary>Invoked when the user selects a date/time range (click-drag on the grid).</summary>
     [Parameter] public EventCallback<SchedulerDateRange> OnDateSelect { get; set; }
     /// <summary>Invoked when an event's time window changes via drag or resize, alongside <see cref="EventsChanged"/>.</summary>
-    [Parameter] public EventCallback<SchedulerEvent> OnEventChange { get; set; }
+    [Parameter] public EventCallback<SchedulerEvent> OnEventChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnEventChanged"/>.</summary>
+    [Obsolete("Use OnEventChanged instead. OnEventChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<SchedulerEvent> OnEventChange { get => OnEventChanged; set => OnEventChanged = value; }
 
     // ── Time-grid display parameters ─────────────────────────────────────
     /// <summary>
@@ -585,7 +589,7 @@
     /// <see cref="SchedulerTimeZoneProjection"/> for why <see cref="DateTimeKind"/> decides,
     /// and why a caller passing naive wall-clock values (the overwhelming majority) sees no
     /// change at all. Edits are converted back before they reach
-    /// <see cref="OnEventChange"/>/<see cref="EventsChanged"/>, so what you get out is in the
+    /// <see cref="OnEventChanged"/>/<see cref="EventsChanged"/>, so what you get out is in the
     /// frame you put in. An id this host has no data for degrades to "no projection" rather
     /// than failing the render.
     /// </para>
@@ -637,7 +641,7 @@
     /// It never DISPLACES that workflow. <see cref="OnDateSelect"/> and
     /// <see cref="OnEventClick"/> still fire exactly as they do with the dialog off — the dialog
     /// is additive, so a caller can keep its own handlers for logging, navigation or analytics
-    /// and still get the form for free. Saving raises <see cref="OnEventChange"/> and
+    /// and still get the form for free. Saving raises <see cref="OnEventChanged"/> and
     /// <see cref="EventsChanged"/>, the same pair a drag already uses, so nothing downstream has
     /// to learn a new channel.
     /// </remarks>
@@ -1419,7 +1423,7 @@
         {
             // Every edit that does not resolve, not only the duplicated one: a blank id, or a
             // parent that removed the event while the dialog stood open, lands here too. The
-            // old guard let those through to report the edit on OnEventChange while
+            // old guard let those through to report the edit on OnEventChanged while
             // EventsChanged carried the unchanged collection — two notifications contradicting
             // each other about an edit that had gone nowhere (Codex review of PR #426).
             //
@@ -1439,7 +1443,7 @@
 
         // The SAME pair a drag raises, so nothing downstream has to learn a new channel.
         _lastPushedEventsHash = ComputeEventsHash(_events);
-        if (OnEventChange.HasDelegate) await OnEventChange.InvokeAsync(committed);
+        if (OnEventChanged.HasDelegate) await OnEventChanged.InvokeAsync(committed);
         if (EventsChanged.HasDelegate) await EventsChanged.InvokeAsync(_events.ToList());
     }
 
@@ -1580,9 +1584,9 @@
 
     /// <summary>
     /// Applies a first-party edit through this component's own state before telling
-    /// the parent (Codex review of this PR, P1). Forwarding OnEventChange straight
+    /// the parent (Codex review of this PR, P1). Forwarding OnEventChanged straight
     /// to the children skipped EventsChanged entirely, so a consumer using
-    /// @bind-Events without a separate OnEventChange handler saw the chip snap back:
+    /// @bind-Events without a separate OnEventChanged handler saw the chip snap back:
     /// the edit reached nobody.
     /// </summary>
     private async Task OnFirstPartyEventChangeAsync(SchedulerEvent updated)
@@ -1632,7 +1636,7 @@
         // deleted JS bridge had this right; the commit path that replaced it did not.
         _lastPushedEventsHash = ComputeEventsHash(_events);
 
-        if (OnEventChange.HasDelegate) await OnEventChange.InvokeAsync(committed);
+        if (OnEventChanged.HasDelegate) await OnEventChanged.InvokeAsync(committed);
         if (EventsChanged.HasDelegate) await EventsChanged.InvokeAsync(_events.ToList());
     }
 

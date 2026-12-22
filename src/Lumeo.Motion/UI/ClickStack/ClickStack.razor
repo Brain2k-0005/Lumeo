@@ -87,7 +87,11 @@
     [Parameter] public double Rotation { get; set; }
 
     /// <summary>Seconds one step of the stack takes. Clamped to 0 to 5. Defaults to 0.55.</summary>
-    [Parameter] public double Duration { get; set; } = 0.55;
+    [Parameter] public double DurationSeconds { get; set; } = 0.55;
+
+    /// <summary>Legacy alias for <see cref="DurationSeconds"/>.</summary>
+    [Obsolete("Use DurationSeconds instead. Duration will be removed in 7.0.")]
+    [Parameter] public double Duration { get => DurationSeconds; set => DurationSeconds = value; }
 
     /// <summary>A named easing for the cards moving forward. Defaults to <see cref="ClickStackEase.Quart"/>.</summary>
     [Parameter] public ClickStackEase Ease { get; set; } = ClickStackEase.Quart;
@@ -238,7 +242,7 @@
                 "--lumeo-cs-padding:", F(pad), "px;",
                 "--lumeo-cs-shadow-blur:", F(Num(ShadowBlur, 30, 0, 120)), "px;",
                 "--lumeo-cs-shadow-opacity:", F(Num(ShadowOpacity, 0.3, 0, 1) * 100), "%;",
-                "--lumeo-cs-duration:", F(Num(Duration, 0.55, 0, 5)), "s;",
+                "--lumeo-cs-duration:", F(Num(DurationSeconds, 0.55, 0, 5)), "s;",
                 "--lumeo-cs-ease:", EaseCss, ";",
                 "--lumeo-cs-exit-scale:", F(Num(ExitScale, 1.08, 1, 3)), ";",
                 "--lumeo-cs-exit-blur:", F(Num(ExitBlur, 8, 0, 40)), "px;",
@@ -341,7 +345,7 @@
 
     private void ScheduleClear()
     {
-        var delay = (int)((Num(Duration, 0.55, 0, 5) + EffectiveVisible * Num(Stagger, 0.03, 0, 0.5)) * 1000) + 60;
+        var delay = (int)((Num(DurationSeconds, 0.55, 0, 5) + EffectiveVisible * Num(Stagger, 0.03, 0, 0.5)) * 1000) + 60;
         var token = _cts.Token;
         _ = Task.Run(async () =>
         {

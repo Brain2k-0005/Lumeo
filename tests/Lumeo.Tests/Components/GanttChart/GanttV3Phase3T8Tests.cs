@@ -420,7 +420,7 @@ public class GanttV3Phase3T8Tests : IAsyncLifetime
         // ever be cloned into, so it costs nothing to omit it entirely.
         var cut = _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, Fixture())
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.DragGhostTemplate, (Microsoft.AspNetCore.Components.RenderFragment<L.GanttTask>)(t => b => b.AddMarkupContent(0, "<span>x</span>"))));
 
         Assert.Empty(cut.FindAll("[data-gantt-ghost-template]"));
@@ -480,7 +480,7 @@ public class GanttV3Phase3T8Tests : IAsyncLifetime
     {
         _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, Fixture())
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.BarContextMenu, (Microsoft.AspNetCore.Components.RenderFragment<L.GanttTask>)(t => b => b.AddMarkupContent(0, "<span>x</span>"))));
 
         Assert.Equal(1, _interop.GanttV3RegisterBarContextMenuCallCount);

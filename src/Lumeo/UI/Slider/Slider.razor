@@ -59,7 +59,7 @@
         </div>
     </div>
 }
-else if (IsRange)
+else if (Range)
 {
     <div class="@CssClass" data-orientation="@OrientationData" data-disabled="@DisabledData" @attributes="AdditionalAttributes">
         <div class="relative w-full">
@@ -209,16 +209,20 @@ else
     // readers in non-English locales announce a meaningful label.
     private string? EndAriaLabel => string.IsNullOrEmpty(AriaLabel) ? null : $"{AriaLabel} ({L["Slider.End"]})";
 
-    /// <summary>The current value (single-thumb mode), or the start-thumb value when <see cref="IsRange"/> is true.</summary>
+    /// <summary>The current value (single-thumb mode), or the start-thumb value when <see cref="Range"/> is true.</summary>
     [Parameter] public double Value { get; set; }
 
     /// <summary>Two-way callback for <see cref="Value"/>.</summary>
     [Parameter] public EventCallback<double> ValueChanged { get; set; }
 
     /// <summary>Renders two thumbs (a range slider) instead of one. Default <c>false</c>.</summary>
-    [Parameter] public bool IsRange { get; set; }
+    [Parameter] public bool Range { get; set; }
 
-    /// <summary>The end-thumb value. Only meaningful when <see cref="IsRange"/> is true.</summary>
+    /// <summary>Legacy alias for <see cref="Range"/>.</summary>
+    [Obsolete("Use Range instead. IsRange will be removed in 7.0.")]
+    [Parameter] public bool IsRange { get => Range; set => Range = value; }
+
+    /// <summary>The end-thumb value. Only meaningful when <see cref="Range"/> is true.</summary>
     [Parameter] public double ValueEnd { get; set; }
 
     /// <summary>Two-way callback for <see cref="ValueEnd"/>.</summary>
@@ -228,7 +232,7 @@ else
     /// <see cref="Step"/> units (so the absolute gap is <c>MinStepsBetweenThumbs * Step</c>).
     /// Mirrors Radix's <c>minStepsBetweenThumbs</c>. The default of <c>0</c> lets the
     /// thumbs meet but — unlike before — they can no longer cross past each other.
-    /// Only meaningful when <see cref="IsRange"/> is true.
+    /// Only meaningful when <see cref="Range"/> is true.
     /// </summary>
     [Parameter] public int MinStepsBetweenThumbs { get; set; }
 
@@ -250,7 +254,7 @@ else
     /// Accessible name exposed via <c>aria-label</c> on the underlying range input.
     /// Required for WCAG compliance when the slider is not visually labelled by
     /// adjacent text connected via <c>for</c>/<c>htmlFor</c>. For range sliders
-    /// (<see cref="IsRange"/>=true) the end handle's aria-label is automatically
+    /// (<see cref="Range"/>=true) the end handle's aria-label is automatically
     /// suffixed with "(end)".
     /// </summary>
     [Parameter] public string? AriaLabel { get; set; }
@@ -383,7 +387,7 @@ else
     {
         // The elements persist across renders while in range mode, so (re)register only when the
         // mode flips (switching branches creates fresh elements under the same ids).
-        var wantRange = IsRange && !string.Equals(Orientation, "Vertical", StringComparison.Ordinal);
+        var wantRange = Range && !string.Equals(Orientation, "Vertical", StringComparison.Ordinal);
         if (wantRange == _rangeRegistered || _disposed) return;
         _rangeRegistered = wantRange;
         try

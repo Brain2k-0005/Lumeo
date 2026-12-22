@@ -133,7 +133,7 @@ public class FlowCanvasClipboardTests : FlowCanvasTestBase
     [Fact]
     public void Readonly_Blocks_Paste()
     {
-        var (cut, currentNodes) = RenderBound(ThreeNodes(), p => p.Add(c => c.Readonly, true));
+        var (cut, currentNodes) = RenderBound(ThreeNodes(), p => p.Add(c => c.ReadOnly, true));
         cut.Find("[data-flow-node='a']").Click();
         cut.Find("[data-slot='flow-pane']").KeyDown(new KeyboardEventArgs { Key = "d", CtrlKey = true });
         Assert.Equal(3, currentNodes().Count);

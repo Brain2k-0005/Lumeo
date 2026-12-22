@@ -313,7 +313,7 @@ public class MorphingDockTests : IAsyncLifetime
     public void OnOpenChange_Fires_On_Open_And_Close_But_Not_When_Switching()
     {
         var events = new List<bool>();
-        var cut = Render(p => p.Add(c => c.OnOpenChange, EventCallback.Factory.Create<bool>(this, events.Add)));
+        var cut = Render(p => p.Add(c => c.OnOpenChanged, EventCallback.Factory.Create<bool>(this, events.Add)));
         cut.FindAll(".lumeo-mdock-btn")[0].Click();
         cut.FindAll(".lumeo-mdock-btn")[1].Click();
         cut.FindAll(".lumeo-mdock-btn")[2].Click();
@@ -340,7 +340,7 @@ public class MorphingDockTests : IAsyncLifetime
     public void Escape_On_A_Collapsed_Dock_Does_Nothing()
     {
         var events = 0;
-        var cut = Render(p => p.Add(c => c.OnOpenChange, EventCallback.Factory.Create<bool>(this, _ => events++)));
+        var cut = Render(p => p.Add(c => c.OnOpenChanged, EventCallback.Factory.Create<bool>(this, _ => events++)));
         cut.Find("[data-slot='morphing-dock']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
         Assert.Equal(0, events);
     }

@@ -53,7 +53,7 @@
     {
         <span class="inline-flex shrink-0">@TrailingContent</span>
     }
-    @if (IsClosable)
+    @if (Closable)
     {
         <span class="ms-1 inline-flex items-center justify-center rounded-sm cursor-pointer opacity-70 hover:opacity-100 transition-opacity h-11 w-11 -my-2 sm:h-4 sm:w-4 sm:my-0 focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-offset-1"
               @onclick="HandleClose" @onclick:stopPropagation="true"
@@ -90,7 +90,11 @@
     [Parameter, EditorRequired] public string Value { get; set; } = "";
 
     /// <summary>When <c>true</c>, renders an X affordance that raises <see cref="OnClose"/> (also reachable via the Delete key).</summary>
-    [Parameter] public bool IsClosable { get; set; }
+    [Parameter] public bool Closable { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Closable"/>.</summary>
+    [Obsolete("Use Closable instead. IsClosable will be removed in 7.0.")]
+    [Parameter] public bool IsClosable { get => Closable; set => Closable = value; }
 
     /// <summary>When <c>true</c>, the tab cannot be activated, is skipped by arrow-key navigation, and renders with reduced opacity.</summary>
     [Parameter] public bool Disabled { get; set; }
@@ -344,7 +348,7 @@
         // WAI-ARIA tabs: Delete closes a closable tab from the keyboard (the
         // visual close affordance is a non-focusable span — nesting a real
         // button inside the tab button would be invalid HTML).
-        if (e.Key == "Delete" && IsClosable)
+        if (e.Key == "Delete" && Closable)
         {
             // Capture the focus target BEFORE closing: this tab's button is about to
             // vanish, so move focus to the next enabled tab (or the previous if this

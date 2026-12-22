@@ -312,7 +312,7 @@ public class EnvelopePartsTests : IAsyncLifetime
             .Add(x => x.CardVariant, Lumeo.Envelope.EnvelopeCardVariant.Ivory)
             .Add(x => x.Label, "Journey")
             .Add(x => x.Class, "mine")
-            .Add(x => x.OnOpenChange, EventCallback.Factory.Create<bool>(this, v => changes.Add(v))));
+            .Add(x => x.OnOpenChanged, EventCallback.Factory.Create<bool>(this, v => changes.Add(v))));
 
         var button = cut.Find("button");
         Assert.Equal("auto-flip", button.GetAttribute("data-mode"));

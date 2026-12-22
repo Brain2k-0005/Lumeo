@@ -43,7 +43,7 @@ public class SliderRangeNativeBoundsTests : IAsyncLifetime
     private IRenderedComponent<L.Slider> Range(double value, double end, int minSteps = 0, double step = 1,
         Action<double>? onStart = null, Action<double>? onEnd = null)
         => _ctx.Render<L.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Min, 0d)
             .Add(s => s.Max, 100d)
             .Add(s => s.Step, step)
@@ -172,7 +172,7 @@ public class SliderRangeNativeBoundsTests : IAsyncLifetime
     public void Range_ticks_use_the_same_half_thumb_inset_as_the_bar()
     {
         var cut = _ctx.Render<L.Slider>(p => p
-            .Add(s => s.IsRange, true).Add(s => s.Value, 20d).Add(s => s.ValueEnd, 60d)
+            .Add(s => s.Range, true).Add(s => s.Value, 20d).Add(s => s.ValueEnd, 60d)
             .Add(s => s.ShowTicks, true).Add(s => s.Marks, new List<double> { 0, 50, 100 }));
 
         var styles = cut.FindAll("div.absolute.flex-col").Select(d => d.GetAttribute("style")!).ToList();

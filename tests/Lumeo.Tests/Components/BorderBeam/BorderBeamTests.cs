@@ -72,7 +72,7 @@ public class BorderBeamTests : IAsyncLifetime
     public void DurationMs_Applies_To_Variable()
     {
         var cut = _ctx.Render<Lumeo.BorderBeam>(p => p
-            .Add(b => b.DurationMs, 5000));
+            .Add(b => b.Duration, 5000));
 
         Assert.Contains("--lumeo-beam-duration: 5000ms", cut.Find("div").GetAttribute("style"));
     }

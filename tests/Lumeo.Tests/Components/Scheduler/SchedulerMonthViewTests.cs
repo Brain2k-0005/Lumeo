@@ -192,7 +192,7 @@ public class SchedulerMonthViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 10, 9, 0), D(2026, 3, 10, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent e) => changed = e));
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent e) => changed = e));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("e1", "2026-03-17"));
 
@@ -208,7 +208,7 @@ public class SchedulerMonthViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 10, 9, 0), D(2026, 3, 10, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => fired = true));
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => fired = true));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("e1", "2026-03-10"));
 
@@ -220,7 +220,7 @@ public class SchedulerMonthViewTests : IAsyncLifetime
     {
         var fired = false;
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => fired = true));
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => fired = true));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("nope", "2026-03-10"));
 
@@ -301,7 +301,7 @@ public class SchedulerMonthViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 10, 9, 0), D(2026, 3, 10, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent e) => changed = e)
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent e) => changed = e)
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext ctx) =>
                 L.SchedulerDropResult.AcceptWith(new L.SchedulerDropAdjustment(Start: ctx.ProposedStart.AddDays(1), End: ctx.ProposedEnd.AddDays(1)))));
 
@@ -322,7 +322,7 @@ public class SchedulerMonthViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 10, 9, 0), D(2026, 3, 10, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent _) => fired = true)
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent _) => fired = true)
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext _) => L.SchedulerDropResult.Reject));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("e1", "2026-03-17"));
@@ -337,7 +337,7 @@ public class SchedulerMonthViewTests : IAsyncLifetime
         var events = new[] { new L.SchedulerEvent("e1", "Standup", D(2026, 3, 10, 9, 0), D(2026, 3, 10, 9, 30)) };
         var cut = _ctx.Render<L.SchedulerMonthView>(p => p
             .Add(c => c.Events, events)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent e) => changed = e)
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent e) => changed = e)
             .Add(c => c.CanDrop, (L.SchedulerEvent _, L.SchedulerScheduleDropContext _) =>
                 L.SchedulerDropResult.AcceptWith(new L.SchedulerDropAdjustment(AllDay: true))));
 

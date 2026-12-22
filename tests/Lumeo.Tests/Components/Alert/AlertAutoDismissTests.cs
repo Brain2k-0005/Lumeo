@@ -24,7 +24,7 @@ public class AlertAutoDismissTests
         var dismissCount = 0;
 
         ctx.Render<Lumeo.Alert>(p => p
-            .Add(x => x.AutoDismissMs, 50)
+            .Add(x => x.AutoDismissDelay, 50)
             .Add(x => x.OnDismiss, EventCallback.Factory.Create(this, () => dismissCount++))
             .AddChildContent("Auto-dismiss test"));
 
@@ -58,7 +58,7 @@ public class AlertAutoDismissTests
             ctx.AddLumeoServices();
 
             ctx.Render<Lumeo.Alert>(p => p
-                .Add(x => x.AutoDismissMs, 50)
+                .Add(x => x.AutoDismissDelay, 50)
                 .AddChildContent("Auto-dismiss test"));
 
             await ctx.DisposeAsync();
@@ -88,7 +88,7 @@ public class AlertAutoDismissTests
         var dismissCount = 0;
 
         var cut = ctx.Render<Lumeo.Alert>(p => p
-            .Add(x => x.AutoDismissMs, 30)
+            .Add(x => x.AutoDismissDelay, 30)
             .Add(x => x.OnDismiss, EventCallback.Factory.Create(this, () => dismissCount++))
             .AddChildContent("Auto-dismiss test"));
 

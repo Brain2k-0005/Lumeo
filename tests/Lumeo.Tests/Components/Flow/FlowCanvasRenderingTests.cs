@@ -163,7 +163,7 @@ public class FlowCanvasRenderingTests : FlowCanvasTestBase
     {
         var cut = Ctx.Render<L.FlowCanvas>(p => p
             .Add(c => c.Nodes, ThreeNodes())
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
         Assert.All(cut.FindAll("[data-flow-node]"), n => Assert.Equal("false", n.GetAttribute("data-draggable")));
         Assert.NotNull(cut.Find("[data-slot='flow-canvas'][data-readonly]"));
     }

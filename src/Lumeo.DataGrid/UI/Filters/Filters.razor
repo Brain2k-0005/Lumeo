@@ -76,7 +76,11 @@
     [Parameter] public EventCallback<FilterQueryChange> OnQueryChanged { get; set; }
 
     /// <summary>A veto point: return false to refuse a change.</summary>
-    [Parameter] public Func<FilterQueryChange, bool>? OnBeforeQueryChange { get; set; }
+    [Parameter] public Func<FilterQueryChange, bool>? OnBeforeQueryChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnBeforeQueryChanged"/>.</summary>
+    [Obsolete("Use OnBeforeQueryChanged instead. OnBeforeQueryChange will be removed in 7.0.")]
+    [Parameter] public Func<FilterQueryChange, bool>? OnBeforeQueryChange { get => OnBeforeQueryChanged; set => OnBeforeQueryChanged = value; }
 
     /// <summary>Every string the bar shows; defaults to the <c>Filters.*</c> keys of the locale catalogue. See <see cref="FilterLabels.FromLocalizer"/>.</summary>
     [Parameter] public FilterLabels? Labels { get; set; }
@@ -202,7 +206,7 @@
     {
         if (ReferenceEquals(next, _ctx.Query)) return false;
         var change = new FilterQueryChange(next, details);
-        if (OnBeforeQueryChange?.Invoke(change) == false) return false;
+        if (OnBeforeQueryChanged?.Invoke(change) == false) return false;
         if (!IsControlled) _internal = next;
         _ctx.Query = next;
         if (QueryChanged.HasDelegate) _ = QueryChanged.InvokeAsync(next);

@@ -62,7 +62,7 @@ public class FlowCanvasKeyboardTests : FlowCanvasTestBase
         var changed = 0;
         var cut = Ctx.Render<L.FlowCanvas>(p => p
             .Add(c => c.Nodes, ThreeNodes())
-            .Add(c => c.Readonly, isReadonly)
+            .Add(c => c.ReadOnly, isReadonly)
             .Add(c => c.NodesDraggable, draggable)
             .Add(c => c.NodesChanged, (IReadOnlyList<L.FlowNode> _) => changed++));
         cut.Find("[data-flow-node='a']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });

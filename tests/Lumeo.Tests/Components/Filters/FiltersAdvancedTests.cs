@@ -179,7 +179,7 @@ public class FiltersAdvancedTests : IAsyncLifetime
     [Fact]
     public void A_Vetoed_Field_Pick_Keeps_The_Row_Pending()
     {
-        var cut = Render(p => p.Add(f => f.OnBeforeQueryChange, (FilterQueryChange c) => c.Details.Reason != FilterChangeReason.Update));
+        var cut = Render(p => p.Add(f => f.OnBeforeQueryChanged, (FilterQueryChange c) => c.Details.Reason != FilterChangeReason.Update));
         cut.Find("[data-slot='filters-advanced-add']").Click();
         Assert.Equal("true", Assert.Single(Rows(cut)).GetAttribute("data-pending"));
 

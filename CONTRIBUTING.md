@@ -155,6 +155,15 @@ Every `.razor` file must include:
 - **State management**: Use `CascadingValue` with context records (`IsFixed="false"` for mutable state).
 - **Two-way binding**: Use `Property` + `PropertyChanged` EventCallback pairs.
 
+### Naming parameters
+
+`tests/Lumeo.Tests/Lint/ParameterNamingTests.cs` enforces these rules:
+
+- Boolean states have no `Is` prefix: `Loading`, `Open`, `Active`, `Collapsed`.
+- A two-way value `X` pairs with `XChanged`. Other events start with `On`, and events that report a change end in `Changed`: `OnOpenChanged`.
+- Times are milliseconds and carry no suffix: `Duration`, `OpenDelay`. A time in seconds ends in `Seconds`: `DurationSeconds`.
+- Write `ReadOnly` and `Autoplay`. Blazor ignores case in parameter names, so a wrong spelling can never be corrected with an alias.
+
 ### Overlay Components
 
 Overlay components (modals, drawers, popovers, etc.) must:
@@ -176,7 +185,7 @@ without learning per-input variations. Concretely:
 - Fire `ValueChanged` on the SAME edit boundary the user expects:
   - **Text-like inputs** (Input, Textarea, NumberInput): on every keystroke
     so live validation works. If debouncing is desirable, expose a
-    `DebounceMs` parameter rather than swallowing keystrokes.
+    `DebounceDelay` parameter rather than swallowing keystrokes.
   - **Picker inputs** (Select, Combobox, DatePicker, ColorPicker): on
     selection commit (item click, date pick, color confirm) — NOT on
     intermediate hover/keyboard navigation.

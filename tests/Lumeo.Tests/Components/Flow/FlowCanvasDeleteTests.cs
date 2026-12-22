@@ -67,7 +67,7 @@ public class FlowCanvasDeleteTests : FlowCanvasTestBase
     public void Readonly_Blocks_Delete_Entirely()
     {
         var (cut, currentNodes, _) = RenderBoundWithEdges(ThreeNodes(), new List<L.FlowEdge>(),
-            p => p.Add(c => c.Readonly, true));
+            p => p.Add(c => c.ReadOnly, true));
         cut.Find("[data-flow-node='a']").Click();
         cut.Find("[data-slot='flow-pane']").KeyDown(new KeyboardEventArgs { Key = "Delete" });
         Assert.Contains(currentNodes(), n => n.Id == "a");

@@ -668,7 +668,7 @@ public class SchedulerEventDialogTests : IAsyncLifetime
             .Add(c => c.InitialDate, start.Date)
             .Add(c => c.Events, new[] { ev, survivor })
             .Add(c => c.BuiltInEventDialog, true)
-            .Add(c => c.OnEventChange, (L.SchedulerEvent e) => reported = e)
+            .Add(c => c.OnEventChanged, (L.SchedulerEvent e) => reported = e)
             .Add(c => c.EventsChanged, (IEnumerable<L.SchedulerEvent> e) => pushed = e));
 
         cut.Find("[data-event-id='e1']").Click();

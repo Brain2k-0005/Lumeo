@@ -59,7 +59,7 @@ public class SliderKeyboardTests : IAsyncLifetime
     public void Range_Variant_Renders_Two_Independent_Tabbable_Thumbs_In_DOM_Order()
     {
         var cut = _ctx.Render<L.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.AriaLabel, "Price")
             .Add(s => s.Value, 20d)
             .Add(s => s.ValueEnd, 80d));

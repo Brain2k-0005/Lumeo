@@ -50,7 +50,7 @@ public class GanttV3ReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => { fired = true; }));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("t1", "move", "2026-01-05", "2026-01-09"));
@@ -67,7 +67,7 @@ public class GanttV3ReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => { fired = true; }));
 
         await cut.InvokeAsync(() => cut.Instance.CommitProgress("t1", 75));
@@ -87,7 +87,7 @@ public class GanttV3ReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.AllowCreate, true)
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => { fired = true; }));
 
@@ -105,7 +105,7 @@ public class GanttV3ReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.OnTaskClick, (L.GanttTask _) => { fired = true; }));
 
         await cut.InvokeAsync(() => cut.Instance.NotifyTaskClick("t1"));
@@ -122,7 +122,7 @@ public class GanttV3ReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, true)
+            .Add(c => c.ReadOnly, true)
             .Add(c => c.CanDrop, (L.GanttTask _, GanttScheduleDropContext _) => { canDropInvoked = true; return false; }));
 
         var result = cut.Instance.ValidateDrop("t1", "move", "2026-01-05", "2026-01-09");
@@ -144,10 +144,10 @@ public class GanttV3ReadonlyGuardTests : IAsyncLifetime
             .Add(c => c.ViewMode, L.GanttViewMode.Day)
             .Add(c => c.RangeStart, D(2026, 1, 1))
             .Add(c => c.RangeEnd, D(2026, 1, 10))
-            .Add(c => c.Readonly, false)
+            .Add(c => c.ReadOnly, false)
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate _) => { fired = true; }));
 
-        cut.Render(p => p.Add(c => c.Readonly, true));
+        cut.Render(p => p.Add(c => c.ReadOnly, true));
 
         await cut.InvokeAsync(() => cut.Instance.CommitDrag("t1", "move", "2026-01-05", "2026-01-09"));
 

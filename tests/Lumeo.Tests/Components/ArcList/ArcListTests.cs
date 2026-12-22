@@ -291,7 +291,7 @@ public class ArcListTests : IAsyncLifetime
             p.Add(c => c.Radius, 99999);
             p.Add(c => c.ItemHeight, 70);
             p.Add(c => c.Autoplay, true);
-            p.Add(c => c.Interval, 0.01);
+            p.Add(c => c.IntervalSeconds, 0.01);
             p.Add(c => c.Loop, false);
             p.Add(c => c.Inertia, 4);
             p.Add(c => c.Active, 3);

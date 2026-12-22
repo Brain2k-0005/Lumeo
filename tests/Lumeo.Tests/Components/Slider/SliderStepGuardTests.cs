@@ -71,7 +71,7 @@ public class SliderStepGuardTests : IAsyncLifetime
         // two range thumbs) — a NaN min/max is non-sensical. The guard clamps Step
         // to 1 first, so MinGap = 2 * 1 = 2 and the bounds stay finite.
         var cut = _ctx.Render<L.Slider>(p => p
-            .Add(s => s.IsRange, true)
+            .Add(s => s.Range, true)
             .Add(s => s.Min, 0d)
             .Add(s => s.Max, 100d)
             .Add(s => s.MinStepsBetweenThumbs, 2)

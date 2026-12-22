@@ -100,7 +100,7 @@
                                    A floor rather than a fixed height because ResolveEventClassNames
                                    may make a pill taller, and that has to push the lane open rather
                                    than spill into the one below (Codex review of PR #429). *@
-                                <Tooltip ShowDelay="400" Class="@FilledLaneClasses">
+                                <Tooltip OpenDelay="400" Class="@FilledLaneClasses">
                                     <TooltipTrigger AsChild="true">
                                         <ChildContentSlot Context="pillSlot">
                                             <button type="button"
@@ -292,7 +292,11 @@
     [Parameter] public EventCallback<SchedulerDateRange> OnDateSelect { get; set; }
 
     /// <summary>Bubbles a PageUp (previous month) keyboard request up to the toolbar's own Prev.</summary>
-    [Parameter] public EventCallback OnRequestPrev { get; set; }
+    [Parameter] public EventCallback OnRequestPrevious { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnRequestPrevious"/>.</summary>
+    [Obsolete("Use OnRequestPrevious instead. OnRequestPrev will be removed in 7.0.")]
+    [Parameter] public EventCallback OnRequestPrev { get => OnRequestPrevious; set => OnRequestPrevious = value; }
 
     /// <summary>Bubbles a PageDown (next month) keyboard request up to the toolbar's own Next.</summary>
     [Parameter] public EventCallback OnRequestNext { get; set; }
@@ -342,7 +346,11 @@
     [Parameter] public IReadOnlyList<DayOfWeek>? BusinessDays { get; set; }
 
     /// <summary>Raised after a day-move drag commits (post-<see cref="CanDrop"/> validation, ghost already removed).</summary>
-    [Parameter] public EventCallback<SchedulerEvent> OnEventChange { get; set; }
+    [Parameter] public EventCallback<SchedulerEvent> OnEventChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnEventChanged"/>.</summary>
+    [Obsolete("Use OnEventChanged instead. OnEventChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<SchedulerEvent> OnEventChange { get => OnEventChanged; set => OnEventChanged = value; }
 
     [Parameter] public string? Class { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
@@ -785,7 +793,7 @@
             case "Home": nextPos = rowStart; break;
             case "End": nextPos = Math.Min(visible.Count - 1, rowStart + cols - 1); break;
             case "PageUp":
-                if (OnRequestPrev.HasDelegate) await OnRequestPrev.InvokeAsync();
+                if (OnRequestPrevious.HasDelegate) await OnRequestPrevious.InvokeAsync();
                 return;
             case "PageDown":
                 if (OnRequestNext.HasDelegate) await OnRequestNext.InvokeAsync();
@@ -1044,7 +1052,7 @@
         // pointer was released, so announcing the proposed date would tell the
         // user something that did not happen.
         //
-        // Gated on OnEventChange (Codex review of this PR, P2): with no handler
+        // Gated on OnEventChanged (Codex review of this PR, P2): with no handler
         // the drag is ghost-only — the real chip snaps back and Events is
         // untouched — so announcing a move would describe something the user
         // can neither see nor keep.
@@ -1053,12 +1061,12 @@
         // not these (Codex review of this PR, P2). Announcing a move for an
         // unchanged event states something that did not happen.
         if (updated.Start == ev.Start && updated.End == ev.End && updated.AllDay == ev.AllDay) return;
-        if (!OnEventChange.HasDelegate) return;
+        if (!OnEventChanged.HasDelegate) return;
         // Announced AFTER the handler completes (Codex review of this PR,
-        // P2): an async OnEventChange that faults — persistence refusing
+        // P2): an async OnEventChanged that faults — persistence refusing
         // the update, say — leaves the JS caller catching a failed
         // CommitDrag while the user has already been told it moved.
-        await OnEventChange.InvokeAsync(updated);
+        await OnEventChanged.InvokeAsync(updated);
         Announce(L["Scheduler.Announce.EventMoved", ev.Title, FormatAnnounceDate(updated.Start)]);
     }
 

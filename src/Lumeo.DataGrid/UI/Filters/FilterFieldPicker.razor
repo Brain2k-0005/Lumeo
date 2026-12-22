@@ -2,12 +2,12 @@
 
 @* The attribute list of the add-filter popover: the current level of the schema with a search
    that reaches every level, a breadcrumb into a branch, and a way back. *@
-<Command data-slot="filter-field-picker" ShouldFilter="false" SearchChanged="OnQueryChange" Class="rounded-md">
+<Command data-slot="filter-field-picker" ShouldFilter="false" SearchChanged="OnQueryChanged" Class="rounded-md">
     <CommandInput id="@SearchId" Placeholder="@Context.Labels.SearchFields" AutoFocus="true" aria-label="@Context.Labels.FieldsLabel" />
     @if (Path.Count > 0 && Query.Length == 0)
     {
         <div data-slot="filter-field-breadcrumb" class="flex items-center gap-1 border-b border-border/40 px-2 py-1 text-xs text-muted-foreground">
-            <button type="button" class="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring" @onclick="() => OnPathChange.InvokeAsync(Array.Empty<string>())">
+            <button type="button" class="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring" @onclick="() => OnPathChanged.InvokeAsync(Array.Empty<string>())">
                 <SvgGlyph Svg="@(LumeoIcons.ChevronLeft)" class="h-3 w-3" />
                 <span>@Context.Labels.Back</span>
             </button>
@@ -83,8 +83,16 @@
     [Parameter] public string? SearchId { get; set; }
     /// <summary>The list in pixels the list may grow to before it scrolls.</summary>
     [Parameter] public int MaxHeight { get; set; } = 260;
-    [Parameter] public EventCallback<IReadOnlyList<string>> OnPathChange { get; set; }
-    [Parameter] public EventCallback<string> OnQueryChange { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnPathChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnPathChanged"/>.</summary>
+    [Obsolete("Use OnPathChanged instead. OnPathChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnPathChange { get => OnPathChanged; set => OnPathChanged = value; }
+    [Parameter] public EventCallback<string> OnQueryChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnQueryChanged"/>.</summary>
+    [Obsolete("Use OnQueryChanged instead. OnQueryChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<string> OnQueryChange { get => OnQueryChanged; set => OnQueryChanged = value; }
     /// <summary>A field was picked, by its path.</summary>
     [Parameter] public EventCallback<IReadOnlyList<string>> OnSelect { get; set; }
 
@@ -92,5 +100,5 @@
     private string ListStyle => $"max-height:{MaxHeight}px";
 
     private Task Pick(FilterField field, IReadOnlyList<string> path)
-        => field.IsBranch ? OnPathChange.InvokeAsync(path) : OnSelect.InvokeAsync(path);
+        => field.IsBranch ? OnPathChanged.InvokeAsync(path) : OnSelect.InvokeAsync(path);
 }

@@ -41,7 +41,7 @@ public class StreamingTextTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.StreamingText>(p => p
             .Add(s => s.Text, "x")
-            .Add(s => s.IsStreaming, true));
+            .Add(s => s.Streaming, true));
 
         Assert.Contains("animate-pulse", cut.Markup);
     }
@@ -51,7 +51,7 @@ public class StreamingTextTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.StreamingText>(p => p
             .Add(s => s.Text, "x")
-            .Add(s => s.IsStreaming, false));
+            .Add(s => s.Streaming, false));
 
         Assert.DoesNotContain("animate-pulse", cut.Markup);
     }
@@ -237,7 +237,7 @@ public class StreamingTextTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.StreamingText>(p => p
             .Add(s => s.Markdown, true)
-            .Add(s => s.IsStreaming, true)
+            .Add(s => s.Streaming, true)
             .Add(s => s.Text, "x"));
 
         Assert.Contains("animate-pulse", cut.Markup);

@@ -162,7 +162,7 @@
         }
     </div>
 
-    @if (IsFilterOpen && Column.Filterable)
+    @if (FilterOpen && Column.Filterable)
     {
         @* Rendered with position:fixed and pinned to the trigger via
            Interop.PositionFixed (JS reads the trigger's getBoundingClientRect
@@ -438,7 +438,11 @@
     [Parameter] public bool HasActiveFilter { get; set; }
 
     /// <summary>Whether this column's filter popover is currently open.</summary>
-    [Parameter] public bool IsFilterOpen { get; set; }
+    [Parameter] public bool FilterOpen { get; set; }
+
+    /// <summary>Legacy alias for <see cref="FilterOpen"/>.</summary>
+    [Obsolete("Use FilterOpen instead. IsFilterOpen will be removed in 7.0.")]
+    [Parameter] public bool IsFilterOpen { get => FilterOpen; set => FilterOpen = value; }
 
     /// <summary>Enables drag-to-reorder on this header cell (still gated per-column
     /// by <c>Column.Reorderable</c>).</summary>
@@ -950,7 +954,7 @@
 
         if (!Column.Filterable) return;
 
-        if (IsFilterOpen && !_filterPositionRegistered)
+        if (FilterOpen && !_filterPositionRegistered)
         {
             // Pin the filter content (position:fixed) to the trigger button's
             // viewport rect. The "start" align + "bottom" side mirror the
@@ -969,7 +973,7 @@
             });
             _filterPositionRegistered = true;
         }
-        else if (!IsFilterOpen && _filterPositionRegistered)
+        else if (!FilterOpen && _filterPositionRegistered)
         {
             await CleanupFilterPosition();
         }

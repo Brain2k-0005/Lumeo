@@ -112,7 +112,11 @@
     [Parameter] public Func<object?, Task<string?>>? AsyncValidator { get; set; }
 
     /// <summary>Debounce window in ms. 0 disables debouncing.</summary>
-    [Parameter] public int AsyncValidationDebounceMs { get; set; } = 0;
+    [Parameter] public int AsyncValidationDelay { get; set; } = 0;
+
+    /// <summary>Legacy alias for <see cref="AsyncValidationDelay"/>.</summary>
+    [Obsolete("Use AsyncValidationDelay instead. AsyncValidationDebounceMs will be removed in 7.0.")]
+    [Parameter] public int AsyncValidationDebounceMs { get => AsyncValidationDelay; set => AsyncValidationDelay = value; }
 
     /// <summary>When async validation runs. Defaults to <see cref="AsyncValidationTrigger.OnBlur"/>.</summary>
     [Parameter] public AsyncValidationTrigger AsyncValidateOn { get; set; } = AsyncValidationTrigger.OnBlur;
@@ -177,14 +181,14 @@
     protected override async Task OnParametersSetAsync()
     {
         // Re-create the debouncer if the window changed.
-        if (_lastDebounceMs != AsyncValidationDebounceMs)
+        if (_lastDebounceMs != AsyncValidationDelay)
         {
             _debouncer?.Dispose();
-            _debouncer = AsyncValidationDebounceMs > 0
-                ? new DebouncedValue<object?>(AsyncValidationDebounceMs)
+            _debouncer = AsyncValidationDelay > 0
+                ? new DebouncedValue<object?>(AsyncValidationDelay)
                 : null;
             _debouncer?.OnChanged(RunValidationAsync);
-            _lastDebounceMs = AsyncValidationDebounceMs;
+            _lastDebounceMs = AsyncValidationDelay;
         }
 
         // Detect value changes for OnChange trigger. Skip the first parameter-set

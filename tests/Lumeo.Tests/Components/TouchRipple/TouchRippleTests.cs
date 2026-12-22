@@ -121,7 +121,7 @@ public class TouchRippleTests : IAsyncLifetime
     [Fact]
     public void Negative_DurationMs_Clamps_Css_Duration_Var_To_Zero()
     {
-        var cut = _ctx.Render<Lumeo.TouchRipple>(p => p.Add(x => x.DurationMs, -100));
+        var cut = _ctx.Render<Lumeo.TouchRipple>(p => p.Add(x => x.Duration, -100));
 
         var style = cut.Find("div").GetAttribute("style") ?? string.Empty;
         Assert.Contains("--ripple-duration: 0ms", style);
@@ -137,7 +137,7 @@ public class TouchRippleTests : IAsyncLifetime
     [Fact]
     public async Task Negative_DurationMs_Removes_Ripple_Without_Leaking()
     {
-        var cut = _ctx.Render<Lumeo.TouchRipple>(p => p.Add(x => x.DurationMs, -100));
+        var cut = _ctx.Render<Lumeo.TouchRipple>(p => p.Add(x => x.Duration, -100));
 
         await cut.Find("div").PointerDownAsync(new PointerEventArgs { ClientX = 5, ClientY = 5 });
 

@@ -101,7 +101,7 @@ public class TimelineActiveIndexTests : IAsyncLifetime
             .AddChildContent<Lumeo.TimelineItem>(i =>
             {
                 i.Add(x => x.Title, "A");
-                i.Add(x => x.IsActive, true);
+                i.Add(x => x.Active, true);
             }));
 
         Assert.Contains("lumeo-steps-pulse", cut.Markup);

@@ -1,3 +1,96 @@
+# Migrating to Lumeo 6.0
+
+## Overview
+
+Two things need your attention: the old `Gantt` component is gone, and three parameters changed their upper and lower case. Everything else keeps compiling. Parameters with a new name still accept the old one until 7.0; the compiler shows a CS0618 warning that names the replacement.
+
+If your build treats warnings as errors, rename the parameters in the table below first, or allow CS0618 for the time being.
+
+## Breaking changes
+
+### 1. `Readonly` is now `ReadOnly`, and `AutoPlay` is now `Autoplay`
+
+Blazor ignores case in parameter names, so the old spelling cannot stay next to the new one. **Search your `.razor` files for these; the compiler does not report the old spelling in markup.** `Readonly="true"` then fails when the page renders, with "Unable to set property".
+
+| Old | New | Components |
+|---|---|---|
+| `Readonly` | `ReadOnly` | `FlowCanvas`, `GanttChart`, `GanttBar`, `GanttSettingsMenu`, `GanttTimeline`, `GanttTree` |
+| `ReadonlyChanged` | `ReadOnlyChanged` | `GanttSettingsMenu` (`@bind-ReadOnly`) |
+| `AutoPlay` | `Autoplay` | `VideoEmbed` |
+
+### 2. `Gantt` is removed
+
+<!--GANTT-->
+
+## Renamed parameters (old names work until 7.0)
+
+| Old | New | Components |
+|---|---|---|
+| `AsyncValidationDebounceMs` | `AsyncValidationDelay` | `FormField` |
+| `AutoDismissMs` | `AutoDismissDelay` | `Alert` |
+| `DebounceMs` | `DebounceDelay` | `Combobox` |
+| `DelayDuration` | `OpenDelay` | `NavigationMenu` |
+| `DelayMs` | `Delay` | `AnimatedBeam`, `BlurFade` |
+| `Duration` | `DurationSeconds` | `ClickStack`, `OrbitingIcons`, `TestimonialMarquee`, `TextPath` |
+| `DurationMs` | `Duration` | `AnimatedBeam`, `BlurFade`, `BorderBeam`, `NumberTicker`, `ReasoningDisplay`, `ToolCallCard`, `TouchRipple` |
+| `HideDelay` | `CloseDelay` | `Tooltip` |
+| `Interval` | `IntervalSeconds` | `ArcList` |
+| `IsActive` | `Active` | `BottomNavItem`, `NavigationMenuLink`, `PaginationItem`, `SidebarMenuButton`, `SidebarMenuSubButton`, `TimelineItem` |
+| `IsClosable` | `Closable` | `TabsTrigger` |
+| `IsCollapsed` | `Collapsed` | `SidebarProvider` |
+| `IsCollapsedChanged` | `CollapsedChanged` | `SidebarProvider` |
+| `IsDestructive` | `Destructive` | `ConfirmButton`, `PopConfirm` |
+| `IsDismissible` | `Dismissible` | `Alert` |
+| `IsDot` | `Dot` | `Badge` |
+| `IsEmpty` | `Empty` | `AgentMessageList` |
+| `IsExpanded` | `Expanded` | `DataGrid`, `DataGridGroupRow`, `DataGridToolbar` |
+| `IsExpandedChanged` | `ExpandedChanged` | `DataGrid` |
+| `IsFilterOpen` | `FilterOpen` | `DataGridHeaderCell` |
+| `IsIndeterminate` | `Indeterminate` | `Checkbox`, `Progress` |
+| `IsIndeterminateChanged` | `IndeterminateChanged` | `Checkbox` |
+| `IsLoading` | `Loading` | `AlertDialogAction`, `Button`, `Chart`, `ConfirmButton`, `DataGrid`, `DataTable`, `PromptInput`, `Select`, all typed charts |
+| `IsMultiple` | `Multiple` | `Calendar` |
+| `IsOpen` | `Open` | `MapPopup` |
+| `IsOpenChanged` | `OpenChanged` | `MapPopup` |
+| `IsRange` | `Range` | `Calendar`, `Slider` |
+| `IsRemovable` | `Removable` | `Badge` |
+| `IsSearchLoading` | `SearchLoading` | `Combobox` |
+| `IsStreaming` | `Streaming` | `AgentMessage`, `ReasoningDisplay`, `StreamingText` |
+| `LongPressMs` | `LongPressDelay` | `ContextMenuTrigger` |
+| `OnActiveChange` | `OnActiveChanged` | `FanHover` |
+| `OnBeforeQueryChange` | `OnBeforeQueryChanged` | `Filters` |
+| `OnCellsChange` | `OnCellsChanged` | `Spreadsheet` |
+| `OnDateChange` | `OnDateChanged` | `GanttChart` |
+| `OnEventChange` | `OnEventChanged` | `Scheduler`, `SchedulerMonthView`, `SchedulerTimeGridView` |
+| `OnOpenChange` | `OnOpenChanged` | `Envelope`, `EnvelopeDesign`, `FolderFloat`, `MorphingDock` |
+| `OnPathChange` | `OnPathChanged` | `FilterFieldPicker` |
+| `OnPhraseChange` | `OnPhraseChanged` | `SplitFlapText` |
+| `OnPositionChange` | `OnPositionChanged` | `FocusLens` |
+| `OnPrev` | `OnPrevious` | `SchedulerToolbar` |
+| `OnProgressChange` | `OnProgressChanged` | `GanttChart` |
+| `OnQueryChange` | `OnQueryChanged` | `FilterFieldPicker`, `FilterMenu` |
+| `OnRequestPrev` | `OnRequestPrevious` | `SchedulerMonthView`, `SchedulerTimeGridView` |
+| `OnRowSelectionChange` | `OnRowSelectionChanged` | `GanttTree` |
+| `OnSearchAsync` | `OnSearch` | `Combobox` |
+| `OnSelectionChange` | `OnSelectionChanged` | `FilterMenu`, `Spreadsheet` |
+| `PhantomCycleMs` | `PhantomCycleDuration` | `Chart`, all typed charts |
+| `PulseDuration` | `PulseDurationSeconds` | `CenterFlow` |
+| `PulseInterval` | `PulseIntervalSeconds` | `CenterFlow` |
+| `ShowDelay` | `OpenDelay` | `Tooltip` |
+
+`IsOpen` and `IsOpenChanged` were already deprecated in favour of `Open` and `OpenChanged` on `AlertDialog`, `Collapsible`, `ColorPicker`, `Combobox`, `ContextMenu`, `Dialog`, `Drawer`, `DropdownMenu`, `HoverCard`, `NavigationMenuHamburger`, `NavigationMenuMobile`, `Popover`, `Select`, `Sheet`, `Tour`. They also stay until 7.0.
+
+The rules behind the new names:
+
+- Boolean states have no `Is` prefix: `Loading`, `Open`, `Active`.
+- Events that report a change end in `Changed`: `OnOpenChanged`.
+- Times are milliseconds and carry no suffix (`Duration`, `Delay`). Times in seconds end in `Seconds` (`DurationSeconds`).
+- A hover delay is `OpenDelay` or `CloseDelay`.
+
+Only component parameters were renamed. Classes such as `TreeViewItem`, `OrgNode` and `AlertDialogOptions` keep their property names.
+
+---
+
 # Migrating to Lumeo 4.0
 
 ## Overview

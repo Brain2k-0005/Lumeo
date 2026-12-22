@@ -40,7 +40,7 @@ public class BadgeAnimatedTests : IAsyncLifetime
     {
         var cut = _ctx.Render<Lumeo.Badge>(p => p
             .Add(b => b.Animated, true)
-            .Add(b => b.IsDot, true));
+            .Add(b => b.Dot, true));
 
         var cls = cut.Find("div").GetAttribute("class") ?? "";
         Assert.Contains("lumeo-badge-animated", cls);

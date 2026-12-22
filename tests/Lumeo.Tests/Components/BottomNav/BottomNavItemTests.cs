@@ -60,7 +60,7 @@ public class BottomNavItemTests : IAsyncLifetime
     public void IsActive_True_Sets_AriaCurrent_Page()
     {
         var cut = _ctx.Render<Lumeo.BottomNavItem>(p => p
-            .Add(i => i.IsActive, true)
+            .Add(i => i.Active, true)
             .Add(i => i.Label, "Home"));
 
         Assert.Equal("page", cut.Find("button").GetAttribute("aria-current"));
@@ -70,7 +70,7 @@ public class BottomNavItemTests : IAsyncLifetime
     public void IsActive_False_Has_No_AriaCurrent()
     {
         var cut = _ctx.Render<Lumeo.BottomNavItem>(p => p
-            .Add(i => i.IsActive, false)
+            .Add(i => i.Active, false)
             .Add(i => i.Label, "Home"));
 
         Assert.Null(cut.Find("button").GetAttribute("aria-current"));

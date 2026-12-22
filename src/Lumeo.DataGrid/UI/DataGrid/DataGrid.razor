@@ -35,7 +35,7 @@
         TotalCount: FilteredRowCount,
         SelectionMode: SelectionMode,
         EditMode: EditMode,
-        IsLoading: IsLoading || (_serverService?.IsLoading ?? false),
+        IsLoading: Loading || (_serverService?.IsLoading ?? false),
         RowReorderable: RowReorderable,
         RowReorderPointerActive: RowReorderPointerActive,
         RowTokenAt: RowTokenAt,
@@ -167,7 +167,7 @@
                              LayoutStorageKey="LayoutStorageKey"
                              OnError="OnError"
                              Expandable="Expandable"
-                             IsExpanded="_isExpanded"
+                             Expanded="_isExpanded"
                              OnToggleExpanded="ToggleExpanded"
                              ShowSearch="ShowSearch"
                              ShowColumnChooser="ShowColumnChooser"
@@ -496,7 +496,7 @@
             </div>
         }
 
-        @if (ShowPagination && !IsLoading && !_useServerVirtualization)
+        @if (ShowPagination && !Loading && !_useServerVirtualization)
         {
             <DataGridPagination TItem="TItem"
                                 PageChanged="HandlePageChanged"
@@ -848,11 +848,19 @@
     /// for programmatic control, or leave unbound to let the grid manage
     /// its own state via the toolbar button.
     /// </summary>
-    [Parameter] public bool IsExpanded { get; set; }
+    [Parameter] public bool Expanded { get; set; }
 
-    /// <summary>Fires when <see cref="IsExpanded"/> changes (fullscreen entered/exited),
+    /// <summary>Legacy alias for <see cref="Expanded"/>.</summary>
+    [Obsolete("Use Expanded instead. IsExpanded will be removed in 7.0.")]
+    [Parameter] public bool IsExpanded { get => Expanded; set => Expanded = value; }
+
+    /// <summary>Fires when <see cref="Expanded"/> changes (fullscreen entered/exited),
     /// for two-way binding via <c>@bind-IsExpanded</c>.</summary>
-    [Parameter] public EventCallback<bool> IsExpandedChanged { get; set; }
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="ExpandedChanged"/>.</summary>
+    [Obsolete("Use ExpandedChanged instead. IsExpandedChanged will be removed in 7.0.")]
+    [Parameter] public EventCallback<bool> IsExpandedChanged { get => ExpandedChanged; set => ExpandedChanged = value; }
 
     /// <summary>
     /// Optional title shown in the fullscreen header bar. Defaults to "Data Grid".
@@ -914,7 +922,11 @@
 
     /// <summary>Shows the grid's loading state (skeleton rows, pagination hidden).
     /// Also true automatically while an internal server request is in flight.</summary>
-    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
 
     // --- Virtualised server mode (infinite-scroll, window-fetched) ---
     /// <summary>
@@ -2255,13 +2267,13 @@
         }
         _lastServerModeParam = ServerMode;
 
-        // Sync IsExpanded parameter with internal state (allow external binding to drive it)
-        if (IsExpanded != _lastIsExpandedParam)
+        // Sync Expanded parameter with internal state (allow external binding to drive it)
+        if (Expanded != _lastIsExpandedParam)
         {
-            _lastIsExpandedParam = IsExpanded;
-            if (_isExpanded != IsExpanded)
+            _lastIsExpandedParam = Expanded;
+            if (_isExpanded != Expanded)
             {
-                _isExpanded = IsExpanded;
+                _isExpanded = Expanded;
                 if (_isExpanded)
                 {
                     _fullscreenNeedsFocus = true;
@@ -2695,7 +2707,7 @@
     {
         _isExpanded = !_isExpanded;
         _lastIsExpandedParam = _isExpanded;
-        IsExpanded = _isExpanded;
+        Expanded = _isExpanded;
 
         if (_isExpanded)
         {
@@ -2709,11 +2721,11 @@
             try { await Interop.SetHtmlClass("lumeo-fullscreen-active", false); } catch { /* best-effort */ }
         }
 
-        if (IsExpandedChanged.HasDelegate)
-            await IsExpandedChanged.InvokeAsync(_isExpanded);
+        if (ExpandedChanged.HasDelegate)
+            await ExpandedChanged.InvokeAsync(_isExpanded);
 
         // Rebuild the cascading toolbar context so DataGridToolbarFullscreen sees the updated
-        // IsExpanded and swaps its Maximize2/Minimize2 icon. Without this, the context was
+        // Expanded and swaps its Maximize2/Minimize2 icon. Without this, the context was
         // only refreshed on parameter changes and the fullscreen icon stayed stale.
         PopulateToolbarContext();
         StateHasChanged();

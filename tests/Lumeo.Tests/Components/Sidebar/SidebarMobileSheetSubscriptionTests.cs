@@ -55,7 +55,7 @@ public class SidebarMobileSheetSubscriptionTests : IAsyncLifetime
         {
             p.Add(s => s.MobileSheet, mobileSheet);
             p.Add(s => s.Variant, L.SidebarProvider.SidebarVariant.Push);
-            p.Add(s => s.IsCollapsed, false); // expanded -> open sheet shows scrim
+            p.Add(s => s.Collapsed, false); // expanded -> open sheet shows scrim
             p.Add(s => s.ChildContent, (RenderFragment)(b =>
             {
                 b.OpenComponent<L.SidebarComponent>(0);

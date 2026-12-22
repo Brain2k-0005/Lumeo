@@ -22,7 +22,7 @@ public class SidebarShadcnMembersTests : IAsyncLifetime
 
     private IRenderedComponent<L.SidebarProvider> RenderInProvider(RenderFragment body, bool collapsed = false) =>
         _ctx.Render<L.SidebarProvider>(p => p
-            .Add(s => s.IsCollapsed, collapsed)
+            .Add(s => s.Collapsed, collapsed)
             .Add(s => s.Variant, L.SidebarProvider.SidebarVariant.Icon)
             .AddChildContent(body));
 
@@ -43,7 +43,7 @@ public class SidebarShadcnMembersTests : IAsyncLifetime
     [Fact]
     public void MenuButton_With_Href_Is_A_Link()
     {
-        var cut = _ctx.Render<L.SidebarMenuButton>(p => p.Add(b => b.Href, "/x").Add(b => b.IsActive, true).AddChildContent("Home"));
+        var cut = _ctx.Render<L.SidebarMenuButton>(p => p.Add(b => b.Href, "/x").Add(b => b.Active, true).AddChildContent("Home"));
         var a = cut.Find("a");
 
         Assert.Equal("/x", a.GetAttribute("href"));
@@ -100,7 +100,7 @@ public class SidebarShadcnMembersTests : IAsyncLifetime
     {
         var cut = _ctx.Render<L.SidebarMenuSubButton>(p => p
             .Add(b => b.Size, L.SidebarMenuSubButton.SubSize.Sm)
-            .Add(b => b.IsActive, true)
+            .Add(b => b.Active, true)
             .AddChildContent("x"));
         var btn = cut.Find("button");
 

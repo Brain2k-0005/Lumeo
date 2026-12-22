@@ -133,8 +133,8 @@ public class AlertTests : IAsyncLifetime
     {
         int dismissCount = 0;
         var cut = _ctx.Render<Lumeo.Alert>(p => p
-            .Add(x => x.IsDismissible, true)
-            .Add(x => x.AutoDismissMs, 5000)
+            .Add(x => x.Dismissible, true)
+            .Add(x => x.AutoDismissDelay, 5000)
             .Add(x => x.Title, "Test")
             .Add(x => x.OnDismiss, EventCallback.Factory.Create(this, () => dismissCount++)));
 
@@ -152,7 +152,7 @@ public class AlertTests : IAsyncLifetime
     {
         int dismissCount = 0;
         var cut = _ctx.Render<Lumeo.Alert>(p => p
-            .Add(x => x.IsDismissible, true)
+            .Add(x => x.Dismissible, true)
             .Add(x => x.Title, "Test")
             .Add(x => x.OnDismiss, EventCallback.Factory.Create(this, () => dismissCount++)));
 

@@ -24,7 +24,7 @@
 </div>
 
 @code {
-    /// <summary>The selected day in single-selection mode. Ignored when <see cref="IsRange"/> or <see cref="IsMultiple"/> is set. Pair with <see cref="ValueChanged"/> for two-way binding.</summary>
+    /// <summary>The selected day in single-selection mode. Ignored when <see cref="Range"/> or <see cref="Multiple"/> is set. Pair with <see cref="ValueChanged"/> for two-way binding.</summary>
     [Parameter] public DateOnly? Value { get; set; }
 
     /// <summary>Raised after a day is selected in single-selection mode.</summary>
@@ -37,7 +37,11 @@
     [Parameter] public DateOnly? MaxDate { get; set; }
 
     /// <summary>When true, the grid selects a start/end range instead of a single day. Takes precedence over <see cref="Value"/> selection.</summary>
-    [Parameter] public bool IsRange { get; set; }
+    [Parameter] public bool Range { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Range"/>.</summary>
+    [Obsolete("Use Range instead. IsRange will be removed in 7.0.")]
+    [Parameter] public bool IsRange { get => Range; set => Range = value; }
 
     /// <summary>The range's start day in range-selection mode. Pair with <see cref="RangeStartChanged"/> for two-way binding.</summary>
     [Parameter] public DateOnly? RangeStart { get; set; }
@@ -53,12 +57,16 @@
     /// <summary>When true the grid selects a set of independent days: clicking a
     /// day (or Enter/Space on it) toggles it in/out of <see cref="Values"/>.
     /// Takes precedence over single <see cref="Value"/> selection; ignored when
-    /// <see cref="IsRange"/> is set.</summary>
-    [Parameter] public bool IsMultiple { get; set; }
+    /// <see cref="Range"/> is set.</summary>
+    [Parameter] public bool Multiple { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Multiple"/>.</summary>
+    [Obsolete("Use Multiple instead. IsMultiple will be removed in 7.0.")]
+    [Parameter] public bool IsMultiple { get => Multiple; set => Multiple = value; }
     /// <summary>The selected days in multiple-selection mode. Pair with
     /// <see cref="ValuesChanged"/> for two-way binding.</summary>
     [Parameter] public List<DateOnly>? Values { get; set; }
-    /// <summary>Raised when the selected set changes in multiple-selection mode (<see cref="IsMultiple"/>).</summary>
+    /// <summary>Raised when the selected set changes in multiple-selection mode (<see cref="Multiple"/>).</summary>
     [Parameter] public EventCallback<List<DateOnly>?> ValuesChanged { get; set; }
 
     /// <summary>Number of month panels rendered side by side. Defaults to <c>1</c>.</summary>
@@ -217,8 +225,8 @@
     // multiple mode the earliest selected day, in range mode the start, else
     // the single Value.
     private DateOnly? CurrentAnchor =>
-        IsMultiple ? (Values is { Count: > 0 } ? Values.Min() : null)
-        : IsRange ? RangeStart
+        Multiple ? (Values is { Count: > 0 } ? Values.Min() : null)
+        : Range ? RangeStart
         : Value;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -385,7 +393,7 @@
     //   _hoverDate carries the preview) extends the bar dynamically.
     private string RangeBarClasses(DateOnly day, DateOnly monthDate, int col)
     {
-        if (!IsRange) return "";
+        if (!Range) return "";
 
         var effectiveEnd = RangeEnd ?? (RangeStart.HasValue && _hoverDate.HasValue ? _hoverDate : null);
         var rangeFrom = RangeStart;
@@ -414,7 +422,7 @@
     private RenderFragment RenderDay(DateOnly d, DateOnly monthDate, RenderFragment? badge, IReadOnlyDictionary<string, object>? slotAttrs) =>
         @<button type="button" id="@DayId(monthDate, d)" tabindex="@DayTabIndex(d, monthDate)"
                  aria-label="@DayAriaLabel(d)"
-                 aria-pressed="@(IsMultiple ? ((Values?.Contains(d) ?? false) ? "true" : "false") : null)"
+                 aria-pressed="@(Multiple ? ((Values?.Contains(d) ?? false) ? "true" : "false") : null)"
                  class="@DayClasses(d, monthDate)" disabled="@IsDisabled(d)"
                  @attributes="slotAttrs"
                  @onclick="() => SelectDay(d)" @onmouseenter="() => OnDayHover(d)"
@@ -431,9 +439,9 @@
     {
         var isCurrentMonth = SameMonth(day, monthDate);
         var isDisabled = IsDisabled(day);
-        var isSelected = IsMultiple
+        var isSelected = Multiple
             ? (Values?.Contains(day) ?? false)
-            : (!IsRange && Value.HasValue && day == Value.Value);
+            : (!Range && Value.HasValue && day == Value.Value);
         var isToday = day == DateOnly.FromDateTime(DateTime.Today);
 
         // 'relative' kept on every day so DateBadge slots can absolute-position inside.
@@ -443,7 +451,7 @@
         if (isDisabled)
             return $"{baseClass} pointer-events-none opacity-50 {extraClass}".Trim();
 
-        if (IsRange)
+        if (Range)
         {
             var isRangeStart = RangeStart.HasValue && day == RangeStart.Value;
             var isRangeEnd = RangeEnd.HasValue && day == RangeEnd.Value;
@@ -486,7 +494,7 @@
         // the tabbable cell (and keyboard focus stays put after Enter/Space).
         _focusedDate = day;
 
-        if (IsMultiple)
+        if (Multiple)
         {
             // Toggle the day in/out of the selected set; keep the result sorted
             // so consumers get a stable, chronological list.
@@ -506,7 +514,7 @@
             return;
         }
 
-        if (IsRange)
+        if (Range)
         {
             // In range mode CurrentAnchor => RangeStart. Track the resulting start
             // so the parent's echo of the same RangeStart is recognized as unchanged
@@ -555,7 +563,7 @@
 
     private void OnDayHover(DateOnly day)
     {
-        if (IsRange && RangeStart.HasValue && !RangeEnd.HasValue)
+        if (Range && RangeStart.HasValue && !RangeEnd.HasValue)
         {
             _hoverDate = day;
         }
@@ -567,9 +575,9 @@
     /// drives <c>aria-selected</c> on the grid cell. In multiple mode every day
     /// in <see cref="Values"/> is selected; in range mode the two endpoints are
     /// the selected cells; otherwise the single <see cref="Value"/>.</summary>
-    private bool IsDaySelected(DateOnly day) => IsMultiple
+    private bool IsDaySelected(DateOnly day) => Multiple
         ? (Values?.Contains(day) ?? false)
-        : IsRange
+        : Range
             ? (RangeStart.HasValue && day == RangeStart.Value) || (RangeEnd.HasValue && day == RangeEnd.Value)
             : Value.HasValue && day == Value.Value;
 
@@ -601,7 +609,7 @@
 
         if (_focusedDate is { } f && InWindow(f)) return;
 
-        var preferred = IsRange ? (RangeEnd ?? RangeStart) : Value;
+        var preferred = Range ? (RangeEnd ?? RangeStart) : Value;
         var today = DateOnly.FromDateTime(DateTime.Today);
         var seed =
             preferred is { } p && InWindow(p) ? p :

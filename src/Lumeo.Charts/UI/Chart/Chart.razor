@@ -151,7 +151,7 @@ else
     [Parameter] public EventCallback<ChartEventArgs> OnClick { get; set; }
     /// <summary>Invoked with the ECharts mouseover-event payload when the pointer hovers a chart element.</summary>
     [Parameter] public EventCallback<ChartEventArgs> OnMouseOver { get; set; }
-    /// <summary>When true, shows ECharts' built-in loading spinner overlay — distinct from the skeleton driven by <see cref="IsLoading"/>.</summary>
+    /// <summary>When true, shows ECharts' built-in loading spinner overlay — distinct from the skeleton driven by <see cref="Loading"/>.</summary>
     [Parameter] public bool ShowLoading { get; set; }
     /// <summary>Chart group name used to sync cursor/zoom interactions across multiple charts sharing the same group.</summary>
     [Parameter] public string? Group { get; set; }
@@ -173,9 +173,13 @@ else
     /// <summary>When true, forces the loading state on top of the chart
     /// (consumer is refetching data). Independent of the JS-driven ECharts loading
     /// indicator controlled by <see cref="ShowLoading"/>.</summary>
-    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
     /// <summary>When true (default), renders the loading state while the chart
-    /// has not yet rendered for the first time, and whenever <see cref="IsLoading"/>
+    /// has not yet rendered for the first time, and whenever <see cref="Loading"/>
     /// is true. Set to <c>false</c> to opt out entirely.</summary>
     [Parameter] public bool ShowLoadingSkeleton { get; set; } = true;
     /// <summary>Shape family for the skeleton. Each chart wrapper presets a sensible
@@ -189,7 +193,11 @@ else
     /// <summary>Phantom-mode refresh interval in milliseconds — each tick regenerates
     /// the placeholder dataset with a new random seed so bars/lines/slices visibly
     /// redistribute while loading. Defaults to 1400ms; clamped to ≥200ms.</summary>
-    [Parameter] public int PhantomCycleMs { get; set; } = 1400;
+    [Parameter] public int PhantomCycleDuration { get; set; } = 1400;
+
+    /// <summary>Legacy alias for <see cref="PhantomCycleDuration"/>.</summary>
+    [Obsolete("Use PhantomCycleDuration instead. PhantomCycleMs will be removed in 7.0.")]
+    [Parameter] public int PhantomCycleMs { get => PhantomCycleDuration; set => PhantomCycleDuration = value; }
     /// <summary>Explicit override for the phantom layout (category count, series count,
     /// stacking, area fill). When null (default), the shape is inferred from the real
     /// <see cref="Option"/> so the phantom mirrors the actual chart structure.</summary>
@@ -282,10 +290,10 @@ else
         AccessibilityLayer && !string.IsNullOrEmpty(HostAriaLabel) ? "0" : null;
 
     /// <summary>True when we should be showing a loading state. Keyed strictly on
-    /// <c>IsLoading</c> — we do NOT show phantom/silhouette on initial mount, because
+    /// <c>Loading</c> — we do NOT show phantom/silhouette on initial mount, because
     /// ECharts initializes synchronously and a ready chart should render its real data
     /// on first paint. The loading state is reserved for explicit consumer refetches.</summary>
-    private bool ShouldShowSkeleton => ShowLoadingSkeleton && IsLoading;
+    private bool ShouldShowSkeleton => ShowLoadingSkeleton && Loading;
 
     // Silhouette mode hides the real chart while the SVG overlay takes its place.
     // Phantom mode keeps the chart host fully visible — the "skeleton" IS the chart
@@ -313,7 +321,7 @@ else
     private bool _lastWasPhantom;
     private int _activePhantomCycleMs;
     private volatile bool _disposed;
-    private int EffectivePhantomCycleMs => Math.Max(200, PhantomCycleMs);
+    private int EffectivePhantomCycleMs => Math.Max(200, PhantomCycleDuration);
 
     // Components whose phantom styling (muted palette, transparent text, skeleton-box
     // labels) must be wiped during the phantom↔real transition — otherwise they'd

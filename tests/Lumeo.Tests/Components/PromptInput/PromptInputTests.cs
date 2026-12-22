@@ -76,7 +76,7 @@ public class PromptInputTests : IAsyncLifetime
     public void IsLoading_Disables_Textarea()
     {
         var cut = _ctx.Render<Lumeo.PromptInput>(p => p
-            .Add(x => x.IsLoading, true));
+            .Add(x => x.Loading, true));
 
         Assert.True(cut.Find("textarea").HasAttribute("disabled"));
     }
@@ -187,7 +187,7 @@ public class PromptInputTests : IAsyncLifetime
     public void Loading_With_OnStop_Renders_Stop_Button_Not_Send()
     {
         var cut = _ctx.Render<Lumeo.PromptInput>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.OnStop, EventCallback.Factory.Create(this, () => { })));
 
         Assert.NotNull(cut.Find("button[aria-label='Stop']"));
@@ -199,7 +199,7 @@ public class PromptInputTests : IAsyncLifetime
     {
         // Back-compat: no Stop handler → original disabled-spinner Send button.
         var cut = _ctx.Render<Lumeo.PromptInput>(p => p
-            .Add(x => x.IsLoading, true));
+            .Add(x => x.Loading, true));
 
         Assert.Empty(cut.FindAll("button[aria-label='Stop']"));
         Assert.True(cut.Find("button[aria-label='Send']").HasAttribute("disabled"));
@@ -210,7 +210,7 @@ public class PromptInputTests : IAsyncLifetime
     {
         var stopped = false;
         var cut = _ctx.Render<Lumeo.PromptInput>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.OnStop, EventCallback.Factory.Create(this, () => stopped = true)));
 
         await cut.Find("button[aria-label='Stop']").ClickAsync(new MouseEventArgs());
@@ -222,7 +222,7 @@ public class PromptInputTests : IAsyncLifetime
     public void Not_Loading_Renders_Send_Even_With_OnStop_Bound()
     {
         var cut = _ctx.Render<Lumeo.PromptInput>(p => p
-            .Add(x => x.IsLoading, false)
+            .Add(x => x.Loading, false)
             .Add(x => x.OnStop, EventCallback.Factory.Create(this, () => { })));
 
         Assert.NotNull(cut.Find("button[aria-label='Send']"));

@@ -65,10 +65,10 @@
       snapshot, pointer-id isolation, activeCleanups) — ghost row + drop-index
       line, reorder confined to the dragged row's own "bucket" (same
       ParentId, or same GroupLabel in flat mode — cross-bucket moves are
-      out of scope, never offered by the drag UI at all). Readonly disables
+      out of scope, never offered by the drag UI at all). ReadOnly disables
       BOTH additions server-side (checkbox Disabled + the JSInvokables
       themselves no-op fresh on every call — Phase-2 lesson: a gesture
-      already in flight at the moment of a runtime Readonly flip must still
+      already in flight at the moment of a runtime ReadOnly flip must still
       no-op on commit, not just fail to register a NEW one).
 
    NOTE (accessibility): see GanttBar.razor's NOTE — the Razor compiler always
@@ -142,9 +142,9 @@
                         <SvgGlyph Svg="@(LumeoIcons.GripVertical)" class="h-3.5 w-3.5" />
                     </span>
                 }
-                else if (row.Kind == GanttRowKind.Task && AllowRowReorder && Readonly)
+                else if (row.Kind == GanttRowKind.Task && AllowRowReorder && ReadOnly)
                 {
-                    @* Inert-but-visible grip while Readonly — mirrors
+                    @* Inert-but-visible grip while ReadOnly — mirrors
                        Lumeo.DataGrid's own RowReorderPointerActive-false
                        treatment (dimmed, no data-row-reorder-grip marker so
                        the delegated JS listener never even hit-tests it)
@@ -158,7 +158,7 @@
                 @if (ShowRowCheckboxes)
                 {
                     var (isChecked, isIndeterminate) = CheckboxState(row);
-                    <Checkbox Checked="@isChecked" IsIndeterminate="@isIndeterminate" Disabled="@Readonly"
+                    <Checkbox Checked="@isChecked" Indeterminate="@isIndeterminate" Disabled="@ReadOnly"
                               CheckedChanged="@(v => HandleCheckChangedAsync(row, v))"
                               AriaLabel="@(row.HasChildren ? L["Gantt.SelectRowGroup", row.Label] : L["Gantt.SelectRow", row.Label])"
                               Class="lumeo-gantt-v3-tree-checkbox shrink-0" />
@@ -339,7 +339,11 @@
     /// parent/group row). <c>GanttChart</c> resolves <c>Key</c> into the actual
     /// leaf id(s) to flip via <see cref="GanttSelectionModel.ResolveLeafIds"/>.
     /// </summary>
-    [Parameter] public EventCallback<(string Key, bool Selected)> OnRowSelectionChange { get; set; }
+    [Parameter] public EventCallback<(string Key, bool Selected)> OnRowSelectionChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnRowSelectionChanged"/>.</summary>
+    [Obsolete("Use OnRowSelectionChanged instead. OnRowSelectionChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<(string Key, bool Selected)> OnRowSelectionChange { get => OnRowSelectionChanged; set => OnRowSelectionChanged = value; }
 
     /// <summary>
     /// Enables drag-to-reorder tree rows (design spec Phase 3, T6 — REUI "Row
@@ -347,7 +351,7 @@
     /// dragged row's own "bucket" (same <see cref="GanttTask.ParentId"/>, or
     /// same <see cref="GanttTask.GroupLabel"/> in flat mode — see <see
     /// cref="GanttReorderModel"/>'s own remarks); a cross-bucket move is never
-    /// offered by the drag UI at all. <see cref="Readonly"/> blocks it
+    /// offered by the drag UI at all. <see cref="ReadOnly"/> blocks it
     /// unconditionally.
     /// </summary>
     [Parameter] public bool AllowRowReorder { get; set; }
@@ -374,8 +378,8 @@
 
     /// <summary>
     /// Disables checkbox interaction and row-reorder dragging (design spec
-    /// Phase 3, T6 — "Readonly blocks both"). Mirrors <see
-    /// cref="Lumeo.GanttTimeline.Readonly"/>'s own contract exactly: checked
+    /// Phase 3, T6 — "ReadOnly blocks both"). Mirrors <see
+    /// cref="Lumeo.GanttTimeline.ReadOnly"/>'s own contract exactly: checked
     /// FRESH on every JSInvokable call (<see cref="ValidateRowDrop"/>/<see
     /// cref="CommitRowReorder"/>), not just at registration time — the
     /// Phase-2 lesson (a gesture already in flight at the moment of a runtime
@@ -383,7 +387,7 @@
     /// closure, which survives <c>unregisterRowReorderDrag</c> unaffected and
     /// still calls these on release/hover).
     /// </summary>
-    [Parameter] public bool Readonly { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>Additional CSS classes merged onto the root pane element.</summary>
     [Parameter] public string? Class { get; set; }
@@ -541,10 +545,10 @@
     // trip through that branch for the overwhelmingly common leaf-click case).
     private Task HandleCheckChangedAsync(GanttVisibleRow row, bool selected)
     {
-        if (Readonly) return Task.CompletedTask; // defensive server-side guard (design spec Phase 3, T6 — "Readonly blocks both") — the Checkbox's own Disabled=Readonly already prevents the click client-side; this is the untrusted-boundary backstop every JSInvokable in this campaign already applies to ITS OWN surface
+        if (ReadOnly) return Task.CompletedTask; // defensive server-side guard (design spec Phase 3, T6 — "ReadOnly blocks both") — the Checkbox's own Disabled=ReadOnly already prevents the click client-side; this is the untrusted-boundary backstop every JSInvokable in this campaign already applies to ITS OWN surface
         var key = row.HasChildren ? row.ToggleKey : row.Task?.Id;
-        return key is not null && OnRowSelectionChange.HasDelegate
-            ? OnRowSelectionChange.InvokeAsync((key, selected))
+        return key is not null && OnRowSelectionChanged.HasDelegate
+            ? OnRowSelectionChanged.InvokeAsync((key, selected))
             : Task.CompletedTask;
     }
 
@@ -553,13 +557,13 @@
     private static readonly IReadOnlyDictionary<string, (string BucketKey, int Index)> EmptyReorderPositions =
         new Dictionary<string, (string, int)>();
 
-    private bool ReorderPointerActive => AllowRowReorder && !Readonly;
+    private bool ReorderPointerActive => AllowRowReorder && !ReadOnly;
 
-    // Gated on AllowRowReorder (not ReorderPointerActive) so a Readonly flip
+    // Gated on AllowRowReorder (not ReorderPointerActive) so a ReadOnly flip
     // doesn't need to recompute anything — the MARKUP'S OWN ReorderPointerActive
     // check is what actually withholds the data-reorder-* attributes/grip
-    // when Readonly, matching how the grip itself stays an INERT (not
-    // recomputed-away) visual under Readonly.
+    // when ReadOnly, matching how the grip itself stays an INERT (not
+    // recomputed-away) visual under ReadOnly.
     private IReadOnlyDictionary<string, (string BucketKey, int Index)> ReorderPositions => AllowRowReorder
         ? GanttReorderModel.ComputeBucketPositions(GanttRowModel.FilterValidDurationTasks(Tasks))
         : EmptyReorderPositions;
@@ -582,7 +586,7 @@
     /// JS -&gt; .NET live row-reorder drop validation (design spec Phase 3, T6
     /// — the REUI <c>canDropEvent</c> analog for tree-row reorder). Mirrors
     /// <see cref="Lumeo.GanttTimeline.ValidateDrop"/>'s exact contract:
-    /// permits (<c>true</c>) when <see cref="Readonly"/>, when <see
+    /// permits (<c>true</c>) when <see cref="ReadOnly"/>, when <see
     /// cref="CanDropRow"/> is unset, or when <paramref name="taskId"/>
     /// doesn't resolve; otherwise resolves the candidate <see
     /// cref="GanttDropContext"/> from THIS component's own <see
@@ -595,7 +599,7 @@
     [JSInvokable]
     public bool ValidateRowDrop(string taskId, int targetIndex)
     {
-        if (Readonly) return true;
+        if (ReadOnly) return true;
         if (CanDropRow is null) return true;
 
         var task = FindTask(taskId);
@@ -623,11 +627,11 @@
     /// <c>GanttChart.HandleRowReorderAsync</c> applies the equivalent list
     /// reorder AND re-raises the same payload publicly.
     ///
-    /// No-ops (server-side guard — design spec Phase 3, T6 "Readonly blocks
-    /// both", Phase-2 lesson on a mid-drag Readonly flip surviving
+    /// No-ops (server-side guard — design spec Phase 3, T6 "ReadOnly blocks
+    /// both", Phase-2 lesson on a mid-drag ReadOnly flip surviving
     /// <c>unregisterRowReorderDrag</c> — same reasoning as <see
-    /// cref="Lumeo.GanttTimeline.CommitDrag"/>'s own <see cref="Readonly"/>
-    /// guard) when <see cref="Readonly"/> or <see cref="AllowRowReorder"/> is
+    /// cref="Lumeo.GanttTimeline.CommitDrag"/>'s own <see cref="ReadOnly"/>
+    /// guard) when <see cref="ReadOnly"/> or <see cref="AllowRowReorder"/> is
     /// off, when <paramref name="taskId"/> doesn't resolve, or when the
     /// clamped target index equals the task's current index (a genuine
     /// no-op — mirrors <c>CommitDrag</c>'s own <c>movedDays == 0</c> rule).
@@ -635,7 +639,7 @@
     [JSInvokable]
     public async Task CommitRowReorder(string taskId, int targetIndex)
     {
-        if (Readonly || !AllowRowReorder) return;
+        if (ReadOnly || !AllowRowReorder) return;
 
         var task = FindTask(taskId);
         if (task is null) return;
@@ -719,13 +723,13 @@
     // registerRowReorderDrag against THIS pane's own root (_paneRef — the
     // element every row lives inside, mirroring GanttTimeline.SyncDragRegistrationAsync's
     // own "delegate on the container that owns the recycled elements" choice).
-    // Readonly is checked FRESH here too (not only at mount), exactly like
+    // ReadOnly is checked FRESH here too (not only at mount), exactly like
     // GanttTimeline.SyncDragRegistrationAsync's own contract — a runtime
-    // Readonly (or AllowRowReorder) flip un-registers/re-registers instead of
+    // ReadOnly (or AllowRowReorder) flip un-registers/re-registers instead of
     // only taking effect at the next mount.
     private async Task SyncRowReorderRegistrationAsync()
     {
-        var want = AllowRowReorder && !Readonly;
+        var want = AllowRowReorder && !ReadOnly;
         if (!want)
         {
             if (_reorderRegistered)

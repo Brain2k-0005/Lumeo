@@ -26,7 +26,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     [Fact]
     public void Chart_Host_Div_Always_Present_Even_When_Loading()
     {
-        var cut = _ctx.Render<L.Chart>(p => p.Add(x => x.IsLoading, true));
+        var cut = _ctx.Render<L.Chart>(p => p.Add(x => x.Loading, true));
 
         var host = cut.Find("div.lumeo-chart-host");
         Assert.StartsWith("lumeo-chart-", host.GetAttribute("id") ?? "");
@@ -36,7 +36,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void IsLoading_True_Silhouette_Renders_Skeleton_Overlay()
     {
         var cut = _ctx.Render<L.Chart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
         Assert.NotEmpty(cut.FindAll("div.lumeo-chart-skeleton"));
@@ -54,7 +54,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void ShowLoadingSkeleton_False_Skips_Skeleton_Even_When_Loading()
     {
         var cut = _ctx.Render<L.Chart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.ShowLoadingSkeleton, false)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
@@ -65,7 +65,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void SkeletonKind_Bars_Forwards_To_Skeleton()
     {
         var cut = _ctx.Render<L.Chart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette)
             .Add(x => x.SkeletonKind, L.ChartSkeletonKind.Bars));
 
@@ -77,7 +77,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void SkeletonKind_Pie_Forwards_To_Skeleton()
     {
         var cut = _ctx.Render<L.Chart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette)
             .Add(x => x.SkeletonKind, L.ChartSkeletonKind.Pie));
 
@@ -94,7 +94,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
 
         cut.Render(p => p
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette)
-            .Add(x => x.IsLoading, true));
+            .Add(x => x.Loading, true));
 
         Assert.NotEmpty(cut.FindAll("div.lumeo-chart-skeleton"));
     }
@@ -103,7 +103,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void BarChart_Wrapper_Defaults_SkeletonKind_To_Bars()
     {
         var cut = _ctx.Render<L.BarChart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
         var root = cut.Find("div.lumeo-chart-skeleton");
@@ -114,7 +114,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void LineChart_Wrapper_Defaults_SkeletonKind_To_Line()
     {
         var cut = _ctx.Render<L.LineChart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
         var root = cut.Find("div.lumeo-chart-skeleton");
@@ -125,7 +125,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void PieChart_Wrapper_Defaults_SkeletonKind_To_Pie()
     {
         var cut = _ctx.Render<L.PieChart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
         var root = cut.Find("div.lumeo-chart-skeleton");
@@ -136,7 +136,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void ScatterChart_Wrapper_Defaults_SkeletonKind_To_Scatter()
     {
         var cut = _ctx.Render<L.ScatterChart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
         var root = cut.Find("div.lumeo-chart-skeleton");
@@ -147,7 +147,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void HeatmapChart_Wrapper_Defaults_SkeletonKind_To_Grid()
     {
         var cut = _ctx.Render<L.HeatmapChart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette));
 
         var root = cut.Find("div.lumeo-chart-skeleton");
@@ -158,7 +158,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     public void Consumer_Can_Override_Wrapper_Default_SkeletonKind()
     {
         var cut = _ctx.Render<L.BarChart>(p => p
-            .Add(x => x.IsLoading, true)
+            .Add(x => x.Loading, true)
             .Add(x => x.SkeletonStyle, L.ChartSkeletonStyle.Silhouette)
             .Add(x => x.SkeletonKind, L.ChartSkeletonKind.Generic));
 
@@ -171,7 +171,7 @@ public class ChartLoadingStateTests : IAsyncLifetime
     [Fact]
     public void Phantom_Is_The_Default_SkeletonStyle()
     {
-        var cut = _ctx.Render<L.Chart>(p => p.Add(x => x.IsLoading, true));
+        var cut = _ctx.Render<L.Chart>(p => p.Add(x => x.Loading, true));
 
         // Phantom mode renders no SVG overlay — the chart host carries the phantom data.
         Assert.Empty(cut.FindAll("div.lumeo-chart-skeleton"));

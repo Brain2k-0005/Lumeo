@@ -132,7 +132,7 @@ public class FlowCanvasCommitTests : FlowCanvasTestBase
     [Fact]
     public async Task Readonly_Rejects_A_Commit()
     {
-        var (cut, current) = RenderBound(ThreeNodes(), p => p.Add(c => c.Readonly, true));
+        var (cut, current) = RenderBound(ThreeNodes(), p => p.Add(c => c.ReadOnly, true));
         Assert.False(await cut.InvokeAsync(() => cut.Instance.CommitNodeDrag(new[] { new L.FlowNodeChange("a", 1, 1) }, cut.Instance._state.Generation)));
         Assert.Equal(0, Node(current(), "a").X);
     }

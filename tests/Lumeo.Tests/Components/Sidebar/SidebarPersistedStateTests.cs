@@ -66,10 +66,10 @@ public class SidebarPersistedStateTests : IAsyncLifetime
     {
         return _ctx.Render<L.SidebarProvider>(p =>
         {
-            p.Add(s => s.IsCollapsed, isCollapsed);
+            p.Add(s => s.Collapsed, isCollapsed);
             p.Add(s => s.PersistCollapsed, persist);
             if (isCollapsedChanged is { } cb)
-                p.Add(s => s.IsCollapsedChanged, cb);
+                p.Add(s => s.CollapsedChanged, cb);
             p.Add(s => s.ChildContent, (RenderFragment)(b =>
             {
                 b.OpenComponent<L.SidebarTrigger>(0);
@@ -104,7 +104,7 @@ public class SidebarPersistedStateTests : IAsyncLifetime
         // A parent re-render re-pushes the SAME literal IsCollapsed=false (e.g. an
         // unrelated state change higher up). Pre-fix this clobbered the toggled state
         // back to expanded; the backing field must keep it collapsed.
-        cut.Render(p => p.Add(s => s.IsCollapsed, false));
+        cut.Render(p => p.Add(s => s.Collapsed, false));
 
         Assert.True(IsCollapsed(cut));
     }
@@ -123,7 +123,7 @@ public class SidebarPersistedStateTests : IAsyncLifetime
 
         // The headline bug: a later parent re-render re-applies the literal
         // IsCollapsed=false and (pre-fix) wipes the restored localStorage state.
-        cut.Render(p => p.Add(s => s.IsCollapsed, false));
+        cut.Render(p => p.Add(s => s.Collapsed, false));
 
         Assert.True(IsCollapsed(cut));
     }
@@ -140,11 +140,11 @@ public class SidebarPersistedStateTests : IAsyncLifetime
         Assert.False(IsCollapsed(cut));
 
         // Parent drives collapsed=true.
-        cut.Render(p => p.Add(s => s.IsCollapsed, true));
+        cut.Render(p => p.Add(s => s.Collapsed, true));
         Assert.True(IsCollapsed(cut));
 
         // Parent drives it back to expanded.
-        cut.Render(p => p.Add(s => s.IsCollapsed, false));
+        cut.Render(p => p.Add(s => s.Collapsed, false));
         Assert.False(IsCollapsed(cut));
     }
 
@@ -171,7 +171,7 @@ public class SidebarPersistedStateTests : IAsyncLifetime
 
         // The parent drives collapsed=true WITHOUT going through Toggle(). Pre-fix this
         // changed only the rendered state; localStorage was never written.
-        cut.Render(p => p.Add(s => s.IsCollapsed, true));
+        cut.Render(p => p.Add(s => s.Collapsed, true));
         cut.WaitForAssertion(() => Assert.True(IsCollapsed(cut)));
 
         // The fix routes every effective-collapsed change through PersistIfChangedAsync,

@@ -43,7 +43,7 @@ public class GanttV3ProgressClickCanDropTests : IAsyncLifetime
     {
         var cut = _ctx.Render<L.GanttBar>(p => p
             .Add(c => c.Task, Task1()).Add(c => c.X, 0d).Add(c => c.Width, 100d).Add(c => c.RowIndex, 0)
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
 
         Assert.NotEmpty(cut.FindAll("[data-gantt-progress-handle]"));
     }
@@ -53,7 +53,7 @@ public class GanttV3ProgressClickCanDropTests : IAsyncLifetime
     {
         var cut = _ctx.Render<L.GanttBar>(p => p
             .Add(c => c.Task, Task1()).Add(c => c.X, 0d).Add(c => c.Width, 100d).Add(c => c.RowIndex, 0)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         Assert.Empty(cut.FindAll("[data-gantt-progress-handle]"));
     }
@@ -65,7 +65,7 @@ public class GanttV3ProgressClickCanDropTests : IAsyncLifetime
         // a progress handle (gantt-v2.js:504) — milestones have no progress.
         var cut = _ctx.Render<L.GanttBar>(p => p
             .Add(c => c.Task, Milestone1).Add(c => c.X, 0d).Add(c => c.Width, 22d).Add(c => c.RowIndex, 0)
-            .Add(c => c.Readonly, false));
+            .Add(c => c.ReadOnly, false));
 
         Assert.Empty(cut.FindAll("[data-gantt-progress-handle]"));
     }
@@ -289,8 +289,8 @@ public class GanttV3ProgressClickCanDropTests : IAsyncLifetime
 
         var cut = _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1() })
-            .Add(c => c.OnProgressChange, (L.GanttTask t) => { progressChanged = t; })
-            .Add(c => c.OnDateChange, (L.GanttTask _) => { dateChangedFired = true; })
+            .Add(c => c.OnProgressChanged, (L.GanttTask t) => { progressChanged = t; })
+            .Add(c => c.OnDateChanged, (L.GanttTask _) => { dateChangedFired = true; })
             .Add(c => c.OnTaskUpdate, (GanttTaskUpdate u) => { taskUpdate = u; return true; }));
 
         var timeline = cut.FindComponent<L.GanttTimeline>();
@@ -316,8 +316,8 @@ public class GanttV3ProgressClickCanDropTests : IAsyncLifetime
 
         var cut = _ctx.Render<L.GanttChart>(p => p
             .Add(c => c.Tasks, new List<L.GanttTask> { Task1() })
-            .Add(c => c.OnProgressChange, (L.GanttTask _) => { progressChangedFired = true; })
-            .Add(c => c.OnDateChange, (L.GanttTask t) => { dateChanged = t; }));
+            .Add(c => c.OnProgressChanged, (L.GanttTask _) => { progressChangedFired = true; })
+            .Add(c => c.OnDateChanged, (L.GanttTask t) => { dateChanged = t; }));
 
         var timeline = cut.FindComponent<L.GanttTimeline>();
         await cut.InvokeAsync(() => timeline.Instance.CommitDrag("t1", "move", "2026-01-05", "2026-01-09"));

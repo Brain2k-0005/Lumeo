@@ -210,7 +210,7 @@ public class EnvelopeTests : IAsyncLifetime
     public void Escape_When_Closed_Does_Nothing_And_Raises_No_Event()
     {
         var calls = 0;
-        var cut = Render(p => p.Add(x => x.OnOpenChange, EventCallback.Factory.Create<bool>(this, _ => calls++)));
+        var cut = Render(p => p.Add(x => x.OnOpenChanged, EventCallback.Factory.Create<bool>(this, _ => calls++)));
         cut.Find("button").KeyDown(new KeyboardEventArgs { Key = "Escape" });
         Assert.Equal("closed", Stage(cut));
         Assert.Equal(0, calls);
@@ -243,7 +243,7 @@ public class EnvelopeTests : IAsyncLifetime
         var opened = new List<bool>();
         var cut = Render(p =>
         {
-            p.Add(x => x.OnOpenChange, EventCallback.Factory.Create<bool>(this, v => changes.Add(v)));
+            p.Add(x => x.OnOpenChanged, EventCallback.Factory.Create<bool>(this, v => changes.Add(v)));
             p.Add(x => x.OpenChanged, EventCallback.Factory.Create<bool>(this, v => opened.Add(v)));
         });
 

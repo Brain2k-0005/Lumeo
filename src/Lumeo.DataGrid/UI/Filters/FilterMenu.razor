@@ -79,7 +79,11 @@
     [Parameter] public IReadOnlyList<string> Selected { get; set; } = Array.Empty<string>();
     [Parameter] public bool Multiple { get; set; }
     /// <summary>The new selection after a pick. Single mode hands one value, or none when the current one was pressed again.</summary>
-    [Parameter] public EventCallback<IReadOnlyList<string>> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnSelectionChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnSelectionChanged"/>.</summary>
+    [Obsolete("Use OnSelectionChanged instead. OnSelectionChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnSelectionChange { get => OnSelectionChanged; set => OnSelectionChanged = value; }
     [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public string? SearchPlaceholder { get; set; }
     /// <summary>Whether the search box is visible. Hidden, it still owns the keyboard.</summary>
@@ -91,7 +95,11 @@
     [Parameter] public bool PreFiltered { get; set; }
     /// <summary>The id of the search box, so a popover can focus it.</summary>
     [Parameter] public string? AutoFocusId { get; set; }
-    [Parameter] public EventCallback<string> OnQueryChange { get; set; }
+    [Parameter] public EventCallback<string> OnQueryChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="OnQueryChanged"/>.</summary>
+    [Obsolete("Use OnQueryChanged instead. OnQueryChange will be removed in 7.0.")]
+    [Parameter] public EventCallback<string> OnQueryChange { get => OnQueryChanged; set => OnQueryChanged = value; }
     /// <summary>Loading, error and paging of an async field.</summary>
     [Parameter] public FilterOptionsState? State { get; set; }
 
@@ -146,15 +154,15 @@
     private Task HandleSearch(string text)
     {
         _query = text;
-        return OnQueryChange.InvokeAsync(text);
+        return OnQueryChanged.InvokeAsync(text);
     }
 
     private Task Toggle(string value)
     {
         if (!Multiple)
-            return OnSelectionChange.InvokeAsync(Selected.Contains(value) ? Array.Empty<string>() : new[] { value });
+            return OnSelectionChanged.InvokeAsync(Selected.Contains(value) ? Array.Empty<string>() : new[] { value });
         var next = Selected.Contains(value) ? Selected.Where(v => v != value).ToList() : Selected.Append(value).ToList();
-        return OnSelectionChange.InvokeAsync(next);
+        return OnSelectionChanged.InvokeAsync(next);
     }
 
     public void Dispose() { }

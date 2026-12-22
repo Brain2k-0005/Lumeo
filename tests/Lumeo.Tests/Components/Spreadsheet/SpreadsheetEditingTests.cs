@@ -135,7 +135,7 @@ public class SpreadsheetEditingTests : SpreadsheetTestBase
     public async Task Editing_To_The_Same_Value_Changes_Nothing()
     {
         var events = 0;
-        var cut = Render(Book(Sheet("Sheet1", ("A1", "same"))), p => p.Add(s => s.OnCellsChange, EventCallback.Factory.Create<SheetChangeEventArgs>(this, _ => events++)));
+        var cut = Render(Book(Sheet("Sheet1", ("A1", "same"))), p => p.Add(s => s.OnCellsChanged, EventCallback.Factory.Create<SheetChangeEventArgs>(this, _ => events++)));
         await Key(cut, "F2");
         await Key(cut, "Enter", editText: "same");
         Assert.Equal(0, events);
@@ -272,7 +272,7 @@ public class SpreadsheetEditingTests : SpreadsheetTestBase
     public async Task OnCellsChange_Reports_The_Sheet_And_The_Changed_Addresses()
     {
         var events = new List<SheetChangeEventArgs>();
-        var cut = Render(Book(Sheet("One"), Sheet("Two")), p => p.Add(s => s.OnCellsChange, EventCallback.Factory.Create<SheetChangeEventArgs>(this, events.Add)));
+        var cut = Render(Book(Sheet("One"), Sheet("Two")), p => p.Add(s => s.OnCellsChanged, EventCallback.Factory.Create<SheetChangeEventArgs>(this, events.Add)));
         await cut.InvokeAsync(() => cut.Instance.SetCellAsync("B2", "x", 1));
         var e = Assert.Single(events);
         Assert.Equal(1, e.SheetIndex);
@@ -284,7 +284,7 @@ public class SpreadsheetEditingTests : SpreadsheetTestBase
     public async Task OnCellsChange_Also_Fires_For_Undo_Redo_Paste_Clear_And_Formatting()
     {
         var events = new List<SheetChangeEventArgs>();
-        var cut = Render(Book(Sheet("Sheet1", ("A1", "1"))), p => p.Add(s => s.OnCellsChange, EventCallback.Factory.Create<SheetChangeEventArgs>(this, events.Add)));
+        var cut = Render(Book(Sheet("Sheet1", ("A1", "1"))), p => p.Add(s => s.OnCellsChanged, EventCallback.Factory.Create<SheetChangeEventArgs>(this, events.Add)));
         await Key(cut, "b", ctrl: true);                                           // formatting
         await Key(cut, "Delete");                                                  // clear
         await Paste(cut, "7\t8");                                                  // paste

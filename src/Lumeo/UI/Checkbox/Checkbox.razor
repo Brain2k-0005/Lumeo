@@ -56,7 +56,7 @@ else
 {
     <input type="checkbox" aria-hidden="true" tabindex="-1"
            name="@EffectiveName" value="@EffectiveValue"
-           checked="@(Checked && !IsIndeterminate)"
+           checked="@(Checked && !Indeterminate)"
            disabled="@Disabled" required="@Required"
            class="pointer-events-none absolute h-4 w-4 -translate-x-full opacity-0"
            style="clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap;" />
@@ -78,7 +78,7 @@ else
 @code {
     private RenderFragment RenderIcon() => __builder =>
     {
-        if (IsIndeterminate)
+        if (Indeterminate)
         {
             <svg class="pointer-events-none h-2.5 w-2.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round">
                 <line x1="3" y1="6" x2="9" y2="6" />
@@ -96,17 +96,25 @@ else
 @code {
     [CascadingParameter] private FormField.FormFieldContext? FormField { get; set; }
 
-    /// <summary>Whether the checkbox is checked. Pair with <see cref="CheckedChanged"/> for two-way binding. Ignored visually while <see cref="IsIndeterminate"/> is true.</summary>
+    /// <summary>Whether the checkbox is checked. Pair with <see cref="CheckedChanged"/> for two-way binding. Ignored visually while <see cref="Indeterminate"/> is true.</summary>
     [Parameter] public bool Checked { get; set; }
 
     /// <summary>Raised when the user toggles the checkbox.</summary>
     [Parameter] public EventCallback<bool> CheckedChanged { get; set; }
 
-    /// <summary>Renders the dash ("mixed") visual instead of check/empty. Clicking clears it and checks the box. Pair with <see cref="IsIndeterminateChanged"/> for two-way binding.</summary>
-    [Parameter] public bool IsIndeterminate { get; set; }
+    /// <summary>Renders the dash ("mixed") visual instead of check/empty. Clicking clears it and checks the box. Pair with <see cref="IndeterminateChanged"/> for two-way binding.</summary>
+    [Parameter] public bool Indeterminate { get; set; }
 
-    /// <summary>Raised when <see cref="IsIndeterminate"/> is cleared by a user click.</summary>
-    [Parameter] public EventCallback<bool> IsIndeterminateChanged { get; set; }
+    /// <summary>Legacy alias for <see cref="Indeterminate"/>.</summary>
+    [Obsolete("Use Indeterminate instead. IsIndeterminate will be removed in 7.0.")]
+    [Parameter] public bool IsIndeterminate { get => Indeterminate; set => Indeterminate = value; }
+
+    /// <summary>Raised when <see cref="Indeterminate"/> is cleared by a user click.</summary>
+    [Parameter] public EventCallback<bool> IndeterminateChanged { get; set; }
+
+    /// <summary>Legacy alias for <see cref="IndeterminateChanged"/>.</summary>
+    [Obsolete("Use IndeterminateChanged instead. IsIndeterminateChanged will be removed in 7.0.")]
+    [Parameter] public EventCallback<bool> IsIndeterminateChanged { get => IndeterminateChanged; set => IndeterminateChanged = value; }
 
     /// <summary>Disables interaction and dims the checkbox.</summary>
     [Parameter] public bool Disabled { get; set; }
@@ -226,17 +234,17 @@ else
         }
     }
 
-    private string AriaChecked => IsIndeterminate ? "mixed" : Checked.ToString().ToLower();
+    private string AriaChecked => Indeterminate ? "mixed" : Checked.ToString().ToLower();
 
     // shadcn/Radix data-state styling hook: consumers can target
     // data-[state=checked] / data-[state=indeterminate] in CSS.
-    private string DataState => IsIndeterminate ? "indeterminate" : (Checked ? "checked" : "unchecked");
+    private string DataState => Indeterminate ? "indeterminate" : (Checked ? "checked" : "unchecked");
 
     private string CssClass => Cx.Merge(
         "peer inline-flex items-center justify-center h-4 w-4 shrink-0 cursor-pointer rounded transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         EffectiveInvalid
-            ? (Checked || IsIndeterminate ? "bg-destructive border border-destructive text-primary-foreground focus-visible:ring-destructive/50" : "border border-destructive focus-visible:ring-destructive/50")
-            : (Checked || IsIndeterminate ? "bg-primary border border-primary text-primary-foreground focus-visible:ring-ring" : "border border-input bg-background dark:bg-input/30 focus-visible:ring-ring"),
+            ? (Checked || Indeterminate ? "bg-destructive border border-destructive text-primary-foreground focus-visible:ring-destructive/50" : "border border-destructive focus-visible:ring-destructive/50")
+            : (Checked || Indeterminate ? "bg-primary border border-primary text-primary-foreground focus-visible:ring-ring" : "border border-input bg-background dark:bg-input/30 focus-visible:ring-ring"),
         Cx.When(Animated && Checked, "lumeo-checkbox-animated"),
         Class);
 
@@ -244,10 +252,10 @@ else
     {
         if (!Disabled)
         {
-            if (IsIndeterminate)
+            if (Indeterminate)
             {
-                IsIndeterminate = false;
-                await IsIndeterminateChanged.InvokeAsync(false);
+                Indeterminate = false;
+                await IndeterminateChanged.InvokeAsync(false);
                 Checked = true;
                 await CheckedChanged.InvokeAsync(true);
             }

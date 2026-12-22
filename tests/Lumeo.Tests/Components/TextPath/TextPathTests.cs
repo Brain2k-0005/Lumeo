@@ -170,7 +170,7 @@ public class TextPathTests : IAsyncLifetime
     [Fact]
     public void A_Measured_Period_Drives_The_Seamless_Loop_Forward()
     {
-        var cut = Render(p => p.Add(c => c.Animated, true).Add(c => c.Duration, 20).Add(c => c.Separator, ""), period: 0.25, text: "x");
+        var cut = Render(p => p.Add(c => c.Animated, true).Add(c => c.DurationSeconds, 20).Add(c => c.Separator, ""), period: 0.25, text: "x");
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("animate")));
         var anim = cut.Find("animate");
         Assert.Equal("startOffset", anim.GetAttribute("attributeName"));
@@ -209,7 +209,7 @@ public class TextPathTests : IAsyncLifetime
     [Fact]
     public void Duration_Is_Clamped()
     {
-        var cut = Render(p => p.Add(c => c.Animated, true).Add(c => c.Duration, 0), period: 1);
+        var cut = Render(p => p.Add(c => c.Animated, true).Add(c => c.DurationSeconds, 0), period: 1);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("animate")));
         Assert.Equal("1s", cut.Find("animate").GetAttribute("dur"));
     }

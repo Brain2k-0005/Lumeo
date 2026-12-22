@@ -274,7 +274,7 @@ For alternate color themes, import additional theme files:
 ### Dialogs
 
 ```razor
-<Dialog @bind-IsOpen="dialogOpen">
+<Dialog @bind-Open="dialogOpen">
     <DialogTrigger>
         <Button Variant="Button.ButtonVariant.Outline">Open Dialog</Button>
     </DialogTrigger>

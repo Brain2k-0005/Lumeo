@@ -103,7 +103,7 @@ public class FlowCanvasEdgeLabelEditTests : FlowCanvasTestBase
     {
         var (cut, _, currentEdges) = RenderBoundWithEdges(ThreeNodes(), LabelledEdge(), p => p
             .Add(c => c.EdgeLabelEditable, true)
-            .Add(c => c.Readonly, true));
+            .Add(c => c.ReadOnly, true));
 
         cut.Find("[data-flow-edge-label][data-edge-id='a-b']").DoubleClick();
 

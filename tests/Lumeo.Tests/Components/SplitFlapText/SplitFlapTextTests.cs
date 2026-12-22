@@ -225,7 +225,7 @@ public class SplitFlapTextTests : IAsyncLifetime
     {
         var seen = new List<string>();
         var cut = Render(p => p.Add(c => c.Phrases, new[] { "ONE", "TWO\nLINES" })
-            .Add(c => c.OnPhraseChange, EventCallback.Factory.Create<string>(this, s => seen.Add(s))));
+            .Add(c => c.OnPhraseChanged, EventCallback.Factory.Create<string>(this, s => seen.Add(s))));
         await cut.InvokeAsync(() => cut.Instance.NotifyPhrase(1));
         await cut.InvokeAsync(() => cut.Instance.NotifyPhrase(9));       // out of range: ignored
         await cut.InvokeAsync(() => cut.Instance.NotifyPhrase(-1));
@@ -264,7 +264,7 @@ public class SplitFlapTextTests : IAsyncLifetime
     public async Task Callbacks_After_Dispose_Are_Ignored()
     {
         var hits = 0;
-        var cut = Render(p => p.Add(c => c.Text, "A").Add(c => c.OnPhraseChange, EventCallback.Factory.Create<string>(this, _ => hits++)));
+        var cut = Render(p => p.Add(c => c.Text, "A").Add(c => c.OnPhraseChanged, EventCallback.Factory.Create<string>(this, _ => hits++)));
         await cut.Instance.DisposeAsync();
         await cut.InvokeAsync(() => cut.Instance.NotifyPhrase(0));
         Assert.Equal(0, hits);

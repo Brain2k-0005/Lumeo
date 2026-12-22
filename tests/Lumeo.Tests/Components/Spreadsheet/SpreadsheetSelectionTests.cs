@@ -228,7 +228,7 @@ public class SpreadsheetSelectionTests : SpreadsheetTestBase
     public async Task OnSelectionChange_Reports_Each_Change_Once()
     {
         var events = new List<SheetSelectionEventArgs>();
-        var cut = Render(configure: p => p.Add(s => s.OnSelectionChange, EventCallback.Factory.Create<SheetSelectionEventArgs>(this, events.Add)));
+        var cut = Render(configure: p => p.Add(s => s.OnSelectionChanged, EventCallback.Factory.Create<SheetSelectionEventArgs>(this, events.Add)));
         await Select(cut, "B2:C3");
         await Select(cut, "B2:C3");
         await Key(cut, "ArrowDown");

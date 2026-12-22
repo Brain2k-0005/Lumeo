@@ -790,7 +790,7 @@ def main():
         # page. Without this scoping, a table for one sibling type "absorbs"
         # an identically named parameter that actually lives on a different
         # type (e.g. ContextMenuPage.razor documents ContextMenuTrigger's
-        # LongPressMs/MoveTolerancePx under the ContextMenu heading; a flat
+        # LongPressDelay/MoveTolerancePx under the ContextMenu heading; a flat
         # by-name set would wrongly treat ContextMenuTrigger as documented
         # too, since both types declare unrelated params under the same
         # names elsewhere).
@@ -946,7 +946,7 @@ def main():
                 # (the common case — this alone covers a table whose heading
                 # names one of the *current* slug's own files, since two
                 # sibling files of the same component, e.g. ContextMenu's
-                # own table documenting ContextMenuTrigger's LongPressMs,
+                # own table documenting ContextMenuTrigger's LongPressDelay,
                 # are both already in all_stale_check_params), PLUS whatever
                 # the table's specific owner heading additionally resolves
                 # to: a plain model type found anywhere under src/ (e.g.

@@ -316,7 +316,7 @@ public class SpreadsheetStructureTests : SpreadsheetTestBase
     public async Task Insert_And_Delete_Report_The_Moved_Cells_Through_OnCellsChange()
     {
         var events = new List<SheetChangeEventArgs>();
-        var cut = Render(Sales(), p => p.Add(s => s.OnCellsChange, EventCallback.Factory.Create<SheetChangeEventArgs>(this, events.Add)));
+        var cut = Render(Sales(), p => p.Add(s => s.OnCellsChanged, EventCallback.Factory.Create<SheetChangeEventArgs>(this, events.Add)));
         await cut.InvokeAsync(() => cut.Instance.InsertRowsAsync(2, 1));
         var change = Assert.Single(events);
         Assert.Equal(0, change.SheetIndex);

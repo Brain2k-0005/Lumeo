@@ -168,7 +168,7 @@ public class ClickStackTests : IAsyncLifetime
             p.Add(c => c.CardHeight, 200);
             p.Add(c => c.BorderRadius, 30);
             p.Add(c => c.CardPadding, 10);
-            p.Add(c => c.Duration, 1.2);
+            p.Add(c => c.DurationSeconds, 1.2);
             p.Add(c => c.ExitScale, 1.5);
             p.Add(c => c.ExitBlur, 12);
         });
@@ -208,7 +208,7 @@ public class ClickStackTests : IAsyncLifetime
         {
             p.Add(c => c.CardWidth, 1);
             p.Add(c => c.CardHeight, 99999);
-            p.Add(c => c.Duration, -3);
+            p.Add(c => c.DurationSeconds, -3);
             p.Add(c => c.ExitBlur, 500);
             p.Add(c => c.ShadowOpacity, 7);
             p.Add(c => c.Opacity, double.NaN);
@@ -377,7 +377,7 @@ public class ClickStackTests : IAsyncLifetime
     [Fact]
     public async Task The_Dissolve_Marks_Are_Cleared_Once_The_Step_Is_Over()
     {
-        var cut = Render(3, p => p.Add(c => c.Duration, 0.01));
+        var cut = Render(3, p => p.Add(c => c.DurationSeconds, 0.01));
         cut.Find("[data-slot='click-stack']").Click();
         Assert.Single(cut.FindAll(".lumeo-cs-card[data-leaving]"));
         await Task.Delay(300);

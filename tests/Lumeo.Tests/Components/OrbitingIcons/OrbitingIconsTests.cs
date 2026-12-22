@@ -68,7 +68,7 @@ public class OrbitingIconsTests : IAsyncLifetime
     [Fact]
     public void Radius_ItemSize_And_Duration_Are_Clamped()
     {
-        var cut = Render(p => p.Add(c => c.Radius, 5000).Add(c => c.ItemSize, 1).Add(c => c.Duration, -3));
+        var cut = Render(p => p.Add(c => c.Radius, 5000).Add(c => c.ItemSize, 1).Add(c => c.DurationSeconds, -3));
         var style = cut.Find(".lumeo-orbit").GetAttribute("style")!;
         Assert.Contains("--lumeo-orbit-radius: 1000px", style);
         Assert.Contains("--lumeo-orbit-item-size: 8px", style);
@@ -78,7 +78,7 @@ public class OrbitingIconsTests : IAsyncLifetime
     [Fact]
     public void Non_Finite_Duration_Falls_Back_To_Default()
     {
-        var cut = Render(p => p.Add(c => c.Duration, double.NaN));
+        var cut = Render(p => p.Add(c => c.DurationSeconds, double.NaN));
         Assert.Contains("--lumeo-orbit-duration: 20s", cut.Find(".lumeo-orbit").GetAttribute("style"));
     }
 

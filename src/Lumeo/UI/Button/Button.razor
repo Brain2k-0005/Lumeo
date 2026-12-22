@@ -5,7 +5,7 @@
 @{
     // Shared inner content so the <button> and <a> render paths stay identical.
     RenderFragment inner = @<text>
-        @if (IsLoading)
+        @if (Loading)
         {
             <Spinner Class="h-4 w-4" />
             @if (LoadingText != null)
@@ -42,24 +42,24 @@
        link gets aria-disabled + pointer-events-none/opacity directly (the
        `disabled:` utility variant only targets a real :disabled element). *@
     <a data-slot="button" @ref="_el" href="@Href" id="@Slot?.Id" class="@LinkCssClass"
-       aria-disabled="@((IsLoading || Disabled) ? "true" : null)"
-       tabindex="@((IsLoading || Disabled) ? "-1" : null)"
+       aria-disabled="@((Loading || Disabled) ? "true" : null)"
+       tabindex="@((Loading || Disabled) ? "-1" : null)"
        @attributes="MergedAttributes" @onclick="HandleClick"
        @onclick:stopPropagation="StopPropagation" @onclick:preventDefault="PreventDefault">@inner</a>
 }
 else
 {
-    <button data-slot="button" @ref="_el" type="@TypeAttr" id="@Slot?.Id" class="@CssClass" disabled="@(IsLoading || Disabled)" @attributes="MergedAttributes" @onclick="HandleClick" @onclick:stopPropagation="StopPropagation" @onclick:preventDefault="PreventDefault">@inner</button>
+    <button data-slot="button" @ref="_el" type="@TypeAttr" id="@Slot?.Id" class="@CssClass" disabled="@(Loading || Disabled)" @attributes="MergedAttributes" @onclick="HandleClick" @onclick:stopPropagation="StopPropagation" @onclick:preventDefault="PreventDefault">@inner</button>
 }
 
 @code {
-    /// <summary>The button's label content. Hidden in favor of <see cref="LoadingText"/> while <see cref="IsLoading"/> is true (unless <see cref="LoadingText"/> is null).</summary>
+    /// <summary>The button's label content. Hidden in favor of <see cref="LoadingText"/> while <see cref="Loading"/> is true (unless <see cref="LoadingText"/> is null).</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Icon rendered before <see cref="ChildContent"/>. Hidden while <see cref="IsLoading"/> is true (replaced by the spinner).</summary>
+    /// <summary>Icon rendered before <see cref="ChildContent"/>. Hidden while <see cref="Loading"/> is true (replaced by the spinner).</summary>
     [Parameter] public RenderFragment? LeftIcon { get; set; }
 
-    /// <summary>Icon rendered after <see cref="ChildContent"/>. Still shown while <see cref="IsLoading"/> is true.</summary>
+    /// <summary>Icon rendered after <see cref="ChildContent"/>. Still shown while <see cref="Loading"/> is true.</summary>
     [Parameter] public RenderFragment? RightIcon { get; set; }
 
     /// <summary>Visual style. Defaults to <see cref="ButtonVariant.Default"/> (solid primary color).</summary>
@@ -87,16 +87,20 @@ else
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>When true, shows a spinner in place of <see cref="LeftIcon"/> and disables interaction (<c>pointer-events-none</c>), without visually dimming like <see cref="Disabled"/>.</summary>
-    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool Loading { get; set; }
 
-    /// <summary>Text shown next to the spinner while <see cref="IsLoading"/> is true. When null, <see cref="ChildContent"/> stays visible alongside the spinner instead.</summary>
+    /// <summary>Legacy alias for <see cref="Loading"/>.</summary>
+    [Obsolete("Use Loading instead. IsLoading will be removed in 7.0.")]
+    [Parameter] public bool IsLoading { get => Loading; set => Loading = value; }
+
+    /// <summary>Text shown next to the spinner while <see cref="Loading"/> is true. When null, <see cref="ChildContent"/> stays visible alongside the spinner instead.</summary>
     [Parameter] public string? LoadingText { get; set; }
 
     /// <summary>
     /// When set, the button renders as an <c>&lt;a href&gt;</c> styled exactly like
     /// a button — the Blazor-idiomatic polymorphism for the common "link that
     /// looks like a button" case (#269). All visual props (Variant/Size/icons)
-    /// still apply; <see cref="Disabled"/>/<see cref="IsLoading"/> map to
+    /// still apply; <see cref="Disabled"/>/<see cref="Loading"/> map to
     /// <c>aria-disabled</c> + non-interactive styling since a link can't be
     /// natively disabled. Leave null for a normal <c>&lt;button&gt;</c>.
     /// </summary>
@@ -154,7 +158,7 @@ else
                                       // — the exact dead-token trap the prior Wave-0 pass found on Sm.
         PressEffectClass,
         "cursor-pointer disabled:cursor-not-allowed",
-        Cx.When(IsLoading, "pointer-events-none opacity-70"),
+        Cx.When(Loading, "pointer-events-none opacity-70"),
         Cx.When(FullWidth, "w-full"),
         Class);
 
@@ -194,7 +198,7 @@ else
 
     // Link variant can't use the `disabled:` utilities (no :disabled state on
     // <a>), so fold the inactive styling in directly.
-    private string LinkCssClass => Cx.Merge(CssClass, Cx.When(IsLoading || Disabled, "pointer-events-none opacity-50"));
+    private string LinkCssClass => Cx.Merge(CssClass, Cx.When(Loading || Disabled, "pointer-events-none opacity-50"));
 
     // rounded-[var(--lumeo-button-radius,var(--radius-md))] instead of a plain rounded-md
     // (DocFlow T2 density follow-up): gives buttons their own radius knob, independent of
