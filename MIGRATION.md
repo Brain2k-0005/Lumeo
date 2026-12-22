@@ -20,7 +20,25 @@ Blazor ignores case in parameter names, so the old spelling cannot stay next to 
 
 ### 2. `Gantt` is removed
 
-<!--GANTT-->
+The original `Gantt` was deprecated in 5.15. Use `GanttChart` from the same package; `GanttTask` and `GanttViewMode` are unchanged.
+
+```razor
+@* before *@
+<Gantt @bind-Tasks="_tasks" ViewMode="GanttViewMode.Week" Readonly="true" OnDateChange="Save" />
+
+@* after *@
+<GanttChart @bind-Tasks="_tasks" ViewMode="GanttViewMode.Week" ReadOnly="true" OnDateChanged="Save" />
+```
+
+| `Gantt` | `GanttChart` |
+|---|---|
+| `Readonly`, `OnDateChange`, `OnProgressChange` | `ReadOnly`, `OnDateChanged`, `OnProgressChanged` |
+| `DefaultZoom` | set `ViewMode` |
+| `ZoomLevels` | `ZoomLevels` together with `ShowZoomControl="true"` |
+| `OnInitError` | removed, there is no script engine that can fail to start |
+| all other parameters | same name |
+
+Also removed: the `Gantt*Async` methods for the old engine on `IComponentInteropService`, and the files `gantt-v2.js` and `lumeo-gantt.css`. Delete a `<link>` to `_content/Lumeo.Gantt/css/lumeo-gantt.css` if you have one.
 
 ## Renamed parameters (old names work until 7.0)
 

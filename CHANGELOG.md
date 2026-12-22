@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking changes
 - `Readonly` is spelled `ReadOnly` on `FlowCanvas`, `GanttChart` and its parts, and `AutoPlay` is spelled `Autoplay` on `VideoEmbed` (#721). Blazor ignores case in parameter names, so the old spelling cannot stay as an alias, and the compiler does not report it in markup: search your `.razor` files.
-<!--GANTT-->
+- The original `Gantt` component is removed; it was deprecated in 5.15. Use `GanttChart`. `gantt-v2.js`, `lumeo-gantt.css` and the interop methods of the old engine are removed with it.
 
 ### Added
 - **`MoodSlider`** can show emojis (#720): `Face="MoodFaceStyle.Emoji"` replaces the drawn face with one emoji per level, `MoodLevel.Emoji` sets your own.
