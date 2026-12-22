@@ -138,7 +138,7 @@ public class NavigationMenuTests : IAsyncLifetime
         // Close — content stays mounted through its fade-out exit window (B11 parity),
         // so poll for the unmount rather than asserting instant removal.
         cut.Find("button").Click();
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Products content", cut.Markup), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Products content", cut.Markup));
     }
 
     [Fact]

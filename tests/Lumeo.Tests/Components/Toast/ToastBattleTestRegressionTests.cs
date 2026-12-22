@@ -85,8 +85,7 @@ public class ToastBattleTestRegressionTests : IAsyncLifetime
             OnDismiss = () => dismissCount++,
         });
         cut.WaitForState(
-            () => cut.FindAll("[role='alert'],[role='status']").Count > 0,
-            TimeSpan.FromSeconds(5));
+            () => cut.FindAll("[role='alert'],[role='status']").Count > 0);
 
         // First dismissal: runs OnDismiss once and marks the toast "leaving",
         // keeping it in the DOM (with .animate-toast-out) for the (now pinned,
@@ -96,8 +95,7 @@ public class ToastBattleTestRegressionTests : IAsyncLifetime
         // (.animate-toast-out present), so the second dismissal below is guaranteed to
         // land while the toast is in the "leaving" state — the exact branch under test.
         cut.WaitForState(
-            () => cut.FindAll(".animate-toast-out").Count == 1,
-            TimeSpan.FromSeconds(5));
+            () => cut.FindAll(".animate-toast-out").Count == 1);
 
         // Deflake round 1 (CI-starvation incident, overlay-exit doctrine applied): this
         // used to be a bare `Assert.Equal(1, dismissCount)` immediately after the poll
@@ -108,7 +106,7 @@ public class ToastBattleTestRegressionTests : IAsyncLifetime
         // reaching (and, per this test's own idempotency guarantee, staying at) 1 is a
         // genuine monotonic latch, so poll for it instead of asserting on the
         // assumption it already settled.
-        cut.WaitForAssertion(() => Assert.Equal(1, dismissCount), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal(1, dismissCount));
 
         // Second dismissal while the toast is still leaving must be a no-op.
         // Without the fix it re-runs OnDismiss (count -> 2) and truncates the

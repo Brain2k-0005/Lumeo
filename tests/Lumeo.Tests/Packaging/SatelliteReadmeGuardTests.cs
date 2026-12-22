@@ -29,6 +29,29 @@ public class SatelliteReadmeGuardTests
         return dir!;
     }
 
+    // #716: the 5.22.0 package shipped a README announcing 5.21.0, because the version was bumped in the README only after
+    // publishing. The README is packed from the release commit, so both must change together.
+    [Fact]
+    public void The_Root_Readme_Names_The_Version_It_Is_Packed_With()
+    {
+        var root = RepoRoot();
+        var version = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(root, "Directory.Build.props")), "<Version>([^<]+)</Version>").Groups[1].Value;
+        var readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        Assert.Contains($"**Lumeo {version} is on NuGet**", readme, StringComparison.Ordinal);
+        var pins = System.Text.RegularExpressions.Regex.Matches(readme, "<PackageReference Include=\"Lumeo[^\"]*\"\\s+Version=\"([^\"]+)\"");
+        Assert.NotEmpty(pins);
+        Assert.All(pins, m => Assert.Equal(version, m.Groups[1].Value));
+    }
+
+    // nuget.org shows the README without the repository around it, so relative links go nowhere there.
+    [Fact]
+    public void The_Root_Readme_Has_No_Relative_Links()
+    {
+        var readme = File.ReadAllText(Path.Combine(RepoRoot(), "README.md"));
+        var relative = System.Text.RegularExpressions.Regex.Matches(readme, @"\]\((?!https?://|#|mailto:)([^)\s]+)\)").Select(m => m.Groups[1].Value);
+        Assert.Empty(relative);
+    }
+
     [Fact]
     public void Every_Project_Opted_Into_PackageReadmeFile_Has_Its_Own_ReadmeMd()
     {

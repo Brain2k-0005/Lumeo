@@ -381,7 +381,7 @@ public class ClickStackTests : IAsyncLifetime
         cut.Find("[data-slot='click-stack']").Click();
         Assert.Single(cut.FindAll(".lumeo-cs-card[data-leaving]"));
         await Task.Delay(300);
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lumeo-cs-card[data-leaving]")), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".lumeo-cs-card[data-leaving]")));
     }
 
     [Fact]

@@ -69,6 +69,13 @@ dotnet pack src/Lumeo.Maps/Lumeo.Maps.csproj -o ./nupkg
 dotnet run --project docs/Lumeo.Docs/Lumeo.Docs.csproj
 ```
 
+**API tables in the docs** use the same column names everywhere: `Properties`, `Type`, `Default`, `Description`.
+Other tables start with a plural too (`Members`, `Methods`, `Variables`, `Keys`, `Values`), and the last column
+is `Description`.
+
+**Version in the README:** the root README is packed into the `Lumeo` package. Update its "is on NuGet" line and the
+`PackageReference` versions in the same commit that bumps `Version`; `SatelliteReadmeGuardTests` checks it.
+
 > **Release model:** All NuGet packages (`Lumeo`, `Lumeo.Charts`, `Lumeo.CodeEditor`,
 > `Lumeo.DataGrid`, `Lumeo.Editor`, `Lumeo.FileViewer`, `Lumeo.Scheduler`, `Lumeo.Spreadsheet`, `Lumeo.Gantt`,
 > `Lumeo.Motion`, `Lumeo.PdfViewer`, `Lumeo.Maps`) plus the `Lumeo.Cli` / `Lumeo.Templates`

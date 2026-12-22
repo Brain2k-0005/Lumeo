@@ -225,8 +225,7 @@ public class ToastStackingTests : IAsyncLifetime
         // paused) — it now dismisses normally, proving this isn't just a timer that got lost.
         group.MouseLeave();
         cut.WaitForAssertion(() =>
-            Assert.DoesNotContain(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("B")),
-            TimeSpan.FromSeconds(5));
+            Assert.DoesNotContain(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("B")));
     }
 
     // ── Opt-out renders the legacy list (no stacking markup at all) ────────
@@ -421,7 +420,7 @@ public class ToastStackingTests : IAsyncLifetime
             Assert.NotNull(twoLeaving);
             Assert.Contains("animate-toast-out", Attr(twoLeaving!, "class") ?? "");
             Assert.Equal("3", Attr(twoLeaving!, "data-index"));
-        }, TimeSpan.FromSeconds(5));
+        });
 
         // The regression: once "Four" ACTUALLY unmounts (~1s — a newer sibling truly leaving
         // the list, not just being marked Leaving), "Two" must still be mid-exit (its own
@@ -485,7 +484,7 @@ public class ToastStackingTests : IAsyncLifetime
             // never two. "Older" — the only live toast left — must be pushed to index 1.
             Assert.Equal("0", Attr(leaving!, "data-index"));
             Assert.Equal("1", Attr(older!, "data-index"));
-        }, TimeSpan.FromSeconds(5));
+        });
 
         // Once "Newest" actually unmounts, "Older" takes over index 0 — no frozen occupant left.
         cut.WaitForAssertion(() =>
@@ -494,7 +493,7 @@ public class ToastStackingTests : IAsyncLifetime
             Assert.DoesNotContain(all, e => e.TextContent.Contains("Newest"));
             var older = all.Single(e => e.TextContent.Contains("Older"));
             Assert.Equal("0", Attr(older, "data-index"));
-        }, TimeSpan.FromSeconds(5));
+        });
     }
 
     // PR #357 round-3 (Codex): focus moving BETWEEN two focusable controls inside the same
@@ -601,8 +600,7 @@ public class ToastStackingTests : IAsyncLifetime
         // mouseleave/focusout ever having fired.
         cut.Find("[role='alert'],[role='status'] button").Click();
         cut.WaitForAssertion(() =>
-            Assert.Empty(cut.FindAll("[role='alert'],[role='status']")),
-            TimeSpan.FromSeconds(5));
+            Assert.Empty(cut.FindAll("[role='alert'],[role='status']")));
 
         // A fresh toast lands at the SAME position with a short real duration. Pre-fix, it starts
         // paused with PauseReason.Group from the stale _expandedGroups entry and never resumes —
@@ -612,8 +610,7 @@ public class ToastStackingTests : IAsyncLifetime
             Assert.Contains(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("Next")));
 
         cut.WaitForAssertion(() =>
-            Assert.DoesNotContain(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("Next")),
-            TimeSpan.FromSeconds(5));
+            Assert.DoesNotContain(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("Next")));
     }
 
     // PR #357 finding (review, round-13): the DEFAULT-position viewport is ALWAYS rendered, even
@@ -646,8 +643,7 @@ public class ToastStackingTests : IAsyncLifetime
         // mouseleave ever fires, and the always-rendered default viewport never disposes either.
         toastService.DismissAll();
         cut.WaitForAssertion(() =>
-            Assert.Empty(cut.FindAll("[role='alert'],[role='status']")),
-            TimeSpan.FromSeconds(5));
+            Assert.Empty(cut.FindAll("[role='alert'],[role='status']")));
 
         // A fresh toast lands at the same (default) position with a short real duration. Pre-fix,
         // it starts paused with PauseReason.Group from the stale _expandedGroups entry and never
@@ -657,8 +653,7 @@ public class ToastStackingTests : IAsyncLifetime
             Assert.Contains(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("Next")));
 
         cut.WaitForAssertion(() =>
-            Assert.DoesNotContain(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("Next")),
-            TimeSpan.FromSeconds(5));
+            Assert.DoesNotContain(cut.FindAll("[role='alert'],[role='status']"), e => e.TextContent.Contains("Next")));
     }
 
     // PR #357 round-14 (P2 — Codex): a queued REPLACEMENT admitted by ReconcileGroup's own
@@ -774,7 +769,7 @@ public class ToastStackingTests : IAsyncLifetime
         {
             var el = cut.Find("[role='alert'],[role='status']");
             Assert.DoesNotContain("animate-toast-in", Attr(el, "class") ?? "");
-        }, TimeSpan.FromSeconds(2));
+        });
 
         // And it does NOT pick up animate-toast-out — this toast never left.
         Assert.DoesNotContain("animate-toast-out", Attr(cut.Find("[role='alert'],[role='status']"), "class") ?? "");
@@ -835,6 +830,6 @@ public class ToastStackingTests : IAsyncLifetime
         {
             var el = cut.Find("[role='alert'],[role='status']");
             Assert.DoesNotContain("animate-toast-in", Attr(el, "class") ?? "");
-        }, timeout: TimeSpan.FromSeconds(2));
+        });
     }
 }

@@ -240,7 +240,7 @@ public class GanttV3CodexRound3Tests : IAsyncLifetime
         // 200ms default here) — WaitForState polls for it to actually land
         // instead of assuming it's synchronous.
         cut.Find("[data-milestone='true']").TriggerEvent("onmouseenter", new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        cut.WaitForState(() => cut.FindAll("[role='tooltip']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='tooltip']").Count > 0);
 
         var tooltipText = cut.Find("[role='tooltip']").TextContent;
         Assert.Contains("Mar 8, 2026", tooltipText);
@@ -259,7 +259,7 @@ public class GanttV3CodexRound3Tests : IAsyncLifetime
             .Add(c => c.Width, 114d));
 
         cut.Find("[data-task-id='t1']").TriggerEvent("onmouseenter", new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        cut.WaitForState(() => cut.FindAll("[role='tooltip']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='tooltip']").Count > 0);
 
         var tooltipText = cut.Find("[role='tooltip']").TextContent;
         Assert.Contains("Jan 2, 2026", tooltipText);

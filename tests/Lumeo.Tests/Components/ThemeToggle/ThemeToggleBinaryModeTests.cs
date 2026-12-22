@@ -33,11 +33,11 @@ public class ThemeToggleBinaryModeTests : IAsyncLifetime
         var cut = _ctx.Render<L.ThemeToggle>(p => p.Add(x => x.IncludeSystem, false));
         // The toggle syncs its dark flag asynchronously in OnAfterRenderAsync — wait
         // for the rendered state instead of racing it (deflake rule: no fixed waits).
-        cut.WaitForState(() => cut.Find("button").GetAttribute("aria-pressed") == "true", TimeSpan.FromSeconds(5));
+        cut.WaitForState(() => cut.Find("button").GetAttribute("aria-pressed") == "true");
 
         await cut.Find("button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
-        cut.WaitForAssertion(() => Assert.Equal(ThemeMode.Light, theme.CurrentMode), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal(ThemeMode.Light, theme.CurrentMode));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class ThemeToggleBinaryModeTests : IAsyncLifetime
         // System -> Dark is the documented first step of the cycle (CycleModeAsync,
         // which ThemeToggle now calls for IncludeSystem="true" — see the
         // ThemeToggleBehaviorTests.First_Click_From_System_Cycles_To_Dark comment).
-        cut.WaitForAssertion(() => Assert.Equal(ThemeMode.Dark, theme.CurrentMode), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal(ThemeMode.Dark, theme.CurrentMode));
     }
 
     // LU-22: ThemeService.ToggleModeAsync() itself (not routed through a component)

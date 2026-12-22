@@ -274,7 +274,7 @@ public class ToastTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService!.Show("Hello World");
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
 
         Assert.NotEmpty(cut.FindAll("[role='alert'],[role='status']"));
         Assert.Contains("Hello World", cut.Markup);
@@ -289,7 +289,7 @@ public class ToastTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService!.Show("Title", "My description");
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
 
         Assert.Contains("My description", cut.Markup);
     }
@@ -303,7 +303,7 @@ public class ToastTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService!.Show("Error!", variant: ToastVariant.Destructive);
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
 
         var alert = cut.Find("[role='alert'],[role='status']");
         Assert.Contains("border-destructive", alert.GetAttribute("class") ?? "");
@@ -318,11 +318,11 @@ public class ToastTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService!.Show("Dismiss me");
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
 
         // Click the close button
         cut.Find("button").Click();
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count == 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count == 0);
 
         Assert.Empty(cut.FindAll("[role='alert'],[role='status']"));
     }
@@ -467,7 +467,7 @@ public class ToastTests : IAsyncLifetime
         // An ordinary, later notification must mount right away — not queue behind a slot that
         // will never free.
         toastService!.Show(new ToastOptions { Title = "Ordinary notification", Duration = 60000 });
-        cut.WaitForAssertion(() => Assert.Contains("Ordinary notification", cut.Markup), TimeSpan.FromSeconds(2));
+        cut.WaitForAssertion(() => Assert.Contains("Ordinary notification", cut.Markup));
 
         // All 5 persistents are still mounted (never evicted) alongside the new one.
         for (var i = 0; i < 5; i++)
@@ -502,7 +502,7 @@ public class ToastTests : IAsyncLifetime
         // A persistent (loading/promise) toast arriving at a full cap must mount immediately,
         // as a 6th toast — not evict the oldest ordinary toast, and not queue.
         toastService!.Show(new ToastOptions { Title = "Loading...", Duration = 0 });
-        cut.WaitForAssertion(() => Assert.Contains("Loading...", cut.Markup), TimeSpan.FromSeconds(2));
+        cut.WaitForAssertion(() => Assert.Contains("Loading...", cut.Markup));
 
         // All 5 ordinary toasts are still mounted — none evicted to make room.
         for (var i = 0; i < 5; i++)
@@ -532,15 +532,15 @@ public class ToastTests : IAsyncLifetime
         // A TopLeft toast must mount immediately in its OWN, independent viewport — it must
         // neither evict "BR #1" nor be queued behind it.
         toastService!.Show(new ToastOptions { Title = "TL #1", Duration = 60000, Position = ToastPosition.TopLeft });
-        cut.WaitForAssertion(() => Assert.Contains("TL #1", cut.Markup), TimeSpan.FromSeconds(2));
+        cut.WaitForAssertion(() => Assert.Contains("TL #1", cut.Markup));
         Assert.Contains("BR #1", cut.Markup);
         Assert.Equal(2, cut.FindAll("[role='alert'],[role='status']").Count);
 
         // A second BottomRight toast, however, must respect ITS group's cap of 1: it evicts
         // "BR #1" (the only non-persistent BottomRight toast), leaving TopLeft untouched.
         toastService!.Show(new ToastOptions { Title = "BR #2", Duration = 60000, Position = ToastPosition.BottomRight });
-        cut.WaitForAssertion(() => Assert.Contains("BR #2", cut.Markup), TimeSpan.FromSeconds(2));
-        cut.WaitForAssertion(() => Assert.DoesNotContain("BR #1", cut.Markup), TimeSpan.FromSeconds(2));
+        cut.WaitForAssertion(() => Assert.Contains("BR #2", cut.Markup));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("BR #1", cut.Markup));
         Assert.Contains("TL #1", cut.Markup);
         Assert.Equal(2, cut.FindAll("[role='alert'],[role='status']").Count);
     }
@@ -567,8 +567,7 @@ public class ToastTests : IAsyncLifetime
         // WaitForState/WaitForAssertion, so simply reaching an empty,
         // stable DOM here is proof none occurred.
         cut.WaitForState(
-            () => cut.FindAll("[role='alert'],[role='status']").Count == 0,
-            TimeSpan.FromSeconds(5));
+            () => cut.FindAll("[role='alert'],[role='status']").Count == 0);
 
         Assert.Empty(cut.FindAll("[role='alert'],[role='status']"));
     }

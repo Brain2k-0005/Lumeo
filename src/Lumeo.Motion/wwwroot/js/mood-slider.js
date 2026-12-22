@@ -73,6 +73,24 @@ const labelFor = (levels, value) => {
   return pick.label;
 };
 
+// Changes the text and replays the entrance animation.
+function swapText(node, text) {
+  if (node.textContent === text) return;
+  node.textContent = text;
+  node.style.animation = 'none';
+  void node.offsetWidth;
+  node.style.animation = '';
+}
+
+const readLevels = (list) => (list || []).map((l) => ({ from: l.from, label: l.label }));
+
+// The face paths are looked up on every configure: switching Face adds or removes the drawing.
+const findParts = (el) => {
+  const parts = {};
+  el.querySelectorAll('[data-face]').forEach((p) => { parts[p.getAttribute('data-face')] = p; });
+  return parts;
+};
+
 function paint(st, value) {
   const { el } = st;
   const t = value / 100;
@@ -88,14 +106,11 @@ function paint(st, value) {
     const c = st.parts[k];
     if (c) { c.setAttribute('rx', n(r)); c.setAttribute('ry', n(r * .7)); c.style.opacity = op; }
   }
+  const glyph = el.querySelector('[data-part="emoji-glyph"]');
+  if (glyph) swapText(glyph, labelFor(st.emojis, value));
   const label = labelFor(st.levels, value);
   const labelEl = el.querySelector('[data-part="label"]');
-  if (labelEl && labelEl.textContent !== label) {
-    labelEl.textContent = label;
-    labelEl.style.animation = 'none';
-    void labelEl.offsetWidth;
-    labelEl.style.animation = '';
-  }
+  if (labelEl) swapText(labelEl, label);
   const valueEl = el.querySelector('[data-part="value"]');
   if (valueEl) valueEl.textContent = value + '/100';
   const thumb = st.thumb;
@@ -118,11 +133,10 @@ export function init(el, opts, dotnetRef) {
   const trackEl = el.querySelector('[data-part="track"]');
   const thumb = el.querySelector('[data-part="thumb"]');
   if (!trackEl || !thumb) return;
-  const parts = {};
-  el.querySelectorAll('[data-face]').forEach((p) => { parts[p.getAttribute('data-face')] = p; });
   const st = {
-    el, trackEl, thumb, parts, dotnetRef,
-    levels: (opts.levels || []).map((l) => ({ from: l.from, label: l.label })),
+    el, trackEl, thumb, parts: findParts(el), dotnetRef,
+    levels: readLevels(opts.levels),
+    emojis: readLevels(opts.emojis),
     valueText: opts.valueText || '{0}, {1}',
     value: Number(thumb.getAttribute('aria-valuenow')) || 0,
     pointerId: null, timer: 0, sent: -1, pending: null,
@@ -180,7 +194,9 @@ export function init(el, opts, dotnetRef) {
 export function configure(el, opts) {
   const st = states.get(el);
   if (!st) return;
-  st.levels = (opts.levels || []).map((l) => ({ from: l.from, label: l.label }));
+  st.levels = readLevels(opts.levels);
+  st.emojis = readLevels(opts.emojis);
+  st.parts = findParts(st.el);
   st.valueText = opts.valueText || st.valueText;
 }
 

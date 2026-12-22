@@ -94,7 +94,7 @@ public class AlertAutoDismissTests
 
         // Wait long enough for the timer to fire.
         await Task.Delay(200);
-        cut.WaitForState(() => dismissCount == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => dismissCount == 1);
 
         Assert.Equal(1, dismissCount);
 

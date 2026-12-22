@@ -6,17 +6,17 @@
 
 [![NuGet](https://img.shields.io/nuget/v/Lumeo?logo=nuget&label=Lumeo)](https://www.nuget.org/packages/Lumeo)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Lumeo?logo=nuget&label=downloads)](https://www.nuget.org/packages/Lumeo)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Brain2k-0005/Lumeo/blob/master/LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-lumeo.nativ.sh-black?logo=cloudflare)](https://lumeo.nativ.sh)
 [![Agent Skill on skills.sh](https://img.shields.io/badge/skills.sh-lumeo-000?logo=vercel&logoColor=white)](https://skills.sh/Brain2k-0005/Lumeo/lumeo)
 [![GitHub stars](https://img.shields.io/github/stars/Brain2k-0005/Lumeo?style=flat&logo=github)](https://github.com/Brain2k-0005/Lumeo/stargazers)
 [![Sponsor](https://img.shields.io/github/sponsors/Brain2k-0005?logo=github-sponsors&color=ea4aaa)](https://github.com/sponsors/Brain2k-0005)
 
-> **Lumeo 5.22.0 is on NuGet** — thirty new components (SpinViewer, Envelope, Pipeline, NetworkGraph, ReceiptPrinter, CronSchedule, RewriteDiff, TrimRange and more), multi-part Progress, MarkingMenu submenus and Persian names in every date component; in 5.21.0 the new `Lumeo.Spreadsheet` package: a spreadsheet with formulas, several sheets, formatting, frozen panes, tables with filters and Excel/CSV export; in 5.20.0 fourteen new components (AppShell, Terminal, LogViewer, OrgChart, SlashMenu, SelectionBar, EmojiPicker, Reactions, MentionText, Countdown, RelativeTime, Identicon, StatusDot, VideoEmbed) and `Mention` gains multiple triggers and async search; in 5.19.0 Gantt bar labels stay readable across the progress fill in both renderers, DataGrid exposes `FilteredRowCount`/`TotalRowCount`/`OnRowCountChanged` and pins the expanded detail panel to the visible viewport; in 5.10.2 the customizer's Menu Color follows the active theme and stays out of embedded previews (`SidebarProvider.IsolateMenuColor`); in 5.10.1 every composite uses Lumeo controls with sizing (no native select/input/date elements), the IconPicker popover scales with Size, DropdownButton/SplitButton chevrons render at 16px after hydration; in 5.10.0 a production field report is worked through end to end (Select search over composed items, OtpInput focus, Sheet swipe exit, DataGrid filtered-empty state and cell-edit commit/cancel, chart palettes, Scheduler culture titles), `IconPicker` joins the library, the date and time pickers gain `Size`, the Drawer gets vaul's modal/dismissible split, close button and background scaling, and service-opened overlays can skip their exit animation; the 5.x line measures against shadcn's live docs: control scale, radius scale, sidebar geometry, icon sizing, shadows and card spacing all land on shadcn's numbers, Excel/PDF export lives in `Lumeo.DataGrid.Export`, and `lumeo-classes.txt` ships for consumers who run their own Tailwind build. See the [changelog](CHANGELOG.md).
+> **Lumeo 5.22.0 is on NuGet** — thirty new components (SpinViewer, Envelope, Pipeline, NetworkGraph, ReceiptPrinter, CronSchedule, RewriteDiff, TrimRange and more), multi-part Progress, MarkingMenu submenus and Persian names in every date component; in 5.21.0 the new `Lumeo.Spreadsheet` package: a spreadsheet with formulas, several sheets, formatting, frozen panes, tables with filters and Excel/CSV export; in 5.20.0 fourteen new components (AppShell, Terminal, LogViewer, OrgChart, SlashMenu, SelectionBar, EmojiPicker, Reactions, MentionText, Countdown, RelativeTime, Identicon, StatusDot, VideoEmbed) and `Mention` gains multiple triggers and async search; in 5.19.0 Gantt bar labels stay readable across the progress fill in both renderers, DataGrid exposes `FilteredRowCount`/`TotalRowCount`/`OnRowCountChanged` and pins the expanded detail panel to the visible viewport; in 5.10.2 the customizer's Menu Color follows the active theme and stays out of embedded previews (`SidebarProvider.IsolateMenuColor`); in 5.10.1 every composite uses Lumeo controls with sizing (no native select/input/date elements), the IconPicker popover scales with Size, DropdownButton/SplitButton chevrons render at 16px after hydration; in 5.10.0 a production field report is worked through end to end (Select search over composed items, OtpInput focus, Sheet swipe exit, DataGrid filtered-empty state and cell-edit commit/cancel, chart palettes, Scheduler culture titles), `IconPicker` joins the library, the date and time pickers gain `Size`, the Drawer gets vaul's modal/dismissible split, close button and background scaling, and service-opened overlays can skip their exit animation; the 5.x line measures against shadcn's live docs: control scale, radius scale, sidebar geometry, icon sizing, shadows and card spacing all land on shadcn's numbers, Excel/PDF export lives in `Lumeo.DataGrid.Export`, and `lumeo-classes.txt` ships for consumers who run their own Tailwind build. See the [changelog](https://github.com/Brain2k-0005/Lumeo/blob/master/CHANGELOG.md).
 
 ## What's new in 4.0
 
-4.0 pairs a Radix / Base UI / shadcn **parity audit** with a library-wide **correctness hardening** pass. There are **no API-signature breaks** — see [`MIGRATION.md`](./MIGRATION.md) for the handful of behaviour changes.
+4.0 pairs a Radix / Base UI / shadcn **parity audit** with a library-wide **correctness hardening** pass. There are **no API-signature breaks** — see [`MIGRATION.md`](https://github.com/Brain2k-0005/Lumeo/blob/master/MIGRATION.md) for the handful of behaviour changes.
 
 - **NuGet-free standalone eject** — `lumeo eject` (or `lumeo init --standalone`) vendors components **plus the whole runtime** as source, so a project compiles and runs with zero `Lumeo` / satellite `PackageReference`. Proven across all 226 components.
 - **Battle-test campaign** — an adversarial sweep of every component fixed ~355 confirmed bugs (UI state surviving data refreshes, keyboard / ARIA, edge data, lifecycle teardown, keyed reorder), each with a bUnit regression test (suite 5,900+ green).
@@ -163,7 +163,7 @@ npx skills add github.com/Brain2k-0005/Lumeo/skills/lumeo
 
 Installs to `.agents/skills/lumeo/` in your current project with symlinks for every supported agent. Use the Vercel-Labs [`skills` CLI](https://github.com/vercel-labs/skills) — discoverable at [skills.sh](https://skills.sh). The skill auto-activates whenever you mention a Lumeo component.
 
-Other install methods (manual copy, per-project, global) are documented in [`skills/lumeo/README.md`](skills/lumeo/README.md).
+Other install methods (manual copy, per-project, global) are documented in [`skills/lumeo/README.md`](https://github.com/Brain2k-0005/Lumeo/blob/master/skills/lumeo/README.md).
 
 ## Setup
 
@@ -368,7 +368,7 @@ await Theme.ToggleModeAsync();              // Toggle current
 - **[Accessibility Guide](https://lumeo.nativ.sh/docs/accessibility)** — ARIA roles, keyboard patterns, focus management
 - **[Contributing Guide](https://lumeo.nativ.sh/docs/contributing)** — Setup, component creation, testing, code style
 - **[Changelog](https://lumeo.nativ.sh/docs/changelog)** — Full release history
-- **[Migration Guide](./MIGRATION.md)** — 3.x → 4.0 upgrade notes
+- **[Migration Guide](https://github.com/Brain2k-0005/Lumeo/blob/master/MIGRATION.md)** — 3.x → 4.0 upgrade notes
 
 ## Tech Stack
 

@@ -108,7 +108,7 @@ public class DropdownButtonBehaviorTests : IAsyncLifetime
         Assert.Equal("false", cut.Find("[role='button']").GetAttribute("aria-expanded"));
 
         // The menu then plays a zoom-out exit before unmounting (B11 parity) — poll for removal.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")));
     }
 
     [Fact]

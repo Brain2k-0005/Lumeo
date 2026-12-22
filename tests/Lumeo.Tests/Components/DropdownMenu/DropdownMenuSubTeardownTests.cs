@@ -87,6 +87,6 @@ public class DropdownMenuSubTeardownTests : IAsyncLifetime
         {
             Assert.Empty(cut.FindAll("[id*='sub-content']"));
             Assert.Empty(cut.FindAll("[role='menu']"));
-        }, timeout: TimeSpan.FromSeconds(5));
+        });
     }
 }

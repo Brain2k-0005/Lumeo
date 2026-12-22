@@ -385,7 +385,7 @@ public class ShredderTests : IAsyncLifetime
         await Shred(cut, 2, "Row 2");
         Assert.Equal(1, shredded);
         Assert.Equal(3, cut.FindAll(".lumeo-shr-row").Count);
-        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".lumeo-shr-row").Count), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.Equal(4, cut.FindAll(".lumeo-shr-row").Count));
         Assert.Equal(new[] { "Row 1", "Row 2", "Row 3", "Row 4" }, cut.FindAll(".lumeo-shr-row").Select(r => r.TextContent.Trim()).OrderBy(t => t).ToArray());
     }
 
@@ -399,7 +399,7 @@ public class ShredderTests : IAsyncLifetime
         await Shred(cut, 1, "Row 1");
         Assert.Empty(cut.FindAll(".lumeo-shr-row"));
         Assert.Equal(2, shredded);
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".lumeo-shr-row").Count), TimeSpan.FromSeconds(4));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".lumeo-shr-row").Count));
     }
 
     [Fact]

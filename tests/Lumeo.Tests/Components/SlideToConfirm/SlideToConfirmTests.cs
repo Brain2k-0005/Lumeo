@@ -208,7 +208,7 @@ public class SlideToConfirmTests : IAsyncLifetime
 
         await JsConfirm(cut);
 
-        cut.WaitForAssertion(() => Assert.Equal("idle", State(cut)), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal("idle", State(cut)));
         Assert.Equal("Slide to confirm", LabelText(cut));
     }
 

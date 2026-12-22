@@ -94,9 +94,9 @@ CHART_FILE_RE = re.compile(r"[\\/]Charts[\\/](\w+)\.razor$")
 # tables, or a colspan'd enum-member sub-heading) is a different kind of
 # table entirely and its rows never participate in either direction of the
 # parity check. Tables documenting @ref-only methods/members can adopt this
-# same opt-out by heading their table "Method" or "Member" instead of
-# "Property"/"Prop"/"Parameter".
-PARAM_TABLE_HEADERS = ("Property", "Prop", "Parameter")
+# same opt-out by heading their table "Methods" or "Members" instead of
+# "Properties".
+PARAM_TABLE_HEADERS = ("Properties", "Property", "Prop", "Parameter")  # "Properties" is the house style (#721); the others are kept so a slip is still checked
 
 # Matches: [Parameter] (optionally with args, optionally followed by more
 # stacked attributes like [EditorRequired] on the same or subsequent lines),
