@@ -655,8 +655,7 @@ public class ToastAdmissionInvariantTests : IAsyncLifetime
         // TopLeft's live count never exceeds its cap, whichever queued entry survives the trim.
         cut.WaitForAssertion(
             () => Assert.Equal(1,
-                cut.Instance.LiveNonPersistentMountedCount(L.ToastViewport.ToastPosition.TopLeft)),
-            TimeSpan.FromSeconds(5));
+                cut.Instance.LiveNonPersistentMountedCount(L.ToastViewport.ToastPosition.TopLeft)));
 
         // Dismiss the mounted TopLeft toast — exactly ONE of the two queued contenders (the
         // pre-existing "TL-queued-oldest" or the retargeted one) must have been trimmed at the

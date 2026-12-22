@@ -238,7 +238,7 @@ public class RelativeTimeTests : IAsyncLifetime
         cut.Find("[data-slot='tooltip']").TriggerEvent("onmouseenter", new MouseEventArgs());
 
         cut.WaitForAssertion(() => Assert.Equal("2026-01-01 01:50:00",
-            cut.Find("[role='tooltip']").TextContent.Trim()), TimeSpan.FromSeconds(5));
+            cut.Find("[role='tooltip']").TextContent.Trim()));
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public class RelativeTimeTests : IAsyncLifetime
 
         var tooltip = _ctx.Render<Lumeo.RelativeTime>(p => p.Add(c => c.Value, value).Add(c => c.Culture, fa).Add(c => c.TimeZone, TimeZoneInfo.Utc).Add(c => c.TooltipFormat, "G"));
         tooltip.Find("[data-slot='tooltip']").TriggerEvent("onmouseenter", new MouseEventArgs());
-        tooltip.WaitForAssertion(() => Assert.Equal("۱۴۰۵/۰۳/۲۵ ۰۸:۳۰:۰۰", tooltip.Find("[role='tooltip']").TextContent.Trim()), TimeSpan.FromSeconds(5));
+        tooltip.WaitForAssertion(() => Assert.Equal("۱۴۰۵/۰۳/۲۵ ۰۸:۳۰:۰۰", tooltip.Find("[role='tooltip']").TextContent.Trim()));
 
         var words = Render(Now.AddMinutes(-5), p => p.Add(c => c.Culture, fa).Add(c => c.Live, false));
         Assert.Equal("۵ دقیقه پیش", Text(words));

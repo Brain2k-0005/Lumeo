@@ -286,7 +286,7 @@ public class TooltipTests : IAsyncLifetime
         cut.Find("div").TriggerEvent("onfocusout", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
         // Content stays mounted through its zoom-out exit window (B11 parity) — poll
         // for the unmount rather than asserting instant removal.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='tooltip']")), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='tooltip']")));
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public class TooltipTests : IAsyncLifetime
         Assert.NotEmpty(cut.FindAll("[role='tooltip']"));
 
         cut.Find("div").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='tooltip']")), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='tooltip']")));
     }
 
     // ---------------------------------------------------------------------------

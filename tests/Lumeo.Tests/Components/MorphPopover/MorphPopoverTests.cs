@@ -283,13 +283,13 @@ public class MorphPopoverTests : IAsyncLifetime
         TypeText(cut, "text");
         SendButton(cut).Click();
 
-        cut.WaitForAssertion(() => Assert.Equal("closed", cut.Find("[data-slot=morph-popover]").GetAttribute("data-state")), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal("closed", cut.Find("[data-slot=morph-popover]").GetAttribute("data-state")));
         Assert.Empty(cut.FindAll("[data-slot=morph-popover-sent]"));
 
         // The pill closes on a real timer that renders off the test thread, so wait for the
         // reopened panel instead of asserting straight after the click (flaked under CI load).
         OpenIt(cut);
-        cut.WaitForAssertion(() => Assert.Equal("", TextareaValue(cut)), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal("", TextareaValue(cut)));
     }
 
     [Fact]

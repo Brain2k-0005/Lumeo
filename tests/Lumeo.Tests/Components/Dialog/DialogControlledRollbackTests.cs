@@ -119,7 +119,6 @@ public class DialogControlledRollbackTests : IAsyncLifetime
         // synchronously. (Generous ceiling so a starved thread pool under parallel
         // load can't trip the ~280 ms fallback.)
         cut.WaitForAssertion(
-            () => Assert.Empty(cut.FindAll("[role='dialog']")),
-            timeout: TimeSpan.FromSeconds(5));
+            () => Assert.Empty(cut.FindAll("[role='dialog']")));
     }
 }

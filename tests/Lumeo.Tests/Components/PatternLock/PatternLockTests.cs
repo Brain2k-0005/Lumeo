@@ -225,7 +225,7 @@ public class PatternLockTests : IAsyncLifetime
         var cut = Render(p => p.Add(c => c.Pattern, new[] { 0, 1, 2, 5 }).Add(c => c.ResultDuration, 30));
         await Stroke(cut, 0, 3, 6, 7);
         Assert.Equal("error", State(cut));
-        cut.WaitForAssertion(() => Assert.Equal("idle", State(cut)), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.Equal("idle", State(cut)));
         Assert.Empty(cut.FindAll("[data-on]"));
     }
 

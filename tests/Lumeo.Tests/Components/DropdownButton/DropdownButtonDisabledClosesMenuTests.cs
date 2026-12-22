@@ -70,7 +70,7 @@ public class DropdownButtonDisabledClosesMenuTests : IAsyncLifetime
         Assert.Equal("false", cut.Find("[role='button']").GetAttribute("aria-expanded"));
 
         // Menu then plays its zoom-out exit before unmounting (B11 parity) — poll for removal.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class DropdownButtonDisabledClosesMenuTests : IAsyncLifetime
 
         cut.Render(p => p.Add(b => b.Disabled, true));
         // Poll past the zoom-out exit window so the menu is fully unmounted.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")));
 
         // Re-enabling must NOT resurrect the previously-open menu — the close was
         // a real state change, not a transient suppression.

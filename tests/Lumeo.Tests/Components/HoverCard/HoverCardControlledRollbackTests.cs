@@ -119,7 +119,7 @@ public class HoverCardControlledRollbackTests : IAsyncLifetime
 
         Trigger(cut).MouseLeave();
 
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Card body", cut.Markup), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Card body", cut.Markup));
     }
 
     // --- Controlled: programmatic parent reset is still adopted ---
@@ -148,6 +148,6 @@ public class HoverCardControlledRollbackTests : IAsyncLifetime
 
         // Content stays mounted through its zoom-out exit window (B11 parity) — poll
         // for the unmount rather than asserting instant removal.
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Card body", cut.Markup), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Card body", cut.Markup));
     }
 }

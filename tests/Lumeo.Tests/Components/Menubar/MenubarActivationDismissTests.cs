@@ -197,7 +197,7 @@ public class MenubarActivationDismissTests : IAsyncLifetime
         var reg = _interop.ClickOutsideRegistrations[0];
         await cut.InvokeAsync(() => reg.Handler());
 
-        cut.WaitForAssertion(() => Assert.DoesNotContain("New File", cut.Markup), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("New File", cut.Markup));
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public class MenubarActivationDismissTests : IAsyncLifetime
 
         // Content stays mounted through its zoom-out exit window (B11 parity) — poll
         // for the unmount rather than asserting instant removal.
-        cut.WaitForAssertion(() => Assert.DoesNotContain("New File", cut.Markup), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("New File", cut.Markup));
     }
 
     // --- Item navigation (Up/Down/Home/End) ---

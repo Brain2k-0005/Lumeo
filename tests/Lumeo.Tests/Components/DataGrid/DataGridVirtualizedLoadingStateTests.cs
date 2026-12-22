@@ -230,7 +230,7 @@ public class DataGridVirtualizedLoadingStateTests : IAsyncLifetime
         // holding its original request) through with the default sort instead of hanging
         // forever waiting on a layout that will never arrive.
         interop.Release(null);
-        cut.WaitForAssertion(() => Assert.NotEmpty(requests), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.NotEmpty(requests));
         await Task.Delay(100); // room for a second, unwanted fetch
 
         Assert.Single(requests);

@@ -150,13 +150,13 @@ public class RubberStampTests : IAsyncLifetime
         cut.Find("[data-kind=reject]").Click();
         cut.Find("[data-kind=withdraw]").Click();
         Assert.NotNull(cut.Find("[data-slot=rubber-stamp]").GetAttribute("data-leaving"));
-        cut.WaitForAssertion(() => Assert.Equal("none", Decision(cut)), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.Equal("none", Decision(cut)));
         Assert.Equal(new L.RubberStamp.StampDecision?[] { L.RubberStamp.StampDecision.Rejected, null }, seen);
         Assert.Empty(cut.FindAll("[data-kind=withdraw]"));
         Assert.Null(cut.Find("[data-kind=approve]").GetAttribute("disabled"));
         // and a new decision works again (the click may queue behind the end of the withdrawal)
         cut.Find("[data-kind=approve]").Click();
-        cut.WaitForAssertion(() => Assert.Equal("approved", Decision(cut)), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.Equal("approved", Decision(cut)));
     }
 
     [Fact]
@@ -165,8 +165,8 @@ public class RubberStampTests : IAsyncLifetime
         var cut = Render();
         cut.Find("[data-kind=approve]").Click();
         cut.Find("[data-kind=withdraw]").Click();
-        cut.WaitForAssertion(() => Assert.Equal("none", Decision(cut)), TimeSpan.FromSeconds(3));
-        cut.WaitForAssertion(() => Assert.Contains(_ctx.JSInterop.Invocations, i => i.Identifier == "Blazor._internal.domWrapper.focus"), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.Equal("none", Decision(cut)));
+        cut.WaitForAssertion(() => Assert.Contains(_ctx.JSInterop.Invocations, i => i.Identifier == "Blazor._internal.domWrapper.focus"));
     }
 
     [Fact]

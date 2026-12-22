@@ -39,7 +39,7 @@ public class ToastSwipeTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService.Show("Swipe me");
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
 
         cut.WaitForAssertion(() =>
             Assert.Single(_interop.ToastSwipeRegistrations));
@@ -58,14 +58,14 @@ public class ToastSwipeTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService.Show("Swipe me");
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
         cut.WaitForAssertion(() => Assert.Single(_interop.ToastSwipeRegistrations));
 
         // Simulate the JS layer reporting a completed swipe gesture.
         var reg = _interop.ToastSwipeRegistrations[0];
         cut.InvokeAsync(() => reg.Handler(reg.ToastId));
 
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count == 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count == 0);
         Assert.Empty(cut.FindAll("[role='alert'],[role='status']"));
     }
 
@@ -76,11 +76,11 @@ public class ToastSwipeTests : IAsyncLifetime
         var cut = _ctx.Render<L.ToastProvider>();
 
         toastService.Show("Dismiss me");
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count > 0);
         cut.WaitForAssertion(() => Assert.Single(_interop.ToastSwipeRegistrations));
 
         cut.Find("button").Click();
-        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count == 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert'],[role='status']").Count == 0);
 
         cut.WaitForAssertion(() =>
             Assert.Single(_interop.ToastSwipeUnregistrations));

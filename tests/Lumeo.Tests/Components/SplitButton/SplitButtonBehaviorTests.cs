@@ -116,7 +116,7 @@ public class SplitButtonBehaviorTests : IAsyncLifetime
         Assert.Equal("false", Trigger(cut).GetAttribute("aria-expanded"));
 
         // Menu then plays its zoom-out exit before unmounting (B11 parity) — poll for removal.
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[role='menu']")));
     }
 
     [Fact]

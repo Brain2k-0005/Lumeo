@@ -52,7 +52,6 @@ public class CalendarDateTooltipTests : IAsyncLifetime
         day15.ParentElement!.TriggerEvent("onmouseenter", new MouseEventArgs());
 
         await Task.Run(() => cut.WaitForAssertion(
-            () => Assert.Contains("Booked", cut.Find("[role='tooltip']").TextContent),
-            TimeSpan.FromSeconds(2)));
+            () => Assert.Contains("Booked", cut.Find("[role='tooltip']").TextContent)));
     }
 }

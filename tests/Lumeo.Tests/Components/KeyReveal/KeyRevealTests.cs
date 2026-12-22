@@ -213,7 +213,7 @@ public class KeyRevealTests : IAsyncLifetime
         var cut = Render(p => p.Add(c => c.Mode, Lumeo.KeyReveal.RevealMode.Toggle).Add(c => c.HideAfter, 120));
         Toggle(cut).Click();
         Assert.Equal("revealed", State(cut));
-        cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)));
         Assert.DoesNotContain(Middle, cut.Markup);
     }
 
@@ -253,7 +253,7 @@ public class KeyRevealTests : IAsyncLifetime
         var state = State(cut);
         // On a stalled runner the second timer may be over as well; then the state says nothing about the first one.
         if (sinceSecondReveal.ElapsedMilliseconds < 950) Assert.Equal("revealed", state);
-        cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)));
     }
 
     // ---- hold mode --------------------------------------------------------------------------
@@ -341,7 +341,7 @@ public class KeyRevealTests : IAsyncLifetime
         var cut = Render(p => p.Add(c => c.HideAfter, 100));
         Toggle(cut).PointerDown(new PointerEventArgs { Button = 0 });
         Assert.Equal("revealed", State(cut));
-        cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)), TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)));
         // releasing afterwards is harmless
         Toggle(cut).PointerUp(new PointerEventArgs { Button = 0 });
         Assert.Equal("masked", State(cut));
@@ -402,7 +402,7 @@ public class KeyRevealTests : IAsyncLifetime
         var cut = Render();
         Copy(cut).Click();
         Assert.Equal("copied", Copy(cut).GetAttribute("data-copy-state"));
-        cut.WaitForAssertion(() => Assert.Equal("idle", Copy(cut).GetAttribute("data-copy-state")), TimeSpan.FromSeconds(6));
+        cut.WaitForAssertion(() => Assert.Equal("idle", Copy(cut).GetAttribute("data-copy-state")));
         Assert.Equal(string.Empty, cut.Find("[data-slot='key-reveal-status']").TextContent);
     }
 

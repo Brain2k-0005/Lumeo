@@ -112,7 +112,7 @@ public class MenubarTests : IAsyncLifetime
         // Close — content stays mounted through its zoom-out exit window (B11 parity),
         // so poll for the unmount rather than asserting instant removal.
         cut.Find("button").Click();
-        cut.WaitForAssertion(() => Assert.DoesNotContain("New File", cut.Markup), timeout: TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("New File", cut.Markup));
     }
 
     [Fact]
