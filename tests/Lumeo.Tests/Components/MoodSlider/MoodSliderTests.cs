@@ -41,6 +41,36 @@ public class MoodSliderTests : IAsyncLifetime
 
     private static AngleSharp.Dom.IElement Thumb(IRenderedComponent<L.MoodSlider> cut) => cut.Find("[role=slider]");
 
+    // ---- emojis (#720) ------------------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(0, "\U0001F620")]
+    [InlineData(50, "\U0001F610")]
+    [InlineData(100, "\U0001F604")]
+    public void Emoji_Face_Shows_The_Default_Emoji_Instead_Of_The_Drawing(int value, string expected)
+    {
+        var cut = Render(b => b.Add(c => c.Face, L.MoodSlider.MoodFaceStyle.Emoji).Add(c => c.Value, value));
+        Assert.Equal(expected, cut.Find("[data-part=emoji-glyph]").TextContent);
+        Assert.Equal("true", cut.Find("[data-part=emoji]").GetAttribute("aria-hidden"));
+        Assert.Empty(cut.FindAll("[data-part=face]"));
+    }
+
+    [Fact]
+    public void The_Drawn_Face_Stays_The_Default()
+    {
+        var cut = Render();
+        Assert.NotNull(cut.Find("[data-part=face]"));
+        Assert.Empty(cut.FindAll("[data-part=emoji]"));
+    }
+
+    [Fact]
+    public void Level_Emojis_Win_And_Missing_Ones_Follow_The_Place_On_The_Scale()
+    {
+        var levels = L.MoodSlider.EmojisFor(new L.MoodSlider.MoodLevel[] { new(0, "a"), new(34, "b") { Emoji = "\U0001F525" }, new(67, "c") });
+        Assert.Equal(new[] { "\U0001F620", "\U0001F525", "\U0001F604" }, levels.Select(l => l.Label));
+        Assert.Equal(5, L.MoodSlider.EmojisFor(Array.Empty<L.MoodSlider.MoodLevel>()).Count);
+    }
+
     // ---- face geometry -----------------------------------------------------------------------------------------
 
     [Theory]

@@ -77,10 +77,32 @@ export function init(root, dotnetRef) {
 function availableWidth(root, position) {
   if (position === 'inline') {
     const p = root.parentElement;
-    const w = p ? p.clientWidth : 0;
-    if (w > 0) return w;
+    if (p) {
+      const cs = getComputedStyle(p);
+      const w = p.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      if (w > 0) return w;
+    }
   }
   return Math.max(120, window.innerWidth - 32);
+}
+
+// A toolbar wider than the room there is: first tighten the gap, then shrink the buttons, and only then let it scroll.
+const MIN_GAP = 4;
+const MIN_BUTTON = 28;
+function fitBar(root, bar, room) {
+  const own = getComputedStyle(root);
+  const btn = parseFloat(own.getPropertyValue('--lumeo-mdock-btn')) || 46;
+  const gap = parseFloat(own.getPropertyValue('--lumeo-mdock-gap')) || 0;
+  const n = bar.querySelectorAll('.lumeo-mdock-btn').length;
+  let b = btn, g = gap;
+  if (n > 0 && n * b + (n - 1) * g > room) {
+    if (n > 1) g = Math.max(Math.min(MIN_GAP, gap), Math.min(gap, (room - n * b) / (n - 1)));
+    b = Math.max(Math.min(MIN_BUTTON, btn), Math.min(btn, Math.floor((room - (n - 1) * g) / n)));
+  }
+  const set = (name, v, base) => { if (v === base) bar.style.removeProperty(name); else bar.style.setProperty(name, v + 'px'); };
+  set('--lumeo-mdock-btn', b, btn);
+  set('--lumeo-mdock-gap', g, gap);
+  bar.toggleAttribute('data-scroll', n * b + (n - 1) * g > room + 0.5);
 }
 
 function measureAndApply(st, o, animate) {
@@ -91,12 +113,12 @@ function measureAndApply(st, o, animate) {
   const pad = parseFloat(cs.paddingLeft) || 0;
   const padV = parseFloat(cs.paddingTop) || 0;
   const radius = parseFloat(getComputedStyle(root).getPropertyValue('--lumeo-mdock-radius')) || 0;
-  const gap = parseFloat(getComputedStyle(root).getPropertyValue('--lumeo-mdock-gap')) || 0;
+  const maxW = availableWidth(root, o.position);
+  fitBar(root, bar, maxW - pad * 2);
   const barW = bar.offsetWidth;
   const barH = bar.offsetHeight;
   const closedW = Math.ceil(barW + pad * 2);
   const closedH = Math.ceil(barH + padV * 2);
-  void gap;
 
   let w = closedW;
   let h = closedH;
@@ -104,7 +126,6 @@ function measureAndApply(st, o, animate) {
   if (o.open) {
     panel = panels.querySelector('[data-panel][data-state="active"]');
     if (panel) {
-      const maxW = availableWidth(root, o.position);
       w = Math.max(closedW, Math.min(o.width, maxW));
       panels.style.width = Math.max(0, w - pad * 2) + 'px';
       if (o.height) panel.style.height = Math.round(o.height) + 'px';

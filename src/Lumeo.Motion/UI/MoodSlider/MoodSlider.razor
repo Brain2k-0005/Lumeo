@@ -21,6 +21,13 @@
         <p id="@_contextId" class="lumeo-mood-context" data-part="context">@Context</p>
     }
 
+    @if (Face == MoodFaceStyle.Emoji)
+    {
+        var emoji = LabelFor(_emojis, _value);
+        <div class="lumeo-mood-emoji" data-part="emoji" aria-hidden="true"><span data-part="emoji-glyph" @key="emoji">@emoji</span></div>
+    }
+    else
+    {
     <svg class="lumeo-mood-face" viewBox="0 0 200 200" aria-hidden="true" focusable="false" data-part="face">
         <g class="lumeo-mood-lean">
             <circle class="lumeo-mood-skin" cx="100" cy="100" r="84" />
@@ -35,6 +42,7 @@
             <path class="lumeo-mood-mouth" data-face="mouth" d="@MoodFace.MouthPath(t)" />
         </g>
     </svg>
+    }
 
     <div class="lumeo-mood-current" data-part="current" aria-hidden="true">
         @if (label.Length > 0)
@@ -68,7 +76,20 @@
 
 @code {
     /// <summary>A named range of the slider: <paramref name="Label"/> applies from <paramref name="From"/> up to the next level.</summary>
-    public sealed record MoodLevel(int From, string Label);
+    public sealed record MoodLevel(int From, string Label)
+    {
+        /// <summary>The emoji shown for this level when <see cref="Face"/> is <see cref="MoodFaceStyle.Emoji"/>. Null uses the default emoji for the level's place on the scale.</summary>
+        public string? Emoji { get; init; }
+    }
+
+    /// <summary>How the mood is pictured.</summary>
+    public enum MoodFaceStyle
+    {
+        /// <summary>The drawn face that changes continuously with the value.</summary>
+        Drawn,
+        /// <summary>One emoji per level.</summary>
+        Emoji
+    }
 
     /// <summary>The question shown above the slider. It is also the accessible name of the slider. Required.</summary>
     [Parameter, EditorRequired] public string Question { get; set; } = string.Empty;
@@ -88,6 +109,9 @@
     /// <summary>Labels and the value each one starts at, lowest first. Null uses the localised defaults (Frustrated, Disappointed, Okay, Pleased, Delighted from 0, 20, 40, 60 and 80). An empty list shows no labels.</summary>
     [Parameter] public IReadOnlyList<MoodLevel>? Levels { get; set; }
 
+    /// <summary>Drawn shows the face that changes continuously with the value; Emoji shows one emoji per level, taken from <c>MoodLevel.Emoji</c>. Defaults to Drawn.</summary>
+    [Parameter] public MoodFaceStyle Face { get; set; } = MoodFaceStyle.Drawn;
+
     /// <summary>Additional CSS classes merged onto the root element.</summary>
     [Parameter] public string? Class { get; set; }
 
@@ -105,6 +129,31 @@
     private int _value = 50;
     private string? _sentSignature;
     private IReadOnlyList<MoodLevel> _sorted = Array.Empty<MoodLevel>();
+
+    private IReadOnlyList<MoodLevel> _emojis = DefaultEmojis;
+
+    private static readonly IReadOnlyList<MoodLevel> DefaultEmojis = new MoodLevel[]
+    {
+        new(0, "\U0001F620"), new(20, "\U0001F641"), new(40, "\U0001F610"), new(60, "\U0001F642"), new(80, "\U0001F604"),
+    };
+
+    /// <summary>
+    /// The emoji for each level (carried in <c>Label</c>). A level without one gets the default for the middle of its range, so
+    /// three levels read sad, neutral, happy and not three neighbours. No levels: the five defaults.
+    /// </summary>
+    internal static IReadOnlyList<MoodLevel> EmojisFor(IReadOnlyList<MoodLevel> sorted)
+    {
+        if (sorted.Count == 0) return DefaultEmojis;
+        var result = new List<MoodLevel>(sorted.Count);
+        for (var i = 0; i < sorted.Count; i++)
+        {
+            var from = Math.Clamp(sorted[i].From, 0, 100);
+            var to = i + 1 < sorted.Count ? Math.Clamp(sorted[i + 1].From, 0, 100) : 100;
+            var emoji = string.IsNullOrWhiteSpace(sorted[i].Emoji) ? LabelFor(DefaultEmojis, (from + to) / 2) : sorted[i].Emoji!;
+            result.Add(new MoodLevel(sorted[i].From, emoji));
+        }
+        return result;
+    }
 
     private IReadOnlyList<MoodLevel> Sorted => _sorted;
 
@@ -159,6 +208,7 @@
     {
         if (Value.HasValue) _value = MoodFace.Clamp(Value.Value);
         _sorted = Levels is not null ? SortLevels(Levels) : DefaultLevels();
+        _emojis = EmojisFor(_sorted);
     }
 
     private List<MoodLevel> DefaultLevels() => new()
@@ -215,11 +265,15 @@
     private Dictionary<string, object?> BuildOptions() => new()
     {
         ["levels"] = _sorted.Select(l => new Dictionary<string, object?> { ["from"] = l.From, ["label"] = l.Label }).ToArray(),
+        ["emojis"] = Face == MoodFaceStyle.Emoji ? _emojis.Select(l => new Dictionary<string, object?> { ["from"] = l.From, ["label"] = l.Label }).ToArray() : Array.Empty<Dictionary<string, object?>>(),
         ["valueText"] = L["MoodSlider.ValueText"],
     };
 
     private static string Signature(Dictionary<string, object?> o)
-        => string.Join('\u0001', ((Dictionary<string, object?>[])o["levels"]!).Select(l => l["from"] + ":" + l["label"])) + "|" + o["valueText"];
+        => Join(o, "levels") + "|" + Join(o, "emojis") + "|" + o["valueText"];
+
+    private static string Join(Dictionary<string, object?> o, string key)
+        => string.Join('\u0001', ((Dictionary<string, object?>[])o[key]!).Select(l => l["from"] + ":" + l["label"]));
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

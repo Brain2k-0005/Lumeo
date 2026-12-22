@@ -3036,7 +3036,7 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   pointer-events: none;
   user-select: none;
 }
-.lumeo-marking-menu-ring[data-state] { display: block; }
+.lumeo-marking-menu-ring[data-state] { display: block; scale: var(--lumeo-marking-menu-fit, 1); }
 .lumeo-marking-menu-ring svg { display: block; overflow: visible; }
 .lumeo-marking-menu-ring [data-mm-wedge] {
   fill: var(--color-popover);
@@ -4585,25 +4585,41 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 .lumeo-envelope-title-main { font-size: 1.3em; font-weight: 700; line-height: 1.15; color: var(--color-foreground); }
 .lumeo-envelope-title-sub { font-size: 0.82em; color: var(--color-muted-foreground); }
 
-/* card: rests mostly inside the sleeve, pulls out on hover, lands on top when open, flips about its centre */
+/* card: rests mostly inside the sleeve, pulls out on hover, lands on top when open, flips about its centre.
+   One number runs from 0 (in the sleeve) to 1 (on top) and both position and stacking follow from it: the card swings out by
+   4p(1-p) of the exit distance, so at p = 0.5 it is clear of the sleeve, and only there does it change from behind the flap to
+   in front of it. Being a transition, it also reverses smoothly from any point. */
+@property --lumeo-envelope-p { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --lumeo-envelope-rest { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .lumeo-envelope-card {
-  position: absolute; z-index: 1; top: 6%; left: 8%; width: 84%; height: 88%; display: block; perspective: 1100px;
-  transform: translateX(calc(8cqw + min(var(--lumeo-envelope-initial-peek), 14cqw)));
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), z-index 0s linear 0.22s;
+  --lumeo-envelope-p: 0;
+  --lumeo-envelope-rest: calc(8cqw + min(var(--lumeo-envelope-initial-peek), 14cqw));
+  --lumeo-envelope-swing: calc(4 * var(--lumeo-envelope-p) * (1 - var(--lumeo-envelope-p)));
+  position: absolute; top: 6%; left: 8%; width: 84%; height: 88%; display: block; perspective: 1100px;
+  z-index: clamp(1, 2 + (var(--lumeo-envelope-p) - 0.5) * 10000, 3);
+  transform: translate(
+      calc((1 - var(--lumeo-envelope-p)) * var(--lumeo-envelope-rest) + var(--lumeo-envelope-swing) * var(--lumeo-envelope-exit-x, calc(94cqw - var(--lumeo-envelope-rest) / 2))),
+      calc(var(--lumeo-envelope-swing) * var(--lumeo-envelope-exit-y, 0px)))
+    scale(calc(1 + 0.025 * var(--lumeo-envelope-p)));
+  transition: --lumeo-envelope-p 1s cubic-bezier(0.45, 0.05, 0.3, 1), --lumeo-envelope-rest 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* no room beside the sleeve on a phone: the card leaves over the top edge, which never adds a horizontal scrollbar */
+@media (max-width: 40rem) {
+  .lumeo-envelope { --lumeo-envelope-exit-x: 0px; --lumeo-envelope-exit-y: -110%; }
 }
 @media (hover: hover) {
-  .lumeo-envelope[data-stage="closed"]:hover .lumeo-envelope-card { transform: translateX(calc(8cqw + min(var(--lumeo-envelope-hover-peek), 30cqw))); }
+  .lumeo-envelope:hover .lumeo-envelope-card { --lumeo-envelope-rest: calc(8cqw + min(var(--lumeo-envelope-hover-peek), 30cqw)); }
 }
-.lumeo-envelope[data-stage="closed"]:focus-visible .lumeo-envelope-card { transform: translateX(calc(8cqw + min(var(--lumeo-envelope-hover-peek), 30cqw))); }
+.lumeo-envelope:focus-visible .lumeo-envelope-card { --lumeo-envelope-rest: calc(8cqw + min(var(--lumeo-envelope-hover-peek), 30cqw)); }
 .lumeo-envelope[data-stage="open"] .lumeo-envelope-card,
-.lumeo-envelope[data-stage="flipped"] .lumeo-envelope-card { z-index: 3; transform: translateX(0) scale(1.025); }
+.lumeo-envelope[data-stage="flipped"] .lumeo-envelope-card { --lumeo-envelope-p: 1; }
 .lumeo-envelope-flipper {
   position: absolute; inset: 0; display: block; transform-style: preserve-3d;
   transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .lumeo-envelope[data-stage="flipped"] .lumeo-envelope-flipper { transform: rotateY(180deg); }
-/* auto-flip: the card first slides out, then turns */
-.lumeo-envelope[data-mode="auto-flip"][data-stage="flipped"] .lumeo-envelope-flipper { transition-delay: 0.32s; }
+/* auto-flip: the card first slides out, then turns on its way back over the sleeve */
+.lumeo-envelope[data-mode="auto-flip"][data-stage="flipped"] .lumeo-envelope-flipper { transition-delay: 0.5s; }
 
 .lumeo-envelope-face {
   --lumeo-envelope-face-bg: var(--lumeo-envelope-paper);
@@ -6378,7 +6394,8 @@ body.ss-resizing-r, body.ss-resizing-r * { cursor: row-resize !important; user-s
 .lumeo-mdock-panel:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
 .lumeo-mdock-panel[data-state="active"] { animation: lumeo-mdock-in 340ms 70ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .lumeo-mdock-panel[data-state="leaving"] { position: absolute; top: 0; inset-inline: 0; pointer-events: none; animation: lumeo-mdock-out 170ms ease both; }
-.lumeo-mdock-bar { display: flex; flex: none; align-self: center; width: max-content; gap: var(--lumeo-mdock-gap); }
+.lumeo-mdock-bar { display: flex; flex: none; align-self: center; width: max-content; max-width: 100%; gap: var(--lumeo-mdock-gap); }
+.lumeo-mdock-bar[data-scroll] { overflow-x: auto; scrollbar-width: none; }
 .lumeo-mdock-btn {
   position: relative;
   display: inline-flex;
@@ -7675,6 +7692,8 @@ button.lumeo-center-flow-node:focus-visible { outline: 2px solid var(--color-rin
 .lumeo-mood-question { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--color-foreground); }
 .lumeo-mood-context { margin: -0.25rem 0 0; font-size: 0.875rem; color: var(--lumeo-mood-slider-muted); }
 .lumeo-mood-face { width: 9rem; height: 9rem; overflow: visible; }
+.lumeo-mood-emoji { display: grid; place-items: center; width: 9rem; height: 9rem; font-size: 6.5rem; line-height: 1; user-select: none; -webkit-user-select: none; }
+.lumeo-mood-emoji > span { display: block; animation: lumeo-mood-in 0.22s ease-out; }
 .lumeo-mood-lean { transform-origin: 100px 100px; transform: rotate(calc((var(--lumeo-mood-t) - 0.5) * 6deg)); transition: transform 0.25s ease-out; }
 .lumeo-mood-skin { fill: var(--lumeo-mood-skin); }
 .lumeo-mood-cheek { fill: var(--lumeo-mood-slider-cheek); }
@@ -7700,7 +7719,7 @@ button.lumeo-center-flow-node:focus-visible { outline: 2px solid var(--color-rin
 @media (prefers-reduced-motion: reduce) {
   .lumeo-mood-lean { transform: none; transition: none; }
   .lumeo-mood-eye, .lumeo-mood-lid, .lumeo-mood-brow, .lumeo-mood-mouth { transition: none; }
-  .lumeo-mood-label { animation: none; }
+  .lumeo-mood-label, .lumeo-mood-emoji > span { animation: none; }
 }
 
 /* ===== PatternLock (#697) ===== */

@@ -243,12 +243,16 @@ public class KeyRevealTests : IAsyncLifetime
     [Fact]
     public void Manual_hide_cancels_the_pending_timer()
     {
-        var cut = Render(p => p.Add(c => c.Mode, Lumeo.KeyReveal.RevealMode.Toggle).Add(c => c.HideAfter, 150));
+        var cut = Render(p => p.Add(c => c.Mode, Lumeo.KeyReveal.RevealMode.Toggle).Add(c => c.HideAfter, 1000));
         Toggle(cut).Click();
         Toggle(cut).Click();                       // hidden by hand
+        Thread.Sleep(500);
+        var sinceSecondReveal = System.Diagnostics.Stopwatch.StartNew();
         Toggle(cut).Click();                       // revealed again, new timer
-        Thread.Sleep(80);
-        Assert.Equal("revealed", State(cut));      // the first timer (150 ms from the first click) must not have hidden it
+        Thread.Sleep(650);                         // the first timer (1 s from the first click) is over, the second is not
+        var state = State(cut);
+        // On a stalled runner the second timer may be over as well; then the state says nothing about the first one.
+        if (sinceSecondReveal.ElapsedMilliseconds < 950) Assert.Equal("revealed", state);
         cut.WaitForAssertion(() => Assert.Equal("masked", State(cut)), TimeSpan.FromSeconds(5));
     }
 

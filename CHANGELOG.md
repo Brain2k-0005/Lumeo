@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`MoodSlider`** can show emojis (#720): `Face="MoodFaceStyle.Emoji"` replaces the drawn face with one emoji per level, `MoodLevel.Emoji` sets your own.
+
+### Changed
+- **`Envelope`** pulls the card fully out of the sleeve before it lands on top (#719); it used to slide inwards and then jump in front of the flap. Opening takes 1 s instead of 0.6 s and reverses smoothly at any point. On screens up to 40rem wide the card leaves over the top edge. `--lumeo-envelope-exit-x` and `--lumeo-envelope-exit-y` set the path.
+- The API tables in the docs use the same column names on every page, starting with "Properties" (#721).
+
+### Fixed
+- **`MorphingDock`** keeps equal margins around its panel on phones (#717). Inline docks ignored the padding of their container, so the panel was cut off on the right; a toolbar with more buttons than fit now tightens its gap, then shrinks its buttons, then scrolls.
+- **`MarkingMenu`** scales its ring to fit small screens (#718), so submenu entries no longer end up outside the screen.
+- The README inside the `Lumeo` package names the version it ships with (#716); a test now fails the build when it does not.
+
 ## [5.22.0] - 2026-12-21
 
 ### Added

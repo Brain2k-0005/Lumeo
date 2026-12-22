@@ -1574,6 +1574,8 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
     // Radius of the whole ring including the outer submenu band (== outer when no item has children).
     const reach = (options && options.reachRadius) || outer;
     const dead = (options && options.deadRadius) || 34;
+    // On a small screen the ring is scaled down to fit; distances to its centre are divided by this before comparing radii.
+    let fit = 1;
     const flickDistance = (options && options.flickDistance) || 48;
     const tolerance = (options && options.moveTolerance) || 6;
     const ARM = 4;      // px of travel before the highlight follows the pointer
@@ -1666,13 +1668,22 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
     function clampCentre(x, y) {
         const vw = document.documentElement.clientWidth || window.innerWidth;
         const vh = document.documentElement.clientHeight || window.innerHeight;
-        const r = reach + MARGIN;
+        const r = reach * fit + MARGIN;
         const cx = vw <= 2 * r ? vw / 2 : Math.min(Math.max(x, r), vw - r);
         const cy = vh <= 2 * r ? vh / 2 : Math.min(Math.max(y, r), vh - r);
         return { x: cx, y: cy };
     }
 
+    function measureFit() {
+        const vw = document.documentElement.clientWidth || window.innerWidth;
+        const vh = document.documentElement.clientHeight || window.innerHeight;
+        fit = Math.min(1, Math.max(0.5, (Math.min(vw, vh) - 2 * MARGIN) / (2 * reach)));
+        if (fit < 1) ring.style.setProperty('--lumeo-marking-menu-fit', fit.toFixed(4));
+        else ring.style.removeProperty('--lumeo-marking-menu-fit');
+    }
+
     function placeRing(x, y, stateName) {
+        measureFit();
         centre = clampCentre(x, y);
         ring.style.left = (centre.x - reach) + 'px';
         ring.style.top = (centre.y - reach) + 'px';
@@ -1794,7 +1805,7 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
             if (Math.hypot(x - origin.x, y - origin.y) < ARM) return;
             armed = true;
         }
-        const dist = Math.hypot(dx, dy);
+        const dist = Math.hypot(dx, dy) / fit;
         if (dist < dead) { setActive(-1); return; }
         if (dist > outer && subParent >= 0) {
             // Out in the submenu band: pick the child by angle; the parent sector stays highlighted.
@@ -1898,7 +1909,7 @@ motion.markingMenu = function (elementId, dotNetRef, options) {
         e.preventDefault();
         e.stopPropagation();
         const dx = e.clientX - centre.x, dy = e.clientY - centre.y;
-        const d = Math.hypot(dx, dy);
+        const d = Math.hypot(dx, dy) / fit;
         if (e.button === 0 && d > outer && d <= reach && subParent >= 0) {
             const j = sectorAt(dx, dy, subItems(subParent).length);
             if (!isSubDisabled(subParent, j)) { selectSub(subParent, j); return; }
